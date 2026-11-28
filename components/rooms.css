@@ -30,7 +30,7 @@
 .rm-club { display: grid; justify-items: center; gap: 4px; padding: 10px 6px; background: var(--ink-2); border: 1px solid var(--line); color: var(--chalk); cursor: pointer; font: inherit; animation: rm-fade 0.4s both; transition: border-color 0.2s, transform 0.2s; }
 .rm-club img { width: 38px; height: 38px; object-fit: contain; }
 .rm-club span { font-size: 13px; font-weight: 700; text-align: center; }
-.rm-club small { color: var(--chalk-3); font-size: 11px; }
+.rm-club small { color: var(--chalk-3); font-size: 12px; }
 .rm-club:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--brass-lo); }
 .rm-club.is-on { border-color: var(--brass); background: var(--ink-3); box-shadow: 0 0 0 1px var(--brass) inset; }
 .rm-club:disabled { opacity: 0.4; cursor: not-allowed; }

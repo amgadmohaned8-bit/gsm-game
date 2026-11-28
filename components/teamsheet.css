@@ -27,7 +27,7 @@
 .ts-side li small, .ts-none { color: var(--chalk-3); font-size: 12px; margin: 0; }
 .ts footer { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 .ts-ghost { padding: 12px 18px; border: 1px solid rgba(255,255,255,.25); background: transparent; color: var(--chalk); font: 700 14px var(--font-text); cursor: pointer; }
-@media (max-width: 760px) { .ts-body { grid-template-columns: 1fr; } .ts-slot select { font-size: 11px; } }
+@media (max-width: 760px) { .ts-body { grid-template-columns: 1fr; } .ts-slot select { font-size: 12px; } }
 .ts-note { margin: -6px 0 0; color: var(--chalk-2); font-size: 14px; }
 .ts-slot.is-sub b { background: #6fdc8c; }
 .ts-half .ts-line { justify-content: space-evenly; }

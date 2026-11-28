@@ -3,7 +3,7 @@
 -- so a sale is never refused with "He is not at your club any more" because of a stale record.
 
 do $$
-declare t record; r record; holder uuid;
+declare t record; r record; holder uuid; 
 begin
   delete from public.room_player_owner;
   for t in select * from public.transfers order by created_at, id loop

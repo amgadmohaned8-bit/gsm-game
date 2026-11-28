@@ -23,6 +23,7 @@ import GameMenu from "@/components/GameMenu";
 import Icon from "@/components/Icon";
 import "./squad.css";
 import "./lineup.css";
+import "./lineup-skin.css";
 
 type Filter = "ALL" | Position;
 
@@ -153,7 +154,7 @@ export default function SquadPage() {
   const card = (p: Player, opts: { slot?: Position; small?: boolean; onTap: () => void }) => {
     const off = opts.slot && p.position !== opts.slot;
     return (
-      <button key={p.id} type="button"
+      <button key={p.id} type="button" data-pos={p.position}
         className={`lu-card t-${tone(p.rating)} ${opts.small ? "is-small" : ""} ${picked === p.id ? "is-picked" : ""} ${off ? "is-off" : ""}`}
         onClick={opts.onTap}
         aria-pressed={picked === p.id}
@@ -222,6 +223,19 @@ export default function SquadPage() {
           ? `${pickedPlayer.name} picked. Tap a ${starters.includes(pickedPlayer.id) ? "starter to swap places, or open Subs to bring a substitute on" : "starter to bring him on"}.`
           : "Tap a player, then another, to change their places.")}
       </p>
+
+      <aside className="lu-benchbar" aria-label="Bench">
+        <div className="lu-bhead"><strong>Bench</strong><small>Tap to swap in</small></div>
+        <div className="lu-bscroll">
+          {chosen.flatMap(({ list }) => list).map((p) => (
+            <button key={p.id} type="button" data-pos={p.position} className={`lu-bn t-${tone(p.rating)} ${picked === p.id ? "is-picked" : ""}`} onClick={() => tapPlayer(p)} aria-pressed={picked === p.id} aria-label={`${p.name}, ${p.position}, rating ${p.rating}`}>
+              {photoOf(p) ? <PlayerFace player={p} /> : <s className="lu-ph" aria-hidden="true" />}
+              <span><i>{p.name}</i><em>{p.position}</em><b>{p.rating}</b></span>
+            </button>
+          ))}
+          <button type="button" className="lu-bn is-more" onClick={() => setSubsOpen(true)}>All {bench.length}</button>
+        </div>
+      </aside>
 
       {subsOpen && (
         <div className="lu-veil" onClick={() => setSubsOpen(false)}>

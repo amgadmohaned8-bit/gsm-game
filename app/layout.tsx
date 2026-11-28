@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import "./landscape.css";
+import "./phone.css";
 import "./lite.css";
 import OrientationGate from "@/components/OrientationGate";
 import PwaRegister from "@/components/PwaRegister";
@@ -47,7 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;800;900&family=Cairo:wght@400;600;700&family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;800;900&family=Chakra+Petch:wght@400;500;600;700&family=Russo+One&family=Exo+2:wght@400;600;700&family=Spectral:wght@500;700&family=Cairo:wght@400;600;700&family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
         />
       </head>
       <body className="min-h-full flex flex-col">

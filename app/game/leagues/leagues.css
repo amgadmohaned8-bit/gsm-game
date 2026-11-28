@@ -123,10 +123,10 @@
 }
 
 .lg-teams { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 12px; }
-.lg-seat { padding: 3px 8px; border-radius: 6px; border: 1px dashed rgba(255,255,255,.45); font-size: 10px; letter-spacing: .08em; font-weight: 700; display: inline-grid; place-items: center; }
-.lg-tc { width: 28px; height: 31px; flex: none; display: grid; place-items: center; background: linear-gradient(160deg, var(--a), var(--b)); clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%); color: #fff; font-size: 8px; text-shadow: 0 1px 2px rgba(0,0,0,.7); }
+.lg-seat { padding: 3px 8px; border-radius: 6px; border: 1px dashed rgba(255,255,255,.45); font-size: 12px; letter-spacing: .08em; font-weight: 700; display: inline-grid; place-items: center; }
+.lg-tc { width: 28px; height: 31px; flex: none; display: grid; place-items: center; background: linear-gradient(160deg, var(--a), var(--b)); clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%); color: #fff; font-size: 12px; text-shadow: 0 1px 2px rgba(0,0,0,.7); }
 .lg-tc img { width: 100%; height: 100%; object-fit: contain; }
-@media (max-width: 640px) { .lg-tc { width: 22px; height: 25px; font-size: 7px; } .lg-teams { gap: 4px; margin-top: 8px; } }
+@media (max-width: 640px) { .lg-tc { width: 22px; height: 25px; font-size: 12px; } .lg-teams { gap: 4px; margin-top: 8px; } }
 .lg-card.is-cup .lg-blurb { display: none; }
 .lg-card.is-cup.is-active .lg-body strong { font-size: clamp(26px, 3.2vw, 40px); line-height: 1.02; }
 @media (max-width: 640px) {
@@ -134,7 +134,7 @@
   .lg-card.is-cup.is-active .lg-body strong { font-size: 24px; }
   .lg-card.is-cup .lg-facts { gap: 4px 12px; }
   .lg-card.is-cup .lg-facts b { font-size: 17px; }
-  .lg-card.is-cup .lg-facts span { font-size: 11px; }
+  .lg-card.is-cup .lg-facts span { font-size: 12px; }
   .lg-card.is-cup .lg-tc { width: 19px; height: 21px; }
-  .lg-card.is-cup .lg-seat { padding: 2px 5px; font-size: 9px; }
+  .lg-card.is-cup .lg-seat { padding: 2px 5px; font-size: 12px; }
 }

@@ -116,7 +116,7 @@
 .tr-fresh b { color: var(--brass-hi); }
 .tr-fresh i { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #4ade80; animation: tr-live 1.6s ease-in-out infinite; }
 @keyframes tr-live { 50% { opacity: 0.3; } }
-.tr-tag { display: inline-block; margin-left: 8px; padding: 2px 7px; border-radius: 999px; font-style: normal; font-size: 10px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; vertical-align: middle; }
+.tr-tag { display: inline-block; margin-left: 8px; padding: 2px 7px; border-radius: 999px; font-style: normal; font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; vertical-align: middle; }
 .tr-tag.is-new { background: rgba(74, 222, 128, 0.16); color: #86efac; border: 1px solid rgba(74, 222, 128, 0.4); }
 .tr-tag.is-leaving { background: rgba(248, 113, 113, 0.14); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.4); }
 
@@ -220,7 +220,7 @@
 .tx-row.is-market { grid-template-columns: 44px minmax(0, 1fr) 96px auto; }
 .tx-row.is-talk { grid-template-columns: 44px minmax(0, 1fr) 96px auto; }
 .tx-price { display: grid; justify-items: end; line-height: 1.1; }
-.tx-price small { color: var(--chalk-3); font-size: 11px; }
+.tx-price small { color: var(--chalk-3); font-size: 12px; }
 .tx-price b { color: var(--brass-hi); font-family: var(--font-display); font-size: 18px; font-weight: 800; }
 .tx-group { display: grid; gap: 4px; }
 .tx-group h2 { margin: 10px 0 0; font-family: var(--font-display); font-size: 19px; letter-spacing: 0.03em; color: var(--chalk); }

@@ -8,8 +8,7 @@
 .bk-sum dt { color: var(--chalk-3); font-size: 13px; font-weight: 700; }
 .bk-sum dd { margin: 0; font-family: var(--font-display); font-size: 22px; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
 .bk-sum .is-bad { color: var(--card-red); }
-.bk-sum .is-good { color: var(--pitch); }
-.bk-range { width: 100%; accent-color: var(--brass); }
+.bk-sum .is-good { color: var(--pitch); }ِِِ
 .tb-quick button:disabled { opacity: 0.35; cursor: not-allowed; }
 .bk-opts { display: grid; gap: 8px; }
 .bk-opts button { display: grid; gap: 2px; padding: 12px 16px; text-align: left; border: 1px solid var(--line-2); background: var(--ink-2); color: var(--chalk-2); transition: border-color 0.2s, background 0.2s; }

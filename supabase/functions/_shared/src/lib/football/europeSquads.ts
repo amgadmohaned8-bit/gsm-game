@@ -48,7 +48,7 @@ export const europeRaw: Record<string, string> = {
 15 Andreas_Christensen DF DK 30 78
 8 Pedri MF ES 23 90
 6 Gavi MF ES 22 82
-21 Frenkie_de_Jong MF NL 29 86
+21 Frenkie_de_Jong MF NL 29 87
 20 Dani_Olmo MF ES 28 83
 16 Fermín_López MF ES 23 83
 17 Marc_Casadó MF ES 23 77

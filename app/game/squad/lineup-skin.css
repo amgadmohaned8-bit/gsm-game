@@ -1,0 +1,66 @@
+/* Lineup skin: night blue, sky-blue glow, chunky buttons, stripes on the grass (from the Lineup and Substitutes design) */
+.lu { --gold: #38BDF8; --gold-hi: #7DD3FC; --gold-lo: #2563EB; --edge: #2F5FB8; --panel: #0F2347; --panel-2: #06122B; background: #06122B; font-family: "Chakra Petch", var(--font-text), system-ui, sans-serif; }
+.lu-bg { background: radial-gradient(1000px 520px at 50% 0, #14388A 0, transparent 68%), #06122B; }
+.lu-top { background: rgba(15, 35, 71, .92); border-bottom: 2px solid #2563EB; }
+.lu-title small { color: #94A3B8; font-family: "Chakra Petch", sans-serif; }
+.lu-title strong, .lu-bhead strong, .lu-sheet > header strong, .lu-col h3 { font-family: "Russo One", var(--font-display), sans-serif; font-weight: 400; letter-spacing: .08em; color: #E2E8F0; }
+.lu-kpis div { background: #0A1A3A; border-color: #2F5FB8; }
+.lu-kpis dt { color: #94A3B8; }
+.lu-kpis dd { font-family: "Russo One", sans-serif; font-weight: 400; color: #38BDF8; }
+.lu-icon, .lu-btn, .lu-toggle { color: #E2E8F0; border-color: #2F5FB8; background: #12306B; box-shadow: 0 4px 0 #061630; font-family: "Chakra Petch", sans-serif; font-weight: 600; letter-spacing: .02em; text-transform: none; transition: transform .2s, box-shadow .2s, background .2s; }
+.lu-icon:hover, .lu-btn:hover, .lu-toggle:hover { background: #1C4596; border-color: #2F5FB8; transform: translateY(2px); box-shadow: 0 2px 0 #061630; }
+.lu-btn.is-gold { color: #04122B; background: #38BDF8; border-color: #38BDF8; box-shadow: 0 4px 0 #0369A1; }
+.lu-btn.is-gold:hover { background: #7DD3FC; box-shadow: 0 2px 0 #0369A1; }
+.lu-btn.is-gold b { background: #04122B; color: #7DD3FC; }
+.lu-btn b { background: #38BDF8; color: #04122B; }
+.lu :is(button):focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.lu-forms { background: #0F2347; border-color: #2F5FB8; }
+.lu-forms button { background: #12306B; border-color: #2F5FB8; font-family: "Russo One", sans-serif; font-weight: 400; }
+.lu-forms .is-on { background: #2563EB; border-color: #93C5FD; color: #fff; }
+
+/* grass: two greens, a clean fade into the night */
+.lu-pitch::before { background: repeating-linear-gradient(180deg, #0B5A45 0 12.5%, #0F6E54 12.5% 25%); }
+.lu-pitch::after { background: linear-gradient(180deg, rgba(6, 18, 43, .85), rgba(6, 18, 43, 0) 55%); }
+.lu-marks i, .lu-marks::after { border-color: rgba(255, 255, 255, .6); }
+
+/* players: round faces with a blue glow, an overall badge, a name plate */
+.lu-pitch .lu-card { animation: lu-rise .7s cubic-bezier(.2, .8, .2, 1) backwards; transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
+.lu-line:nth-child(1) .lu-card { animation-delay: .35s; } .lu-line:nth-child(2) .lu-card { animation-delay: .25s; } .lu-line:nth-child(3) .lu-card { animation-delay: .15s; } .lu-line:nth-child(4) .lu-card { animation-delay: .05s; }
+@keyframes lu-rise { from { opacity: 0; transform: translateY(40px) scale(.85); } to { opacity: 1; } }
+.lu-pitch .lu-card:hover { transform: translateY(-8px) scale(1.08); z-index: 3; }
+.lu-pitch .lu-card .pf, .lu-pitch .lu-card .lu-ph, .lu-pitch .lu-card.t-mid .pf, .lu-pitch .lu-card.t-mid .lu-ph, .lu-pitch .lu-card.t-low .pf, .lu-pitch .lu-card.t-low .lu-ph { border: 3px solid #2563EB; background-color: #0F2347; box-shadow: 0 8px 14px rgba(0, 0, 0, .55), 0 0 22px rgba(37, 99, 235, .75); }
+.lu-pitch .lu-card:hover .pf, .lu-pitch .lu-card:hover .lu-ph { box-shadow: 0 12px 18px rgba(0, 0, 0, .55), 0 0 32px rgba(56, 189, 248, .95); }
+.lu-pitch .lu-card .lu-rate { background: #38BDF8; color: #04122B; font-family: "Russo One", sans-serif; font-weight: 400; border-radius: 9px; }
+.lu-pitch .lu-card[data-pos="GK"] .lu-rate { background: #FBBF24; }
+.lu-pitch .lu-card .lu-name { background: rgba(6, 18, 43, .95); border: 1px solid #2F5FB8; border-radius: 9px; color: #E2E8F0; font-family: "Chakra Petch", sans-serif; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.lu-card[data-pos="GK"] .lu-pos, .lu-bn[data-pos="GK"] em { background: #4ADE80; color: #04122B; }
+.lu-card[data-pos="DF"] .lu-pos, .lu-bn[data-pos="DF"] em { background: #FBBF24; color: #04122B; }
+.lu-card[data-pos="MF"] .lu-pos, .lu-bn[data-pos="MF"] em { background: #38BDF8; color: #04122B; }
+.lu-card[data-pos="FW"] .lu-pos, .lu-bn[data-pos="FW"] em { background: #C4B5FD; color: #04122B; }
+.lu-card .lu-pos { font-family: "Chakra Petch", sans-serif; font-weight: 700; }
+.lu-pitch .lu-card.is-picked .pf, .lu-pitch .lu-card.is-picked .lu-ph { border-color: #BAE6FD; animation: lu-pulse 1.8s ease-in-out infinite; }
+@keyframes lu-pulse { 0%, 100% { box-shadow: 0 0 0 4px rgba(56, 189, 248, .3), 0 0 26px rgba(56, 189, 248, .7); } 50% { box-shadow: 0 0 0 9px rgba(56, 189, 248, .18), 0 0 44px rgba(56, 189, 248, 1); } }
+.lu-pitch .lu-card.is-picked::before { content: "Swap"; position: absolute; left: 50%; top: -20px; z-index: 4; padding: 0 10px; font: 700 11px/18px "Chakra Petch", sans-serif; letter-spacing: .1em; color: #04122B; background: #38BDF8; border-radius: 9px; animation: lu-bob 1.8s ease-in-out infinite; translate: -50% 0; }
+@keyframes lu-bob { 50% { transform: translateY(-5px); } }
+.lu-card.is-off { border-color: #F87171; }
+.lu-pitch .lu-card.is-off .pf, .lu-pitch .lu-card.is-off .lu-ph { border-color: #F87171; }
+
+/* bench bar */
+.lu-benchbar { background: rgba(15, 35, 71, .88); border: 1px solid #2F5FB8; border-radius: 20px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 20px 40px rgba(0, 0, 0, .45); }
+.lu-bhead small, .lu-hint { color: #94A3B8; }
+.lu-bn { background: #0A1A3A; border-color: #2F5FB8; border-radius: 14px; transition: transform .25s, border-color .25s, background .25s; }
+.lu-bn:hover { transform: translateY(-4px); border-color: #38BDF8; background: #12306B; }
+.lu-bn .pf, .lu-bn .lu-ph { border-color: #60A5FA; background-color: #0F2347; }
+.lu-bn b { color: #38BDF8; font-family: "Russo One", sans-serif; font-weight: 400; }
+.lu-bn.is-picked { border-color: #38BDF8; box-shadow: 0 0 0 2px rgba(56, 189, 248, .5); }
+.lu-bn.is-more { color: #7DD3FC; font-family: "Russo One", sans-serif; font-weight: 400; }
+
+/* substitutes sheet */
+.lu-sheet { background: linear-gradient(180deg, #14388A, #06122B 70%); border-color: #2563EB; }
+.lu-card { border-color: #2F5FB8; background: linear-gradient(160deg, #2B5BC0, #0F2347); }
+.lu-card.t-elite { border-color: #38BDF8; }
+.lu-name { background: linear-gradient(180deg, #7DD3FC, #38BDF8); color: #04122B; }
+.lu-empty { border-color: #2F5FB8; color: #94A3B8; }
+.lu-tabs button { background: #12306B; border-color: #2F5FB8; color: #E2E8F0; box-shadow: 0 3px 0 #061630; }
+.lu-tabs .is-on { background: #2563EB; border-color: #93C5FD; color: #fff; box-shadow: 0 3px 0 #1E3A8A; }
+@media (prefers-reduced-motion: reduce) { .lu-pitch .lu-card, .lu-pitch .lu-card.is-picked::before, .lu-pitch .lu-card.is-picked .pf, .lu-pitch .lu-card.is-picked .lu-ph { animation: none; } .lu-btn, .lu-icon, .lu-bn { transition: none; } }

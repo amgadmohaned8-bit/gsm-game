@@ -13,6 +13,7 @@
   --paper-brass: #7a561a;
 
   min-height: 100vh;
+  min-height: 100dvh;
   padding: 34px 16px 60px;
   background:
     radial-gradient(ellipse at 50% 0%, #1f3248 0%, transparent 56%),
@@ -55,14 +56,14 @@
 .gsm-contract-page .gsm-brand-info span {
   margin-top: 5px;
   color: var(--chalk-3);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.12em;
 }
 
 .gsm-contract-page .gsm-online {
   margin-left: auto;
   color: var(--pitch);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.12em;
 }
@@ -114,7 +115,7 @@
 
 .gsm-contract-page .gsm-title span {
   color: var(--paper-brass);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.26em;
 }
@@ -130,13 +131,13 @@
 .gsm-contract-page .gsm-title p {
   margin: 0;
   color: var(--paper-mute);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.26em;
 }
 
 .gsm-contract-page .gsm-number {
   color: var(--paper-mute);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.1em;
 }
 
@@ -160,7 +161,7 @@
 
 .gsm-contract-page .gsm-welcome span {
   color: var(--paper-brass);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.26em;
 }
@@ -210,7 +211,7 @@
 
 .gsm-contract-page .gsm-no-photo {
   color: var(--brass-hi);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-align: center;
@@ -224,7 +225,7 @@
 .gsm-contract-page .gsm-profile-info label {
   display: block;
   color: var(--paper-brass);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.2em;
 }
@@ -400,7 +401,7 @@
   justify-content: space-between;
   align-items: center;
   color: var(--paper-mute);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.12em;
 }
@@ -411,7 +412,7 @@
   border: 0;
   background: none;
   color: #9a3f2f;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.12em;
 }
@@ -446,7 +447,7 @@
 }
 
 .gsm-contract-page .gsm-stamp span {
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .gsm-contract-page .gsm-final-text {
@@ -488,13 +489,14 @@
   justify-content: space-between;
   gap: 8px;
   color: var(--paper-mute);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.12em;
 }
 
 .gsm-loading {
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   place-items: center;
   background: var(--ink-1);
@@ -516,13 +518,13 @@
     font-size: 28px;
   }
   .gsm-contract-page .gsm-brand-info strong {
-    font-size: 11px;
+    font-size: 12px;
   }
   .gsm-contract-page .gsm-brand-info span {
-    font-size: 9px;
+    font-size: 12px;
   }
   .gsm-contract-page .gsm-online {
-    font-size: 10px;
+    font-size: 12px;
   }
   .gsm-contract-page .gsm-paper {
     padding: 30px 20px;
@@ -558,13 +560,13 @@
     padding: 12px 4px;
   }
   .gsm-contract-page .gsm-experiences button span {
-    font-size: 11px;
+    font-size: 12px;
   }
   .gsm-contract-page .gsm-footer {
-    font-size: 9px;
+    font-size: 12px;
   }
   .gsm-contract-page .gsm-sign-button {
-    font-size: 11px;
+    font-size: 12px;
     letter-spacing: 0.1em;
   }
 }

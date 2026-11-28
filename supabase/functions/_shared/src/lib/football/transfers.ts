@@ -1,5 +1,4 @@
 // @ts-nocheck
-
 /**
  * Transfers.
  *
@@ -446,12 +445,16 @@ export async function loadTransferState(
   // the other managers of a shared league: their clubs do not trade by themselves, and their deals count
   let human: string[] = [];
   let friendDeals: Deal[] = [];
+  /** who owns a player in a shared league, as the server records it (it decides every sale) */
+  let owners: { player_id: string; club_id: string }[] = [];
   try {
     const { data: c } = await client.from("manager_contracts").select("room_id").eq("user_id", userId).maybeSingle();
     const rid = (c?.room_id as string | null) ?? null;
     if (rid) {
       const { data: mem } = await client.from("room_members").select("club_id, user_id").eq("room_id", rid);
       human = (mem ?? []).filter((m: { user_id: string }) => m.user_id !== userId).map((m: { club_id: string }) => m.club_id);
+      const { data: ro } = await client.from("room_player_owner").select("player_id, club_id").eq("room_id", rid);
+      owners = (ro ?? []) as { player_id: string; club_id: string }[];
       const { data: fd } = await client.rpc("room_member_deals");
       friendDeals = ((fd ?? []) as Deal[]).filter((d) => !leagueId || inCareer(d.league_id, leagueId)).map((d) => ({ ...d, fee: Number(d.fee), created_at: String(d.created_at) }));
     }
@@ -459,7 +462,23 @@ export async function loadTransferState(
     /* playing alone, or supabase/020 has not been run */
   }
   const others = aiDealsAt(aiDeals(userId, league, myClub, season, human), season, matchday);
-  const view = (list: Deal[]) => applyDeals(list, { season, training, matchday: matchday ?? 99, own: { club: myClub, renewals }, ai: others, others: friendDeals });
+  const view = (list: Deal[]) => {
+    const out = applyDeals(list, { season, training, matchday: matchday ?? 99, own: { club: myClub, renewals }, ai: others, others: friendDeals });
+    // the server's record wins: a player it says belongs to another club is shown there
+    for (const o of owners) {
+      if (o.club_id === "market" || !out[o.club_id]) continue;
+      for (const [club, squad] of Object.entries(out)) {
+        if (club === o.club_id) continue;
+        const i = squad.findIndex((p) => p.id === o.player_id);
+        if (i >= 0) {
+          const [p] = squad.splice(i, 1);
+          out[o.club_id].push({ ...p, club: o.club_id });
+          break;
+        }
+      }
+    }
+    return out;
+  };
   let deals = (dealRows ?? []) as Deal[];
   let listings = (listingRows ?? []) as Listing[];
   let squads = view(deals);
@@ -541,31 +560,8 @@ export async function loadTransferState(
       listings = mineOnly(l2 as Listing[] | null);
       squads = view(deals);
     }
-
-    return {
-      deals,
-      listings,
-      squads,
-      training,
-      renewals,
-      offers: resolveListings(userId, listings, squads, myClub, matchday ?? 0).offers,
-      aiDeals: others,
-      net: transfersNet(deals, myClub) + friendlyMoney + awardMoney - renewalFees + bank.cash,
-      matchday,
-      bank,
-    };
+    return { deals, listings, squads, training, renewals, offers: resolveListings(userId, listings, squads, myClub, matchday).offers, aiDeals: others, net: transfersNet(deals, myClub) + friendlyMoney + awardMoney - renewalFees + bank.cash, matchday, bank };
   }
 
-  return {
-    deals,
-    listings,
-    squads,
-    training,
-    renewals,
-    offers: [],
-    aiDeals: others,
-    net: transfersNet(deals, myClub) + friendlyMoney + awardMoney - renewalFees + bank.cash,
-    matchday,
-    bank,
-  };
+  return { deals, listings, squads, training, renewals, offers: [], aiDeals: others, net: transfersNet(deals, myClub) + friendlyMoney + awardMoney - renewalFees + bank.cash, matchday, bank };
 }

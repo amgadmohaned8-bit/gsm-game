@@ -1,0 +1,41 @@
+/* Transfers skin: black and gold, Russo One headings, pill buttons, a clean top bar (from the Transfers design) */
+.tx { --tx-gold: #f2b230; font-family: "Chakra Petch", var(--font-text), system-ui, sans-serif; background: radial-gradient(ellipse at 60% 15%, #0A0E27 0%, #05070f 55%, #000 100%); }
+.tx .tx-title h1, .tx .tx-tabs button, .tx .tx-bal strong, .tx .tx-price b, .tx .tx-pstats dd, .tx .tx-group h2, .tx .tx-rate { font-family: "Russo One", var(--font-display), sans-serif; font-weight: 400; letter-spacing: .3px; }
+.tx .tx-title h1 { font-size: clamp(30px, 5vw, 48px); }
+.tx .tx-top { padding: 10px 16px; border-bottom: 2px solid var(--tx-gold); background: linear-gradient(90deg, #0A0E27, #000); }
+.tx .tx-bal { border: 1px solid #3d4b73; border-radius: 22px; background: #10182c; }
+.tx .tx-bal strong { color: var(--tx-gold); font-size: 28px; }
+.tx .tx-tabs { border-bottom: 1px solid #26304d; gap: 8px; }
+.tx .tx-tabs button { padding: 0 20px; font-size: 16px; border-bottom-width: 3px; }
+.tx .tx-tabs .is-on { color: var(--tx-gold); border-bottom-color: var(--tx-gold); }
+.tx .tx-chips button { border: 1px solid #3d4b73; background: transparent; color: #e6e9f4; border-radius: 22px; font-weight: 700; }
+.tx .tx-chips .is-on { background: var(--tx-gold); border-color: var(--tx-gold); color: #0f1a33; }
+.tx .tx-search { background: #10182c; border-color: #3d4b73; border-radius: 22px; }
+.tx .tx-pane > .tx-list, .tx .tx-group .tx-list { padding: 0; }
+.tx .tx-row { background: linear-gradient(180deg, #15171f, #0c0d12); border: 1px solid #1d2744; border-radius: 12px; }
+.tx .tx-row:hover { border-color: rgba(242, 178, 48, .6); }
+.tx .tx-row.is-sel { background: rgba(242, 178, 48, .1); border-color: var(--tx-gold); box-shadow: inset 3px 0 0 var(--tx-gold); }
+.tx .tx-rate { color: #8aa0c9; background: #10182c; font-size: 20px; }
+.tx .tx-rate.is-high { color: #4cc27a; }
+.tx .tx-rate.is-elite { color: var(--tx-gold); }
+.tx .tx-name small, .tx .tx-hint, .tx .tx-price small, .tx .tx-bal small { color: #aeb8d4; }
+.tx .tx-price b, .tx .tx-val { color: var(--tx-gold); }
+.tx .tx-btn { border-radius: 22px; background: linear-gradient(90deg, #c8861a, #f2b230); color: #0f1a33; font-weight: 700; box-shadow: none; }
+.tx .tx-btn.is-ghost { background: #16213d; border: 1px solid #3d4b73; color: #e6e9f4; }
+.tx .tx-btn.is-ghost:hover:not(:disabled) { border-color: var(--tx-gold); color: var(--tx-gold); }
+.tx .tx-btn.is-sure { background: #e0675a; color: #fff; }
+.tx .tx-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.tx .tr-tag.is-new { background: rgba(76, 194, 122, .2); color: #6fe0a0; border: 0; }
+.tx .tr-tag.is-leaving { background: rgba(242, 178, 48, .2); color: var(--tx-gold); border: 0; }
+.tx .tx-club { background: linear-gradient(180deg, #15171f, #0c0d12); border: 1px solid #26304d; border-radius: 16px; }
+.tx .tx-club:hover { border-color: var(--tx-gold); }
+.tx .tx-offers { border-color: var(--tx-gold); border-radius: 14px; background: rgba(242, 178, 48, .08); }
+.tx .tx-group h2 span { background: rgba(242, 178, 48, .2); color: var(--tx-gold); border-radius: 999px; }
+.tx .tx-note, .tx .tx-toast { border-left-color: var(--tx-gold); background: #10182c; }
+@media (min-width: 1100px) {
+  .tx .tx-panel { background: linear-gradient(180deg, #15171f, #0c0d12); border: 1px solid #26304d; border-radius: 16px; box-shadow: 0 16px 36px rgba(0, 0, 0, .5); }
+  .tx .tx-pp .tx-pface, .tx .tx-pp .pf { border-color: var(--tx-gold); background: #1c2a4d; }
+  .tx .tx-pp strong { font-family: "Russo One", sans-serif; font-weight: 400; font-size: 22px; }
+  .tx .tx-pstats div { background: rgba(0, 0, 0, .3); border: 0; }
+  .tx .tx-pstats dd { color: var(--tx-gold); }
+}

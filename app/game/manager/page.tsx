@@ -17,6 +17,7 @@ import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
 import Icon from "@/components/Icon";
 import "./manager.css";
+import "./trophy-skin.css";
 
 type Manager = { manager_name: string; avatar: string | null; selected_league: string | null; selected_club: string | null; room_id: string | null; club_appointed_at: string | null };
 
@@ -34,6 +35,7 @@ export default function ManagerPage() {
   const [xp, setXp] = useState(0);
   const [failed, setFailed] = useState("");
   const [cabTab, setCabTab] = useState("all");
+  const [clubTab, setClubTab] = useState("all");
   const [pick, setPick] = useState<{ league: string; kind: string } | null>(null);
   const [busy, setBusy] = useState("");
   const [note, setNote] = useState("");
@@ -89,7 +91,9 @@ export default function ManagerPage() {
 
   const activeLeague = manager?.selected_league || "premier-league";
   const stats = useMemo(() => (data ? careerStats(data.matches, careers) : null), [data, careers]);
-  const cabinet = useMemo(() => buildCabinet(wins, careers.map((c) => c.league_id)), [wins, careers]);
+  /** the cabinet of one club, or of every club the manager has run */
+  const cabWins = useMemo(() => (clubTab === "all" ? wins : wins.filter((w) => w.club_id === clubTab)), [wins, clubTab]);
+  const cabinet = useMemo(() => buildCabinet(cabWins, careers.map((c) => c.league_id)), [cabWins, careers]);
   const next = useMemo(() => rows.filter((r) => !r.done).sort((a, b) => b.ratio - a.ratio).slice(0, 3), [rows]);
   const recent = useMemo(() => rows.filter((r) => r.done).sort((a, b) => b.xp - a.xp).slice(0, 8), [rows]);
 
@@ -116,7 +120,15 @@ export default function ManagerPage() {
   // up to four teams, in any league, also two in the same one
   const open = careers.length >= MAX_CAREERS ? [] : LEAGUES.filter((l) => l.available);
   const shown = cabTab === "all" ? cabinet : cabTab === "cups" ? cabinet.filter((c) => c.cup) : cabinet.filter((c) => c.leagueId === cabTab);
-  const totalTrophies = wins.filter((w) => w.kind !== "objective").length;
+  const totalTrophies = cabWins.filter((w) => w.kind !== "objective").length;
+  const kindsWon = new Set(cabWins.filter((w) => w.kind !== "objective").map((w) => `${w.league_id}|${w.kind}`)).size;
+  const clubsWon = new Set(wins.filter((w) => w.kind !== "objective" && w.club_id).map((w) => w.club_id)).size;
+  const cabClubs = [...new Set([...careers.map((c) => c.club_id), ...wins.map((w) => w.club_id ?? "")])].filter((id) => id && clubOf(id));
+  /** the brass plate under a trophy: the seasons and the clubs it was won with */
+  const plate = (list: Win[]) => ({
+    seasons: list.map((w) => seasonLabel(w.season)).join(", "),
+    clubs: [...new Set(list.map((w) => clubOf(w.club_id ?? "")?.name ?? ""))].filter(Boolean).join(" / "),
+  });
   const picked = pick ? cabinet.find((c) => c.leagueId === pick.league)?.slots.find((s) => s.kind === pick.kind) : null;
 
   async function doSwitch(c: Career) {
@@ -252,6 +264,16 @@ export default function ManagerPage() {
             ))}
             <button type="button" role="tab" aria-selected={cabTab === "cups"} onClick={() => setCabTab("cups")}>Cups</button>
           </div>
+          {cabClubs.length > 1 && (
+            <div className="mgr-tabs mgr-clubtabs" role="tablist" aria-label="Clubs">
+              <button type="button" role="tab" aria-selected={clubTab === "all"} onClick={() => setClubTab("all")}>All clubs</button>
+              {cabClubs.map((id) => (
+                <button key={id} type="button" role="tab" aria-selected={clubTab === id} onClick={() => setClubTab(id)}>
+                  <img src={clubOf(id)!.logo} alt="" />{clubOf(id)!.name}
+                </button>
+              ))}
+            </div>
+          )}
 
           {shown.map((c) => {
             const l = leagueOf(c.leagueId);
@@ -270,8 +292,12 @@ export default function ManagerPage() {
                       <button key={s.kind} type="button" className={`mgr-trophy ${s.wins.length ? "is-won" : "is-locked"} ${pick?.league === c.leagueId && pick.kind === s.kind ? "is-on" : ""}`} onClick={() => setPick(pick?.league === c.leagueId && pick.kind === s.kind ? null : { league: c.leagueId, kind: s.kind })} aria-pressed={pick?.league === c.leagueId && pick.kind === s.kind}>
                         <span className="mgr-lamp" aria-hidden="true" />
                         <img src={s.image} alt="" loading="lazy" />
-                        <strong>{s.title}</strong>
-                        <em>{s.wins.length ? `x${s.wins.length}` : s.soon ? "Coming soon" : "Not yet"}</em>
+                        <em>{s.wins.length > 1 ? `x${s.wins.length}` : "\u00a0"}</em>
+                        <span className="mgr-plate">
+                          <strong>{s.title}</strong>
+                          <small>{s.wins.length ? plate(s.wins).seasons : s.soon ? "Coming soon" : "Not won yet"}</small>
+                          {s.wins.length > 0 && <small>{plate(s.wins).clubs}</small>}
+                        </span>
                       </button>
                     ))}
                   </div>
@@ -281,8 +307,12 @@ export default function ManagerPage() {
                       {small.map((s) => (
                         <button key={s.kind} type="button" className={`mgr-trophy ${s.wins.length ? "is-won" : "is-locked"} ${pick?.league === c.leagueId && pick.kind === s.kind ? "is-on" : ""}`} onClick={() => setPick(pick?.league === c.leagueId && pick.kind === s.kind ? null : { league: c.leagueId, kind: s.kind })} aria-pressed={pick?.league === c.leagueId && pick.kind === s.kind}>
                           <img src={s.image} alt="" loading="lazy" />
-                          <strong>{s.title}</strong>
-                          <em>{s.wins.length ? `x${s.wins.length}` : s.soon ? "Coming soon" : "Not yet"}</em>
+                          <em>{s.wins.length > 1 ? `x${s.wins.length}` : "\u00a0"}</em>
+                          <span className="mgr-plate">
+                            <strong>{s.title}</strong>
+                            <small>{s.wins.length ? plate(s.wins).seasons : s.soon ? "Coming soon" : "Not won yet"}</small>
+                            {s.wins.length > 0 && <small>{plate(s.wins).clubs}</small>}
+                          </span>
                         </button>
                       ))}
                     </div>
@@ -311,6 +341,12 @@ export default function ManagerPage() {
           {cabTab === "all" && LEAGUES.some((l) => !l.available && !cabinet.some((c) => c.leagueId === l.id)) && (
             <p className="mgr-soon">More cabinets are on the way: {LEAGUES.filter((l) => !l.available && !cabinet.some((c) => c.leagueId === l.id)).map((l) => l.name).join(", ")}.</p>
           )}
+          <footer className="mgr-legacy" aria-label="Cabinet totals">
+            <span><b>{totalTrophies}</b>Trophies</span>
+            <span><b>{kindsWon}</b>Different types</span>
+            <span><b>{clubsWon}</b>Clubs</span>
+            <strong>Legacy<small>Trophy cabinet</small></strong>
+          </footer>
           {cups > 0 && <p className="mgr-soon">{cups} cup {cups === 1 ? "win" : "wins"} so far. Every new cup you add to the game gets its own place on the shelf.</p>}
         </section>
 

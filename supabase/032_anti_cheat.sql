@@ -10,7 +10,7 @@
 -- Everything here only applies to requests from a signed-in player (auth.uid() is set).
 -- Changes you make yourself in the SQL editor are never blocked.
 
--- ---------- the clock ----------
+-- ---------- the clock ----------a
 create or replace function public.server_now() returns timestamptz
   language sql stable as $$ select now() $$;
 grant execute on function public.server_now() to anon, authenticated;

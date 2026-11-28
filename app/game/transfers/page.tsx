@@ -37,6 +37,7 @@ import GsmMark from "@/components/GsmMark";
 import DxBar from "@/components/DxBar";
 import Icon from "@/components/Icon";
 import "./transfers.css";
+import "./tx-skin.css";
 
 import { nowMs } from "@/lib/serverTime";
 type Tab = "market" | "talks" | "clubs" | "windows";
@@ -89,6 +90,7 @@ export default function TransfersPage() {
   const [counterId, setCounterId] = useState("");
   const [counterVal, setCounterVal] = useState("");
   const [openClub, setOpenClub] = useState<string | null>(null);
+  const [selId, setSelId] = useState("");
 
   const uid = ctx?.userId;
   const roomId = ctx?.roomId ?? null;
@@ -334,7 +336,12 @@ export default function TransfersPage() {
     if (!m) throw new Error("That club is run by the computer: use a normal offer.");
     const fb = foreignBlock(ctx!.clubId, mine, player);
     if (fb) throw new Error(fb);
-    await makeOffer(supabase, dctx, player.id, amount);
+    try {
+      await makeOffer(supabase, dctx, player.id, amount);
+    } catch (e) {
+      // the id and the room are added so a refusal can be traced
+      throw new Error(`${e instanceof Error ? e.message : "The offer failed."} [${player.id} · ${player.club} · ${String(roomId).slice(0, 8)}]`);
+    }
     await tellAbout(supabase, m.user_id, ctx!.userId, myName, ctx!.season, `${myName} offers ${money(amount)} for ${player.name}. Answer in Transfers, Negotiations.`);
     await refreshShared(ctx!.userId, roomId);
   }
@@ -395,6 +402,10 @@ export default function TransfersPage() {
   const openMeta = openClub ? clubs.find((c) => c.id === openClub) : undefined;
   const openHuman = openClub ? humans.get(openClub) : undefined;
 
+  // the player shown in the side panel (wide screens): the one tapped, or the first of the list
+  const selP = tab === "market" && (view === "sale" || view === "world") ? (targets.find((p) => p.id === selId) ?? targets[0] ?? null) : null;
+  const selL = selP ? listingOf.get(selP.id) : undefined;
+
   return (
     <main className="tr tx dxp">
       <DxBar title="Transfers" onBack={() => router.push("/game/dashboard")} />
@@ -437,7 +448,7 @@ export default function TransfersPage() {
         )}
 
         {tab === "market" && (
-          <section className="tx-pane" aria-label="Transfer market">
+          <section className={`tx-pane ${selP ? "has-panel" : ""}`} aria-label="Transfer market">
             <div className="tx-bar">
               <div className="tx-chips" role="group" aria-label="Market">
                 {views.map(([k, l]) => (
@@ -469,7 +480,7 @@ export default function TransfersPage() {
                     const own = l.seller_id === ctx.userId;
                     const seller = humans.get(l.seller_club);
                     return (
-                      <li key={l.id} className="tx-row is-market">
+                      <li key={l.id} className={`tx-row is-market ${selP?.id === p.id ? "is-sel" : ""}`} onClick={() => setSelId(p.id)}>
                         <b className={rateCls(p)}><PlayerFace player={p} className="tx-face" /><i>{p.rating}</i></b>
                         <span className="tx-name">
                           <strong><Flag code={p.nationality} />{p.name}<em className="tr-tag is-new">For sale</em></strong>
@@ -506,7 +517,7 @@ export default function TransfersPage() {
                   {targets.slice(0, limit).map((p) => {
                     const club = clubs.find((c) => c.id === p.club);
                     return (
-                      <li key={p.id} className="tx-row">
+                      <li key={p.id} className={`tx-row ${selP?.id === p.id ? "is-sel" : ""}`} onClick={() => setSelId(p.id)}>
                         <b className={rateCls(p)}><PlayerFace player={p} className="tx-face" /><i>{p.rating}</i></b>
                         <span className="tx-name">
                           <strong><Flag code={p.nationality} />{p.name}{onSale.isNew.has(p.id) && <em className="tr-tag is-new">New</em>}{onSale.leaving.has(p.id) && <em className="tr-tag is-leaving">Leaving soon</em>}</strong>
@@ -574,6 +585,38 @@ export default function TransfersPage() {
             )}
             {view !== "mine" && targets.length > limit && (
               <button type="button" className="tx-more" onClick={() => setLimit((l) => l + PAGE)}>Show more ({targets.length - limit})</button>
+            )}
+            {selP && (
+              <aside className="tx-panel" aria-label="Selected player">
+                <div className="tx-pp">
+                  <PlayerFace player={selP} className="tx-pface" />
+                  <div>
+                    <strong>{selP.name}</strong>
+                    <small>{clubName(selP.club)}, age {selP.age}</small>
+                    <span><Flag code={selP.nationality} />{selP.nationality || ""}</span>
+                  </div>
+                </div>
+                <dl className="tx-pstats">
+                  <div><dd>{selP.rating}</dd><dt>Overall</dt></div>
+                  <div><dd>{selP.position}</dd><dt>Position</dt></div>
+                  <div><dd>{money(view === "sale" ? (selL?.asking ?? marketValue(selP)) : worldPrice(ctx.userId, ctx.season, selP))}</dd><dt>{view === "sale" ? "Asking price" : "Price"}</dt></div>
+                </dl>
+                <div className="tx-pact">
+                  {view === "sale" && selL ? (
+                    selL.seller_id === ctx.userId ? (
+                      <button type="button" className="tx-btn is-ghost" disabled={busy === selP.id} onClick={() => withdraw(selP)}>Withdraw</button>
+                    ) : (
+                      <>
+                        <button type="button" className="tx-btn" disabled={busy === selL.id || !window.open} onClick={() => buyListed(selL)}>{busy === selL.id ? "Buying..." : confirm === selL.id ? `Confirm ${money(selL.asking)}` : `Buy now, ${money(selL.asking)}`}</button>
+                        <button type="button" className="tx-btn is-ghost" disabled={!window.open} onClick={() => setOfferFor({ player: selP, asking: selL.asking })}>Make offer</button>
+                      </>
+                    )
+                  ) : (
+                    <button type="button" className="tx-btn" disabled={!window.open || busy === selP.id} onClick={() => buyWorld(selP)}>{busy === selP.id ? "Signing..." : `Buy now, ${money(worldPrice(ctx.userId, ctx.season, selP))}`}</button>
+                  )}
+                </div>
+                {!window.open && <p className="tx-pnote">The transfer window is closed.</p>}
+              </aside>
             )}
           </section>
         )}
