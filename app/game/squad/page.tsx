@@ -85,6 +85,13 @@ export default function SquadPage() {
         name = saved.formation;
         // an older save has no slot order: line it up by position
         ids = saved.slots ? saved.starters : ORDER.flatMap((g) => (saved.starters as string[]).filter((id) => byId.get(id)?.position === g));
+        // a lineup saved before detailed positions: same eleven, each line put in the slots that suit them
+        if (!saved.roles) {
+          ids = arrangeByRole(ids, byId, name);
+          // keep it, so the match uses the same order that this page shows
+          localStorage.setItem(`gsm-lineup:${ctx.userId}:${ctx.clubId}`, JSON.stringify({ formation: name, starters: ids, slots: true, roles: true }));
+          pushPref(`gsm-lineup:${ctx.userId}:${ctx.clubId}`);
+        }
       } else if (saved && formationNames.includes(saved.formation)) {
         name = saved.formation;
         ids = arrangeByRole(bestEleven(players, name).map((p) => p.id), byId, name);
@@ -102,7 +109,7 @@ export default function SquadPage() {
     setFormation(name);
     setStarters(ids);
     try {
-      localStorage.setItem(`gsm-lineup:${userId}:${clubId}`, JSON.stringify({ formation: name, starters: ids, slots: true }));
+      localStorage.setItem(`gsm-lineup:${userId}:${clubId}`, JSON.stringify({ formation: name, starters: ids, slots: true, roles: true }));
       pushPref(`gsm-lineup:${userId}:${clubId}`);
     } catch {
       /* the lineup still works for this visit */

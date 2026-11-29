@@ -156,3 +156,41 @@
 .mgr-oc strong { font: 800 22px var(--font-display); letter-spacing: .03em; text-transform: uppercase; }
 .mgr-oc small { color: var(--chalk-3); font-size: 14px; }
 @media (max-width: 700px) { .mgr-office { grid-template-columns: 1fr; } }
+
+/* ---- trophy cabinet: wooden frame, spotlights, brass nameplates ---- */
+.mgr-clubtabs button { border-radius: 999px; }
+.mgr-clubtabs button[aria-selected="true"] { background: linear-gradient(180deg, #F7DFA6, #D59A3A); border-color: #F0B45A; color: #2A1A05; }
+.mgr-cab { gap: 14px; padding: 16px; border: 12px solid #5A3D22; border-radius: 10px; background: linear-gradient(180deg, #1B1240, #0B0820); box-shadow: inset 0 0 0 2px #E8B04A, inset 0 0 40px rgba(0,0,0,.7), 0 24px 60px rgba(0,0,0,.55); }
+.mgr-cab > header { padding: 0 2px; }
+.mgr-glass { padding: 0; background: none; border: 0; display: grid; gap: 0; }
+.mgr-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; justify-content: stretch; align-items: end; padding: 0; }
+.mgr-row.is-small { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); padding-top: 8px; }
+.mgr-trophy { padding: 28px 8px 0; gap: 0; background: radial-gradient(ellipse 70% 90% at 50% 0%, rgba(255,236,170,.2), rgba(20,16,60,.2) 70%, transparent), linear-gradient(180deg, #15204A, #0A1030); border-right: 4px solid #5A3D22; overflow: hidden; }
+.mgr-trophy:last-child { border-right: 0; }
+.mgr-trophy::before { content: ""; position: absolute; top: 0; left: 50%; width: 34px; height: 7px; translate: -50% 0; border-radius: 0 0 8px 8px; background: #FFF4C9; box-shadow: 0 0 20px 6px rgba(255,236,170,.7); z-index: 1; }
+.mgr-trophy::after { content: ""; position: absolute; top: 0; left: 8%; right: 8%; height: 78%; background: linear-gradient(180deg, rgba(255,240,190,.28), transparent); clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); pointer-events: none; }
+.mgr-trophy img { position: relative; z-index: 2; height: clamp(120px, 15vw, 170px); margin-bottom: -4px; }
+.mgr-row.is-small .mgr-trophy img { height: clamp(60px, 8vw, 84px); }
+.mgr-trophy em { position: relative; z-index: 3; min-height: 26px; margin: 2px 0 8px; padding: 0 12px; font: 900 15px/26px var(--font-display); color: #2A1A05; background: linear-gradient(180deg, #F7DFA6, #D59A3A); border-radius: 999px; }
+.mgr-trophy em:empty, .mgr-trophy.is-locked em { opacity: 0; }
+.mgr-trophy.is-locked::after, .mgr-trophy.is-locked::before { opacity: .25; }
+.mgr-trophy.is-locked img { filter: brightness(0) invert(1) opacity(.12); }
+.mgr-lamp { display: none; }
+.mgr-plate { position: relative; z-index: 3; align-self: stretch; display: grid; gap: 1px; margin: 0 -8px; padding: 12px 10px; background: linear-gradient(180deg, #7A5430, #4B321B); border-top: 3px solid #8A6A3C; text-align: center; }
+.mgr-plate strong, .mgr-plate small { padding: 0 6px; }
+.mgr-plate strong { margin: 0; padding-top: 5px; font: 700 14px/1.15 Georgia, "Times New Roman", serif; letter-spacing: 0; text-transform: none; color: #2A1A05; background: linear-gradient(180deg, #F7DFA6, #D9A24A); border-radius: 4px 4px 0 0; }
+.mgr-plate small { display: block; min-height: 15px; font: 600 12px/1.3 Georgia, "Times New Roman", serif; color: #2A1A05; background: #D9A24A; }
+.mgr-plate small:last-child { padding-bottom: 5px; border-radius: 0 0 4px 4px; }
+.mgr-trophy.is-locked .mgr-plate strong, .mgr-trophy.is-locked .mgr-plate small { color: #D9B77A; background: rgba(0,0,0,.35); }
+.mgr-trophy.is-on .mgr-plate strong { outline: 2px solid #FFE08A; }
+.mgr-plank { display: none; }
+.mgr-legacy { display: flex; flex-wrap: wrap; align-items: end; gap: 28px; padding: 6px 4px 0; }
+.mgr-legacy span { display: grid; color: var(--chalk-2); font-size: 14px; }
+.mgr-legacy span b { font: 900 38px/1 var(--font-display); color: #F0B45A; }
+.mgr-legacy strong { margin-left: auto; text-align: right; font: 900 30px/1 var(--font-display); letter-spacing: .02em; }
+.mgr-legacy strong small { display: block; font: 600 16px var(--font-display); color: var(--chalk-2); }
+@media (max-width: 640px) {
+  .mgr-cab { border-width: 8px; padding: 8px; }
+  .mgr-row, .mgr-row.is-small { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mgr-trophy:nth-child(2n) { border-right: 0; }
+}

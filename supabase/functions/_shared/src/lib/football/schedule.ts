@@ -11,7 +11,7 @@ import { clubsOfLeague } from "./leagueClubs.ts";
 
 import { nowMs } from "../serverTime.ts";
 export const KICKOFF_TIME_ZONE = "Africa/Cairo";
-export const KICKOFF_HOUR = 19;
+export const KICKOFF_HOUR = 20;
 export const MATCHDAYS = 38;
 
 export type ScheduledFixture = {

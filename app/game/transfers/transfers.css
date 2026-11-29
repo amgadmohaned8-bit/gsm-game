@@ -260,3 +260,40 @@
 .tx-toast button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line-2); color: var(--chalk-2); font-weight: 700; font-size: 14px; }
 @keyframes tx-toast-in { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { .tx-toast { animation: none; } .tx-btn { transition: none; } .tx-btn:active:not(:disabled) { transform: none; } }
+
+/* ---- market table look: rounded rows, gold buttons, side panel for the picked player ---- */
+.tx-tabs { gap: 22px; border-bottom-color: rgba(255,255,255,.12); }
+.tx-tabs button { padding: 0 4px; font-size: 19px; }
+.tx-tabs .is-on { border-bottom-color: #F0B45A; color: #FFE08A; }
+.tx-chips button { min-height: 44px; padding: 0 20px; border-radius: 999px; background: rgba(255,255,255,.04); }
+.tx-chips .is-on { background: linear-gradient(180deg, #FFE9A6, #E9B143); border-color: #F0B45A; color: #2A1A05; }
+.tx-search { min-height: 44px; border-radius: 999px; padding: 0 16px; }
+.tx-list { gap: 6px; }
+.tx-row { border-radius: 14px; background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02)); border: 1px solid rgba(255,255,255,.08); cursor: default; }
+.tx-row.is-market, .tx-row:not(.is-news):not(.is-talk):not(.is-sell) { cursor: pointer; }
+.tx-row:hover { border-color: rgba(240,180,90,.55); }
+.tx-row.is-sel { border-color: #F0B45A; background: linear-gradient(90deg, rgba(240,180,90,.16), rgba(240,180,90,.04)); box-shadow: inset 3px 0 0 #F0B45A; }
+.tx-rate { border-radius: 10px; font-size: 22px; color: #FFE08A; }
+.tx-price b, .tx-val { color: #FFE08A; }
+.tx-btn { border-radius: 999px; background: linear-gradient(180deg, #FFE9A6, #E9B143 60%, #C58A2C); color: #2A1A05; box-shadow: inset 0 1px 0 rgba(255,255,255,.6); }
+.tx-btn.is-ghost { background: transparent; border: 1px solid rgba(255,255,255,.35); color: #fff; box-shadow: none; }
+.tx-btn.is-ghost:hover:not(:disabled) { border-color: #F0B45A; color: #FFE08A; }
+.tx-panel, .tx-pact { display: none; }
+
+@media (min-width: 1100px) {
+  .tx-pane.has-panel { grid-template-columns: minmax(0, 1fr) 340px; column-gap: 18px; align-items: start; }
+  .tx-pane.has-panel > *:not(.tx-panel) { grid-column: 1; }
+  .tx-panel { display: grid; gap: 16px; grid-column: 2; grid-row: 1 / span 6; position: sticky; top: 76px; padding: 20px; border: 1px solid rgba(255,255,255,.14); border-radius: 18px; background: linear-gradient(180deg, rgba(29,18,43,.92), rgba(9,6,15,.95)); box-shadow: 0 18px 50px rgba(0,0,0,.5); }
+  .tx-pp { display: flex; gap: 14px; align-items: center; }
+  .tx-pp .tx-pface, .tx-pp .pf { width: 84px; height: 84px; flex: none; border-radius: 50%; border: 3px solid #F0B45A; object-fit: cover; object-position: center top; background: #1D122B; }
+  .tx-pp div { display: grid; gap: 2px; min-width: 0; }
+  .tx-pp strong { font: 800 24px/1.1 var(--font-display); }
+  .tx-pp small, .tx-pp span { color: var(--chalk-2); font-size: 14px; }
+  .tx-pstats { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; margin: 0; }
+  .tx-pstats div { display: grid; gap: 2px; padding: 10px 8px; text-align: center; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
+  .tx-pstats dd { margin: 0; font: 900 26px/1 var(--font-display); color: #FFE08A; }
+  .tx-pstats dt { color: var(--chalk-3); font-size: 12px; order: 2; }
+  .tx-pact { display: grid; gap: 8px; }
+  .tx-pact .tx-btn { min-height: 48px; }
+  .tx-pnote { margin: 0; color: var(--card-red); font-size: 13px; }
+}
