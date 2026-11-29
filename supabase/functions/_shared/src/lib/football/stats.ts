@@ -5,7 +5,7 @@
  * are a pure function of the fixture and the squads of that day.
  */
 
-import { simulateFixture } from "./matchSim.ts";
+import { simulateFixture, type MatchEvent } from "./matchSim.ts";
 import { applyDeals, type Deal } from "./transfers.ts";
 import type { Renewal } from "./contracts.ts";
 import type { TrainingRow } from "./development.ts";
@@ -20,6 +20,8 @@ export type StatMatch = {
   status: string;
   matchday: number;
   season: string;
+  /** saved when the match was played; older matches have none and are worked out again */
+  events?: MatchEvent[] | null;
 };
 
 export type PlayerStat = { id: string; name: string; club: string; position: Position; goals: number; assists: number; total: number };
@@ -48,16 +50,18 @@ export function computeStats(opts: { matches: StatMatch[]; deals: Deal[]; league
       t.played += 1;
       teams.set(club, t);
     }
-    const sim = simulateFixture({
-      leagueKey: opts.leagueKey,
-      season: m.season,
-      matchday: m.matchday,
-      homeClub: m.home_club,
-      awayClub: m.away_club,
-      fixed: { home: m.home_score, away: m.away_score },
-      squads,
-    });
-    for (const e of sim.events) {
+    const events = Array.isArray(m.events) && m.events.length
+      ? m.events
+      : simulateFixture({
+          leagueKey: opts.leagueKey,
+          season: m.season,
+          matchday: m.matchday,
+          homeClub: m.home_club,
+          awayClub: m.away_club,
+          fixed: { home: m.home_score, away: m.away_score },
+          squads,
+        }).events;
+    for (const e of events) {
       if (e.type !== "goal" || !e.playerId) continue;
       const club = e.team === "home" ? m.home_club : m.away_club;
       const find = (id: string) => (squads![club] ?? []).find((p) => p.id === id);

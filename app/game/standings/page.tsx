@@ -68,9 +68,7 @@ export default function StandingsPage() {
 
         const { data, error: matchesError } = await supabase
           .from("league_matches")
-          .select(
-            "id, home_club, away_club, home_score, away_score, status, matchday, season"
-          )
+          .select("*")
           .eq("user_id", authData.user.id)
           .eq("league_id", league)
           .eq("season", season);

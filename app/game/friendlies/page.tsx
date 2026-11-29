@@ -129,7 +129,7 @@ export default function FriendliesPage() {
         awayClub = served.away;
         result = served.result;
       } else {
-        const sim = await withTimeout(loadSim(supabase, { userId, clubId: myClub, roomId: null, season, matchday: slot, leagueId }), 8000).catch(() => ({
+        const sim = await withTimeout(loadSim(supabase, { userId, clubId: myClub, roomId: null, season, matchday: slot, leagueId, friendly: true }), 8000).catch(() => ({
           bonus: {} as Record<string, number>,
           squads: undefined,
           style: undefined,

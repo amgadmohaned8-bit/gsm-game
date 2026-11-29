@@ -762,7 +762,7 @@ export default function FixturesPage() {
           homeScore={statsOf.home_score}
           awayScore={statsOf.away_score}
           label={`Matchday ${statsOf.matchday}`}
-          events={simulateFixture({ leagueKey: manager?.room_id ?? userId, season: statsOf.season, matchday: statsOf.matchday, homeClub: statsOf.home_club, awayClub: statsOf.away_club, fixed: { home: statsOf.home_score, away: statsOf.away_score } }).events}
+          events={statsOf.events?.length ? statsOf.events : simulateFixture({ leagueKey: manager?.room_id ?? userId, season: statsOf.season, matchday: statsOf.matchday, homeClub: statsOf.home_club, awayClub: statsOf.away_club, fixed: { home: statsOf.home_score, away: statsOf.away_score } }).events}
           onClose={() => setStatsOf(null)}
         />
       )}

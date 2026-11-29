@@ -14,7 +14,7 @@ import {
   type Player,
   type Position,
 } from "@/lib/football/squads";
-import { bonusFor } from "@/lib/football/strength";
+import { bonusFor, slotPositions } from "@/lib/football/strength";
 import { absenceOn, yellowsOf, YELLOWS_FOR_BAN } from "@/lib/football/availability";
 import { useTransfers } from "@/lib/football/useTransfers";
 import PlayerFace from "@/components/PlayerFace";
@@ -22,7 +22,6 @@ import { photoOf } from "@/lib/football/playerPhotos";
 import GsmMark from "@/components/GsmMark";
 import GameMenu from "@/components/GameMenu";
 import Icon from "@/components/Icon";
-import { arrangeByRole, roleFit, roleOf, slotRoles, type Role } from "@/lib/football/roles";
 import "./squad.css";
 import "./lineup.css";
 import "./lineup-skin.css";
@@ -32,6 +31,11 @@ type Filter = "ALL" | Position;
 
 const ORDER: Position[] = ["GK", "DF", "MF", "FW"];
 const formationNames = Object.keys(formations) as FormationName[];
+
+function initialsOf(name: string) {
+  const w = name.split(/\s+/).filter(Boolean);
+  return ((w[0]?.[0] ?? "") + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase();
+}
 
 function tone(rating: number) {
   return rating >= 85 ? "elite" : rating >= 78 ? "high" : rating >= 70 ? "mid" : "low";
@@ -79,23 +83,16 @@ export default function SquadPage() {
   useEffect(() => {
     if (!ctx || ready) return;
     let name: FormationName = "4-3-3";
-    let ids = arrangeByRole(bestEleven(players, name).map((p) => p.id), byId, name);
+    let ids = bestEleven(players, name).map((p) => p.id);
     try {
       const saved = JSON.parse(localStorage.getItem(`gsm-lineup:${ctx.userId}:${ctx.clubId}`) ?? "null");
       if (saved && formationNames.includes(saved.formation) && Array.isArray(saved.starters) && saved.starters.length === 11 && saved.starters.every((id: string) => byId.has(id))) {
         name = saved.formation;
         // an older save has no slot order: line it up by position
         ids = saved.slots ? saved.starters : ORDER.flatMap((g) => (saved.starters as string[]).filter((id) => byId.get(id)?.position === g));
-        // a lineup saved before detailed positions: same eleven, each line put in the slots that suit them
-        if (!saved.roles) {
-          ids = arrangeByRole(ids, byId, name);
-          // keep it, so the match uses the same order that this page shows
-          localStorage.setItem(`gsm-lineup:${ctx.userId}:${ctx.clubId}`, JSON.stringify({ formation: name, starters: ids, slots: true, roles: true }));
-          pushPref(`gsm-lineup:${ctx.userId}:${ctx.clubId}`);
-        }
       } else if (saved && formationNames.includes(saved.formation)) {
         name = saved.formation;
-        ids = arrangeByRole(bestEleven(players, name).map((p) => p.id), byId, name);
+        ids = bestEleven(players, name).map((p) => p.id);
       }
     } catch {
       /* a fresh lineup is fine */
@@ -110,7 +107,7 @@ export default function SquadPage() {
     setFormation(name);
     setStarters(ids);
     try {
-      localStorage.setItem(`gsm-lineup:${userId}:${clubId}`, JSON.stringify({ formation: name, starters: ids, slots: true, roles: true }));
+      localStorage.setItem(`gsm-lineup:${userId}:${clubId}`, JSON.stringify({ formation: name, starters: ids, slots: true }));
       pushPref(`gsm-lineup:${userId}:${clubId}`);
     } catch {
       /* the lineup still works for this visit */
@@ -120,7 +117,7 @@ export default function SquadPage() {
   function changeFormation(name: FormationName) {
     setPicked(null);
     setNote("");
-    save(name, arrangeByRole(bestEleven(players, name).map((p) => p.id), byId, name));
+    save(name, bestEleven(players, name).map((p) => p.id));
   }
 
   /** Tap a player, then tap another: they change places. Starters swap slots, a substitute takes a starter's slot. */
@@ -139,14 +136,11 @@ export default function SquadPage() {
     const next = starters.map((id) => (id === picked ? p.id : id === p.id ? picked : id));
     save(formation, next);
     setPicked(null);
-    const roles = slotRoles(formation);
-    const moved = next.map((id, i) => ({ pl: byId.get(id), role: roles[i] })).filter((x) => x.pl && (x.pl.id === p.id || x.pl.id === picked));
-    const msgs = moved.flatMap((x) => {
-      const f = roleFit(roleOf(x.pl!), x.role);
-      if (f === "bad") return [`${x.pl!.name} is a ${roleOf(x.pl!)} playing as ${x.role}: his rating counts for much less there.`];
-      if (f === "less") return [`${x.pl!.name} is a ${roleOf(x.pl!)} playing as ${x.role}: his rating counts for a little less there.`];
-      return [];
-    });
+    const slots = slotPositions(formation);
+    const msgs = next
+      .map((id, i) => ({ pl: byId.get(id), slot: slots[i] }))
+      .filter((x) => x.pl && (x.pl.id === p.id || x.pl.id === picked) && x.pl.position !== x.slot)
+      .map((x) => `${x.pl!.name} is a ${x.pl!.position} playing as ${x.slot}: his rating counts for less there.`);
     if (msgs.length) setNote(msgs.join(" "));
   }
 
@@ -173,7 +167,7 @@ export default function SquadPage() {
   const shape = { GK: 1, ...formations[formation] };
   let at = 0;
   const lines = ORDER.map((g) => {
-    const list = Array.from({ length: shape[g] }, (_, k) => ({ slot: g, role: slotRoles(formation)[at + k], idx: at + k, p: byId.get(starters[at + k]) }));
+    const list = Array.from({ length: shape[g] }, (_, k) => ({ slot: g, idx: at + k, p: byId.get(starters[at + k]) }));
     at += shape[g];
     return { key: g, list };
   }).reverse();
@@ -188,33 +182,38 @@ export default function SquadPage() {
     setSubsOpen(false);
   }
 
-  const badges = (p: Player) => {
+  const badges = (p: Player, cls = "lu") => {
     const a = outOf(p);
     const y = yellows(p);
     if (!a && !y) return null;
     return (
-      <span className="lu-flags">
-        {a && <i className={`lu-out is-${a.kind}`} title={a.label}>{a.kind === "ban" ? "BAN" : "INJ"}</i>}
-        {y > 0 && <i className={`lu-yc ${y >= YELLOWS_FOR_BAN - 1 ? "is-warn" : ""}`} title={`${y} yellow card${y === 1 ? "" : "s"} this season. ${YELLOWS_FOR_BAN} means a ban.`}>{y}</i>}
+      <span className={`${cls}-flags`}>
+        {a && <i className={`${cls}-out is-${a.kind}`} title={a.label}>{a.kind === "ban" ? "BAN" : "INJ"}</i>}
+        {y > 0 && <i className={`${cls}-yc ${y >= YELLOWS_FOR_BAN - 1 ? "is-warn" : ""}`} title={`${y} yellow card${y === 1 ? "" : "s"} this season. ${YELLOWS_FOR_BAN} means a ban.`}>{y}</i>}
       </span>
     );
   };
 
-  const card = (p: Player, opts: { role?: Role; small?: boolean; onTap: () => void }) => {
-    const nat = roleOf(p);
-    const fit = opts.role ? roleFit(nat, opts.role) : "ok";
-    const off = fit === "bad";
+  /** a square card: the photo (or the player's initials when there is none), the overall, his position and name */
+  const card = (p: Player, opts: { slot?: Position; small?: boolean; onTap: () => void }) => {
+    const off = !!opts.slot && p.position !== opts.slot;
+    const gone = outOf(p);
     return (
       <button key={p.id} type="button" data-pos={p.position}
-        className={`lu-card t-${tone(p.rating)} ${opts.small ? "is-small" : ""} ${picked === p.id ? "is-picked" : ""} ${off ? "is-off" : ""} ${fit === "less" ? "is-less" : ""} ${outOf(p) ? "is-out" : ""}`}
+        className={`sq-card t-${tone(p.rating)} ${opts.small ? "is-small" : ""} ${picked === p.id ? "is-picked" : ""} ${off ? "is-off" : ""} ${gone ? "is-out" : ""}`}
         onClick={opts.onTap}
         aria-pressed={picked === p.id}
-        aria-label={`${p.name}, ${p.position}${fit !== "ok" ? ` playing as ${opts.role}` : ""}, rating ${p.rating}${outOf(p) ? `, out: ${outOf(p)!.label}` : ""}`}>
-        {photoOf(p) ? <PlayerFace player={p} /> : <s className="lu-ph" aria-hidden="true" />}
-        <em className="lu-pos">{fit !== "ok" ? `${nat}>${opts.role}` : nat}</em>
-        {badges(p)}
-        <b className="lu-rate">{p.rating}</b>
-        <span className="lu-name"><Flag code={p.nationality} />{p.name}</span>
+        aria-label={`${p.name}, ${p.position}${off ? ` playing as ${opts.slot}` : ""}, rating ${p.rating}${gone ? `, out: ${gone.label}` : ""}`}>
+        <span className="sq-photo" aria-hidden="true">
+          <i className="sq-init">{initialsOf(p.name)}</i>
+          {photoOf(p) && <PlayerFace player={p} />}
+        </span>
+        <b className="sq-rate">{p.rating}</b>
+        {badges(p, "sq")}
+        <span className="sq-bar">
+          <em className="sq-pos">{off ? `${p.position}>${opts.slot}` : p.position}</em>
+          <span className="sq-name"><Flag code={p.nationality} />{p.name}</span>
+        </span>
       </button>
     );
   };
@@ -265,7 +264,7 @@ export default function SquadPage() {
         <div className="lu-marks" aria-hidden="true"><i className="lu-box lu-box-t" /><i className="lu-circle" /><i className="lu-box lu-box-b" /></div>
         {lines.map((line) => (
           <div key={line.key} className="lu-line">
-            {line.list.map(({ role, p }) => p && card(p, { role, onTap: () => tapPlayer(p) }))}
+            {line.list.map(({ slot, p }) => p && card(p, { slot, onTap: () => tapPlayer(p) }))}
           </div>
         ))}
       </section>
@@ -284,7 +283,7 @@ export default function SquadPage() {
           {chosen.flatMap(({ list }) => list).map((p) => (
             <button key={p.id} type="button" data-pos={p.position} className={`lu-bn t-${tone(p.rating)} ${picked === p.id ? "is-picked" : ""} ${outOf(p) ? "is-out" : ""}`} onClick={() => tapPlayer(p)} aria-pressed={picked === p.id} aria-label={`${p.name}, ${p.position}, rating ${p.rating}`}>
               {photoOf(p) ? <PlayerFace player={p} /> : <s className="lu-ph" aria-hidden="true" />}
-              <span><i>{p.name}</i><em>{roleOf(p)}</em><b>{p.rating}</b></span>{badges(p)}
+              <span><i>{p.name}</i><em>{p.position}</em><b>{p.rating}</b></span>{badges(p)}
             </button>
           ))}
           <button type="button" className="lu-bn is-more" onClick={() => setSubsOpen(true)}>All {bench.length}</button>

@@ -5,7 +5,7 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { simulateFixture, type SimulationResult } from "./matchSim.ts";
+import { simulateFixture, type MatchEvent, type SimulationResult } from "./matchSim.ts";
 import { aiStyle, matchup, recordStyle } from "./tactics.ts";
 import { recordCards } from "./availability.ts";
 import { scoreKey, sharedScores, shareScores, type SimContext } from "./strength.ts";
@@ -24,6 +24,8 @@ export type StoredMatch = {
   status: "scheduled" | "completed";
   kickoff_at: string | null;
   played_at?: string | null;
+  /** what happened in the match, saved when it was played: every page and every manager sees the same goals */
+  events?: MatchEvent[] | null;
 };
 
 export type PlayedMatchday = {
@@ -44,8 +46,8 @@ function runner(leagueKey: string, sim?: SimContext) {
     sim?.style && sim.myClub && (m.home_club === sim.myClub || m.away_club === sim.myClub)
       ? { homeStyle: m.home_club === sim.myClub ? sim.style : aiStyle(m.home_club), awayStyle: m.away_club === sim.myClub ? sim.style : aiStyle(m.away_club) }
       : {};
-  return (match: StoredMatch, fixed?: { home: number; away: number }) =>
-    simulateFixture({
+  return (match: StoredMatch, fixed?: { home: number; away: number; events?: MatchEvent[] }) => {
+    const r = simulateFixture({
       leagueKey,
       season: match.season,
       matchday: match.matchday,
@@ -54,9 +56,12 @@ function runner(leagueKey: string, sim?: SimContext) {
       homeBonus: withMatchup(match, match.home_club, match.away_club, bonus[match.home_club]),
       awayBonus: withMatchup(match, match.away_club, match.home_club, bonus[match.away_club]),
       ...styles(match),
-      fixed,
+      fixed: fixed ? { home: fixed.home, away: fixed.away } : undefined,
       squads: sim?.squads,
     });
+    // a match that was already played keeps the events it was played with
+    return fixed?.events?.length ? { ...r, events: fixed.events } : r;
+  };
 }
 
 /** a match already played, drawn again with its saved score (the events of the first half, for the half-time changes) */
@@ -72,7 +77,7 @@ export async function playMatchday(
   leagueKey: string,
   sim?: SimContext,
   /** scores the server already decided and saved: they are shown, nothing is rolled or written here */
-  authority?: { scores: Map<string, { home: number; away: number }>; playedAt: string }
+  authority?: { scores: Map<string, { home: number; away: number; events?: MatchEvent[] }>; playedAt: string }
 ): Promise<PlayedMatchday> {
   const round = all.filter(
     (match) => match.matchday === matchday && match.status === "scheduled"
@@ -105,14 +110,13 @@ export async function playMatchday(
         sim.roomId,
         season,
         matchday,
-        fresh.map((m) => ({ home: m.home_club, away: m.away_club, hs: results.get(m.id)!.home_score, as: results.get(m.id)!.away_score }))
+        fresh.map((m) => ({ home: m.home_club, away: m.away_club, hs: results.get(m.id)!.home_score, as: results.get(m.id)!.away_score, events: results.get(m.id)!.events }))
       );
       // two managers can start at the same moment: whoever saved first decides
       const winner = await sharedScores(client, sim.roomId, season, matchday);
       for (const match of fresh) {
         const saved = winner.get(scoreKey(match.home_club, match.away_club));
-        const mine = results.get(match.id)!;
-        if (saved && (saved.home !== mine.home_score || saved.away !== mine.away_score)) results.set(match.id, run(match, saved));
+        if (saved) results.set(match.id, run(match, saved));
       }
     }
   }
@@ -122,15 +126,24 @@ export async function playMatchday(
       const result = results.get(match.id);
       if (!result) return;
 
-      const { error } = authority ? { error: null } : await client
-        .from("league_matches")
-        .update({
-          home_score: result.home_score,
-          away_score: result.away_score,
-          status: "completed",
-          played_at: playedAt,
-        })
-        .eq("id", match.id);
+      const write = (withEvents: boolean) =>
+        client
+          .from("league_matches")
+          .update({
+            home_score: result.home_score,
+            away_score: result.away_score,
+            status: "completed",
+            played_at: playedAt,
+            ...(withEvents ? { events: result.events } : {}),
+          })
+          .eq("id", match.id);
+      let error: unknown = null;
+      if (!authority) {
+        // the events column comes with supabase/039_match_events.sql: without it the score is still saved
+        const first = await write(true);
+        error = first.error;
+        if (first.error) error = (await write(false)).error;
+      }
 
       if (error) throw error;
 
@@ -141,6 +154,7 @@ export async function playMatchday(
           away_score: result.away_score,
           status: "completed" as const,
           played_at: playedAt,
+          events: result.events,
         },
         result,
       };

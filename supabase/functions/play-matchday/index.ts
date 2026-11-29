@@ -81,7 +81,7 @@ async function handle(req: Request): Promise<Response> {
   const scheduled = round.filter((m) => m.status === "scheduled");
   if (!scheduled.length) {
     // already played (a double tap, a second phone): return what is saved
-    return reply(200, { scores: round.map((m) => ({ home: m.home_club, away: m.away_club, hs: m.home_score, as: m.away_score })), playedAt: mine.played_at, already: true });
+    return reply(200, { scores: round.map((m) => ({ home: m.home_club, away: m.away_club, hs: m.home_score, as: m.away_score, events: m.events ?? null })), playedAt: mine.played_at, already: true });
   }
 
   // the lineup and the tactic of THIS manager: saved ones first, then the ones the page just sent
@@ -97,7 +97,7 @@ async function handle(req: Request): Promise<Response> {
 
   const entries = [...(played.mine ? [played.mine] : []), ...played.others];
   return reply(200, {
-    scores: entries.map((e) => ({ home: e.match.home_club, away: e.match.away_club, hs: e.result.home_score, as: e.result.away_score })),
+    scores: entries.map((e) => ({ home: e.match.home_club, away: e.match.away_club, hs: e.result.home_score, as: e.result.away_score, events: e.result.events })),
     playedAt: entries[0]?.match.played_at ?? new Date().toISOString(),
   });
 }

@@ -6,10 +6,10 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { scoreKey } from "@/lib/football/strength";
-import type { SimulationResult } from "@/lib/football/matchSim";
+import type { MatchEvent, SimulationResult } from "@/lib/football/matchSim";
 import type { Revised } from "@/lib/football/halftime";
 
-export type ServerRound = { scores: Map<string, { home: number; away: number }>; playedAt: string };
+export type ServerRound = { scores: Map<string, { home: number; away: number; events?: MatchEvent[] }>; playedAt: string };
 
 export async function playOnServer(client: SupabaseClient, season: string, matchday: number, prefs: Record<string, string>): Promise<ServerRound | null> {
   const { data, error } = await client.functions.invoke("play-matchday", { body: { season, matchday, prefs } });
@@ -21,8 +21,8 @@ export async function playOnServer(client: SupabaseClient, season: string, match
     try { message = (await (error as { context: Response }).context.json()).error ?? message; } catch { /* keep the default */ }
     throw new Error(message);
   }
-  const rows = (data?.scores ?? []) as { home: string; away: string; hs: number; as: number }[];
-  return { scores: new Map(rows.map((r) => [scoreKey(r.home, r.away), { home: r.hs, away: r.as }])), playedAt: String(data?.playedAt ?? new Date().toISOString()) };
+  const rows = (data?.scores ?? []) as { home: string; away: string; hs: number; as: number; events?: MatchEvent[] | null }[];
+  return { scores: new Map(rows.map((r) => [scoreKey(r.home, r.away), { home: r.hs, away: r.as, ...(Array.isArray(r.events) && r.events.length ? { events: r.events } : {}) }])), playedAt: String(data?.playedAt ?? new Date().toISOString()) };
 }
 
 /** A cup, European or CAF round played by the server ("play-round"): the scores it saved, by match id. */

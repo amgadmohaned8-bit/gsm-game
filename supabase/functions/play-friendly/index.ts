@@ -77,7 +77,7 @@ async function handle(req: Request): Promise<Response> {
   store.clear();
   const { data: prefs } = await asUser.from("manager_prefs").select("k, v").eq("user_id", user.id);
   for (const r of prefs ?? []) store.set(r.k, r.v);
-  const sim = await loadSim(asUser, { userId: user.id, clubId: myClub, roomId: null, season, matchday: slot, leagueId });
+  const sim = await loadSim(asUser, { userId: user.id, clubId: myClub, roomId: null, season, matchday: slot, leagueId, friendly: true });
 
   // a friend's club plays as the friend set it up: his squad (with his sales), his lineup and his tactic
   let oppBonus = sim.bonus[opponent] ?? 0;
@@ -91,7 +91,7 @@ async function handle(req: Request): Promise<Response> {
       const { data: fp } = await admin.from("manager_prefs").select("k, v").eq("user_id", oppUser);
       for (const r of fp ?? []) store.set(r.k, r.v);
       try {
-        const fsim = await loadSim(admin, { userId: oppUser, clubId: opponent, roomId: null, season, matchday: slot, leagueId });
+        const fsim = await loadSim(admin, { userId: oppUser, clubId: opponent, roomId: null, season, matchday: slot, leagueId, friendly: true });
         if (fsim.squads?.[opponent]) sim.squads = { ...(sim.squads ?? {}), [opponent]: fsim.squads[opponent] };
         oppBonus = fsim.bonus[opponent] ?? oppBonus;
         const st = readTactic(oppUser, opponent)?.style;

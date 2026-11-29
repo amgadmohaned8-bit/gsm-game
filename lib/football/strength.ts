@@ -10,7 +10,7 @@
  * first manager to play a match saves its score, so everybody sees the same one.
  */
 
-import { roleLoss, roleOf, slotRoles } from "@/lib/football/roles";
+import type { MatchEvent } from "@/lib/football/matchSim";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { bestEleven, squadOf, formations, type FormationName, type Player, type Position } from "@/lib/football/squads";
 import { availableSquad } from "@/lib/football/availability";
@@ -36,11 +36,11 @@ export type SimContext = {
 export const MAX_BONUS = 20;
 const SCALE = 6;
 
-export type DayCtx = { key: string; season: string; matchday: number; /** fitness of the players, 45-100 */ fit?: Record<string, number> };
+export type DayCtx = { key: string; season: string; matchday: number; /** fitness of the players, 45-100 */ fit?: Record<string, number>; /** friendly: injuries, bans and cards do not apply */ noAbsence?: boolean };
 
 /** The formation and eleven for the next match: the saved lineup, with injured or banned players replaced. */
 export function currentLineup(userId: string, clubId: string, squad: Player[], day?: DayCtx): { formation: FormationName; starters: Player[] } {
-  const pool = day ? availableSquad(squad, day.key, day.season, day.matchday) : squad;
+  const pool = day && !day.noAbsence ? availableSquad(squad, day.key, day.season, day.matchday) : squad;
   const ok = new Set(pool.map((p) => p.id));
   try {
     const saved = JSON.parse(localStorage.getItem(`gsm-lineup:${userId}:${clubId}`) ?? "null");
@@ -91,8 +91,8 @@ export function bonusFor(eleven: Player[], clubId: string, fit?: Record<string, 
   const start = bestEleven(squadOf(clubId), "4-3-3");
   if (!eleven.length || !start.length) return 0;
   const base = start.reduce((sum, p) => sum + p.rating, 0) / start.length;
-  const slots = formation && eleven.length === 11 ? slotRoles(formation) : null;
-  const now = eleven.reduce((sum, p, i) => sum + tired(p, fit).rating - (slots ? roleLoss(roleOf(p), slots[i]) : 0), 0) / eleven.length;
+  const slots = formation && eleven.length === 11 ? slotPositions(formation) : null;
+  const now = eleven.reduce((sum, p, i) => sum + tired(p, fit).rating - (slots ? offPositionLoss(p.position, slots[i]) : 0), 0) / eleven.length;
   const raw = (now - base) * SCALE;
   return Math.max(-MAX_BONUS, Math.min(MAX_BONUS, Math.round(raw * 10) / 10));
 }
@@ -108,7 +108,7 @@ export function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
 /** Everything a match needs to know about squad strength. Never throws: the base ratings are the fallback. */
 export async function loadSim(
   client: SupabaseClient,
-  opts: { userId: string; clubId: string; roomId?: string | null; season: string; matchday: number | null; leagueId?: string | null }
+  opts: { userId: string; clubId: string; roomId?: string | null; season: string; matchday: number | null; leagueId?: string | null; friendly?: boolean }
 ): Promise<SimContext> {
   const bonus: Record<string, number> = {};
   let squads: Squads | undefined;
@@ -122,7 +122,7 @@ export async function loadSim(
     } else squads = state.squads; // a cup or European match: the club as it is today, signings included
     const mySquad = state.squads[opts.clubId] ?? [];
     if (opts.matchday !== null) fitness = await withTimeout(loadFitness(client, opts.userId, opts.season, opts.matchday, state.training, mySquad), 6000).catch(() => ({}));
-    const day = opts.matchday !== null ? { key: opts.roomId ?? opts.userId, season: opts.season, matchday: opts.matchday, fit: fitness } : undefined;
+    const day = opts.matchday !== null ? { key: opts.roomId ?? opts.userId, season: opts.season, matchday: opts.matchday, fit: fitness, noAbsence: !!opts.friendly } : undefined;
     bonus[opts.clubId] = strengthBonus(opts.userId, opts.clubId, state.squads[opts.clubId] ?? [], day);
   } catch {
     bonus[opts.clubId] = 0;
@@ -144,19 +144,18 @@ export async function loadSim(
 
 /* ---------- shared results ---------- */
 
-export type Score = { home: number; away: number };
+export type Score = { home: number; away: number; events?: MatchEvent[] };
 const pair = (home: string, away: string) => `${home}|${away}`;
 
 export async function sharedScores(client: SupabaseClient, roomId: string, season: string, matchday: number) {
   const out = new Map<string, Score>();
-  const { data } = await client
-    .from("room_results")
-    .select("home_club, away_club, home_score, away_score")
-    .eq("room_id", roomId)
-    .eq("season", season)
-    .eq("matchday", matchday);
-  for (const r of (data ?? []) as { home_club: string; away_club: string; home_score: number; away_score: number }[]) {
-    out.set(pair(r.home_club, r.away_club), { home: r.home_score, away: r.away_score });
+  type Row = { home_club: string; away_club: string; home_score: number; away_score: number; events?: MatchEvent[] | null };
+  const read = (cols: string) => client.from("room_results").select(cols).eq("room_id", roomId).eq("season", season).eq("matchday", matchday);
+  // the events column comes with supabase/039_match_events.sql: without it the scores still load
+  let res = await read("home_club, away_club, home_score, away_score, events");
+  if (res.error) res = await read("home_club, away_club, home_score, away_score");
+  for (const r of (res.data ?? []) as unknown as Row[]) {
+    out.set(pair(r.home_club, r.away_club), { home: r.home_score, away: r.away_score, ...(Array.isArray(r.events) && r.events.length ? { events: r.events } : {}) });
   }
   return out;
 }
@@ -166,13 +165,16 @@ export async function shareScores(
   roomId: string,
   season: string,
   matchday: number,
-  rows: { home: string; away: string; hs: number; as: number }[]
+  rows: { home: string; away: string; hs: number; as: number; events?: MatchEvent[] }[]
 ) {
   if (!rows.length) return;
-  await client.from("room_results").upsert(
-    rows.map((r) => ({ room_id: roomId, season, matchday, home_club: r.home, away_club: r.away, home_score: r.hs, away_score: r.as })),
-    { onConflict: "room_id,season,matchday,home_club,away_club", ignoreDuplicates: true }
-  );
+  const write = (withEvents: boolean) =>
+    client.from("room_results").upsert(
+      rows.map((r) => ({ room_id: roomId, season, matchday, home_club: r.home, away_club: r.away, home_score: r.hs, away_score: r.as, ...(withEvents && r.events ? { events: r.events } : {}) })),
+      { onConflict: "room_id,season,matchday,home_club,away_club", ignoreDuplicates: true }
+    );
+  const res = await write(true);
+  if (res.error) await write(false);
 }
 
 export const scoreKey = pair;

@@ -11,7 +11,6 @@ sql/fix_room_results.sql          -> شغّله مرة واحدة في Supabase 
 3) ارفع على Vercel (git push)
 node scripts/photos.mjs
 node scripts/build-edge.mjs
-npx.cmd supabase login
 npx.cmd supabase link --project-ref sjalvvowzcokiyozcwrc
 npx.cmd supabase functions deploy play-matchday --use-api
 npx.cmd supabase functions deploy play-round --use-api
