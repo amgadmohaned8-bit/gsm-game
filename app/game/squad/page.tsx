@@ -14,7 +14,7 @@ import {
   type Player,
   type Position,
 } from "@/lib/football/squads";
-import { bonusFor, slotPositions } from "@/lib/football/strength";
+import { bonusFor, savedExtras, slotPositions } from "@/lib/football/strength";
 import { absenceOn, yellowsOf, YELLOWS_FOR_BAN } from "@/lib/football/availability";
 import { useTransfers } from "@/lib/football/useTransfers";
 import PlayerFace from "@/components/PlayerFace";
@@ -54,6 +54,8 @@ export default function SquadPage() {
   const [formsOpen, setFormsOpen] = useState(false);
   const [subsOpen, setSubsOpen] = useState(false);
   const [note, setNote] = useState("");
+  const [captain, setCaptain] = useState<string | undefined>();
+  const [penalty, setPenalty] = useState<string | undefined>();
 
   const clubId = ctx?.clubId ?? "";
   const userId = ctx?.userId ?? "";
@@ -97,17 +99,22 @@ export default function SquadPage() {
     } catch {
       /* a fresh lineup is fine */
     }
+    const ex = savedExtras(ctx.userId, ctx.clubId);
+    setCaptain(ex.captain);
+    setPenalty(ex.penalty);
     setFormation(name);
     setStarters(ids);
     setReady(true);
   }, [ctx, ready, players, byId]);
 
 
-  function save(name: FormationName, ids: string[]) {
+  function save(name: FormationName, ids: string[], extra?: { captain?: string; penalty?: string }) {
+    const cap = extra ? extra.captain : captain;
+    const pen = extra ? extra.penalty : penalty;
     setFormation(name);
     setStarters(ids);
     try {
-      localStorage.setItem(`gsm-lineup:${userId}:${clubId}`, JSON.stringify({ formation: name, starters: ids, slots: true }));
+      localStorage.setItem(`gsm-lineup:${userId}:${clubId}`, JSON.stringify({ formation: name, starters: ids, slots: true, captain: cap, penalty: pen }));
       pushPref(`gsm-lineup:${userId}:${clubId}`);
     } catch {
       /* the lineup still works for this visit */
@@ -208,12 +215,14 @@ export default function SquadPage() {
           <i className="sq-init">{initialsOf(p.name)}</i>
           {photoOf(p) && <PlayerFace player={p} />}
         </span>
-        <b className="sq-rate">{p.rating}</b>
         {badges(p, "sq")}
-        <span className="sq-bar">
+        <span className="sq-top">
+          {captain === p.id && <i className="sq-cap" title="Captain">C</i>}
+          {penalty === p.id && <i className="sq-pk" title="Penalty taker">P</i>}
           <em className="sq-pos">{off ? `${p.position}>${opts.slot}` : p.position}</em>
-          <span className="sq-name"><Flag code={p.nationality} />{p.name}</span>
         </span>
+        <b className="sq-rate">{p.rating}</b>
+        <span className="sq-name"><Flag code={p.nationality} />{p.name}</span>
       </button>
     );
   };
@@ -268,6 +277,17 @@ export default function SquadPage() {
           </div>
         ))}
       </section>
+
+      {pickedPlayer && starters.includes(pickedPlayer.id) && (
+        <div className="lu-picks" role="group" aria-label="Roles">
+          <button type="button" className={captain === pickedPlayer.id ? "is-on" : ""} onClick={() => { const v = captain === pickedPlayer.id ? undefined : pickedPlayer.id; setCaptain(v); save(formation, starters, { captain: v, penalty }); }}>
+            {captain === pickedPlayer.id ? "Captain ✓" : "Make captain"}
+          </button>
+          <button type="button" className={penalty === pickedPlayer.id ? "is-on" : ""} onClick={() => { const v = penalty === pickedPlayer.id ? undefined : pickedPlayer.id; setPenalty(v); save(formation, starters, { captain, penalty: v }); }}>
+            {penalty === pickedPlayer.id ? "Penalty taker ✓" : "Penalty taker"}
+          </button>
+        </div>
+      )}
 
       <p className="lu-hint" role="status">
         {note || (!pickedPlayer && outStarters.length

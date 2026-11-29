@@ -1,68 +1,68 @@
-/* Squad cards: square, solid and easy to read.
-   Photo fills the card (initials when there is none), overall top left, injury / ban / yellow cards top right,
-   position and name on a dark bar at the bottom. The frame colour shows how good the player is. */
+/* Squad cards, in the style of a mobile football manager: a wide card with the photo on the left,
+   position and overall on the right, the name along the bottom. Injury / ban / yellow cards sit on the photo,
+   the captain (C) and the penalty taker (P) next to the position. The overall is gold for the best players. */
 .sq-card {
-  --cs: clamp(62px, 15.5vh, 132px);
-  --tier: #5B8DEF; --tier-soft: rgba(91, 141, 239, .45);
-  position: relative; display: block; flex: none; width: var(--cs); height: var(--cs); padding: 0; margin: 0;
-  overflow: hidden; border: 2px solid var(--tier); border-radius: calc(var(--cs) * .14); background: #0B1B3A; color: #fff; cursor: pointer;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(255, 255, 255, .12); transition: transform .15s ease, box-shadow .15s ease; touch-action: manipulation; font: inherit;
+  --cs: clamp(54px, 14vh, 100px);
+  --tier: #7DB7FF; --num: #fff;
+  position: relative; display: block; flex: none; width: calc(var(--cs) * 2.25); height: var(--cs); padding: 0; margin: 0; border: 0;
+  color: #fff; cursor: pointer; font: inherit; touch-action: manipulation; isolation: isolate;
+  clip-path: polygon(7% 0, 100% 0, 100% 78%, 93% 100%, 0 100%, 0 22%);
+  background: linear-gradient(135deg, #2F86E0 0%, #135AA8 38%, #0A2C5C 100%);
+  box-shadow: inset 0 0 0 2px var(--tier), inset 0 calc(var(--cs) * .5) calc(var(--cs) * .4) rgba(255, 255, 255, .1);
+  transition: transform .15s ease, filter .15s ease;
 }
-.sq-card.t-elite { --tier: #F5C84B; --tier-soft: rgba(245, 200, 75, .5); }
-.sq-card.t-high { --tier: #38BDF8; --tier-soft: rgba(56, 189, 248, .5); }
-.sq-card.t-mid { --tier: #5B8DEF; --tier-soft: rgba(91, 141, 239, .45); }
-.sq-card.t-low { --tier: #94A3B8; --tier-soft: rgba(148, 163, 184, .4); }
-.sq-card.is-small { --cs: 84px; }
-.sq-card:hover { transform: translateY(-2px); }
+.sq-card::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(115deg, rgba(255, 255, 255, .22) 0, rgba(255, 255, 255, 0) 38%); }
+.sq-card.t-elite { --tier: #F5C84B; --num: #FFE08A; background: linear-gradient(135deg, #3A7BD0 0%, #1A4C96 40%, #0A2C5C 100%); }
+.sq-card.t-low { --tier: #94A3B8; background: linear-gradient(135deg, #3B5E86 0%, #24415F 45%, #14263D 100%); }
+.sq-card.is-small { --cs: 54px; }
+.sq-card:hover { transform: translateY(-2px); filter: brightness(1.08); }
 .sq-card:active { transform: scale(.97); }
 .sq-card:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
-/* photo, or initials on the frame colour; a soft shade at the bottom keeps the name readable */
-.sq-photo { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 20%, var(--tier-soft), #0B1B3A 75%); }
-.sq-photo::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  background: linear-gradient(180deg, rgba(7, 18, 43, .35) 0, transparent 28%, transparent 48%, rgba(7, 18, 43, .92) 100%); }
-.sq-init { font: normal 400 calc(var(--cs) * .34)/1 "Russo One", sans-serif; letter-spacing: .02em; color: rgba(255, 255, 255, .9); margin: 14% 0 0 22%; }
-.sq-photo .pf { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; border: 0; border-radius: 0; background: #0B1B3A; }
+/* photo (or initials) on the left */
+.sq-photo { position: absolute; left: 4%; top: 7%; width: 36%; bottom: 27%; display: grid; place-items: center; overflow: hidden; border-radius: calc(var(--cs) * .08); background: rgba(5, 16, 38, .55); }
+.sq-init { font: normal 400 calc(var(--cs) * .27)/1 "Russo One", sans-serif; color: rgba(255, 255, 255, .85); }
+.sq-photo .pf { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; border: 0; border-radius: 0; background: transparent; }
 
-/* overall on top of the position, both on the left like a trading card */
-.sq-rate { position: absolute; left: calc(var(--cs) * .07); top: calc(var(--cs) * .05); z-index: 3; padding: 0;
-  font: normal 400 calc(var(--cs) * .26)/1 "Russo One", sans-serif; color: #fff; text-shadow: 0 2px 6px rgba(0, 0, 0, .7), 0 0 calc(var(--cs) * .12) var(--tier); background: none; }
-.sq-bar { display: contents; }
-.sq-pos { position: absolute; left: calc(var(--cs) * .07); bottom: calc(var(--cs) * .27); z-index: 3; font: 700 calc(var(--cs) * .09)/1 "Chakra Petch", sans-serif; font-style: normal;
-  padding: calc(var(--cs) * .025) calc(var(--cs) * .05); border-radius: 999px; color: #07122B; background: #94A3B8; letter-spacing: .04em; }
-.sq-card[data-pos="GK"] .sq-pos { background: #34D399; }
-.sq-card[data-pos="DF"] .sq-pos { background: #38BDF8; }
-.sq-card[data-pos="MF"] .sq-pos { background: #FBBF24; }
-.sq-card[data-pos="FW"] .sq-pos { background: #C4B5FD; }
-.sq-card.is-off .sq-pos { background: #F87171; }
+/* position and overall on the right */
+.sq-top { position: absolute; right: 9%; top: 9%; z-index: 2; display: flex; align-items: center; gap: calc(var(--cs) * .05); }
+.sq-pos { font: 700 calc(var(--cs) * .17)/1 "Chakra Petch", sans-serif; font-style: normal; letter-spacing: .04em; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+.sq-card.is-off .sq-pos { color: #FCA5A5; }
+.sq-rate { position: absolute; right: 9%; top: 25%; z-index: 2; font: normal 400 calc(var(--cs) * .42)/1 "Russo One", sans-serif; color: var(--num); text-shadow: 0 2px 5px rgba(0, 0, 0, .55); }
 
-/* name: flag and surname-sized text on the shade, with the frame colour as a thin line above */
-.sq-name { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; align-items: center; justify-content: center; gap: calc(var(--cs) * .05);
-  min-width: 0; padding: calc(var(--cs) * .05) calc(var(--cs) * .06) calc(var(--cs) * .06); overflow: hidden; white-space: nowrap;
-  font: 700 calc(var(--cs) * .115)/1.15 "Chakra Petch", sans-serif; letter-spacing: .02em; text-shadow: 0 1px 4px rgba(0, 0, 0, .8); }
-.sq-name::before { content: ""; position: absolute; left: 18%; right: 18%; top: 0; height: 2px; border-radius: 2px; background: var(--tier); opacity: .9; }
-.sq-name > :first-child { flex: none; width: auto; height: calc(var(--cs) * .1); border-radius: 1px; }
+/* captain and penalty taker */
+.sq-cap, .sq-pk { display: grid; place-items: center; width: calc(var(--cs) * .2); height: calc(var(--cs) * .2); border-radius: 50%; font: 700 calc(var(--cs) * .13)/1 "Chakra Petch", sans-serif; font-style: normal; }
+.sq-cap { background: #F5C84B; color: #1C1300; }
+.sq-pk { background: #fff; color: #0A2C5C; }
 
-/* injury, ban, yellow cards */
-.sq-flags { position: absolute; right: calc(var(--cs) * .05); top: calc(var(--cs) * .05); z-index: 4; display: grid; gap: calc(var(--cs) * .03); justify-items: end; }
-.sq-out, .sq-yc { display: block; font: 700 calc(var(--cs) * .115)/1 "Chakra Petch", sans-serif; font-style: normal; padding: calc(var(--cs) * .035) calc(var(--cs) * .06); border-radius: calc(var(--cs) * .05); letter-spacing: .03em; }
-.sq-out { background: #EF4444; color: #fff; }
-.sq-out.is-ban { background: #7F1D1D; color: #fff; box-shadow: 0 0 0 1px #FCA5A5; }
-.sq-yc { background: #FACC15; color: #1C1300; min-width: calc(var(--cs) * .17); text-align: center; }
+/* name along the bottom */
+.sq-name { position: absolute; left: 6%; right: 6%; bottom: 5%; z-index: 2; display: flex; align-items: center; justify-content: center; gap: calc(var(--cs) * .06); min-width: 0; overflow: hidden; white-space: nowrap;
+  font: 700 max(9px, calc(var(--cs) * .17))/1.1 "Chakra Petch", sans-serif; text-transform: uppercase; letter-spacing: .02em; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); }
+.sq-name > :first-child { flex: none; width: auto; height: calc(var(--cs) * .12); border-radius: 1px; }
+
+/* injury, ban, yellow cards, over the photo */
+.sq-flags { position: absolute; left: 4%; top: 7%; z-index: 3; display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--cs) * .03); }
+.sq-out { display: block; font: 700 max(8px, calc(var(--cs) * .13))/1 "Chakra Petch", sans-serif; font-style: normal; padding: calc(var(--cs) * .03) calc(var(--cs) * .06); border-radius: calc(var(--cs) * .04); letter-spacing: .03em; background: #EF4444; color: #fff; }
+.sq-out.is-ban { background: #7F1D1D; box-shadow: 0 0 0 1px #FCA5A5; }
+.sq-yc { display: grid; place-items: center; width: calc(var(--cs) * .17); height: calc(var(--cs) * .24); border-radius: 2px; background: #FACC15; color: #1C1300; font: 700 calc(var(--cs) * .13)/1 "Chakra Petch", sans-serif; font-style: normal; box-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
 .sq-yc.is-warn { box-shadow: 0 0 0 2px #EF4444; }
 
 /* states */
-.sq-card.is-picked { border-color: #fff; transform: translateY(-4px); box-shadow: 0 0 0 3px var(--tier), 0 0 calc(var(--cs) * .3) var(--tier), 0 10px 18px rgba(0, 0, 0, .5); }
-.sq-card.is-out { border-color: #EF4444; }
-.sq-card.is-out .sq-photo, .sq-card.is-out .sq-rate { filter: grayscale(1) brightness(.55); }
-.sq-card.is-off { border-style: dashed; }
+.sq-card.is-picked { transform: translateY(-4px) scale(1.04); filter: brightness(1.15); z-index: 5; box-shadow: inset 0 0 0 3px #fff, inset 0 0 calc(var(--cs) * .35) var(--tier); }
+.sq-card.is-out { filter: grayscale(.9) brightness(.7); box-shadow: inset 0 0 0 2px #EF4444; }
+.sq-card.is-out .sq-flags { filter: none; }
+.sq-card.is-off { box-shadow: inset 0 0 0 2px #F87171, inset 0 0 calc(var(--cs) * .2) rgba(248, 113, 113, .5); }
+
+/* captain / penalty buttons under the pitch, shown when a starter is picked */
+.lu-picks { display: flex; justify-content: center; gap: 8px; margin: 2px 0 4px; }
+.lu-picks button { min-height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .28); background: rgba(10, 44, 92, .85); color: #fff; font: 700 13px/1 "Chakra Petch", sans-serif; cursor: pointer; }
+.lu-picks button.is-on { background: #F5C84B; color: #1C1300; border-color: #F5C84B; }
 
 /* one place for substitutes: the bench bar. On a short screen the bar is hidden, so the Subs button comes back. */
 .lu-actions .lu-subs-btn { display: none; }
 @media (max-height: 520px) {
   .lu-actions .lu-subs-btn { display: inline-flex; }
-  .sq-card { --cs: clamp(50px, 16.5vh, 100px); }
-  .sq-pos { display: none; }
-  .sq-rate { top: calc(var(--cs) * .06); }
+  .sq-card { --cs: clamp(50px, 14.5vh, 92px); }
+  .sq-card.is-small { --cs: 50px; }
 }
 @media (prefers-reduced-motion: reduce) { .sq-card { transition: none; } .sq-card:hover, .sq-card.is-picked { transform: none; } }

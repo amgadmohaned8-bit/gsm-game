@@ -114,6 +114,7 @@ async function handle(req: Request): Promise<Response> {
     homeBonus: (homeClub === myClub ? (sim.bonus[myClub] ?? 0) + shine + (myStyle ? matchup(myStyle, oppStyle) : 0) : oppBonus + (friendStyle && myStyle ? matchup(oppStyle, myStyle) : 0)),
     awayBonus: (awayClub === myClub ? (sim.bonus[myClub] ?? 0) + shine + (myStyle ? matchup(myStyle, oppStyle) : 0) : oppBonus + (friendStyle && myStyle ? matchup(oppStyle, myStyle) : 0)),
     ...(myStyle ? { homeStyle: homeClub === myClub ? myStyle : oppStyle, awayStyle: awayClub === myClub ? myStyle : oppStyle } : {}),
+    ...(sim.penalty ? (homeClub === myClub ? { homePen: sim.penalty } : { awayPen: sim.penalty }) : {}),
     squads: sim.squads,
   });
 

@@ -32,12 +32,22 @@ export type SimContext = {
   myClub?: string;
   /** how fresh each of my players is */
   fitness?: Record<string, number>;
+  /** the penalty taker the manager chose (player id) */
+  penalty?: string;
 };
 
 export const MAX_BONUS = 20;
 const SCALE = 6;
 
 export type DayCtx = { key: string; season: string; matchday: number; /** fitness of the players, 45-100 */ fit?: Record<string, number>; /** friendly: injuries, bans and cards do not apply */ noAbsence?: boolean };
+
+/** Captain and penalty taker, saved with the lineup (kept on this device and in the manager's prefs). */
+export function savedExtras(userId: string, clubId: string): { captain?: string; penalty?: string } {
+  try {
+    const saved = JSON.parse(localStorage.getItem(`gsm-lineup:${userId}:${clubId}`) ?? "null");
+    return { captain: typeof saved?.captain === "string" ? saved.captain : undefined, penalty: typeof saved?.penalty === "string" ? saved.penalty : undefined };
+  } catch { return {}; }
+}
 
 /** The formation and eleven for the next match: the saved lineup, with injured or banned players replaced. */
 export function currentLineup(userId: string, clubId: string, squad: Player[], day?: DayCtx): { formation: FormationName; starters: Player[] } {
@@ -140,7 +150,7 @@ export async function loadSim(
       /* the other managers play at base strength */
     }
   }
-  return { bonus, roomId: opts.roomId ?? null, squads, style: readTactic(opts.userId, opts.clubId)?.style, myClub: opts.clubId, fitness };
+  return { bonus, roomId: opts.roomId ?? null, squads, style: readTactic(opts.userId, opts.clubId)?.style, myClub: opts.clubId, fitness, penalty: savedExtras(opts.userId, opts.clubId).penalty };
 }
 
 /* ---------- shared results ---------- */

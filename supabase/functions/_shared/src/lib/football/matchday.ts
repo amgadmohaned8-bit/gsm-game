@@ -56,6 +56,8 @@ function runner(leagueKey: string, sim?: SimContext) {
       homeBonus: withMatchup(match, match.home_club, match.away_club, bonus[match.home_club]),
       awayBonus: withMatchup(match, match.away_club, match.home_club, bonus[match.away_club]),
       ...styles(match),
+      ...(sim?.penalty && sim.myClub === match.home_club ? { homePen: sim.penalty } : {}),
+      ...(sim?.penalty && sim.myClub === match.away_club ? { awayPen: sim.penalty } : {}),
       fixed: fixed ? { home: fixed.home, away: fixed.away } : undefined,
       squads: sim?.squads,
     });

@@ -14,7 +14,7 @@ import { africaRatings } from "@/lib/football/africa";
 import { europeRatings } from "@/lib/football/europeClubs";
 import { pickScorers, type Squads } from "@/lib/football/goals";
 import { squads as baseSquads } from "@/lib/football/squads";
-import { availableSquad, injuryBonus } from "@/lib/football/availability";
+import { absenceOn, availableSquad, injuryBonus } from "@/lib/football/availability";
 
 export type MatchEvent = {
   minute: number;
@@ -132,6 +132,9 @@ export type SimOptions = {
   homeStyle?: StyleId;
   awayStyle?: StyleId;
   fixed?: { home: number; away: number };
+  /** the manager's chosen penalty taker (player id), for his own club */
+  homePen?: string;
+  awayPen?: string;
   /** squads to pick the scorers from (club id -> players) */
   squads?: Squads;
 };
@@ -261,6 +264,10 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   for (const s of sides) {
     if (!penalty[s]) continue;
     const g = events.find((e) => e.type === "goal" && e.team === s);
+    const takerId = s === "home" ? key.homePen : key.awayPen;
+    const taker = takerId ? (pool[s === "home" ? key.homeClub : key.awayClub] ?? []).find((x) => x.id === takerId) : undefined;
+    const takerOk = taker && !absenceOn(key.leagueKey, key.season, taker.id, key.matchday) && taker.position !== "GK";
+    if (g && takerOk) { g.player = taker.name; g.playerId = taker.id; }
     if (g) { g.pen = true; g.assist = undefined; g.assistId = undefined; g.text = `GOAL from the penalty spot! ${g.player ?? ""} (${nameOfSide(s)})`.replace("!  ", "! "); }
   }
   events.push(...incidents);
