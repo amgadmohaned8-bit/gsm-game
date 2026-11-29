@@ -44,6 +44,7 @@ export type ContMatch = {
   season: string;
   round_no: number;
   slot: number;
+  played_at?: string | null;
   group_no: number | null;
   home_club: string;
   away_club: string;

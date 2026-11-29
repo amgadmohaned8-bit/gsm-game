@@ -132,6 +132,7 @@ export default function FriendliesPage() {
         const sim = await withTimeout(loadSim(supabase, { userId, clubId: myClub, roomId: null, season, matchday: slot, leagueId }), 8000).catch(() => ({
           bonus: {} as Record<string, number>,
           squads: undefined,
+          style: undefined,
         }));
         const home = Math.random() < 0.5; // only the venue is random
         const shine = 4 + Math.floor(Math.random() * 4);

@@ -1,4 +1,3 @@
-
 "use client";
 
 import Flag from "@/components/Flag";

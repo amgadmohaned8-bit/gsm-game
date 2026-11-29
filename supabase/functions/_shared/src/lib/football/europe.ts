@@ -76,6 +76,7 @@ export type EuroMatch = {
   season: string;
   round_no: number;
   slot: number;
+  played_at?: string | null;
   home_club: string;
   away_club: string;
   home_score: number | null;
