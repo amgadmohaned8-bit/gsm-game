@@ -172,3 +172,95 @@
  .lu-side-cards { gap:7px; padding:8px; }
  .lu-side-stats div { padding:6px 10px; }
 }
+
+
+/* Final GSM squad polish: square cards, stadium-like pitch, clean bench rail */
+.lu { background:#03040b; }
+.lu-top { min-height:68px; }
+.lu-actions { margin-left:auto; }
+.lu-content { grid-template-columns:minmax(0,1fr) minmax(270px,22%); gap:14px; padding:10px 14px 12px; }
+.lu-main { min-height:0; }
+.lu-pitch {
+  position:relative; isolation:isolate; border:1px solid rgba(186,145,255,.28);
+  border-radius:12px; overflow:hidden;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.18),transparent 42%),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.018) 0 2px,transparent 2px 5px),
+    repeating-linear-gradient(180deg,#12613d 0 12.5%,#0c5033 12.5% 25%);
+  box-shadow:inset 0 0 90px rgba(0,0,0,.38),0 12px 34px rgba(0,0,0,.42);
+}
+.lu-pitch::before {
+  inset:0; clip-path:none; opacity:.9;
+  background:
+    radial-gradient(ellipse 90% 24% at 50% 0%,rgba(198,220,255,.24),transparent 70%),
+    radial-gradient(ellipse 100% 25% at 50% 100%,rgba(0,0,0,.18),transparent 75%),
+    repeating-linear-gradient(180deg,rgba(255,255,255,.035) 0 12.5%,rgba(0,0,0,.045) 12.5% 25%);
+}
+.lu-pitch::after {
+  inset:0; clip-path:none; pointer-events:none;
+  background:linear-gradient(90deg,rgba(0,0,0,.28),transparent 12%,transparent 88%,rgba(0,0,0,.28)),
+    radial-gradient(ellipse at 50% 48%,transparent 42%,rgba(0,0,0,.24) 100%);
+}
+.lu-marks { z-index:1; clip-path:none; }
+.lu-marks i,.lu-marks::after { border-color:rgba(238,248,240,.52); border-width:1.5px; }
+.lu-marks::after { border-top:1.5px solid rgba(238,248,240,.52); }
+.lu-line { z-index:2; }
+.lu-pitch .lu-card {
+  width:clamp(82px,10.4vw,124px); aspect-ratio:1/1; height:auto;
+  border:1.5px solid rgba(224,190,119,.9); border-radius:10px;
+  clip-path:none; background:linear-gradient(145deg,#15213b 0%,#080d1b 72%,#151126 100%);
+  box-shadow:0 8px 20px rgba(0,0,0,.62),inset 0 0 0 1px rgba(255,255,255,.08);
+}
+.lu-pitch .lu-card::before { content:""; position:absolute; inset:0; z-index:1; pointer-events:none; border-radius:inherit; background:linear-gradient(135deg,rgba(255,255,255,.1),transparent 38%); }
+.lu-pitch .lu-card::after { border-radius:inherit; background:linear-gradient(180deg,rgba(0,0,0,.2),transparent 28%,transparent 58%,rgba(0,0,0,.92)); }
+.lu-pitch .lu-card .pf,.lu-pitch .lu-card .lu-ph {
+  inset:7% 0 7%; width:100%; height:86%; object-fit:cover; object-position:center 16%;
+}
+.lu-pitch .lu-card .lu-rate { top:7%; left:8%; font-size:clamp(19px,2vw,27px); }
+.lu-pitch .lu-card .lu-pos { top:27%; left:9%; font-size:10px; background:rgba(0,0,0,.72); }
+.lu-pitch .lu-card .lu-name {
+  left:3%; right:3%; bottom:5%; display:flex; justify-content:center; align-items:center;
+  overflow:hidden; text-overflow:ellipsis; font-size:clamp(9px,.85vw,12px); line-height:1.1;
+  padding:4px 2px; text-align:center; white-space:nowrap; background:rgba(0,0,0,.28);
+}
+.lu-pitch .lu-card .lu-name .flag { flex:none; }
+.lu-pitch .lu-card .lu-flags { top:34%; right:6%; }
+.lu-side { border-color:rgba(151,75,235,.48); box-shadow:0 10px 30px rgba(0,0,0,.32),inset 0 0 28px rgba(124,48,204,.05); }
+.lu-side-heading { flex:none; display:flex; align-items:center; justify-content:space-between; min-height:43px; padding:0 14px; border-bottom:1px solid var(--edge); background:linear-gradient(90deg,rgba(126,45,205,.22),transparent); }
+.lu-side-heading strong { color:#e9d9ff; font:900 13px var(--font-display); letter-spacing:.12em; }
+.lu-side-heading span { color:#9f94b7; font-size:11px; }
+.lu-side-cards { flex:1; min-height:0; overflow:auto; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-content:start; gap:10px; padding:12px; }
+.lu-side-cards .lu-card.is-small { width:100%; aspect-ratio:1/1; height:auto; clip-path:none; border-radius:9px; border:1px solid rgba(204,169,105,.78); background:linear-gradient(145deg,#18213a,#070b17); }
+.lu-side-cards .lu-card.is-small .pf,.lu-side-cards .lu-card.is-small .lu-ph { inset:7% 0 7%; width:100%; height:86%; object-fit:cover; object-position:center 15%; }
+.lu-side-cards .lu-card.is-small .lu-rate { top:7%; left:8%; font-size:22px; }
+.lu-side-cards .lu-card.is-small .lu-pos { top:27%; left:9%; }
+.lu-side-cards .lu-card.is-small .lu-name { left:3%; right:3%; bottom:5%; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; text-align:center; }
+.lu-side-cards .lu-card.is-small::after { border-radius:inherit; background:linear-gradient(180deg,rgba(0,0,0,.18),transparent 42%,rgba(0,0,0,.9)); }
+.lu-side-all { margin-top:0; }
+.lu-side-stats h3 { color:#c8a5ff; }
+.lu-hint { display:none !important; }
+@media (max-width:1100px) and (min-width:901px) {
+ .lu-content { grid-template-columns:minmax(0,1fr) 250px; gap:10px; padding:8px; }
+ .lu-pitch .lu-card { width:clamp(76px,9.5vw,106px); }
+ .lu-side-cards { gap:7px; padding:8px; }
+}
+@media (max-width:900px) {
+ .lu { height:auto; min-height:100svh; overflow:visible; }
+ .lu-content { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(560px,72svh) auto; }
+ .lu-pitch { min-height:560px; }
+ .lu-pitch .lu-card { width:clamp(70px,14vw,108px); }
+ .lu-side { max-height:none; }
+ .lu-side-cards { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+@media (max-width:560px) {
+ .lu-top { flex-wrap:wrap; }
+ .lu-actions { width:auto; margin-left:auto; }
+ .lu-actions .lu-btn { min-height:36px; padding:0 8px; }
+ .lu-content { padding:7px; }
+ .lu-content { grid-template-rows:minmax(490px,68svh) auto; }
+ .lu-pitch { min-height:490px; }
+ .lu-pitch .lu-card { width:clamp(56px,16vw,78px); }
+ .lu-pitch .lu-card .lu-name { font-size:8px; }
+ .lu-side-cards { grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+ .lu-side-cards .lu-card.is-small .lu-name { font-size:9px; }
+}

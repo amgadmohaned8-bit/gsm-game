@@ -253,9 +253,6 @@ export default function SquadPage() {
           <button type="button" className="lu-btn" onClick={() => router.push("/game/tactics")}>
             <Icon name="tactics" size={18} /><span>Tactics</span>
           </button>
-          <button type="button" className="lu-btn is-gold" onClick={() => setSubsOpen(true)}>
-            <Icon name="squad" size={18} /><span>Subs</span><b>{bench.length}</b>
-          </button>
           <GameMenu />
         </div>
       </header>
@@ -270,17 +267,10 @@ export default function SquadPage() {
               </div>
             ))}
           </section>
-          <p className="lu-hint" role="status">
-            {note || (!pickedPlayer && outStarters.length
-              ? `${outStarters.map((p) => p.name).join(", ")} cannot play the next match. Tap him, then a substitute, to replace him.`
-              : pickedPlayer
-              ? `${pickedPlayer.name} picked. Tap a ${starters.includes(pickedPlayer.id) ? "starter to swap places, or choose a substitute" : "starter to bring him on"}.`
-              : "Tap a player, then another, to change their places.")}
-          </p>
         </div>
 
         <aside className="lu-side" aria-label="Substitutes and squad stats">
-          <div className="lu-side-tabs"><span className="is-active">SUBS</span><button type="button" onClick={() => { setShowAll(true); setSubsOpen(true); }}>RESERVES</button><button type="button" onClick={() => { setShowAll(true); setFilter("ALL"); setSubsOpen(true); }}>ALL PLAYERS</button></div>
+          <div className="lu-side-heading"><strong>BENCH</strong><span>{bench.length} available</span></div>
           <div className="lu-side-cards">
             {chosen.flatMap(({ list }) => list).map((p) => card(p, { small: true, onTap: () => tapPlayer(p) }))}
             {bench.length === 0 && <p className="lu-side-empty">No substitutes available</p>}
