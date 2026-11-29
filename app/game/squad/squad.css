@@ -28,8 +28,8 @@
   linear-gradient(160deg, rgba(20,28,44,.94), rgba(8,12,22,.94)); transition: transform .2s var(--ease-out), box-shadow .2s; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%); }
 .sq-dot b { font-family: var(--font-display); font-size: 22px; line-height: 1; }
 .sq-dot i { position: absolute; top: 5px; right: 8px; font: 800 9px var(--font-text); font-style: normal; color: var(--chalk-3); letter-spacing: .08em; }
-.sq-dot span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; text-shadow: 0 1px 3px #000; align-self: end; }
-.sq-dot small { color: var(--chalk-3); font-size: 12px; min-height: 12px; }
+.sq-dot span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 700; text-shadow: 0 1px 3px #000; align-self: end; }
+.sq-dot small { color: var(--chalk-3); font-size: 10px; min-height: 12px; }
 .sq-dot:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(0,0,0,.4); }
 .sq-dot.t-elite { border-top-color: var(--brass-hi); } .sq-dot.t-elite b { color: var(--brass-hi); }
 .sq-dot.t-high { border-top-color: var(--pitch); }
@@ -58,7 +58,7 @@
 .sq-name { display: grid; min-width: 0; }
 .sq-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
 .sq-name small { color: var(--chalk-3); font-size: 12px; }
-.sq-badge { padding: 3px 8px; border: 1px solid var(--line-2); color: var(--chalk-3); font-size: 12px; font-weight: 800; }
+.sq-badge { padding: 3px 8px; border: 1px solid var(--line-2); color: var(--chalk-3); font-size: 11px; font-weight: 800; }
 .sq-badge.is-start { border-color: var(--pitch); color: var(--pitch); }
 .sq-val { color: var(--chalk-2); font-size: 13px; font-weight: 700; min-width: 64px; text-align: right; }
 .sq-rate { display: grid; place-items: center; height: 34px; font-family: var(--font-display); font-weight: 800; font-size: 20px; background: var(--ink-1); }
@@ -73,7 +73,7 @@
   .sq-row { grid-template-columns: 26px minmax(0, 1fr) auto 38px; }
   .sq-val { display: none; }
   .sq-dot b { font-size: 18px; }
-  .sq-dot span { font-size: 12px; }
+  .sq-dot span { font-size: 10px; }
 }
 
 /* one column: the pitch, then the substitutes under it */
