@@ -3,12 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { allClubs as clubs, leagueOfClub } from "@/lib/football/leagueClubs";
 import type { MatchEvent } from "@/lib/football/matchSim";
-import { pick, studioScript, type Line } from "@/lib/football/commentary";
+import { egyptStudioScript, pick, studioScript, type Line } from "@/lib/football/commentary";
 import { commentatorFor, voiceOf } from "@/lib/football/commentators";
 import PitchView, { type VarCheck } from "@/components/PitchView";
 import { photoOf } from "@/lib/football/playerPhotos";
 import { matchKits } from "@/lib/football/kits";
 import "@/app/game/fixtures/fixtures.css";
+import MatchStats from "@/components/MatchStats";
 import PressConference from "@/components/PressConference";
 import HalftimePanel, { type HalftimeChange } from "@/components/HalftimePanel";
 import type { Revised } from "@/lib/football/halftime";
@@ -123,13 +124,13 @@ function Studio({ homeClub, awayClub, myClub, label = "Today's match", onDone }:
   const home = clubOf(homeClub);
   const away = clubOf(awayClub);
   // the Egyptian league has its own studio (green neon); every other league keeps the blue one
-  const egypt = leagueOfClub(myClub) === "egyptian-premier-league";
+  const egypt = [myClub, homeClub, awayClub].some((c) => leagueOfClub(c) === "egyptian-premier-league");
   const script = useMemo<Line[]>(
     () =>
       home && away
-        ? studioScript({ home, away, myClub, label })
+        ? (egypt ? egyptStudioScript : studioScript)({ home, away, myClub, label })
         : [{ who: "m", name: "كريم", text: "أهلاً بيكم في استوديو GSM! الماتش يبدأ دلوقتي." }],
-    [home, away, myClub, label]
+    [home, away, myClub, label, egypt]
   );
 
   const [i, setI] = useState(0);
@@ -175,6 +176,7 @@ function Studio({ homeClub, awayClub, myClub, label = "Today's match", onDone }:
           <em>LIVE · 8:00 PM</em>
         </div>
         <div className="bc-live" aria-hidden="true"><i /> LIVE</div>
+        {egypt && <p className="bc-guests" dir="rtl" lang="ar">في الاستوديو: سيف زاهر · إبراهيم عبد الجواد</p>}
       </div>
 
       <div className={`bc-caption gx-cut is-${line.who}`} key={i} dir="rtl" lang="ar">
@@ -293,6 +295,7 @@ function Match({
   halftime,
 }: Props) {
   const [data, setData] = useState({ events, homeScore, awayScore });
+  const [statsOpen, setStatsOpen] = useState(false);
   const home = clubOf(homeClub);
   const away = clubOf(awayClub);
   const homeName = home?.name ?? homeClub;
@@ -645,12 +648,16 @@ function Match({
               Skip to full time
             </button>
           ) : (
-            <button type="button" ref={button} className="gx-btn" onClick={onClose}>
-              {closeLabel}
-            </button>
+            <>
+              <button type="button" className="gx-btn is-ghost" onClick={() => setStatsOpen(true)}>Statistics</button>
+              <button type="button" ref={button} className="gx-btn" onClick={onClose}>
+                {closeLabel}
+              </button>
+            </>
           )}
         </div>
       </div>
+      {statsOpen && <MatchStats homeClub={homeClub} awayClub={awayClub} homeScore={data.homeScore} awayScore={data.awayScore} events={data.events} onClose={() => setStatsOpen(false)} />}
     </div>
   );
 }

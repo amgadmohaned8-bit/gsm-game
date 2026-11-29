@@ -11,6 +11,7 @@
  * first manager to play a match saves its score, so everybody sees the same one.
  */
 
+import { roleLoss, roleOf, slotRoles } from "./roles.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { bestEleven, squadOf, formations, type FormationName, type Player, type Position } from "./squads.ts";
 import { availableSquad } from "./availability.ts";
@@ -91,8 +92,8 @@ export function bonusFor(eleven: Player[], clubId: string, fit?: Record<string, 
   const start = bestEleven(squadOf(clubId), "4-3-3");
   if (!eleven.length || !start.length) return 0;
   const base = start.reduce((sum, p) => sum + p.rating, 0) / start.length;
-  const slots = formation && eleven.length === 11 ? slotPositions(formation) : null;
-  const now = eleven.reduce((sum, p, i) => sum + tired(p, fit).rating - (slots ? offPositionLoss(p.position, slots[i]) : 0), 0) / eleven.length;
+  const slots = formation && eleven.length === 11 ? slotRoles(formation) : null;
+  const now = eleven.reduce((sum, p, i) => sum + tired(p, fit).rating - (slots ? roleLoss(roleOf(p), slots[i]) : 0), 0) / eleven.length;
   const raw = (now - base) * SCALE;
   return Math.max(-MAX_BONUS, Math.min(MAX_BONUS, Math.round(raw * 10) / 10));
 }

@@ -245,8 +245,8 @@ export function canSell(squad: Player[], player: Player): string | null {
   return left < need ? `You need at least ${need} ${player.position} players.` : null;
 }
 
-/** Egyptian league: at most 5 foreign (non-Egyptian) players per club. */
-export const MAX_FOREIGN = 5;
+/** Egyptian league: at most 7 foreign (non-Egyptian) players per club. */
+export const MAX_FOREIGN = 7;
 export function foreignBlock(clubId: string, squad: { id: string; nationality: string }[], player: { nationality: string } | undefined | null): string | null {
   if (!player || player.nationality === "EG" || !(clubId in egyptTiers)) return null;
   const n = squad.filter((p) => p.nationality !== "EG").length;
@@ -559,7 +559,7 @@ export async function loadTransferState(
       listings = mineOnly(l2 as Listing[] | null);
       squads = view(deals);
     }
-    return { deals, listings, squads, training, renewals, offers: resolveListings(userId, listings, squads, myClub, matchday ?? 0).offers, aiDeals: others, net: transfersNet(deals, myClub) + friendlyMoney + awardMoney - renewalFees + bank.cash, matchday, bank };
+    return { deals, listings, squads, training, renewals, offers: resolveListings(userId, listings, squads, myClub, matchday ?? 99).offers, aiDeals: others, net: transfersNet(deals, myClub) + friendlyMoney + awardMoney - renewalFees + bank.cash, matchday, bank };
   }
 
   return { deals, listings, squads, training, renewals, offers: [], aiDeals: others, net: transfersNet(deals, myClub) + friendlyMoney + awardMoney - renewalFees + bank.cash, matchday, bank };

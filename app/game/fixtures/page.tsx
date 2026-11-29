@@ -39,6 +39,8 @@ import { saveLineup } from "@/lib/football/fitness";
 import { availableSquad } from "@/lib/football/availability";
 import { reviseSecondHalf, type Revised } from "@/lib/football/halftime";
 import { squadOf, type Player } from "@/lib/football/squads";
+import MatchStats from "@/components/MatchStats";
+import { simulateFixture } from "@/lib/football/matchSim";
 import MatchOverlay from "@/components/MatchOverlay";
 import "./fixtures.css";
 
@@ -78,6 +80,7 @@ export default function FixturesPage() {
   const [error, setError] = useState("");
   const [now, setNow] = useState(0); // set after mount: nowMs() during the first render breaks static prerendering
   const [tab, setTab] = useState<Tab>("upcoming");
+  const [statsOf, setStatsOf] = useState<StoredMatch | null>(null);
   const [pickedRound, setPickedRound] = useState(0); // 0 = the latest round that was played
   const [saving, setSaving] = useState(false);
   const liveSquad = useRef<Player[]>([]);
@@ -235,7 +238,7 @@ export default function FixturesPage() {
       const mineIn = (h: string, a: string) => h === manager.selected_club || a === manager.selected_club;
       try {
         for (const c of await fetchCup(supabase, userId, season, manager.selected_league)) {
-          if (mineIn(c.home_club, c.away_club)) out.push({ id: `cup-${c.id}`, code: "CUP", label: "League Cup", href: "/game/cup", home_club: c.home_club, away_club: c.away_club, home_score: c.home_score, away_score: c.away_score, pens_home: c.pens_home, pens_away: c.pens_away, status: c.status, at: null });
+          if (mineIn(c.home_club, c.away_club)) out.push({ id: `cup-${c.id}`, code: "CUP", label: "League Cup", href: "/game/cup", home_club: c.home_club, away_club: c.away_club, home_score: c.home_score, away_score: c.away_score, pens_home: c.pens_home, pens_away: c.pens_away, status: c.status, at: c.kickoff_at ? new Date(c.kickoff_at).getTime() : null });
         }
       } catch { /* no league cup yet */ }
       try {
@@ -243,14 +246,14 @@ export default function FixturesPage() {
           const setup = await fetchContSetup(supabase, userId, comp);
           if (!setup) continue;
           for (const c of await fetchCont(supabase, userId, comp, setup.season)) {
-            if (mineIn(c.home_club, c.away_club)) out.push({ id: `cont-${c.id}`, code: "CAF", label: `${cafCup(comp)?.name ?? "CAF"} · ${contRoundLabel(c.round_no)}`, href: "/game/continental", home_club: c.home_club, away_club: c.away_club, home_score: c.home_score, away_score: c.away_score, pens_home: c.pens_home, pens_away: c.pens_away, status: c.status, at: null });
+            if (mineIn(c.home_club, c.away_club)) out.push({ id: `cont-${c.id}`, code: "CAF", label: `${cafCup(comp)?.name ?? "CAF"} · ${contRoundLabel(c.round_no)}`, href: "/game/continental", home_club: c.home_club, away_club: c.away_club, home_score: c.home_score, away_score: c.away_score, pens_home: c.pens_home, pens_away: c.pens_away, status: c.status, at: c.played_at ? new Date(c.played_at).getTime() : null });
           }
         }
       } catch { /* no CAF cup */ }
       try {
         for (const setup of await fetchEuroSetups(supabase, userId)) {
           for (const c of await fetchEuro(supabase, userId, setup.comp_id, setup.season)) {
-            if (mineIn(c.home_club, c.away_club)) out.push({ id: `euro-${c.id}`, code: setup.comp_id.toUpperCase(), label: `${setup.comp_id === "ucl" ? "Champions League" : "Europa League"} · ${euroRoundLabel(c.round_no)}`, href: "/game/europe", home_club: c.home_club, away_club: c.away_club, home_score: c.home_score, away_score: c.away_score, pens_home: c.pens_home, pens_away: c.pens_away, status: c.status, at: null });
+            if (mineIn(c.home_club, c.away_club)) out.push({ id: `euro-${c.id}`, code: setup.comp_id.toUpperCase(), label: `${setup.comp_id === "ucl" ? "Champions League" : "Europa League"} · ${euroRoundLabel(c.round_no)}`, href: "/game/europe", home_club: c.home_club, away_club: c.away_club, home_score: c.home_score, away_score: c.away_score, pens_home: c.pens_home, pens_away: c.pens_away, status: c.status, at: c.played_at ? new Date(c.played_at).getTime() : null });
           }
         }
       } catch { /* no European cup */ }
@@ -666,13 +669,15 @@ export default function FixturesPage() {
                 </div>
                 <button type="button" aria-label="Next matchday" disabled={round >= lastRound} onClick={() => setPickedRound(round + 1)}>&#8250;</button>
               </div>
+              <p className="fx-r-hint">Tap a played match to see its statistics.</p>
               <ul className="fx-round-list">
                 {roundMatches.map((m) => {
                   const h = clubOf(m.home_club), a = clubOf(m.away_club);
                   const done = m.status === "completed";
                   const mineRow = m.home_club === myClub || m.away_club === myClub;
                   return (
-                    <li key={m.id} className={mineRow ? "is-mine" : undefined}>
+                    <li key={m.id} className={`${mineRow ? "is-mine" : ""} ${done ? "is-open" : ""}`.trim() || undefined}
+                      {...(done ? { role: "button", tabIndex: 0, "aria-label": `Statistics: ${h?.name ?? m.home_club} ${m.home_score} - ${m.away_score} ${a?.name ?? m.away_club}`, onClick: () => setStatsOf(m), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setStatsOf(m); } } } : {})}>
                       <span className="fx-r-home">{h?.name ?? m.home_club}{h && <img src={h.logo} alt="" />}</span>
                       <b className="fx-r-score">{done ? `${m.home_score} - ${m.away_score}` : "vs"}</b>
                       <span className="fx-r-away">{a && <img src={a.logo} alt="" />}{a?.name ?? m.away_club}</span>
@@ -749,6 +754,18 @@ export default function FixturesPage() {
           )}
         </section>
       </div>
+
+      {statsOf && statsOf.home_score !== null && statsOf.away_score !== null && (
+        <MatchStats
+          homeClub={statsOf.home_club}
+          awayClub={statsOf.away_club}
+          homeScore={statsOf.home_score}
+          awayScore={statsOf.away_score}
+          label={`Matchday ${statsOf.matchday}`}
+          events={simulateFixture({ leagueKey: manager?.room_id ?? userId, season: statsOf.season, matchday: statsOf.matchday, homeClub: statsOf.home_club, awayClub: statsOf.away_club, fixed: { home: statsOf.home_score, away: statsOf.away_score } }).events}
+          onClose={() => setStatsOf(null)}
+        />
+      )}
 
       {playing?.mine && (
         playing.mine && (

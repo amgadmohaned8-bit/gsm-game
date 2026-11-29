@@ -194,8 +194,10 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   const adjust = { home: 0, away: 0 };
   const penalty = { home: false, away: false };
 
+  // a friendly has no cards: nobody is booked or sent off, so nothing carries over to the league
+  const friendly = key.leagueKey.startsWith("friendly");
   for (const s of sides) {
-    if (er() < 0.04) {
+    if (!friendly && er() < 0.04) {
       const minute = 20 + Math.floor(er() * 65);
       const p = someone(s);
       incidents.push({ minute, type: "foul", team: other(s), card: "red", player: p?.name, playerId: p?.id, text: `Red card! ${p?.name ?? "A player"} (${nameOfSide(s)}) is sent off.` });
@@ -204,7 +206,7 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
       if (er() < 0.35 * left) adjust[s] -= 1;
     }
   }
-  const yellows = Math.floor(er() * 4);
+  const yellows = friendly ? 0 : Math.floor(er() * 4);
   for (let i = 0; i < yellows; i++) {
     const s: Side = er() < 0.5 ? "home" : "away";
     const p = someone(s);
@@ -212,7 +214,7 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   }
   // a match has more bookings than that: a few more from a stream of their own
   const yr = createRng(seedFromString([key.leagueKey, key.season, key.matchday, key.homeClub, key.awayClub, "yellows"].join("|")));
-  const more = Math.floor(yr() * 3);
+  const more = friendly ? 0 : Math.floor(yr() * 3);
   for (let i = 0; i < more; i++) {
     const s: Side = yr() < 0.5 ? "home" : "away";
     const p = someone(s, yr());

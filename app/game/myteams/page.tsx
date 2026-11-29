@@ -202,10 +202,10 @@ export default function MyTeamsPage() {
                 <button type="button" onClick={() => router.push("/game/settings")} aria-label="Settings"><Icon name="sliders" size={30} strokeWidth={2.2} /></button>
                 <button type="button" onClick={() => router.push("/game/social")} aria-label="Social"><Icon name="chat" size={30} strokeWidth={2.2} /></button>
               </div>
-              <button type="button" className="mt-me" onClick={() => router.push("/game/manager")} aria-label="Open my profile">
+              <div className="mt-me">
                 <span className="mt-avatar">{manager?.avatar ? <img src={manager.avatar} alt="" /> : <b>{(manager?.manager_name ?? "M").slice(0, 1).toUpperCase()}</b>}</span>
                 <h1>{manager?.manager_name || "Manager"}</h1>
-              </button>
+              </div>
               <div className="mt-rank">
                 <span className="mt-shield"><b>{me?.level ?? "–"}</b></span>
                 <span className="mt-xp-bar">
@@ -232,7 +232,7 @@ export default function MyTeamsPage() {
                 <small>Matches</small>
                 <strong>{totals.played}</strong>
               </button>
-              <button type="button" className="mt-tile" onClick={() => router.push("/game/manager#mgr-trophies")}>
+              <button type="button" className="mt-tile" onClick={() => router.push("/game/trophies")}>
                 <Icon name="flag" size={54} className="mt-art" strokeWidth={1.2} />
                 <small>Trophies</small>
                 <strong>{me ? me.trophies : "–"}</strong>

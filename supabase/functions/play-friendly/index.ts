@@ -124,16 +124,6 @@ async function handle(req: Request): Promise<Response> {
   });
   if (ins) return reply(500, { error: "Could not save the friendly." });
 
-  // match practice: the starters gain a small share of a training session
-  try {
-    const own = sim.squads?.[myClub] ?? squadOf(myClub);
-    const tr = currentLineup(user.id, myClub, own).starters.map((p) => ({
-      user_id: user.id, league_id: leagueId, season, matchday: -(slot * 10 + count + 1), player_id: p.id,
-      gain: Math.max(0.01, Math.round(sessionGain(p.age) * 0.2 * 100) / 100),
-    }));
-    if (tr.length) await admin.from("training_sessions").insert(tr);
-  } catch { /* the friendly still counts */ }
-
   return reply(200, { home: homeClub, away: awayClub, result });
 }
 

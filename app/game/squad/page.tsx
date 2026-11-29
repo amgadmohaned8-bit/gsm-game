@@ -14,13 +14,15 @@ import {
   type Player,
   type Position,
 } from "@/lib/football/squads";
-import { bonusFor, slotPositions } from "@/lib/football/strength";
+import { bonusFor } from "@/lib/football/strength";
+import { absenceOn, yellowsOf, YELLOWS_FOR_BAN } from "@/lib/football/availability";
 import { useTransfers } from "@/lib/football/useTransfers";
 import PlayerFace from "@/components/PlayerFace";
 import { photoOf } from "@/lib/football/playerPhotos";
 import GsmMark from "@/components/GsmMark";
 import GameMenu from "@/components/GameMenu";
 import Icon from "@/components/Icon";
+import { arrangeByRole, roleFit, roleOf, slotRoles, type Role } from "@/lib/football/roles";
 import "./squad.css";
 import "./lineup.css";
 import "./lineup-skin.css";
@@ -53,12 +55,30 @@ export default function SquadPage() {
   const club = clubs.find((c) => c.id === clubId);
   const players = useMemo(() => (ctx ? (ctx.state.squads[ctx.clubId] ?? []) : []), [ctx]);
   const byId = useMemo(() => new Map(players.map((p) => [p.id, p])), [players]);
+  /** who cannot play the next match (injury or ban), and the yellow cards of the season */
+  // worked out once per squad (reading the card log is slow when repeated for every card)
+  const status = useMemo(() => {
+    const m = new Map<string, { out: ReturnType<typeof absenceOn>; yc: number }>();
+    if (!ctx) return m;
+    for (const p of players) {
+      let out: ReturnType<typeof absenceOn> = null;
+      let yc = 0;
+      try {
+        out = ctx.matchday ? absenceOn(ctx.roomId ?? ctx.userId, ctx.season, p.id, ctx.matchday) : null;
+        yc = yellowsOf(p.id, ctx.season);
+      } catch { /* no status */ }
+      m.set(p.id, { out, yc });
+    }
+    return m;
+  }, [ctx, players]);
+  const outOf = (p: Player) => status.get(p.id)?.out ?? null;
+  const yellows = (p: Player) => status.get(p.id)?.yc ?? 0;
 
   // the lineup this manager saved before (kept on this device)
   useEffect(() => {
     if (!ctx || ready) return;
     let name: FormationName = "4-3-3";
-    let ids = bestEleven(players, name).map((p) => p.id);
+    let ids = arrangeByRole(bestEleven(players, name).map((p) => p.id), byId, name);
     try {
       const saved = JSON.parse(localStorage.getItem(`gsm-lineup:${ctx.userId}:${ctx.clubId}`) ?? "null");
       if (saved && formationNames.includes(saved.formation) && Array.isArray(saved.starters) && saved.starters.length === 11 && saved.starters.every((id: string) => byId.has(id))) {
@@ -67,7 +87,7 @@ export default function SquadPage() {
         ids = saved.slots ? saved.starters : ORDER.flatMap((g) => (saved.starters as string[]).filter((id) => byId.get(id)?.position === g));
       } else if (saved && formationNames.includes(saved.formation)) {
         name = saved.formation;
-        ids = bestEleven(players, name).map((p) => p.id);
+        ids = arrangeByRole(bestEleven(players, name).map((p) => p.id), byId, name);
       }
     } catch {
       /* a fresh lineup is fine */
@@ -92,7 +112,7 @@ export default function SquadPage() {
   function changeFormation(name: FormationName) {
     setPicked(null);
     setNote("");
-    save(name, bestEleven(players, name).map((p) => p.id));
+    save(name, arrangeByRole(bestEleven(players, name).map((p) => p.id), byId, name));
   }
 
   /** Tap a player, then tap another: they change places. Starters swap slots, a substitute takes a starter's slot. */
@@ -105,15 +125,25 @@ export default function SquadPage() {
     const b = starters.includes(p.id);
     if (!a && !b) return setPicked(p.id); // two substitutes: nothing to swap
 
+    const incoming = a && b ? null : byId.get(a ? p.id : picked);
+    const gone = incoming ? outOf(incoming) : null;
+    if (incoming && gone) { setPicked(null); return setNote(`${incoming.name} cannot play the next match: ${gone.label}.`); }
     const next = starters.map((id) => (id === picked ? p.id : id === p.id ? picked : id));
     save(formation, next);
     setPicked(null);
-    const slots = slotPositions(formation);
-    const off = next.map((id, i) => ({ pl: byId.get(id), slot: slots[i] })).filter((x) => x.pl && x.pl.position !== x.slot && (x.pl.id === p.id || x.pl.id === picked));
-    if (off.length) setNote(off.map((x) => `${x.pl!.name} is a ${x.pl!.position} playing as ${x.slot}: his rating counts for less there.`).join(" "));
+    const roles = slotRoles(formation);
+    const moved = next.map((id, i) => ({ pl: byId.get(id), role: roles[i] })).filter((x) => x.pl && (x.pl.id === p.id || x.pl.id === picked));
+    const msgs = moved.flatMap((x) => {
+      const f = roleFit(roleOf(x.pl!), x.role);
+      if (f === "bad") return [`${x.pl!.name} is a ${roleOf(x.pl!)} playing as ${x.role}: his rating counts for much less there.`];
+      if (f === "less") return [`${x.pl!.name} is a ${roleOf(x.pl!)} playing as ${x.role}: his rating counts for a little less there.`];
+      return [];
+    });
+    if (msgs.length) setNote(msgs.join(" "));
   }
 
   const eleven = starters.map((id) => byId.get(id)!).filter(Boolean);
+  const outStarters = eleven.filter((p) => outOf(p));
   const bench = players.filter((p) => !starters.includes(p.id)).sort((a, b) => b.rating - a.rating);
   const rating = teamRating(eleven.length ? eleven : players, formation);
   const effect = bonusFor(eleven, clubId, undefined, formation);
@@ -131,12 +161,11 @@ export default function SquadPage() {
     );
   }
 
-  const slots = slotPositions(formation);
   // the pitch from the forwards down to the goalkeeper; each line is a run of slots
   const shape = { GK: 1, ...formations[formation] };
   let at = 0;
   const lines = ORDER.map((g) => {
-    const list = Array.from({ length: shape[g] }, (_, k) => ({ slot: g, idx: at + k, p: byId.get(starters[at + k]) }));
+    const list = Array.from({ length: shape[g] }, (_, k) => ({ slot: g, role: slotRoles(formation)[at + k], idx: at + k, p: byId.get(starters[at + k]) }));
     at += shape[g];
     return { key: g, list };
   }).reverse();
@@ -151,16 +180,31 @@ export default function SquadPage() {
     setSubsOpen(false);
   }
 
-  const card = (p: Player, opts: { slot?: Position; small?: boolean; onTap: () => void }) => {
-    const off = opts.slot && p.position !== opts.slot;
+  const badges = (p: Player) => {
+    const a = outOf(p);
+    const y = yellows(p);
+    if (!a && !y) return null;
+    return (
+      <span className="lu-flags">
+        {a && <i className={`lu-out is-${a.kind}`} title={a.label}>{a.kind === "ban" ? "BAN" : "INJ"}</i>}
+        {y > 0 && <i className={`lu-yc ${y >= YELLOWS_FOR_BAN - 1 ? "is-warn" : ""}`} title={`${y} yellow card${y === 1 ? "" : "s"} this season. ${YELLOWS_FOR_BAN} means a ban.`}>{y}</i>}
+      </span>
+    );
+  };
+
+  const card = (p: Player, opts: { role?: Role; small?: boolean; onTap: () => void }) => {
+    const nat = roleOf(p);
+    const fit = opts.role ? roleFit(nat, opts.role) : "ok";
+    const off = fit === "bad";
     return (
       <button key={p.id} type="button" data-pos={p.position}
-        className={`lu-card t-${tone(p.rating)} ${opts.small ? "is-small" : ""} ${picked === p.id ? "is-picked" : ""} ${off ? "is-off" : ""}`}
+        className={`lu-card t-${tone(p.rating)} ${opts.small ? "is-small" : ""} ${picked === p.id ? "is-picked" : ""} ${off ? "is-off" : ""} ${fit === "less" ? "is-less" : ""} ${outOf(p) ? "is-out" : ""}`}
         onClick={opts.onTap}
         aria-pressed={picked === p.id}
-        aria-label={`${p.name}, ${p.position}${off ? ` playing as ${opts.slot}` : ""}, rating ${p.rating}`}>
+        aria-label={`${p.name}, ${p.position}${fit !== "ok" ? ` playing as ${opts.role}` : ""}, rating ${p.rating}${outOf(p) ? `, out: ${outOf(p)!.label}` : ""}`}>
         {photoOf(p) ? <PlayerFace player={p} /> : <s className="lu-ph" aria-hidden="true" />}
-        <em className="lu-pos">{off ? `${p.position}>${opts.slot}` : p.position}</em>
+        <em className="lu-pos">{fit !== "ok" ? `${nat}>${opts.role}` : nat}</em>
+        {badges(p)}
         <b className="lu-rate">{p.rating}</b>
         <span className="lu-name"><Flag code={p.nationality} />{p.name}</span>
       </button>
@@ -213,13 +257,15 @@ export default function SquadPage() {
         <div className="lu-marks" aria-hidden="true"><i className="lu-box lu-box-t" /><i className="lu-circle" /><i className="lu-box lu-box-b" /></div>
         {lines.map((line) => (
           <div key={line.key} className="lu-line">
-            {line.list.map(({ slot, p }) => p && card(p, { slot, onTap: () => tapPlayer(p) }))}
+            {line.list.map(({ role, p }) => p && card(p, { role, onTap: () => tapPlayer(p) }))}
           </div>
         ))}
       </section>
 
       <p className="lu-hint" role="status">
-        {note || (pickedPlayer
+        {note || (!pickedPlayer && outStarters.length
+          ? `${outStarters.map((p) => p.name).join(", ")} cannot play the next match. Tap him, then a substitute, to replace him.`
+          : pickedPlayer
           ? `${pickedPlayer.name} picked. Tap a ${starters.includes(pickedPlayer.id) ? "starter to swap places, or open Subs to bring a substitute on" : "starter to bring him on"}.`
           : "Tap a player, then another, to change their places.")}
       </p>
@@ -228,9 +274,9 @@ export default function SquadPage() {
         <div className="lu-bhead"><strong>Bench</strong><small>Tap to swap in</small></div>
         <div className="lu-bscroll">
           {chosen.flatMap(({ list }) => list).map((p) => (
-            <button key={p.id} type="button" data-pos={p.position} className={`lu-bn t-${tone(p.rating)} ${picked === p.id ? "is-picked" : ""}`} onClick={() => tapPlayer(p)} aria-pressed={picked === p.id} aria-label={`${p.name}, ${p.position}, rating ${p.rating}`}>
+            <button key={p.id} type="button" data-pos={p.position} className={`lu-bn t-${tone(p.rating)} ${picked === p.id ? "is-picked" : ""} ${outOf(p) ? "is-out" : ""}`} onClick={() => tapPlayer(p)} aria-pressed={picked === p.id} aria-label={`${p.name}, ${p.position}, rating ${p.rating}`}>
               {photoOf(p) ? <PlayerFace player={p} /> : <s className="lu-ph" aria-hidden="true" />}
-              <span><i>{p.name}</i><em>{p.position}</em><b>{p.rating}</b></span>
+              <span><i>{p.name}</i><em>{roleOf(p)}</em><b>{p.rating}</b></span>{badges(p)}
             </button>
           ))}
           <button type="button" className="lu-bn is-more" onClick={() => setSubsOpen(true)}>All {bench.length}</button>

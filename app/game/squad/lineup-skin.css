@@ -24,10 +24,8 @@
 .lu-marks i, .lu-marks::after { border-color: rgba(255, 255, 255, .6); }
 
 /* players: round faces with a blue glow, an overall badge, a name plate */
-.lu-pitch .lu-card { animation: lu-rise .7s cubic-bezier(.2, .8, .2, 1) backwards; transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
-.lu-line:nth-child(1) .lu-card { animation-delay: .35s; } .lu-line:nth-child(2) .lu-card { animation-delay: .25s; } .lu-line:nth-child(3) .lu-card { animation-delay: .15s; } .lu-line:nth-child(4) .lu-card { animation-delay: .05s; }
-@keyframes lu-rise { from { opacity: 0; transform: translateY(40px) scale(.85); } to { opacity: 1; } }
-.lu-pitch .lu-card:hover { transform: translateY(-8px) scale(1.08); z-index: 3; }
+.lu-pitch .lu-card { transition: transform .2s; }
+.lu-pitch .lu-card:hover { transform: translateY(-3px); z-index: 3; }
 .lu-pitch .lu-card .pf, .lu-pitch .lu-card .lu-ph, .lu-pitch .lu-card.t-mid .pf, .lu-pitch .lu-card.t-mid .lu-ph, .lu-pitch .lu-card.t-low .pf, .lu-pitch .lu-card.t-low .lu-ph { border: 3px solid #2563EB; background-color: #0F2347; box-shadow: 0 8px 14px rgba(0, 0, 0, .55), 0 0 22px rgba(37, 99, 235, .75); }
 .lu-pitch .lu-card:hover .pf, .lu-pitch .lu-card:hover .lu-ph { box-shadow: 0 12px 18px rgba(0, 0, 0, .55), 0 0 32px rgba(56, 189, 248, .95); }
 .lu-pitch .lu-card .lu-rate { background: #38BDF8; color: #04122B; font-family: "Russo One", sans-serif; font-weight: 400; border-radius: 9px; }
@@ -38,10 +36,8 @@
 .lu-card[data-pos="MF"] .lu-pos, .lu-bn[data-pos="MF"] em { background: #38BDF8; color: #04122B; }
 .lu-card[data-pos="FW"] .lu-pos, .lu-bn[data-pos="FW"] em { background: #C4B5FD; color: #04122B; }
 .lu-card .lu-pos { font-family: "Chakra Petch", sans-serif; font-weight: 700; }
-.lu-pitch .lu-card.is-picked .pf, .lu-pitch .lu-card.is-picked .lu-ph { border-color: #BAE6FD; animation: lu-pulse 1.8s ease-in-out infinite; }
-@keyframes lu-pulse { 0%, 100% { box-shadow: 0 0 0 4px rgba(56, 189, 248, .3), 0 0 26px rgba(56, 189, 248, .7); } 50% { box-shadow: 0 0 0 9px rgba(56, 189, 248, .18), 0 0 44px rgba(56, 189, 248, 1); } }
-.lu-pitch .lu-card.is-picked::before { content: "Swap"; position: absolute; left: 50%; top: -20px; z-index: 4; padding: 0 10px; font: 700 11px/18px "Chakra Petch", sans-serif; letter-spacing: .1em; color: #04122B; background: #38BDF8; border-radius: 9px; animation: lu-bob 1.8s ease-in-out infinite; translate: -50% 0; }
-@keyframes lu-bob { 50% { transform: translateY(-5px); } }
+.lu-pitch .lu-card.is-picked .pf, .lu-pitch .lu-card.is-picked .lu-ph { border-color: #BAE6FD; box-shadow: 0 0 0 6px rgba(56, 189, 248, .35), 0 0 26px rgba(56, 189, 248, .85); }
+.lu-pitch .lu-card.is-picked::before { content: "Swap"; position: absolute; left: 50%; top: -20px; z-index: 4; padding: 0 10px; font: 700 11px/18px "Chakra Petch", sans-serif; letter-spacing: .1em; color: #04122B; background: #38BDF8; border-radius: 9px; translate: -50% 0; }
 .lu-card.is-off { border-color: #F87171; }
 .lu-pitch .lu-card.is-off .pf, .lu-pitch .lu-card.is-off .lu-ph { border-color: #F87171; }
 
@@ -63,4 +59,24 @@
 .lu-empty { border-color: #2F5FB8; color: #94A3B8; }
 .lu-tabs button { background: #12306B; border-color: #2F5FB8; color: #E2E8F0; box-shadow: 0 3px 0 #061630; }
 .lu-tabs .is-on { background: #2563EB; border-color: #93C5FD; color: #fff; box-shadow: 0 3px 0 #1E3A8A; }
-@media (prefers-reduced-motion: reduce) { .lu-pitch .lu-card, .lu-pitch .lu-card.is-picked::before, .lu-pitch .lu-card.is-picked .pf, .lu-pitch .lu-card.is-picked .lu-ph { animation: none; } .lu-btn, .lu-icon, .lu-bn { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .lu-btn, .lu-icon, .lu-bn { transition: none; } }
+
+/* who cannot play: banned, injured, or on a yellow card */
+.lu-flags { position: absolute; left: 4px; top: 22px; z-index: 5; display: grid; gap: 3px; justify-items: start; pointer-events: none; }
+.lu-out, .lu-yc { display: inline-block; min-width: 20px; padding: 0 6px; font: 800 11px/18px "Chakra Petch", sans-serif; font-style: normal; text-align: center; border-radius: 5px; box-shadow: 0 2px 4px rgba(0, 0, 0, .6); }
+.lu-out.is-ban { background: #E5484D; color: #fff; }
+.lu-out.is-injury { background: #fff; color: #C0262B; }
+.lu-yc { background: #FACC15; color: #2A1A00; }
+.lu-yc.is-warn { background: #F97316; color: #fff; }
+.lu-card.is-out .pf, .lu-card.is-out .lu-ph { filter: grayscale(1) brightness(.6); }
+.lu-card.is-out { cursor: not-allowed; }
+.lu-pitch .lu-card.is-out .pf, .lu-pitch .lu-card.is-out .lu-ph { border-color: #E5484D; }
+.lu-bn { position: relative; } .lu-bn .lu-flags { left: auto; right: 4px; top: 3px; grid-auto-flow: column; }
+.lu-bn.is-out { opacity: .75; }
+.lu-pitch .lu-card .lu-flags { left: calc(50% + 14px); top: 30px; }
+
+/* plays in another slot of his own line: a little less effect */
+.lu-card.is-less { border-color: #FBBF24; }
+.lu-pitch .lu-card.is-less .pf, .lu-pitch .lu-card.is-less .lu-ph { border-color: #FBBF24; }
+.lu-card.is-less .lu-pos { background: #FBBF24 !important; color: #04122B !important; }
+.lu-card.is-off .lu-pos { background: #F87171 !important; color: #fff !important; }

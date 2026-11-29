@@ -113,10 +113,11 @@
 .fx-others li span:last-child { text-align: right; }
 .fx-others b { font-family: var(--font-display); font-size: 20px; font-variant-numeric: tabular-nums; }
 
-.fx-match-actions { display: grid; justify-items: center; }
+.fx-match-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.fx-match-actions .gx-btn.is-ghost { background: transparent; border: 1px solid var(--line-2); color: var(--chalk); }
 .fx-skip { --bg: transparent; --bd: var(--line-2); min-height: 50px; padding: 0 28px; border: 0; color: var(--chalk-2); font-weight: 700; }
 .fx-skip:hover { color: var(--chalk); --bd: var(--brass); }
-.fx-match-actions .gx-btn { width: min(100%, 420px); }
+.fx-match-actions .gx-btn { flex: 1 1 160px; max-width: 280px; }
 
 @media (max-width: 960px) {
   .fx-hero { grid-template-columns: minmax(0, 1fr); }
@@ -174,3 +175,8 @@
 .fx-cuprow .fx-md { color: var(--brass-hi); font-size: 12px; letter-spacing: 0.06em; }
 .fx-cuprow .fx-date small { color: var(--brass); }
 button.fx-state { cursor: pointer; background: none; border: 1px solid var(--brass); color: var(--brass-hi); border-radius: 8px; padding: 4px 10px; font: inherit; }
+
+.fx-round-list li.is-open { cursor: pointer; transition: background .15s; }
+.fx-round-list li.is-open:hover { background: rgba(255, 255, 255, .09); }
+.fx-round-list li.is-open:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.fx-r-hint { display: block; text-align: center; font-size: 12px; color: var(--chalk-3); margin: 0 0 8px; }
