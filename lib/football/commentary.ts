@@ -54,6 +54,35 @@ export function studioScript(opts: { home: Club; away: Club; myClub: string; lab
   ];
 }
 
+/** the studio of the Egyptian league: its own words, about Egyptian football. The speakers are "المذيع" and "المحلل". */
+export const EGYPT_ROLES = { f: "المحلل", m: "المذيع" } as const;
+export function egyptStudioScript(opts: { home: Club; away: Club; myClub: string; label: string }): Line[] {
+  const { home, away, myClub, label } = opts;
+  const hr = teamRating(squadOf(home.id)) || 72;
+  const ar = teamRating(squadOf(away.id)) || 72;
+  const star = (id: string) => bestEleven(squadOf(id), "4-3-3").sort((a, b) => b.rating - a.rating)[0]?.name;
+  const seed = `eg|${home.id}|${away.id}|${label}`;
+  const m = (text: string): Line => ({ who: "m", name: EGYPT_ROLES.m, text });
+  const f = (text: string): Line => ({ who: "f", name: EGYPT_ROLES.f, text });
+  const gap = Math.abs(hr - ar);
+  const strong = hr >= ar ? home : away;
+  const weak = hr >= ar ? away : home;
+  const mine = myClub === home.id ? home : myClub === away.id ? away : null;
+  const hs = star(home.id);
+  const as = star(away.id);
+  return [
+    m(pick(["مساء الخير يا جماهير الكورة المصرية، من استوديو الدوري المصري ومعانا ماتش النهاردة!", "أهلاً بيكم في استوديو الدوري المصري.. الجمهور جاهز والملعب مولّع!"], seed + "a")),
+    m(`${label}: ${home.name} ضد ${away.name}${home.stadium ? ` على ستاد ${home.stadium}` : ""}.`),
+    f(gap <= 2
+      ? `بصراحة الفريقين متقاربين جداً، ${hr} قصاد ${ar} في التقييم، يعني أي غلطة صغيرة ممكن تحسم الماتش.`
+      : `${strong.name} الأفضل على الورق، ${Math.max(hr, ar)} قصاد ${Math.min(hr, ar)}.. بس ${weak.name} في الدوري ده بيعرف يقلب الموازين.`),
+    m(hs && as ? `ومن اللاعيبة اللي العيون عليهم النهاردة: ${hs} مع ${home.name}، و${as} مع ${away.name}.` : "والمدرجات كلها مستنية الصافرة."),
+    f(pick(["اللي هيتحكم في الماتش هو الوسط، ومين يسيطر عليه هياخد النقط.", "الدوري المصري عمره ما كان سهل، والماتش ده مش هيبقى استثناء.", "الشوط التاني هو اللي بيحسم عندنا دايماً، خدوا بالكم."], seed + "b")),
+    mine ? m(`ومدربك ماسك ${mine.name}.. الجمهور مستنيك تفرّحه!`) : m("والجماهير في البيوت وفي المدرجات متشوقة.. ننتقل للملعب."),
+    m("يلا بينا على الملعب.. مع المعلق! الماتش يبدأ دلوقتي!"),
+  ];
+}
+
 /* ---------- the commentator ---------- */
 
 const zones = ["على الجناح اليمين", "من ناحية الشمال", "في قلب الملعب", "على حدود الصندوق", "من الدفاع بتمريرة طويلة", "بتمريرة بينية ممتازة"];

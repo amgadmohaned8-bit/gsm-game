@@ -126,3 +126,5 @@
 .is-egypt .bc-stage { border-color: rgba(120, 255, 120, 0.35); }
 .is-egypt .bc-tv { left: 33.8%; top: 3%; width: 30.4%; height: 36%; background: radial-gradient(ellipse at 50% 0%, #0e4a22, #03150a 82%); border-color: rgba(120, 255, 120, 0.35); box-shadow: 0 0 3cqw rgba(60, 255, 90, 0.18); }
 .is-egypt .bc-tv small, .is-egypt .bc-tv b { color: #8dff6b; }
+
+.bc-guests { position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); margin: 0; padding: 0.5cqw 2cqw; border-radius: 999px; background: rgba(3, 21, 10, 0.82); border: 1px solid rgba(120, 255, 120, 0.4); color: #d8ffd0; font-weight: 800; font-size: 1.9cqw; white-space: nowrap; }
