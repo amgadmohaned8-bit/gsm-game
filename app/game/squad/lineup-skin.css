@@ -264,3 +264,120 @@
  .lu-side-cards { grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
  .lu-side-cards .lu-card.is-small .lu-name { font-size:9px; }
 }
+
+/* FIX: consistent square player cards with real spacing in every bench view */
+.lu-side-cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  align-content: start;
+  align-items: start;
+  gap: 14px !important;
+  padding: 12px !important;
+}
+.lu-side-cards .lu-card.is-small,
+.lu-all .lu-card.is-small,
+.lu-bench .lu-card.is-small {
+  display: block;
+  width: 100% !important;
+  max-width: none !important;
+  height: auto !important;
+  min-height: 0 !important;
+  aspect-ratio: 1 / 1 !important;
+  clip-path: none !important;
+  border-radius: 10px !important;
+  overflow: hidden;
+  position: relative;
+  margin: 0 !important;
+}
+.lu-side-cards .lu-card.is-small .pf,
+.lu-side-cards .lu-card.is-small .lu-ph,
+.lu-all .lu-card.is-small .pf,
+.lu-all .lu-card.is-small .lu-ph,
+.lu-bench .lu-card.is-small .pf,
+.lu-bench .lu-card.is-small .lu-ph {
+  position: absolute !important;
+  inset: 5% 0 5% !important;
+  width: 100% !important;
+  height: 90% !important;
+  transform: none !important;
+  object-fit: cover !important;
+  object-position: center 14% !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.lu-side-cards .lu-card.is-small .lu-rate,
+.lu-all .lu-card.is-small .lu-rate,
+.lu-bench .lu-card.is-small .lu-rate {
+  top: 7% !important;
+  left: 8% !important;
+  right: auto !important;
+  z-index: 4;
+  font-size: clamp(18px, 2vw, 24px) !important;
+  color: #F3D69B !important;
+  background: none !important;
+}
+.lu-side-cards .lu-card.is-small .lu-pos,
+.lu-all .lu-card.is-small .lu-pos,
+.lu-bench .lu-card.is-small .lu-pos {
+  top: 25% !important;
+  left: 8% !important;
+  bottom: auto !important;
+  z-index: 4;
+}
+.lu-side-cards .lu-card.is-small .lu-name,
+.lu-all .lu-card.is-small .lu-name,
+.lu-bench .lu-card.is-small .lu-name {
+  position: absolute !important;
+  left: 3% !important;
+  right: 3% !important;
+  bottom: 3% !important;
+  z-index: 5;
+  display: block !important;
+  width: auto !important;
+  padding: 5px 3px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  text-align: center !important;
+  font-size: clamp(10px, .85vw, 12px) !important;
+  line-height: 1.15 !important;
+  color: #fff !important;
+  background: linear-gradient(180deg, transparent, rgba(0,0,0,.9)) !important;
+  border: 0 !important;
+}
+.lu-side-cards .lu-card.is-small::after,
+.lu-all .lu-card.is-small::after,
+.lu-bench .lu-card.is-small::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(0,0,0,.12), transparent 48%, rgba(0,0,0,.68));
+}
+.lu-all {
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)) !important;
+  align-content: start;
+  align-items: start;
+  gap: 14px !important;
+  padding: 8px 4px 12px !important;
+}
+.lu-bench {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  align-items: start;
+  gap: 14px !important;
+  padding: 8px 4px 12px !important;
+}
+.lu-col { min-width: 0; gap: 12px !important; }
+.lu-empty { width: 100% !important; max-width: none !important; aspect-ratio: 1 / 1 !important; }
+.lu-sheet .lu-card.is-small { border: 1px solid rgba(218, 183, 113, .9) !important; background: linear-gradient(145deg, #18213a, #070b17) !important; }
+@media (max-width: 900px) {
+  .lu-side-cards { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 10px !important; }
+  .lu-bench { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 560px) {
+  .lu-side-cards { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 9px !important; }
+  .lu-all { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+  .lu-bench { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+}
