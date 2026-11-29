@@ -26,6 +26,7 @@ import { arrangeByRole, roleFit, roleOf, slotRoles, type Role } from "@/lib/foot
 import "./squad.css";
 import "./lineup.css";
 import "./lineup-skin.css";
+import "./lineup-cards.css";
 
 type Filter = "ALL" | Position;
 
@@ -253,38 +254,42 @@ export default function SquadPage() {
           <button type="button" className="lu-btn" onClick={() => router.push("/game/tactics")}>
             <Icon name="tactics" size={18} /><span>Tactics</span>
           </button>
+          <button type="button" className="lu-btn is-gold lu-subs-btn" onClick={() => setSubsOpen(true)}>
+            <Icon name="squad" size={18} /><span>Subs</span><b>{bench.length}</b>
+          </button>
           <GameMenu />
         </div>
       </header>
 
-      <div className="lu-content">
-        <div className="lu-main">
-          <section className="lu-pitch" aria-label="Starting eleven">
-            <div className="lu-marks" aria-hidden="true"><i className="lu-box lu-box-t" /><i className="lu-circle" /><i className="lu-box lu-box-b" /></div>
-            {lines.map((line) => (
-              <div key={line.key} className="lu-line">
-                {line.list.map(({ role, p }) => p && card(p, { role, onTap: () => tapPlayer(p) }))}
-              </div>
-            ))}
-          </section>
-        </div>
+      <section className="lu-pitch" aria-label="Starting eleven">
+        <div className="lu-marks" aria-hidden="true"><i className="lu-box lu-box-t" /><i className="lu-circle" /><i className="lu-box lu-box-b" /></div>
+        {lines.map((line) => (
+          <div key={line.key} className="lu-line">
+            {line.list.map(({ role, p }) => p && card(p, { role, onTap: () => tapPlayer(p) }))}
+          </div>
+        ))}
+      </section>
 
-        <aside className="lu-side" aria-label="Substitutes and squad stats">
-          <div className="lu-side-heading"><strong>BENCH</strong><span>{bench.length} available</span></div>
-          <div className="lu-side-cards">
-            {chosen.flatMap(({ list }) => list).map((p) => card(p, { small: true, onTap: () => tapPlayer(p) }))}
-            {bench.length === 0 && <p className="lu-side-empty">No substitutes available</p>}
-          </div>
-          <button type="button" className="lu-side-all" onClick={() => { setShowAll(true); setSubsOpen(true); }}>VIEW ALL PLAYERS <b>{bench.length}</b></button>
-          <div className="lu-side-stats">
-            <h3>QUICK STATS</h3>
-            <div><span>Team strength</span><strong>{rating}</strong></div>
-            <div><span>Total players</span><strong>{players.length} / 35</strong></div>
-            <div><span>On the pitch</span><strong>{eleven.length} / 11</strong></div>
-            <div><span>Formation</span><strong>{formation}</strong></div>
-          </div>
-        </aside>
-      </div>
+      <p className="lu-hint" role="status">
+        {note || (!pickedPlayer && outStarters.length
+          ? `${outStarters.map((p) => p.name).join(", ")} cannot play the next match. Tap him, then a substitute, to replace him.`
+          : pickedPlayer
+          ? `${pickedPlayer.name} picked. Tap a ${starters.includes(pickedPlayer.id) ? "starter to swap places, or open Subs to bring a substitute on" : "starter to bring him on"}.`
+          : "Tap a player, then another, to change their places.")}
+      </p>
+
+      <aside className="lu-benchbar" aria-label="Bench">
+        <div className="lu-bhead"><strong>Bench</strong><small>Tap to swap in</small></div>
+        <div className="lu-bscroll">
+          {chosen.flatMap(({ list }) => list).map((p) => (
+            <button key={p.id} type="button" data-pos={p.position} className={`lu-bn t-${tone(p.rating)} ${picked === p.id ? "is-picked" : ""} ${outOf(p) ? "is-out" : ""}`} onClick={() => tapPlayer(p)} aria-pressed={picked === p.id} aria-label={`${p.name}, ${p.position}, rating ${p.rating}`}>
+              {photoOf(p) ? <PlayerFace player={p} /> : <s className="lu-ph" aria-hidden="true" />}
+              <span><i>{p.name}</i><em>{roleOf(p)}</em><b>{p.rating}</b></span>{badges(p)}
+            </button>
+          ))}
+          <button type="button" className="lu-bn is-more" onClick={() => setSubsOpen(true)}>All {bench.length}</button>
+        </div>
+      </aside>
 
       {subsOpen && (
         <div className="lu-veil" onClick={() => setSubsOpen(false)}>

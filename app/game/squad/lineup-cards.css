@@ -1,0 +1,73 @@
+/* Player cards on the pitch: tall cards with a big photo, the overall and position in the corner, a name plate at the bottom */
+.lu .lu-pitch .lu-card {
+  --ch: clamp(60px, 16.3vh, 146px);
+  --u: calc(var(--ch) / 10);
+  position: relative; display: block; width: calc(var(--ch) * .76); height: var(--ch); aspect-ratio: auto; padding: 0;
+  overflow: visible; border: 0; border-radius: calc(var(--u) * 1.1) calc(var(--u) * 1.1) calc(var(--u) * 2) calc(var(--u) * 2);
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, .28), transparent 60%),
+    linear-gradient(165deg, #3B82F6 0%, #1D4ED8 46%, #0B1F5C 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(186, 230, 253, .75), inset 0 calc(var(--u) * -.4) 0 rgba(0, 0, 0, .25), 0 calc(var(--u) * .8) calc(var(--u) * 1.6) rgba(0, 0, 0, .55);
+  transition: transform .2s, box-shadow .2s;
+}
+.lu .lu-pitch .lu-card.t-high { background: radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.3), transparent 60%), linear-gradient(165deg, #38BDF8 0%, #0EA5E9 45%, #0C4A6E 100%); }
+.lu .lu-pitch .lu-card.t-elite { background: radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.55), transparent 58%), linear-gradient(165deg, #FDE68A 0%, #F59E0B 48%, #92400E 100%); box-shadow: inset 0 0 0 1.5px #FFF7CC, inset 0 calc(var(--u) * -.4) 0 rgba(0,0,0,.25), 0 calc(var(--u) * .8) calc(var(--u) * 1.6) rgba(0,0,0,.55), 0 0 calc(var(--u) * 2.6) rgba(251, 191, 36, .55); }
+.lu .lu-pitch .lu-card.t-mid { background: radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.22), transparent 60%), linear-gradient(165deg, #2563EB 0%, #1E3A8A 50%, #0A1640 100%); }
+.lu .lu-pitch .lu-card.t-low { background: radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.16), transparent 60%), linear-gradient(165deg, #475569 0%, #1E293B 55%, #0B1220 100%); }
+.lu .lu-pitch .lu-card:hover { transform: translateY(-3px) scale(1.04); z-index: 3; }
+
+/* the photo or the shirt silhouette */
+.lu .lu-pitch .lu-card .pf, .lu .lu-pitch .lu-card .lu-ph {
+  position: absolute; left: auto; right: 3%; top: auto; bottom: 25%; inset: auto 3% 25% auto; transform: none;
+  width: 78%; height: 68%; border: 0; border-radius: 0; background-color: transparent; box-shadow: none; animation: none;
+  object-fit: cover; object-position: center top;
+  -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent 100%); mask-image: linear-gradient(180deg, #000 78%, transparent 100%);
+  filter: drop-shadow(0 calc(var(--u) * .3) calc(var(--u) * .4) rgba(0, 0, 0, .5));
+}
+.lu .lu-pitch .lu-card .lu-ph { background-size: 92%; opacity: .9; }
+
+/* overall (top left) and position under it */
+.lu .lu-pitch .lu-card .lu-rate {
+  position: absolute; left: calc(var(--u) * .7); right: auto; top: calc(var(--u) * .55); translate: none; z-index: 3; padding: 0;
+  font: 400 calc(var(--u) * 2.5)/1 "Russo One", sans-serif; color: #fff; background: none; border-radius: 0;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, .45), 0 0 calc(var(--u) * 1) rgba(0, 0, 0, .6);
+}
+.lu .lu-pitch .lu-card.t-elite .lu-rate { color: #3B1D02; text-shadow: 0 1px 0 rgba(255, 255, 255, .5); }
+.lu .lu-pitch .lu-card .lu-pos {
+  position: absolute; left: calc(var(--u) * .7); right: auto; top: calc(var(--u) * 3.3); bottom: auto; translate: none; z-index: 3;
+  padding: 0 calc(var(--u) * .5); font: 700 calc(var(--u) * 1.05)/calc(var(--u) * 1.6) "Chakra Petch", sans-serif; letter-spacing: .04em; border-radius: calc(var(--u) * .5);
+}
+.lu .lu-pitch .lu-card.t-elite .lu-pos { box-shadow: 0 0 0 1px rgba(59, 29, 2, .35); }
+
+/* name plate */
+.lu .lu-pitch .lu-card .lu-name {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; width: auto; max-width: none; height: calc(var(--u) * 2.5);
+  display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * .4); padding: 0 calc(var(--u) * .5); overflow: hidden;
+  font: 700 calc(var(--u) * 1.05)/1 "Chakra Petch", sans-serif; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; text-overflow: ellipsis; color: #fff;
+  background: linear-gradient(180deg, rgba(4, 18, 43, .92), rgba(4, 12, 30, .98)); border: 0; border-top: 1.5px solid rgba(186, 230, 253, .6); border-radius: 0 0 calc(var(--u) * 2) calc(var(--u) * 2);
+}
+.lu .lu-pitch .lu-card.t-elite .lu-name { border-top-color: #FFF7CC; }
+
+/* injury, ban and yellow cards sit at the top right */
+.lu .lu-pitch .lu-card .lu-flags { left: auto; right: calc(var(--u) * .5); top: calc(var(--u) * .6); justify-items: end; z-index: 5; }
+.lu .lu-pitch .lu-card .lu-out, .lu .lu-pitch .lu-card .lu-yc { font-size: calc(var(--u) * 1); }
+
+/* states */
+.lu .lu-pitch .lu-card.is-picked { box-shadow: inset 0 0 0 2px #fff, 0 0 0 3px rgba(56, 189, 248, .6), 0 0 calc(var(--u) * 3) rgba(56, 189, 248, .95); }
+.lu .lu-pitch .lu-card.is-less { box-shadow: inset 0 0 0 2px #FBBF24, 0 calc(var(--u) * .8) calc(var(--u) * 1.6) rgba(0, 0, 0, .55); }
+.lu .lu-pitch .lu-card.is-off { box-shadow: inset 0 0 0 2px #F87171, 0 0 calc(var(--u) * 1.6) rgba(248, 113, 113, .55); }
+.lu .lu-pitch .lu-card.is-out { filter: grayscale(.85) brightness(.7); }
+.lu .lu-pitch .lu-card.is-out .lu-flags { filter: none; }
+.lu .lu-pitch .lu-card.is-picked::before { top: calc(var(--u) * -2); }
+
+/* the bench bar replaces the Subs button; on a short screen (no bench bar) the button comes back */
+.lu-actions .lu-subs-btn { display: none; }
+@media (max-height: 520px) {
+  .lu-actions .lu-subs-btn { display: inline-flex; }
+  .lu .lu-pitch .lu-card { --ch: clamp(50px, 16.5vh, 100px); }
+  .lu .lu-pitch .lu-card .lu-pos { display: none; }
+}
+@media (max-height: 520px) {
+  .lu .lu-pitch .lu-card .lu-rate { font-size: calc(var(--u) * 2.2); }
+  .lu .lu-pitch .lu-card .lu-flags { top: auto; right: calc(var(--u) * .4); bottom: calc(var(--u) * 2.9); }
+}
