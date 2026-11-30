@@ -1,0 +1,44 @@
+/* One real trophy cabinet: walnut frame with a brass crown, a glass front, four lit shelves.
+   Won trophies stand in a spotlight with a brass plate; the ones not won yet are dark shapes waiting on the shelf. */
+.tc-clubs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
+.tc-clubs button { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid #4A2F6B; background: #1D122B; color: #F3E8FF; font: 600 14px var(--font-text), system-ui, sans-serif; cursor: pointer; }
+.tc-clubs button img { width: 20px; height: 20px; object-fit: contain; }
+.tc-clubs button[aria-selected="true"] { background: #A855F7; border-color: #E9D5FF; color: #1B0B2E; }
+
+.tc-frame { position: relative; max-width: 980px; margin: 8px auto 0; padding: clamp(12px, 2.4vw, 22px); padding-top: 0; border-radius: 16px 16px 6px 6px;
+  background: linear-gradient(90deg, #3A2112 0%, #7A4A28 18%, #8F5B33 50%, #7A4A28 82%, #3A2112 100%);
+  box-shadow: 0 34px 60px rgba(0, 0, 0, .7), inset 0 0 0 2px #B07A45, inset 0 0 0 6px #3A2112, inset 0 0 0 7px rgba(255, 220, 170, .25); }
+.tc-crown { display: grid; place-items: center; height: clamp(40px, 7vh, 56px); margin: 0 calc(clamp(12px, 2.4vw, 22px) * -1) clamp(10px, 2vw, 16px); border-radius: 16px 16px 0 0;
+  background: linear-gradient(180deg, #A06A3A, #5A3A20 70%, #3A2112); border-bottom: 3px solid #2A170A; box-shadow: inset 0 2px 0 rgba(255, 225, 180, .35); }
+.tc-crown strong { padding: 4px 26px; border-radius: 4px; background: linear-gradient(180deg, #F3D68A, #B8872F); color: #24180A; font: 800 clamp(13px, 2.2vw, 17px)/1.2 "Chakra Petch", var(--font-display), sans-serif; letter-spacing: .06em; box-shadow: 0 2px 6px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .5); }
+
+.tc-glass { position: relative; display: grid; border-radius: 6px; overflow: hidden; background: linear-gradient(180deg, #24133B 0%, #0E0818 100%); box-shadow: inset 0 0 60px rgba(0, 0, 0, .85), 0 0 0 2px #C9A24B; }
+.tc-glass::after { content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none;
+  background: linear-gradient(112deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0) 22%, rgba(255, 255, 255, .09) 28%, rgba(255, 255, 255, 0) 36%, rgba(255, 255, 255, 0) 62%, rgba(255, 255, 255, .06) 68%, rgba(255, 255, 255, 0) 74%); }
+
+.tc-shelf { position: relative; padding: 12px clamp(8px, 2vw, 22px) 0; }
+.tc-shelf + .tc-shelf { border-top: 1px solid rgba(255, 255, 255, .04); }
+.tc-shelf h3 { margin: 0 0 4px; color: #D8B4FE; font: 700 13px/1.2 "Chakra Petch", var(--font-text), sans-serif; letter-spacing: .04em; opacity: .85; }
+.tc-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: clamp(8px, 2.6vw, 30px); min-height: 150px; padding-bottom: 0; }
+.tc-board { height: 14px; margin: 0 calc(clamp(8px, 2vw, 22px) * -1); background: linear-gradient(180deg, #B07A45 0%, #6A4426 45%, #2A170A 100%); box-shadow: 0 10px 16px rgba(0, 0, 0, .65), inset 0 1px 0 rgba(255, 225, 180, .4); }
+
+.tc-item { position: relative; display: grid; justify-items: center; align-content: end; gap: 6px; width: clamp(96px, 16vw, 148px); padding: 18px 4px 10px; margin: 0; border: 0; border-radius: 8px; background: none; color: #fff; font: inherit; cursor: pointer; transition: transform .2s ease; }
+.tc-item:hover { transform: translateY(-3px); }
+.tc-item:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.tc-item.is-on { background: rgba(255, 255, 255, .07); box-shadow: 0 0 0 2px #F3D68A; }
+.tc-lamp { position: absolute; left: 50%; top: -4px; width: 120%; height: 78%; transform: translateX(-50%); pointer-events: none; background: radial-gradient(ellipse 50% 100% at 50% 0, rgba(255, 226, 160, .5), rgba(255, 226, 160, 0) 75%); }
+.tc-item.is-locked .tc-lamp { opacity: .18; }
+.tc-img { position: relative; height: clamp(80px, 15vh, 132px); width: auto; max-width: 100%; object-fit: contain; filter: drop-shadow(0 10px 10px rgba(0, 0, 0, .65)); }
+.tc-item.is-locked .tc-img { filter: brightness(0) opacity(.3); }
+.tc-count { position: absolute; right: 6%; top: 10px; z-index: 2; min-width: 26px; padding: 3px 7px; border-radius: 999px; background: linear-gradient(180deg, #F7D57A, #C8962A); color: #1B1204; font: 800 12px/1 "Chakra Petch", sans-serif; font-style: normal; text-align: center; box-shadow: 0 2px 6px rgba(0, 0, 0, .6); }
+.tc-plate { position: relative; max-width: 100%; padding: 4px 10px; border-radius: 3px; background: linear-gradient(180deg, #F3D68A, #B8872F); color: #24180A; font: 800 12px/1.2 "Chakra Petch", sans-serif; text-align: center; box-shadow: 0 2px 4px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .5); }
+.tc-item.is-locked .tc-plate { background: #2B1C3D; color: #A28CC4; box-shadow: inset 0 0 0 1px #4A2F6B; }
+.tc-sub { color: #CDB9E8; font: 500 11px/1.3 var(--font-text), sans-serif; text-align: center; }
+.tc-item.is-locked .tc-sub { color: #7E6A9E; }
+
+.tc-feet { display: flex; justify-content: space-between; padding: 0 5%; margin-bottom: -14px; }
+.tc-feet i { width: 34px; height: 14px; border-radius: 0 0 6px 6px; background: linear-gradient(180deg, #5A3A20, #2A170A); }
+.tc-detail { max-width: 980px; margin: 28px auto 0; }
+
+@media (max-height: 520px) { .tc-img { height: 72px; } .tc-row { min-height: 120px; } }
+@media (prefers-reduced-motion: reduce) { .tc-item { transition: none; } .tc-item:hover { transform: none; } }

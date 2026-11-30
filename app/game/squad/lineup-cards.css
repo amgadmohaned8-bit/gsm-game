@@ -1,68 +1,103 @@
-/* Squad cards, in the style of a mobile football manager: a wide card with the photo on the left,
-   position and overall on the right, the name along the bottom. Injury / ban / yellow cards sit on the photo,
-   the captain (C) and the penalty taker (P) next to the position. The overall is gold for the best players. */
-.sq-card {
-  --cs: clamp(54px, 14vh, 100px);
-  --tier: #7DB7FF; --num: #fff;
-  position: relative; display: block; flex: none; width: calc(var(--cs) * 2.25); height: var(--cs); padding: 0; margin: 0; border: 0;
-  color: #fff; cursor: pointer; font: inherit; touch-action: manipulation; isolation: isolate;
-  clip-path: polygon(7% 0, 100% 0, 100% 78%, 93% 100%, 0 100%, 0 22%);
-  background: linear-gradient(135deg, #2F86E0 0%, #135AA8 38%, #0A2C5C 100%);
-  box-shadow: inset 0 0 0 2px var(--tier), inset 0 calc(var(--cs) * .5) calc(var(--cs) * .4) rgba(255, 255, 255, .1);
-  transition: transform .15s ease, filter .15s ease;
+/* Lineups in the game's purple: a flat pitch, wide player cards (photo, position, overall, name plate),
+   the captain (C) and penalty taker (P) on the card. Imported last, so it wins over lineup.css and lineup-skin.css. */
+.lu { --gold: #A855F7; --gold-hi: #C084FC; --gold-lo: #7E22CE; --edge: #4A2F6B; --panel: #1D122B; --panel-2: #09060F; background: #09060F; }
+.lu-bg { background: radial-gradient(1000px 520px at 50% 0, #3B1F63 0, transparent 68%), #09060F; }
+.lu-top { background: rgba(29, 18, 43, .92); border-bottom: 2px solid #7E22CE; }
+.lu-title small { color: #B9A9CC; }
+.lu-title strong, .lu-bhead strong, .lu-sheet > header strong, .lu-col h3 { color: #F3E8FF; }
+.lu-kpis div { background: #120B1D; border-color: #4A2F6B; }
+.lu-kpis dt { color: #B9A9CC; }
+.lu-kpis dd { color: #D8B4FE; }
+.lu-icon, .lu-btn, .lu-toggle { color: #F3E8FF; border-color: #4A2F6B; background: #241536; box-shadow: 0 4px 0 #0E0818; }
+.lu-icon:hover, .lu-btn:hover, .lu-toggle:hover { background: #33204B; border-color: #A855F7; box-shadow: 0 2px 0 #0E0818; }
+.lu-btn b { background: #C084FC; color: #1B0B2E; }
+.lu-btn.is-gold { color: #1B0B2E; background: linear-gradient(180deg, #D8B4FE, #A855F7); border-color: #D8B4FE; box-shadow: 0 4px 0 #6B21A8; }
+.lu-btn.is-gold:hover { background: linear-gradient(180deg, #E9D5FF, #B66DFB); box-shadow: 0 2px 0 #6B21A8; }
+.lu-btn.is-gold b { background: #1B0B2E; color: #D8B4FE; }
+.lu-forms { background: #1D122B; border-color: #4A2F6B; }
+.lu-forms button { background: #241536; border-color: #4A2F6B; }
+.lu-forms .is-on { background: #A855F7; border-color: #E9D5FF; color: #1B0B2E; }
+.lu-hint { color: #B9A9CC; }
+
+/* flat pitch, two greens, thin white lines */
+.lu-pitch { margin: 8px clamp(8px, 2vw, 24px) 0; padding: 6px 4px; border: 1px solid #4A2F6B; border-radius: 16px; overflow: hidden;
+  background: repeating-linear-gradient(180deg, #0C4A38 0 12.5%, #0F5A43 12.5% 25%); box-shadow: inset 0 0 60px rgba(0, 0, 0, .55); }
+.lu-pitch::before, .lu-pitch::after { display: none; }
+.lu-marks, .lu-line { clip-path: none; }
+.lu-marks i, .lu-marks::after { border-color: rgba(255, 255, 255, .3); }
+.lu-line:nth-child(n) { width: 100%; margin: 0; }
+
+/* the bench lives in the Subs sheet only */
+.lu-benchbar { display: none; }
+.lu-actions .lu-subs-btn { display: inline-flex; }
+
+/* player card */
+.fc-card {
+  --cs: clamp(48px, min(17vh, 13vw), 120px);
+  --edge-c: #8B5CC8; --num: #fff;
+  position: relative; display: block; flex: none; width: calc(var(--cs) * 1.4); height: var(--cs); padding: 0; margin: 0; overflow: hidden; cursor: pointer;
+  color: #fff; font: inherit; text-align: left; border: 1px solid var(--edge-c); border-radius: calc(var(--cs) * .12);
+  background: linear-gradient(165deg, #43295F 0%, #1B1029 100%); box-shadow: 0 3px 0 #000, 0 8px 14px rgba(0, 0, 0, .45);
+  transition: transform .15s ease, box-shadow .15s ease; touch-action: manipulation;
 }
-.sq-card::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(115deg, rgba(255, 255, 255, .22) 0, rgba(255, 255, 255, 0) 38%); }
-.sq-card.t-elite { --tier: #F5C84B; --num: #FFE08A; background: linear-gradient(135deg, #3A7BD0 0%, #1A4C96 40%, #0A2C5C 100%); }
-.sq-card.t-low { --tier: #94A3B8; background: linear-gradient(135deg, #3B5E86 0%, #24415F 45%, #14263D 100%); }
-.sq-card.is-small { --cs: 54px; }
-.sq-card:hover { transform: translateY(-2px); filter: brightness(1.08); }
-.sq-card:active { transform: scale(.97); }
-.sq-card:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.fc-card.t-elite { --edge-c: #E9D5FF; --num: #F3E8FF; }
+.fc-card.t-high { --edge-c: #C084FC; }
+.fc-card.t-low { --edge-c: #5B4678; }
+.fc-card.is-small { --cs: 58px; }
+.fc-card:hover { transform: translateY(-2px); }
+.fc-card:active { transform: scale(.97); }
+.fc-card:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
-/* photo (or initials) on the left */
-.sq-photo { position: absolute; left: 4%; top: 7%; width: 36%; bottom: 27%; display: grid; place-items: center; overflow: hidden; border-radius: calc(var(--cs) * .08); background: rgba(5, 16, 38, .55); }
-.sq-init { font: normal 400 calc(var(--cs) * .27)/1 "Russo One", sans-serif; color: rgba(255, 255, 255, .85); }
-.sq-photo .pf { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; border: 0; border-radius: 0; background: transparent; }
+/* photo, or a silhouette */
+.fc-photo { position: absolute; inset: 0 0 24% 0; overflow: hidden; }
+.fc-init { position: absolute; inset: 0; }
+.fc-init::before { content: ""; position: absolute; left: 50%; top: 20%; width: 26%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; background: rgba(255, 255, 255, .13); }
+.fc-init::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 56%; height: 40%; transform: translateX(-50%); border-radius: 999px 999px 0 0; background: rgba(255, 255, 255, .13); }
+.fc-photo .pf { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; border: 0; border-radius: 0; background: transparent; }
 
-/* position and overall on the right */
-.sq-top { position: absolute; right: 9%; top: 9%; z-index: 2; display: flex; align-items: center; gap: calc(var(--cs) * .05); }
-.sq-pos { font: 700 calc(var(--cs) * .17)/1 "Chakra Petch", sans-serif; font-style: normal; letter-spacing: .04em; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
-.sq-card.is-off .sq-pos { color: #FCA5A5; }
-.sq-rate { position: absolute; right: 9%; top: 25%; z-index: 2; font: normal 400 calc(var(--cs) * .42)/1 "Russo One", sans-serif; color: var(--num); text-shadow: 0 2px 5px rgba(0, 0, 0, .55); }
+/* position top left, overall top right */
+.fc-top { position: absolute; left: calc(var(--cs) * .05); top: calc(var(--cs) * .05); z-index: 3; display: flex; align-items: center; gap: calc(var(--cs) * .04); }
+.fc-pos { padding: calc(var(--cs) * .035) calc(var(--cs) * .07); border-radius: calc(var(--cs) * .05); background: rgba(0, 0, 0, .68); color: #E9D5FF;
+  font: 700 max(8px, calc(var(--cs) * .135))/1 "Chakra Petch", sans-serif; font-style: normal; letter-spacing: .05em; }
+.fc-card.is-off .fc-pos { background: #F87171; color: #1B0B2E; }
+.fc-rate { position: absolute; right: calc(var(--cs) * .07); top: calc(var(--cs) * .02); z-index: 3; font: normal 400 calc(var(--cs) * .34)/1.15 "Russo One", sans-serif; color: var(--num); text-shadow: 0 2px 5px rgba(0, 0, 0, .75); }
 
-/* captain and penalty taker */
-.sq-cap, .sq-pk { display: grid; place-items: center; width: calc(var(--cs) * .2); height: calc(var(--cs) * .2); border-radius: 50%; font: 700 calc(var(--cs) * .13)/1 "Chakra Petch", sans-serif; font-style: normal; }
-.sq-cap { background: #F5C84B; color: #1C1300; }
-.sq-pk { background: #fff; color: #0A2C5C; }
+/* name plate */
+.fc-name { position: absolute; left: 0; right: 0; bottom: 0; height: 24%; z-index: 3; display: flex; align-items: center; justify-content: center; gap: calc(var(--cs) * .05); min-width: 0; padding: 0 calc(var(--cs) * .05);
+  overflow: hidden; white-space: nowrap; background: linear-gradient(180deg, #E9D5FF, #C084FC); color: #1B0B2E;
+  font: 700 max(9px, calc(var(--cs) * .155))/1 "Chakra Petch", sans-serif; letter-spacing: .01em; }
+.fc-name > :first-child { flex: none; width: auto; height: calc(var(--cs) * .11); border-radius: 1px; }
 
-/* name along the bottom */
-.sq-name { position: absolute; left: 6%; right: 6%; bottom: 5%; z-index: 2; display: flex; align-items: center; justify-content: center; gap: calc(var(--cs) * .06); min-width: 0; overflow: hidden; white-space: nowrap;
-  font: 700 max(9px, calc(var(--cs) * .17))/1.1 "Chakra Petch", sans-serif; text-transform: uppercase; letter-spacing: .02em; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); }
-.sq-name > :first-child { flex: none; width: auto; height: calc(var(--cs) * .12); border-radius: 1px; }
-
-/* injury, ban, yellow cards, over the photo */
-.sq-flags { position: absolute; left: 4%; top: 7%; z-index: 3; display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--cs) * .03); }
-.sq-out { display: block; font: 700 max(8px, calc(var(--cs) * .13))/1 "Chakra Petch", sans-serif; font-style: normal; padding: calc(var(--cs) * .03) calc(var(--cs) * .06); border-radius: calc(var(--cs) * .04); letter-spacing: .03em; background: #EF4444; color: #fff; }
-.sq-out.is-ban { background: #7F1D1D; box-shadow: 0 0 0 1px #FCA5A5; }
-.sq-yc { display: grid; place-items: center; width: calc(var(--cs) * .17); height: calc(var(--cs) * .24); border-radius: 2px; background: #FACC15; color: #1C1300; font: 700 calc(var(--cs) * .13)/1 "Chakra Petch", sans-serif; font-style: normal; box-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
-.sq-yc.is-warn { box-shadow: 0 0 0 2px #EF4444; }
+/* injury, ban, yellow cards on the left; captain and penalty taker on the right, above the name plate */
+.fc-flags { position: absolute; left: calc(var(--cs) * .05); bottom: calc(var(--cs) * .29); z-index: 4; display: flex; align-items: flex-end; gap: calc(var(--cs) * .04); }
+.fc-out { display: block; font: 700 max(8px, calc(var(--cs) * .12))/1 "Chakra Petch", sans-serif; font-style: normal; padding: calc(var(--cs) * .03) calc(var(--cs) * .06); border-radius: calc(var(--cs) * .04); letter-spacing: .03em; background: #EF4444; color: #fff; }
+.fc-out.is-ban { background: #7F1D1D; box-shadow: 0 0 0 1px #FCA5A5; }
+.fc-yc { display: grid; place-items: center; width: calc(var(--cs) * .16); height: calc(var(--cs) * .23); border-radius: 2px; background: #FACC15; color: #1C1300; font: 700 max(8px, calc(var(--cs) * .12))/1 "Chakra Petch", sans-serif; font-style: normal; box-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+.fc-yc.is-warn { box-shadow: 0 0 0 2px #EF4444; }
+.fc-roles { position: absolute; right: calc(var(--cs) * .05); bottom: calc(var(--cs) * .29); z-index: 4; display: flex; gap: calc(var(--cs) * .04); }
+.fc-cap, .fc-pk { display: grid; place-items: center; width: calc(var(--cs) * .21); height: calc(var(--cs) * .21); border-radius: 50%; font: 700 max(8px, calc(var(--cs) * .13))/1 "Chakra Petch", sans-serif; font-style: normal; box-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+.fc-cap { background: #F5C84B; color: #1C1300; }
+.fc-pk { background: #fff; color: #4C1D95; }
 
 /* states */
-.sq-card.is-picked { transform: translateY(-4px) scale(1.04); filter: brightness(1.15); z-index: 5; box-shadow: inset 0 0 0 3px #fff, inset 0 0 calc(var(--cs) * .35) var(--tier); }
-.sq-card.is-out { filter: grayscale(.9) brightness(.7); box-shadow: inset 0 0 0 2px #EF4444; }
-.sq-card.is-out .sq-flags { filter: none; }
-.sq-card.is-off { box-shadow: inset 0 0 0 2px #F87171, inset 0 0 calc(var(--cs) * .2) rgba(248, 113, 113, .5); }
+.fc-card.is-picked { transform: translateY(-4px) scale(1.04); z-index: 5; border-color: #fff; box-shadow: 0 0 0 3px rgba(192, 132, 252, .55), 0 0 22px rgba(192, 132, 252, .9), 0 10px 16px rgba(0, 0, 0, .5); }
+.fc-card.is-out { border-color: #EF4444; }
+.fc-card.is-out .fc-photo, .fc-card.is-out .fc-rate { filter: grayscale(1) brightness(.55); }
+.fc-card.is-off { border-color: #F87171; border-style: dashed; }
 
-/* captain / penalty buttons under the pitch, shown when a starter is picked */
-.lu-picks { display: flex; justify-content: center; gap: 8px; margin: 2px 0 4px; }
-.lu-picks button { min-height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .28); background: rgba(10, 44, 92, .85); color: #fff; font: 700 13px/1 "Chakra Petch", sans-serif; cursor: pointer; }
+/* captain / penalty buttons, shown under the pitch when a starter is picked */
+.lu-picks { display: flex; justify-content: center; gap: 8px; margin: 4px 0; }
+.lu-picks button { min-height: 34px; padding: 0 16px; border-radius: 999px; border: 1px solid #4A2F6B; background: #241536; color: #F3E8FF; font: 700 13px/1 "Chakra Petch", sans-serif; cursor: pointer; }
 .lu-picks button.is-on { background: #F5C84B; color: #1C1300; border-color: #F5C84B; }
 
-/* one place for substitutes: the bench bar. On a short screen the bar is hidden, so the Subs button comes back. */
-.lu-actions .lu-subs-btn { display: none; }
+/* substitutes sheet and its tabs */
+.lu-sheet { background: linear-gradient(180deg, #38204F, #09060F 75%); border-color: #7E22CE; }
+.lu-empty { border-color: #4A2F6B; color: #B9A9CC; }
+.lu-tabs button { background: #241536; border-color: #4A2F6B; color: #F3E8FF; box-shadow: 0 3px 0 #0E0818; }
+.lu-tabs .is-on { background: #A855F7; border-color: #E9D5FF; color: #1B0B2E; box-shadow: 0 3px 0 #6B21A8; }
+
 @media (max-height: 520px) {
-  .lu-actions .lu-subs-btn { display: inline-flex; }
-  .sq-card { --cs: clamp(50px, 14.5vh, 92px); }
-  .sq-card.is-small { --cs: 50px; }
+  .fc-card { --cs: clamp(46px, 17vh, 80px); }
+  .fc-card.is-small { --cs: 50px; }
 }
-@media (prefers-reduced-motion: reduce) { .sq-card { transition: none; } .sq-card:hover, .sq-card.is-picked { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .fc-card { transition: none; } .fc-card:hover, .fc-card.is-picked { transform: none; } }

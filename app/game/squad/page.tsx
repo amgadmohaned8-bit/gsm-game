@@ -32,11 +32,6 @@ type Filter = "ALL" | Position;
 const ORDER: Position[] = ["GK", "DF", "MF", "FW"];
 const formationNames = Object.keys(formations) as FormationName[];
 
-function initialsOf(name: string) {
-  const w = name.split(/\s+/).filter(Boolean);
-  return ((w[0]?.[0] ?? "") + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase();
-}
-
 function tone(rating: number) {
   return rating >= 85 ? "elite" : rating >= 78 ? "high" : rating >= 70 ? "mid" : "low";
 }
@@ -207,22 +202,24 @@ export default function SquadPage() {
     const gone = outOf(p);
     return (
       <button key={p.id} type="button" data-pos={p.position}
-        className={`sq-card t-${tone(p.rating)} ${opts.small ? "is-small" : ""} ${picked === p.id ? "is-picked" : ""} ${off ? "is-off" : ""} ${gone ? "is-out" : ""}`}
+        className={`fc-card t-${tone(p.rating)} ${opts.small ? "is-small" : ""} ${picked === p.id ? "is-picked" : ""} ${off ? "is-off" : ""} ${gone ? "is-out" : ""}`}
         onClick={opts.onTap}
         aria-pressed={picked === p.id}
-        aria-label={`${p.name}, ${p.position}${off ? ` playing as ${opts.slot}` : ""}, rating ${p.rating}${gone ? `, out: ${gone.label}` : ""}`}>
-        <span className="sq-photo" aria-hidden="true">
-          <i className="sq-init">{initialsOf(p.name)}</i>
+        aria-label={`${p.name}, ${p.position}${off ? ` playing as ${opts.slot}` : ""}, rating ${p.rating}${captain === p.id ? ", captain" : ""}${penalty === p.id ? ", penalty taker" : ""}${gone ? `, out: ${gone.label}` : ""}`}>
+        <span className="fc-photo" aria-hidden="true">
+          <i className="fc-init" />
           {photoOf(p) && <PlayerFace player={p} />}
         </span>
-        {badges(p, "sq")}
-        <span className="sq-top">
-          {captain === p.id && <i className="sq-cap" title="Captain">C</i>}
-          {penalty === p.id && <i className="sq-pk" title="Penalty taker">P</i>}
-          <em className="sq-pos">{off ? `${p.position}>${opts.slot}` : p.position}</em>
-        </span>
-        <b className="sq-rate">{p.rating}</b>
-        <span className="sq-name"><Flag code={p.nationality} />{p.name}</span>
+        {badges(p, "fc")}
+        <span className="fc-top"><em className="fc-pos">{off ? `${p.position}>${opts.slot}` : p.position}</em></span>
+        {(captain === p.id || penalty === p.id) && (
+          <span className="fc-roles">
+            {captain === p.id && <i className="fc-cap" title="Captain">C</i>}
+            {penalty === p.id && <i className="fc-pk" title="Penalty taker">P</i>}
+          </span>
+        )}
+        <b className="fc-rate">{p.rating}</b>
+        <span className="fc-name"><Flag code={p.nationality} />{p.name}</span>
       </button>
     );
   };
