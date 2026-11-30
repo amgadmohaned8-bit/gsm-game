@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { levelOf, loadUnlocked, xpOf, trainingBoost, capBoost } from "@/lib/football/badges";
@@ -141,10 +142,6 @@ export default function TrainingPage() {
     }
   }
 
-  function left(ms: number) {
-    const m = Math.max(0, Math.ceil(ms / 60000));
-    return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m left` : `${m}m left`;
-  }
   function clock(ms: number) {
     const t = Math.max(0, Math.floor(ms / 1000));
     const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = t % 60;
@@ -169,7 +166,16 @@ export default function TrainingPage() {
       <DxBar title="Training" onBack={() => router.push("/game/dashboard")} season={ctx.season ? seasonLabel(ctx.season) : undefined} />
 
       <div className="tc-wrap">
-        <p className="tc-hint">Tap a place and choose a player. His {TRAIN_HOURS} hour countdown starts at once. Coach level {level}: +{Math.round((boost - 1) * 100)}%.</p>
+        <div className="tc-intro">
+          <div>
+            <h1>Training ground</h1>
+            <p>Pick a place, then a player. His {TRAIN_HOURS} hour session starts at once.</p>
+          </div>
+          <dl className="tc-sum">
+            <div><dt>Places busy</dt><dd>{running.length}<small>/{SLOTS}</small></dd></div>
+            <div><dt>Coach level {level}</dt><dd>+{Math.round((boost - 1) * 100)}<small>%</small></dd></div>
+          </dl>
+        </div>
 
         {problem && <p className="tc-problem" role="alert" onClick={() => setProblem("")}>{problem}</p>}
         {result && <p className="tc-result" role="status">{result.name} started training (+{result.gain.toFixed(2)}).</p>}
@@ -184,26 +190,36 @@ export default function TrainingPage() {
             const prog = p ? progressOf(finished[p.id] ?? 0) : 0;
             const wait = p ? Math.min(1 - prog, pendingGain[p.id] ?? 0) : 0;
             return (
-              <button key={t.pos} type="button" className={`tc-place is-${t.tone} ${p ? "is-run" : ""}`} disabled={!!p || day === null} onClick={() => { setProblem(""); setFilter("ALL"); setSel(t.pos); }} aria-label={p ? `${t.title}: ${p.name} is training` : `Choose a ${t.title}`}>
-                <span className="tc-ptitle">{t.title}<em>{n}</em></span>
+              <button key={t.pos} type="button" className={`tc-place is-${t.tone} ${p ? "is-run" : "is-free"}`} disabled={!!p || day === null} onClick={() => { setProblem(""); setFilter("ALL"); setSel(t.pos); }} aria-label={p ? `${t.title}: ${p.name} is training` : `Choose a ${t.title}`}>
+                <span className="tc-ptop">
+                  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">{posIcon(t.pos)}</svg>
+                  <strong>{t.title}</strong>
+                  <em data-n={n}>{n} players</em>
+                </span>
                 {p ? (
                   <>
-                    <span className="tc-photo">
-                      <span className="tc-sil" aria-hidden="true" />
-                      <PlayerFace player={p} />
-                      <b>{p.rating}</b>
+                    <span className="tc-ring" style={{ "--p": share } as CSSProperties}>
+                      <span className="tc-photo">
+                        <span className="tc-sil" aria-hidden="true" />
+                        <PlayerFace player={p} />
+                      </span>
+                      <b className="tc-rate">{p.rating}</b>
                     </span>
                     <strong className="tc-pname">{p.name}</strong>
                     <span className="tc-count" role="timer">{end ? clock(end - now) : clock(TRAIN_MS)}</span>
-                    <span className="tc-meter"><i style={{ width: `${share * 100}%` }} /></span>
+                    <small className="tc-ends">{end ? `Finishes at ${new Date(end).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""}</small>
                     <span className="tc-prog" aria-hidden="true">
                       <em className="is-done" style={{ width: `${prog * 100}%` }} />
                       <em className="is-wait" style={{ width: `${wait * 100}%` }} />
                     </span>
-                    <small>{Math.round(prog * 100)}% → {Math.round((prog + wait) * 100)}% to {p.rating + 1}</small>
+                    <small className="tc-next">{Math.round(prog * 100)}% → {Math.round((prog + wait) * 100)}% towards {p.rating + 1}</small>
                   </>
                 ) : (
-                  <span className="tc-empty"><svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true">{posIcon(t.pos)}</svg><b>Choose player</b></span>
+                  <span className="tc-empty">
+                    <i className="tc-plus" aria-hidden="true">+</i>
+                    <b>Assign a player</b>
+                    <small>Starts a {TRAIN_HOURS} hour session</small>
+                  </span>
                 )}
               </button>
             );
@@ -235,10 +251,10 @@ export default function TrainingPage() {
                 return (
                   <li key={p.id}>
                     <button type="button" className={`tc-row ph-${ph}`} onClick={() => void train(p)} disabled={busy || atCap}>
-                      <b>{p.rating}</b>
+                      <span className="tc-av"><span className="tc-sil" aria-hidden="true" /><PlayerFace player={p} /><b>{p.rating}</b></span>
                       <span className="tc-who">
                         <strong>{p.name}</strong>
-                        <small>{p.age} yrs · {ph === "rising" ? "Rising" : ph === "prime" ? "Prime" : "Declining"}</small>
+                        <small><i className="tc-phase">{ph === "rising" ? "Rising" : ph === "prime" ? "Prime" : "Declining"}</i>{p.age} years old</small>
                         <span className="tc-prog" aria-hidden="true">
                           <em className="is-done" style={{ width: `${prog * 100}%` }} />
                           <em className="is-wait" style={{ width: `${done * 100}%` }} />
