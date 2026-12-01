@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
     if (!n || payload.type !== "INSERT") return new Response("ignored");
 
     const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    const { data: tokens } = await db.from("push_tokens").select("token").eq("user_id", n.to_user);
+    const { data: tokens } = await db.from("device_push_tokens").select("token").eq("user_id", n.to_user);
     if (!tokens?.length) return new Response("no phone registered");
 
     const sa = JSON.parse(Deno.env.get("FIREBASE_SERVICE_ACCOUNT")!);
@@ -65,7 +65,7 @@ Deno.serve(async (req) => {
       });
       if (res.status === 404 || res.status === 400) {
         const err = await res.text();
-        if (err.includes("UNREGISTERED") || err.includes("INVALID_ARGUMENT")) await db.from("push_tokens").delete().eq("token", token);
+        if (err.includes("UNREGISTERED") || err.includes("INVALID_ARGUMENT")) await db.from("device_push_tokens").delete().eq("token", token);
       }
     }
     return new Response("sent");
