@@ -71,7 +71,9 @@ async function handle(req: Request): Promise<Response> {
   if (!round.length) return reply(404, { error: "No such matchday." });
 
   const mine = round.find((m) => m.home_club === myClub || m.away_club === myClub);
-  if (!mine) return reply(403, { error: "Your club does not play this round." });
+  if (!mine && kind !== "cup") {
+  return reply(403, { error: "Your club does not play this round." });
+}
 
   // the matches are played in order, and never before the kickoff of the manager's match (database clock)
   const earlier = matches.filter((m) => m.matchday < matchday && m.status !== "completed" && (m.home_club === myClub || m.away_club === myClub));

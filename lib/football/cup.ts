@@ -349,7 +349,18 @@ export async function settleCup(
       const due = new Date(ties[0].kickoff_at).getTime() <= now;
       const involved = ties.some((m) => m.home_club === myClub || m.away_club === myClub);
       if (due && !involved) {
-        await playCupRound(client, rows, round.no, myClub, seed, sim);
+        // The browser must never write a first result. Ask the Edge Function
+        // to play and save every tie in this round using its service-role client.
+        const { error } = await client.functions.invoke("play-round", {
+          body: {
+            kind: "cup",
+            season,
+            round_no: round.no,
+            comp_id: null,
+            prefs: {},
+          },
+        });
+        if (error) throw error;
         changed = true;
       }
       break; // rounds go in order

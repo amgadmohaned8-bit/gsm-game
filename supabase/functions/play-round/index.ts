@@ -1,6 +1,6 @@
-// @ts-nocheck  (this file runs on Supabase with Deno, not in the Next.js build)
+// @ts-nocheck
 // Supabase Edge Function: plays a round of the league cup, the European cups or the CAF cups on the SERVER.
-// Before deploying run:  node scripts/build-edge.mjs
+// Before deploying run: node scripts/build-edge.mjs
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { playCupRound, fetchCup } from "../_shared/src/lib/football/cup.ts";
 import { playEuroRound, fetchEuro } from "../_shared/src/lib/football/europe.ts";
@@ -12,9 +12,11 @@ const cors = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Content-Type": "application/json",
 };
-const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: cors });
+const reply = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: cors });
 
-// the engine reads the lineup and the tactic from "localStorage": on the server it is a private, per-request copy
+// The engine reads lineup/tactic data from localStorage. On the server this is
+// a private, per-request copy populated from manager_prefs and validated prefs.
 const store = new Map<string, string>();
 Object.defineProperty(globalThis, "localStorage", {
   configurable: true,
@@ -27,7 +29,7 @@ Object.defineProperty(globalThis, "localStorage", {
   },
 });
 
-// one request at a time, so two managers never share that copy
+// Serialize requests so two invocations do not share the in-memory localStorage.
 let queue: Promise<unknown> = Promise.resolve();
 const alone = <T,>(job: () => Promise<T>): Promise<T> => {
   const run = queue.then(job, job);
@@ -38,60 +40,145 @@ const alone = <T,>(job: () => Promise<T>): Promise<T> => {
 async function handle(req: Request): Promise<Response> {
   const url = Deno.env.get("SUPABASE_URL")!;
   const auth = req.headers.get("Authorization") ?? "";
-  const asUser = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
+  const asUser = createClient(
+    url,
+    Deno.env.get("SUPABASE_ANON_KEY")!,
+    { global: { headers: { Authorization: auth } } },
+  );
   const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
-  const { data: u } = await asUser.auth.getUser();
+  const { data: u, error: authError } = await asUser.auth.getUser();
   const user = u?.user;
-  if (!user) return reply(401, { error: "Sign in first." });
+  if (authError || !user) return reply(401, { error: "Sign in first." });
 
   const body = await req.json().catch(() => ({}));
   const kind = String(body.kind ?? "");
   const season = String(body.season ?? "");
   const roundNo = Number(body.round_no);
   const compId = String(body.comp_id ?? "");
-  if (!["cup", "euro", "cont"].includes(kind) || !season || !Number.isInteger(roundNo) || roundNo < 1) return reply(400, { error: "Bad request." });
 
-  const { data: contract } = await asUser
+  if (
+    !["cup", "euro", "cont"].includes(kind) ||
+    !season ||
+    !Number.isInteger(roundNo) ||
+    (kind === "cup" ? roundNo < 0 || roundNo > 4 : roundNo < 1)
+  ) {
+    return reply(400, { error: "Bad request." });
+  }
+
+  const { data: contract, error: contractError } = await asUser
     .from("manager_contracts")
     .select("selected_club, selected_league, room_id")
     .eq("user_id", user.id)
     .maybeSingle();
+
+  if (contractError) return reply(500, { error: "Could not load your manager contract." });
   if (!contract?.selected_club) return reply(403, { error: "No club." });
-  const myClub = contract.selected_club as string;
+
+  const myClub = String(contract.selected_club);
+  const leagueId = String(contract.selected_league ?? "premier-league");
 
   const rows: any[] =
-    kind === "cup" ? await fetchCup(admin, user.id, season, contract.selected_league)
-    : kind === "euro" ? await fetchEuro(admin, user.id, compId, season)
-    : await fetchCont(admin, user.id, compId, season);
+    kind === "cup"
+      ? await fetchCup(admin, user.id, season, leagueId)
+      : kind === "euro"
+        ? await fetchEuro(admin, user.id, compId, season)
+        : await fetchCont(admin, user.id, compId, season);
 
   const round = rows.filter((m) => m.round_no === roundNo);
   if (!round.length) return reply(404, { error: "No such round." });
-  const mine = round.find((m) => m.home_club === myClub || m.away_club === myClub);
-  if (!mine) return reply(403, { error: "Your club does not play this round." });
+
+  const mine = round.find((m) => m.home_club === myClub || m.away_club === myClub) ?? null;
+  // Cup rounds must also advance when the manager's club did not enter that round.
+  if (!mine && kind !== "cup") {
+    return reply(403, { error: "Your club does not play this round." });
+  }
 
   const answer = (list: any[], playedAt: string | null, already = false) =>
-    reply(200, { scores: list.map((m) => ({ id: m.id, hs: m.home_score, as: m.away_score })), playedAt, already });
-  if (!round.some((m) => m.status === "scheduled")) return answer(round, mine.played_at, true);
+    reply(200, {
+      scores: list.map((m) => ({ id: m.id, hs: m.home_score, as: m.away_score })),
+      playedAt,
+      already,
+    });
 
-  // rounds go in order, and never before the kickoff (database clock)
-  if (rows.some((m) => m.round_no < roundNo && m.status === "scheduled" && (m.home_club === myClub || m.away_club === myClub))) return reply(409, { error: "Play the earlier round first." });
-  if (mine.kickoff_at && new Date(mine.kickoff_at).getTime() > Date.now()) return reply(425, { error: "The match has not kicked off yet." });
+  if (!round.some((m) => m.status === "scheduled")) {
+    return answer(round, mine?.played_at ?? round[0]?.played_at ?? null, true);
+  }
+
+  // A cup round is played as one server-side batch. Do not let it skip an
+  // unfinished earlier round. Round 0 is the qualifying round.
+  if (kind === "cup" && roundNo > 0) {
+    const previous = rows.filter((m) => m.round_no === roundNo - 1);
+    if (!previous.length || previous.some((m) => m.status !== "completed")) {
+      return reply(409, { error: "Play the earlier cup round first." });
+    }
+  } else if (kind !== "cup") {
+    if (
+      rows.some(
+        (m) =>
+          m.round_no < roundNo &&
+          m.status === "scheduled" &&
+          (m.home_club === myClub || m.away_club === myClub),
+      )
+    ) {
+      return reply(409, { error: "Play the earlier round first." });
+    }
+  }
+
+  // All ties in a round share a kickoff, but use a scheduled tie as fallback
+  // when the manager is not involved in this cup round.
+  const kickoffMatch =
+    round.find((m) => m.status === "scheduled") ?? mine ?? round[0];
+
+  if (
+    kickoffMatch?.kickoff_at &&
+    new Date(kickoffMatch.kickoff_at).getTime() > Date.now()
+  ) {
+    return reply(425, { error: "The match has not kicked off yet." });
+  }
 
   store.clear();
-  const { data: prefs } = await asUser.from("manager_prefs").select("k, v").eq("user_id", user.id);
-  for (const r of prefs ?? []) store.set(r.k, r.v);
-  const own = (k: string) => k.startsWith(`gsm-lineup:${user.id}:`) || k.startsWith(`gsm-tactic:${user.id}:`);
-  for (const [k, v] of Object.entries(body.prefs ?? {})) if (own(k) && typeof v === "string" && v.length < 20000) store.set(k, v);
+  const { data: prefs, error: prefsError } = await asUser
+    .from("manager_prefs")
+    .select("k, v")
+    .eq("user_id", user.id);
+  if (prefsError) return reply(500, { error: "Could not load your saved tactics." });
 
-  const sim = await loadSim(asUser, { userId: user.id, clubId: myClub, roomId: kind === "cup" ? contract.room_id ?? null : null, season, matchday: null, leagueId: contract.selected_league });
+  for (const r of prefs ?? []) store.set(r.k, r.v);
+
+  const own = (k: string) =>
+    k.startsWith(`gsm-lineup:${user.id}:`) ||
+    k.startsWith(`gsm-tactic:${user.id}:`);
+
+  for (const [k, v] of Object.entries(body.prefs ?? {})) {
+    if (own(k) && typeof v === "string" && v.length < 20000) {
+      store.set(k, v);
+    }
+  }
+
+  const sim = await loadSim(asUser, {
+    userId: user.id,
+    clubId: myClub,
+    roomId: kind === "cup" ? contract.room_id ?? null : null,
+    season,
+    matchday: null,
+    leagueId,
+  });
+
   const played =
-    kind === "cup" ? await playCupRound(admin, rows, roundNo, myClub, contract.room_id ?? user.id, sim)
-    : kind === "euro" ? await playEuroRound(admin, rows, roundNo, myClub, user.id, sim)
-    : await playContRound(admin, rows, roundNo, myClub, user.id, sim);
+    kind === "cup"
+      ? await playCupRound(admin, rows, roundNo, myClub, contract.room_id ?? user.id, sim)
+      : kind === "euro"
+        ? await playEuroRound(admin, rows, roundNo, myClub, user.id, sim)
+        : await playContRound(admin, rows, roundNo, myClub, user.id, sim);
 
   const entries = [...(played.mine ? [played.mine] : []), ...played.others];
-  return answer(entries.map((e) => e.match), entries[0]?.match.played_at ?? new Date().toISOString());
+  const playedMatches = entries.map((e) => e.match);
+
+  return answer(
+    playedMatches,
+    playedMatches[0]?.played_at ?? new Date().toISOString(),
+  );
 }
 
 Deno.serve((req) => {
