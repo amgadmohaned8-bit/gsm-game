@@ -83,6 +83,7 @@ async function handle(req: Request): Promise<Response> {
   let oppBonus = sim.bonus[opponent] ?? 0;
   let oppStyle = aiStyle(opponent);
   let friendStyle = false;
+  let oppXi: { formation: string; ids: string[] } | undefined;
   const oppUser = typeof body.opp_user === "string" ? body.opp_user : "";
   if (oppUser) {
     const { data: mine } = await admin.from("manager_contracts").select("room_id").eq("user_id", user.id).maybeSingle();
@@ -94,6 +95,7 @@ async function handle(req: Request): Promise<Response> {
         const fsim = await loadSim(admin, { userId: oppUser, clubId: opponent, roomId: null, season, matchday: slot, leagueId, friendly: true });
         if (fsim.squads?.[opponent]) sim.squads = { ...(sim.squads ?? {}), [opponent]: fsim.squads[opponent] };
         oppBonus = fsim.bonus[opponent] ?? oppBonus;
+        oppXi = fsim.xi;
         const st = readTactic(oppUser, opponent)?.style;
         if (st) { oppStyle = st; friendStyle = true; }
       } catch { /* the friend's club plays at its normal strength */ }
@@ -115,6 +117,8 @@ async function handle(req: Request): Promise<Response> {
     awayBonus: (awayClub === myClub ? (sim.bonus[myClub] ?? 0) + shine + (myStyle ? matchup(myStyle, oppStyle) : 0) : oppBonus + (friendStyle && myStyle ? matchup(oppStyle, myStyle) : 0)),
     ...(myStyle ? { homeStyle: homeClub === myClub ? myStyle : oppStyle, awayStyle: awayClub === myClub ? myStyle : oppStyle } : {}),
     ...(sim.penalty ? (homeClub === myClub ? { homePen: sim.penalty } : { awayPen: sim.penalty }) : {}),
+    ...(sim.xi ? (homeClub === myClub ? { homeXi: sim.xi } : { awayXi: sim.xi }) : {}),
+    ...(oppXi ? (homeClub === myClub ? { awayXi: oppXi } : { homeXi: oppXi }) : {}),
     squads: sim.squads,
   });
 

@@ -14,7 +14,7 @@ import { egyptRatings } from "./egypt.ts";
 import { africaRatings } from "./africa.ts";
 import { europeRatings } from "./europeClubs.ts";
 import { pickScorers, type Squads } from "./goals.ts";
-import { squads as baseSquads } from "./squads.ts";
+import { bestEleven, squads as baseSquads, type FormationName, type Player } from "./squads.ts";
 import { absenceOn, availableSquad, injuryBonus } from "./availability.ts";
 
 export type MatchEvent = {
@@ -34,6 +34,8 @@ export type MatchEvent = {
   playerId?: string;
   assist?: string;
   assistId?: string;
+  /** the final whistle carries the two elevens that played */
+  lineups?: { home: LineupInfo; away: LineupInfo };
 };
 
 export type SimulationResult = {
@@ -136,9 +138,27 @@ export type SimOptions = {
   /** the manager's chosen penalty taker (player id), for his own club */
   homePen?: string;
   awayPen?: string;
+  /** the eleven the manager really fields (formation and player ids), for his own club */
+  homeXi?: LineupInfo;
+  awayXi?: LineupInfo;
   /** squads to pick the scorers from (club id -> players) */
   squads?: Squads;
 };
+
+export type LineupInfo = { formation: string; ids: string[] };
+
+const AI_FORMATIONS: FormationName[] = ["4-3-3", "4-4-2", "4-2-3-1", "3-5-2", "4-3-3", "4-4-2"];
+
+/** The eleven that plays: the manager's own, or the usual one of a computer club. Scorers and ratings come from it. */
+function lineupFor(club: string, avail: Player[], given?: LineupInfo): { formation: string; xi: Player[] } {
+  if (given) {
+    const byId = new Map(avail.map((p) => [p.id, p]));
+    const xi = given.ids.map((id) => byId.get(id)).filter(Boolean) as Player[];
+    if (xi.length === 11) return { formation: given.formation, xi };
+  }
+  const formation = AI_FORMATIONS[seedFromString(`${club}|formation`) % AI_FORMATIONS.length];
+  return { formation, xi: bestEleven(avail, formation) };
+}
 
 export type FixtureKey = SimOptions & {
   leagueKey: string;
@@ -244,8 +264,12 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   // who scores depends on how the club plays: the style it used (my club) or its usual one (the computer clubs)
   const homePlay = key.homeStyle ?? loggedStyle(key.season, key.matchday, key.homeClub) ?? aiStyle(key.homeClub);
   const awayPlay = key.awayStyle ?? loggedStyle(key.season, key.matchday, key.awayClub) ?? aiStyle(key.awayClub);
-  const homeWho = pickScorers(availableSquad(pool[key.homeClub] ?? [], key.leagueKey, key.season, key.matchday), homeGoals, `${seedKey}|h`, undefined, homePlay);
-  const awayWho = pickScorers(availableSquad(pool[key.awayClub] ?? [], key.leagueKey, key.season, key.matchday), awayGoals, `${seedKey}|a`, undefined, awayPlay);
+  const homeAvail = availableSquad(pool[key.homeClub] ?? [], key.leagueKey, key.season, key.matchday);
+  const awayAvail = availableSquad(pool[key.awayClub] ?? [], key.leagueKey, key.season, key.matchday);
+  const homeLu = lineupFor(key.homeClub, homeAvail, key.homeXi);
+  const awayLu = lineupFor(key.awayClub, awayAvail, key.awayXi);
+  const homeWho = pickScorers(homeAvail, homeGoals, `${seedKey}|h`, homeLu.xi, homePlay);
+  const awayWho = pickScorers(awayAvail, awayGoals, `${seedKey}|a`, awayLu.xi, awayPlay);
 
   const goalEvent = (team: "home" | "away", name: string, who: ReturnType<typeof pickScorers>[number] | undefined): MatchEvent => ({
     minute: 5 + Math.floor(rng() * 85),
@@ -307,6 +331,7 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
     minute: 90,
     text: "Full time. The referee ends the match.",
     type: "whistle",
+    lineups: { home: { formation: homeLu.formation, ids: homeLu.xi.map((p) => p.id) }, away: { formation: awayLu.formation, ids: awayLu.xi.map((p) => p.id) } },
   });
 
   return { home_score: homeGoals, away_score: awayGoals, events };

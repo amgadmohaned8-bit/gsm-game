@@ -34,6 +34,8 @@ export type SimContext = {
   fitness?: Record<string, number>;
   /** the penalty taker the manager chose (player id) */
   penalty?: string;
+  /** the formation and eleven the manager fields */
+  xi?: { formation: string; ids: string[] };
 };
 
 export const MAX_BONUS = 20;
@@ -122,6 +124,7 @@ export async function loadSim(
   opts: { userId: string; clubId: string; roomId?: string | null; season: string; matchday: number | null; leagueId?: string | null; friendly?: boolean }
 ): Promise<SimContext> {
   const bonus: Record<string, number> = {};
+  let xi: { formation: string; ids: string[] } | undefined;
   let squads: Squads | undefined;
   let fitness: Record<string, number> = {};
   try {
@@ -135,6 +138,8 @@ export async function loadSim(
     if (opts.matchday !== null) fitness = await withTimeout(loadFitness(client, opts.userId, opts.season, opts.matchday, state.training, mySquad), 6000).catch(() => ({}));
     const day = opts.matchday !== null ? { key: opts.roomId ?? opts.userId, season: opts.season, matchday: opts.matchday, fit: fitness, noAbsence: !!opts.friendly } : undefined;
     bonus[opts.clubId] = strengthBonus(opts.userId, opts.clubId, state.squads[opts.clubId] ?? [], day);
+    const lu = currentLineup(opts.userId, opts.clubId, mySquad, day);
+    xi = { formation: lu.formation, ids: lu.starters.map((p) => p.id) };
   } catch {
     bonus[opts.clubId] = 0;
   }
@@ -150,7 +155,7 @@ export async function loadSim(
       /* the other managers play at base strength */
     }
   }
-  return { bonus, roomId: opts.roomId ?? null, squads, style: readTactic(opts.userId, opts.clubId)?.style, myClub: opts.clubId, fitness, penalty: savedExtras(opts.userId, opts.clubId).penalty };
+  return { bonus, roomId: opts.roomId ?? null, squads, style: readTactic(opts.userId, opts.clubId)?.style, myClub: opts.clubId, fitness, penalty: savedExtras(opts.userId, opts.clubId).penalty, xi };
 }
 
 /* ---------- shared results ---------- */

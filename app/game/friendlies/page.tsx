@@ -152,6 +152,7 @@ export default function FriendliesPage() {
           awayBonus: (sim.bonus[awayClub] ?? 0) + (awayClub === myClub ? shine + edge : 0),
           ...(mine && theirs ? { homeStyle: homeClub === myClub ? mine : theirs, awayStyle: awayClub === myClub ? mine : theirs } : {}),
           ...(("penalty" in sim && sim.penalty) ? (homeClub === myClub ? { homePen: sim.penalty } : { awayPen: sim.penalty }) : {}),
+          ...(("xi" in sim && sim.xi) ? (homeClub === myClub ? { homeXi: sim.xi } : { awayXi: sim.xi }) : {}),
           squads: sim.squads,
         });
         const { error: insertError } = await supabase.from("friendlies").insert({

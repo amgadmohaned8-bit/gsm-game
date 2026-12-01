@@ -58,6 +58,8 @@ function runner(leagueKey: string, sim?: SimContext) {
       ...styles(match),
       ...(sim?.penalty && sim.myClub === match.home_club ? { homePen: sim.penalty } : {}),
       ...(sim?.penalty && sim.myClub === match.away_club ? { awayPen: sim.penalty } : {}),
+      ...(sim?.xi && sim.myClub === match.home_club ? { homeXi: sim.xi } : {}),
+      ...(sim?.xi && sim.myClub === match.away_club ? { awayXi: sim.xi } : {}),
       fixed: fixed ? { home: fixed.home, away: fixed.away } : undefined,
       squads: sim?.squads,
     });

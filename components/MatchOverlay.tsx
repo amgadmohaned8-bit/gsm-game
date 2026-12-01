@@ -5,7 +5,9 @@ import { allClubs as clubs, leagueOfClub } from "@/lib/football/leagueClubs";
 import type { MatchEvent } from "@/lib/football/matchSim";
 import { egyptStudioScript, pick, studioScript, type Line } from "@/lib/football/commentary";
 import { commentatorFor, voiceOf } from "@/lib/football/commentators";
+import { savedExtras } from "@/lib/football/strength";
 import PitchView, { type VarCheck } from "@/components/PitchView";
+import Shootout from "@/components/Shootout";
 import { photoOf } from "@/lib/football/playerPhotos";
 import { matchKits } from "@/lib/football/kits";
 import "@/app/game/fixtures/fixtures.css";
@@ -293,6 +295,7 @@ function Match({
   closeLabel,
   onClose,
   halftime,
+  press,
 }: Props) {
   const [data, setData] = useState({ events, homeScore, awayScore });
   const [statsOpen, setStatsOpen] = useState(false);
@@ -334,7 +337,7 @@ function Match({
   const [cursor, setCursor] = useState(reduced ? moments.length : 0);
   const [varCheck, setVarCheck] = useState<VarCheck | null>(null);
   const [voided, setVoided] = useState(false);
-  const [stage, setStage] = useState<"kick" | "run" | "build" | "break" | "result" | "end">(reduced ? "end" : "kick");
+  const [stage, setStage] = useState<"kick" | "run" | "build" | "break" | "result" | "shoot" | "end">(reduced ? "end" : "kick");
   const [skipped, setSkipped] = useState(reduced);
   const [subs, setSubs] = useState<Moment[]>([]);
   const [log, setLog] = useState<Said[]>([]);
@@ -362,6 +365,12 @@ function Match({
   }
 
   const myIsHome = homeClub === myClub;
+  const takerName = useMemo(() => {
+    try {
+      const id = savedExtras(press?.userId ?? "", myClub).penalty;
+      return (allSquads[myClub] ?? []).find((q) => q.id === id)?.name ?? null;
+    } catch { return null; }
+  }, [press?.userId, myClub]);
   const mineInvolved = homeClub === myClub || awayClub === myClub;
 
   useEffect(() => {
@@ -382,7 +391,7 @@ function Match({
         setMinute(minuteRef.current);
         if (minuteRef.current >= target) {
           clearInterval(ticker);
-          setStage(current ? "build" : "end");
+          setStage(current ? "build" : penalties && data.homeScore === data.awayScore ? "shoot" : "end");
         }
       }, 100);
     } else if (stage === "build" && current) {
@@ -593,13 +602,36 @@ function Match({
           </p>
         )}
 
-        <PitchView
+        {!done && stage === "shoot" && penalties && (
+          <Shootout
+            homeClub={homeClub}
+            awayClub={awayClub}
+            homeName={homeName}
+            awayName={awayName}
+            homeColor={kits.home}
+            awayColor={kits.away}
+            seed={seedBase}
+            penalties={penalties}
+            fast={fast}
+            myClub={myClub}
+            myTaker={takerName}
+            lines={{
+              build: (t, s) => said.penBuild(t, s),
+              goal: (t, h, a, m, s, w) => said.penGoal(t, h, a, m, s, { player: w }),
+              miss: (t, sv, s) => said.penMiss(t, sv, s),
+            }}
+            say={say}
+            onDone={() => setStage("end")}
+          />
+        )}
+
+        {stage !== "shoot" && <PitchView
           check={!done ? varCheck : null}
           homeColor={kits.home}
           awayColor={kits.away}
           seed={seedBase}
           ev={!done && current && current.kind !== "half" && current.kind !== "sub" && (stage === "build" || stage === "result") ? { id: cursor, kind: current.kind === "disallowed" ? "goal" : current.kind, cancel: current.kind === "disallowed" && voided, team: current.kind === "foul" ? (current.team === "home" ? "away" : "home") : current.team, stage: stage === "build" ? "build" : "result", pen: current.pen, card: current.card } : null}
-        />
+        />}
 
         <section className="bc-booth" aria-label="Commentary">
           <figure className="bc-who">

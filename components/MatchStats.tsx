@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { buildStats } from "@/lib/football/matchStats";
+import { matchRatings, type RatedPlayer } from "@/lib/football/ratings";
 import type { MatchEvent } from "@/lib/football/matchSim";
 import "./matchstats.css";
 
@@ -16,6 +17,7 @@ export default function MatchStats({ homeClub, awayClub, homeScore, awayScore, e
   const away = clubOf(awayClub);
   const lines = useMemo(() => buildStats(events, homeScore, awayScore, `${homeClub}|${awayClub}`), [events, homeScore, awayScore, homeClub, awayClub]);
   const goals = useMemo(() => events.filter((e) => e.type === "goal" && e.team).sort((a, b) => a.minute - b.minute), [events]);
+  const rated = useMemo(() => matchRatings(events, homeScore, awayScore, `${homeClub}|${awayClub}`), [events, homeScore, awayScore, homeClub, awayClub]);
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     close.current?.focus();
@@ -32,6 +34,12 @@ export default function MatchStats({ homeClub, awayClub, homeScore, awayScore, e
           <div className="ms-score"><b>{homeScore} - {awayScore}</b>{label && <small>{label}</small>}</div>
           <div className="ms-team is-away">{away && <img src={away.logo} alt="" />}<strong>{away?.name ?? awayClub}</strong></div>
         </header>
+
+        {rated && (
+          <p className="ms-forms" aria-label="Formations">
+            <b>{rated.formation.home}</b><span>Formation</span><b>{rated.formation.away}</b>
+          </p>
+        )}
 
         {goals.length > 0 && (
           <ul className="ms-goals" aria-label="Goals">
@@ -61,6 +69,25 @@ export default function MatchStats({ homeClub, awayClub, homeScore, awayScore, e
             );
           })}
         </div>
+
+        {rated && (
+          <div className="ms-rate" aria-label="Player ratings">
+            {rated.best && <p className="ms-best">Man of the match <b>{rated.best.name}</b> <i>{rated.best.rating.toFixed(1)}</i></p>}
+            <div className="ms-rate-cols">
+              {([["home", rated.home], ["away", rated.away]] as const).map(([side, list]) => (
+                <ol key={side} className={side === "away" ? "is-away" : ""}>
+                  {list.map((p: RatedPlayer) => (
+                    <li key={p.id} className={rated.best?.id === p.id ? "is-best" : ""}>
+                      <em>{p.position}</em>
+                      <span>{p.name}{p.goals > 0 && <small> {"\u26BD".repeat(Math.min(p.goals, 4))}</small>}{p.assists > 0 && <small> A{p.assists > 1 ? p.assists : ""}</small>}{p.card && <small className={`is-${p.card}`}> {"\u25A0"}</small>}</span>
+                      <b className={p.rating >= 7.5 ? "is-high" : p.rating < 5.5 ? "is-low" : ""}>{p.rating.toFixed(1)}</b>
+                    </li>
+                  ))}
+                </ol>
+              ))}
+            </div>
+          </div>
+        )}
 
         <button type="button" ref={close} className="ms-close" onClick={onClose}>Close</button>
       </section>
