@@ -6,7 +6,8 @@ import OrientationGate from "@/components/OrientationGate";
 import PwaRegister from "@/components/PwaRegister";
 import TimeSync from "@/components/TimeSync";
 import CapacitorBackButton from "@/components/CapacitorBackButton";
-
+import CapacitorFullscreen from "@/components/CapacitorFullscreen";
+import CapacitorPushNotifications from "@/components/CapacitorPushNotifications";
 export const metadata: Metadata = {
   title: "GSM | Global Soccer Manager",
   description:
@@ -57,6 +58,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   <PwaRegister />
   <TimeSync />
   <CapacitorBackButton />
+  <CapacitorFullscreen />
+  <CapacitorPushNotifications />
 </body>
     </html>
   );
