@@ -61,8 +61,8 @@ export function ownPrefs(userId: string): Record<string, string> {
 }
 
 /** A friendly played by the server ("play-friendly"). Null when the function is not deployed yet. */
-export async function friendlyOnServer(client: SupabaseClient, season: string, slot: number, opponent: string, oppManager: string | null, oppUser: string | null = null): Promise<{ home: string; away: string; result: SimulationResult } | null> {
-  const { data, error } = await client.functions.invoke("play-friendly", { body: { season, slot, opponent, opp_manager: oppManager, opp_user: oppUser } });
+export async function friendlyOnServer(client: SupabaseClient, season: string, slot: number, opponent: string, oppManager: string | null, oppUser: string | null = null, prefs: Record<string, string> = {}): Promise<{ home: string; away: string; result: SimulationResult } | null> {
+  const { data, error } = await client.functions.invoke("play-friendly", { body: { season, slot, opponent, opp_manager: oppManager, opp_user: oppUser, prefs } });
   if (error) {
     const status = (error as { context?: { status?: number } }).context?.status;
     if (status === undefined || status === 404) return null;

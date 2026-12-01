@@ -1,2 +1,0 @@
-ic_launcher_background.xml
-splash.png

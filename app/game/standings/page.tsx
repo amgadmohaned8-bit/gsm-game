@@ -13,6 +13,7 @@ import Link from "next/link";
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
 import Icon from "@/components/Icon";
+import { sharedSeason } from "@/lib/football/strength";
 import Leaders, { type LeaderTab } from "./Leaders";
 import type { Deal } from "@/lib/football/transfers";
 import type { TrainingRow } from "@/lib/football/development";
@@ -108,7 +109,18 @@ export default function StandingsPage() {
           setLeagueId(league);
           setSeasonName(season);
           setManagerClub(contract.selected_club);
-          setMatches((data || []) as Match[]);
+          // in a shared league every manager reads the same record: the scores and the scorers come from it
+          let rows = (data || []) as Match[];
+          if (contract.room_id) {
+            try {
+              const shared = await sharedSeason(supabase, contract.room_id, season);
+              rows = rows.map((m) => {
+                const s = shared.get(`${m.matchday}|${m.home_club}|${m.away_club}`);
+                return s && m.status === "completed" ? { ...m, home_score: s.home, away_score: s.away, events: s.events ?? (m as unknown as { events?: unknown }).events } : m;
+              }) as Match[];
+            } catch { /* the saved rows are the fallback */ }
+          }
+          setMatches(rows);
         }
       } catch (err) {
         console.error(err);

@@ -77,6 +77,9 @@ async function handle(req: Request): Promise<Response> {
   store.clear();
   const { data: prefs } = await asUser.from("manager_prefs").select("k, v").eq("user_id", user.id);
   for (const r of prefs ?? []) store.set(r.k, r.v);
+  // the lineup and the tactic the page has now win over the saved ones
+  const own = (k: string) => k.startsWith(`gsm-lineup:${user.id}:`) || k.startsWith(`gsm-tactic:${user.id}:`);
+  for (const [k, v] of Object.entries(body.prefs ?? {})) if (own(k) && typeof v === "string" && v.length < 20000) store.set(k, v);
   const sim = await loadSim(asUser, { userId: user.id, clubId: myClub, roomId: null, season, matchday: slot, leagueId, friendly: true });
 
   // a friend's club plays as the friend set it up: his squad (with his sales), his lineup and his tactic
@@ -123,10 +126,13 @@ async function handle(req: Request): Promise<Response> {
   });
 
   const oppManager = typeof body.opp_manager === "string" ? body.opp_manager.slice(0, 40) : null;
-  const { error: ins } = await admin.from("friendlies").insert({
+  const row = {
     user_id: user.id, season, after_matchday: slot, home_club: homeClub, away_club: awayClub,
     home_score: result.home_score, away_score: result.away_score, income: 0, league_id: leagueId, opp_manager: oppManager,
-  });
+  };
+  let { error: ins } = await admin.from("friendlies").insert({ ...row, events: result.events });
+  // supabase/042_friendly_events.sql may not be run yet: the friendly still counts
+  if (ins) ({ error: ins } = await admin.from("friendlies").insert(row));
   if (ins) return reply(500, { error: "Could not save the friendly." });
 
   return reply(200, { home: homeClub, away: awayClub, result });

@@ -163,6 +163,19 @@ export async function loadSim(
 export type Score = { home: number; away: number; events?: MatchEvent[] };
 const pair = (home: string, away: string) => `${home}|${away}`;
 
+/** Every result of a season in a shared league, keyed "matchday|home|away": the one record all managers read. */
+export async function sharedSeason(client: SupabaseClient, roomId: string, season: string) {
+  const out = new Map<string, Score>();
+  type Row = { matchday: number; home_club: string; away_club: string; home_score: number; away_score: number; events?: MatchEvent[] | null };
+  const read = (cols: string) => client.from("room_results").select(cols).eq("room_id", roomId).eq("season", season).limit(5000);
+  let res = await read("matchday, home_club, away_club, home_score, away_score, events");
+  if (res.error) res = await read("matchday, home_club, away_club, home_score, away_score");
+  for (const r of (res.data ?? []) as unknown as Row[]) {
+    out.set(`${r.matchday}|${r.home_club}|${r.away_club}`, { home: r.home_score, away: r.away_score, ...(Array.isArray(r.events) && r.events.length ? { events: r.events } : {}) });
+  }
+  return out;
+}
+
 export async function sharedScores(client: SupabaseClient, roomId: string, season: string, matchday: number) {
   const out = new Map<string, Score>();
   type Row = { home_club: string; away_club: string; home_score: number; away_score: number; events?: MatchEvent[] | null };

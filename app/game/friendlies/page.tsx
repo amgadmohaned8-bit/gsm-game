@@ -9,13 +9,14 @@ import { activeSeason, seasonLabel } from "@/lib/football/season";
 import { simulateFixture, type SimulationResult } from "@/lib/football/matchSim";
 import { FRIENDLIES_PER_ROUND, loadFriendlies, sendFriendNotice, type Friendly } from "@/lib/football/friendlies";
 import { myRoom } from "@/lib/football/rooms";
-import { friendlyOnServer } from "@/lib/football/serverPlay";
+import { friendlyOnServer, ownPrefs } from "@/lib/football/serverPlay";
 import { loadSim, withTimeout } from "@/lib/football/strength";
 import { squadOf, teamRating } from "@/lib/football/squads";
 import { aiStyle, matchup } from "@/lib/football/tactics";
 import GsmMark from "@/components/GsmMark";
 import DxBar from "@/components/DxBar";
 import MatchOverlay from "@/components/MatchOverlay";
+import MatchStats from "@/components/MatchStats";
 import "./friendlies.css";
 
 type Played = { home: string; away: string; result: SimulationResult; income: number };
@@ -34,6 +35,7 @@ export default function FriendliesPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [played, setPlayed] = useState<Played | null>(null);
+  const [statsOf, setStatsOf] = useState<Friendly | null>(null);
   const roomRef = useRef<string | null>(null);
   const [leagueId, setLeagueId] = useState("");
   const [myName, setMyName] = useState("");
@@ -119,7 +121,7 @@ export default function FriendliesPage() {
     setError("");
     try {
       // the server plays it (venue, shine and score); the old way below is only for before it is deployed
-      const served = await withTimeout(friendlyOnServer(supabase, season, slot, target, friends[target]?.name ?? null, friends[target]?.user_id ?? null), 25000);
+      const served = await withTimeout(friendlyOnServer(supabase, season, slot, target, friends[target]?.name ?? null, friends[target]?.user_id ?? null, ownPrefs(userId)), 25000);
       let homeClub: string;
       let awayClub: string;
       let result: SimulationResult;
@@ -155,7 +157,7 @@ export default function FriendliesPage() {
           ...(("xi" in sim && sim.xi) ? (homeClub === myClub ? { homeXi: sim.xi } : { awayXi: sim.xi }) : {}),
           squads: sim.squads,
         });
-        const { error: insertError } = await supabase.from("friendlies").insert({
+        const insertRow = {
           user_id: userId,
           season,
           after_matchday: slot,
@@ -166,7 +168,9 @@ export default function FriendliesPage() {
           income,
           league_id: leagueId || "premier-league",
           opp_manager: friends[target]?.name ?? null,
-        });
+        };
+        let { error: insertError } = await supabase.from("friendlies").insert({ ...insertRow, events: result.events });
+        if (insertError) ({ error: insertError } = await supabase.from("friendlies").insert(insertRow));
         if (insertError) throw insertError;
 
       }
@@ -199,7 +203,8 @@ export default function FriendliesPage() {
     const theirs = f.home_club === myClub ? f.away_score : f.home_score;
     return mine > theirs ? "win" : mine < theirs ? "loss" : "draw";
   };
-  const past = [...history].sort((a, b) => b.after_matchday - a.after_matchday);
+  // only this round: when the next round opens the old ones go and the new ones come
+  const past = slot === null ? [] : history.filter((f) => f.after_matchday === slot);
   const canPlay = slot !== null && !used;
 
   // the recommended opponent: the club closest to you in strength (a friend's club is never the pick)
@@ -246,9 +251,9 @@ export default function FriendliesPage() {
         <p className="ff-note">There is no money in friendlies and your table is not affected. You play with your saved lineup and tactics. Nothing carries over: no cards, no injuries, no training. The club of your next league match is not on the list.</p>
 
         <section className="ff-past" aria-label="Past friendly matches">
-          <h2>Past friendlies</h2>
+          <h2>{slot === null ? "Friendlies" : `Round ${slot + 1} friendlies`}</h2>
           {past.length === 0 ? (
-            <p className="ff-none">No friendlies yet. Pick a club and play the first one.</p>
+            <p className="ff-none">No friendlies this round yet. Pick a club and play the first one.</p>
           ) : (
             <ul>
               {past.map((f) => {
@@ -260,6 +265,7 @@ export default function FriendliesPage() {
                     <b className="ff-sc">{f.home_score} - {f.away_score}</b>
                     <span className="ff-a">{a && <img src={a.logo} alt="" />}{name(f.away_club)}{f.opp_manager ? <em> · vs {f.opp_manager}</em> : null}</span>
                     <i className={`ff-res is-${o}`}>{o === "win" ? "Win" : o === "loss" ? "Loss" : "Draw"}</i>
+                    {f.events?.length ? <button type="button" className="ff-stats" onClick={() => setStatsOf(f)}>Players & stats</button> : null}
                   </li>
                 );
               })}
@@ -267,6 +273,10 @@ export default function FriendliesPage() {
           )}
         </section>
       </div>
+
+      {statsOf?.events && (
+        <MatchStats homeClub={statsOf.home_club} awayClub={statsOf.away_club} homeScore={statsOf.home_score} awayScore={statsOf.away_score} events={statsOf.events} label="Friendly match" onClose={() => setStatsOf(null)} />
+      )}
 
       {played && (
         <MatchOverlay

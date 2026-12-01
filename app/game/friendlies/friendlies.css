@@ -43,3 +43,7 @@
   .ff-past li { grid-template-columns: 1fr auto; }
   .ff-past li .ff-a { grid-column: 1 / 2; justify-content: flex-start; text-align: left; }
 }
+
+.ff-stats { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #4A2F6B; background: transparent; color: #E9D5FF; font-size: 13px; cursor: pointer; }
+.ff-stats:focus-visible { outline: 3px solid #A855F7; outline-offset: 2px; }
+.ff-past li .ff-stats { grid-column: 1 / -1; justify-self: end; }

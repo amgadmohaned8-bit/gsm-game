@@ -1,2 +1,0 @@
-page.tsx
-transfers.css

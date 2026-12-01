@@ -1,3 +1,0 @@
-ic_launcher_background.xml
-strings.xml
-styles.xml

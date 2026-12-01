@@ -1,2 +1,0 @@
-fixtures.css
-page.tsx

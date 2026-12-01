@@ -9,11 +9,11 @@ import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { myRoom, seasonRows } from "@/lib/football/rooms";
 import { sendFriendNotice } from "@/lib/football/friendlies";
 import { bonusFor, currentLineup, loadSim, withTimeout } from "@/lib/football/strength";
-import { playOnServer, halftimeOnServer, ownPrefs } from "@/lib/football/serverPlay";
+import { playOnServer, playRoundOnServer, halftimeOnServer, ownPrefs } from "@/lib/football/serverPlay";
 import { activeSeason, nextSeason, seasonLabel } from "@/lib/football/season";
 import { isCafCup } from "@/lib/football/africa";
 import { cupForPosition, cafCup, fetchCont, fetchContSetup, roundLabel as contRoundLabel } from "@/lib/football/continental";
-import { fetchCup } from "@/lib/football/cup";
+import { fetchCup, playCupRound, settleCup, recordCupWin, cupStatus, CUP_ROUNDS, type PlayedCupRound } from "@/lib/football/cup";
 import { euroRoundLabel, fetchEuro, fetchEuroSetups } from "@/lib/football/europe";
 import { recordSeasonTrophies, summarizeSeason } from "@/lib/football/achievements";
 import { evaluateBoard, type BoardMatch } from "@/lib/football/board";
@@ -85,6 +85,10 @@ export default function FixturesPage() {
   const [saving, setSaving] = useState(false);
   const liveSquad = useRef<Player[]>([]);
   const [playing, setPlaying] = useState<PlayedMatchday | null>(null);
+  const [cupPlaying, setCupPlaying] = useState<PlayedCupRound | null>(null);
+  const [cupBusy, setCupBusy] = useState(false);
+  const [cupError, setCupError] = useState("");
+  const [cupReload, setCupReload] = useState(0);
   const [permission, setPermission] = useState<string>("default");
   const [sheet, setSheet] = useState<{ squad: import("@/lib/football/squads").Player[]; fitness: Record<string, number> } | null>(null);
 
@@ -260,7 +264,7 @@ export default function FixturesPage() {
       if (!off) setCupRows(out);
     })();
     return () => { off = true; };
-  }, [userId, manager, season, matches]);
+  }, [userId, manager, season, matches, cupReload]);
 
   const mine = useMemo(
     () =>
@@ -292,6 +296,10 @@ export default function FixturesPage() {
     ...visible.map((m) => ({ at: m.kickoff_at ? new Date(m.kickoff_at).getTime() : Number.MAX_SAFE_INTEGER - m.matchday, league: m })),
     ...cupVisible.map((c) => ({ at: c.at ?? Number.MAX_SAFE_INTEGER, cup: c })),
   ].sort((x, y) => x.at - y.at);
+  // the next league cup tie of mine, once its kickoff has come: it can be played right here
+  const playableCupId = cupRows
+    .filter((c) => c.code === "CUP" && c.status === "scheduled" && c.at !== null && now >= c.at)
+    .sort((a, b) => (a.at ?? 0) - (b.at ?? 0))[0]?.id;
   const rows = tab === "results" ? [...visible].reverse() : visible;
   const items = tab === "results" ? [...calendar].reverse() : calendar;
 
@@ -401,6 +409,42 @@ export default function FixturesPage() {
         return revised;
       },
     };
+  }
+
+  /** the league cup is played from here too: the same round, the same server, the same result as on the cup page */
+  async function playCup() {
+    if (cupBusy || !manager) return;
+    setCupBusy(true);
+    setCupError("");
+    try {
+      const league = manager.selected_league || "premier-league";
+      const rows = await fetchCup(supabase, userId, season, league);
+      const nextTie = cupStatus(rows, myClub).next;
+      if (!nextTie || new Date(nextTie.kickoff_at).getTime() > nowMs()) throw new Error("This cup round is not open yet.");
+      const sim = await loadSim(supabase, { userId, clubId: myClub, roomId: manager.room_id, season, matchday: null, leagueId: league });
+      const served = await withTimeout(playRoundOnServer(supabase, "cup", season, nextTie.round_no, null, ownPrefs(userId)), 25000);
+      setCupPlaying(await playCupRound(supabase, rows, nextTie.round_no, myClub, manager.room_id ?? userId, sim, served ?? undefined));
+    } catch (err) {
+      console.error("Cup match error:", err);
+      setCupError(err instanceof Error && err.message.includes("not open") ? err.message : "The cup match could not start. Check your connection and try again.");
+    } finally {
+      setCupBusy(false);
+    }
+  }
+
+  async function closeCup() {
+    setCupPlaying(null);
+    try {
+      const league = manager?.selected_league || "premier-league";
+      const { data: opener } = await supabase.from("league_matches").select("kickoff_at").eq("user_id", userId).eq("league_id", league).eq("season", season).eq("matchday", 1).limit(1);
+      if (opener?.[0]?.kickoff_at) {
+        const start = new Date(opener[0].kickoff_at);
+        const sim = await loadSim(supabase, { userId, clubId: myClub, roomId: manager?.room_id, season, matchday: null, leagueId: league });
+        const next = await settleCup(supabase, userId, season, myClub, start, nowMs(), manager?.room_id ?? userId, sim, league);
+        await recordCupWin(supabase, userId, season, myClub, next, league);
+      }
+    } catch { /* the bracket settles on the cup page */ }
+    setCupReload((n) => n + 1);
   }
 
   async function closeMatch() {
@@ -718,7 +762,11 @@ export default function FixturesPage() {
                       {res ? (
                         <span className="fx-score" data-result={res}>{c.home_score}-{c.away_score}</span>
                       ) : (
-                        <button type="button" className="fx-state" onClick={() => router.push(c.href)}>Open</button>
+                        c.code === "CUP" && playableCupId === c.id ? (
+                          <button type="button" className="fx-state is-play" disabled={cupBusy} onClick={playCup}>{cupBusy ? "Starting..." : "Play"}</button>
+                        ) : (
+                          <button type="button" className="fx-state" onClick={() => router.push(c.href)}>Open</button>
+                        )
                       )}
                     </li>
                   );
@@ -785,6 +833,24 @@ export default function FixturesPage() {
             onClose={closeMatch}
           />
         )
+      )}
+      {cupError && <p className="fx-error" role="alert">{cupError}</p>}
+      {cupPlaying?.mine && (
+        <MatchOverlay
+          homeClub={cupPlaying.mine.match.home_club}
+          awayClub={cupPlaying.mine.match.away_club}
+          homeScore={cupPlaying.mine.result.home_score}
+          awayScore={cupPlaying.mine.result.away_score}
+          events={cupPlaying.mine.result.events}
+          penalties={cupPlaying.mine.result.pens_home !== null ? [cupPlaying.mine.result.pens_home, cupPlaying.mine.result.pens_away ?? 0] : null}
+          myClub={myClub}
+          label={`League Cup · ${CUP_ROUNDS[cupPlaying.mine.match.round_no]?.label ?? "Cup"}`}
+          press={{ userId, season: cupPlaying.mine.match.season, matchday: cupPlaying.mine.match.round_no, kind: "cup", roomId: manager?.room_id, managerName: manager?.manager_name }}
+          othersTitle="Other ties"
+          others={cupPlaying.others.map(({ match }) => ({ id: match.id, home_club: match.home_club, away_club: match.away_club, home_score: match.home_score, away_score: match.away_score, pens: match.pens_home !== null ? `pens ${match.pens_home}-${match.pens_away}` : undefined }))}
+          closeLabel="Back to match centre"
+          onClose={closeCup}
+        />
       )}
       {sheet && next && (
         <TeamSheet

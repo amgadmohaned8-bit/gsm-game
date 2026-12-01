@@ -1,2 +1,0 @@
-analyst.css
-page.tsx

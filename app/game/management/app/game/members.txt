@@ -1,2 +1,0 @@
-management\management.css
-management\page.tsx

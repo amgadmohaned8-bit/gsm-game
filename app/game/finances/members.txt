@@ -1,2 +1,0 @@
-finances.css
-page.tsx

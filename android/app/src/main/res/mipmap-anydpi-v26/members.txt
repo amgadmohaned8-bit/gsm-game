@@ -1,2 +1,0 @@
-ic_launcher.xml
-ic_launcher_round.xml

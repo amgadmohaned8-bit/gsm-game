@@ -1,2 +1,0 @@
-game\management\management.css
-game\management\page.tsx

@@ -74,7 +74,8 @@ export default function Leaders({
     if (tab === "value") {
       const season = matches[0]?.season;
       const ids = [...new Set(matches.flatMap((m) => [m.home_club, m.away_club]))];
-      const squads = applyDeals(deals, { season, training, matchday: 999, own: { club: myClub, renewals } });
+      // one value for every manager: the base squads, with no personal deals, training or renewals
+      const squads = applyDeals([], { season, matchday: 999 });
       return ids
         .map((id) => {
           const list = squads[id] ?? [];

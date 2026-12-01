@@ -1,2 +1,0 @@
-myteams.css
-page.tsx

@@ -1,2 +1,0 @@
-dashboard.css
-page.tsx

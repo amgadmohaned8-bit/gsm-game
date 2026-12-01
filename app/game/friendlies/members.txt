@@ -1,2 +1,0 @@
-friendlies.css
-page.tsx

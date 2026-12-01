@@ -1,2 +1,0 @@
-achievements.css
-page.tsx

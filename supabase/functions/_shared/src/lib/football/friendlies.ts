@@ -22,6 +22,8 @@ export type Friendly = {
   league_id?: string | null;
   /** the friend (a human manager) this friendly was played against, if any */
   opp_manager?: string | null;
+  /** goals, cards and the two elevens, for the match statistics */
+  events?: import("./matchSim.ts").MatchEvent[] | null;
 };
 
 export type FriendNotice = {

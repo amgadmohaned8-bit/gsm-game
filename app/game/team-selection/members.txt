@@ -1,2 +1,0 @@
-clubs.css
-page.tsx

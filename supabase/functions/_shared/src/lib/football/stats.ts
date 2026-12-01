@@ -59,7 +59,7 @@ export function computeStats(opts: { matches: StatMatch[]; deals: Deal[]; league
           homeClub: m.home_club,
           awayClub: m.away_club,
           fixed: { home: m.home_score, away: m.away_score },
-          squads,
+          // no events saved: replay from the base squads, so every manager gets the same scorers
         }).events;
     for (const e of events) {
       if (e.type !== "goal" || !e.playerId) continue;
