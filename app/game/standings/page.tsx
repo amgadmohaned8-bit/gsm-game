@@ -25,6 +25,7 @@ export default function StandingsPage() {
 
   const [loading, setLoading] = useState(true);
   const [managerClub, setManagerClub] = useState("");
+  const [roomId, setRoomId] = useState<string | null>(null);
   const [matches, setMatches] = useState<Match[]>([]);
   const [cut, setCut] = useState(0);
   const [error, setError] = useState("");
@@ -106,6 +107,7 @@ export default function StandingsPage() {
           setTraining(trainingRows);
           setRenewals(renewalRows);
           setLeagueKey(contract.room_id ?? authData.user.id);
+          setRoomId(contract.room_id ?? null);
           setLeagueId(league);
           setSeasonName(season);
           setManagerClub(contract.selected_club);
@@ -226,7 +228,7 @@ export default function StandingsPage() {
         </nav>
 
         {view !== "table" && (
-          <Leaders tab={view} matches={matches as never} deals={deals} training={training} renewals={renewals} leagueKey={leagueKey} myClub={managerClub} />
+          <Leaders tab={view} matches={matches as never} deals={deals} training={training} renewals={renewals} leagueKey={leagueKey} myClub={managerClub} roomId={roomId} season={seasonName} />
         )}
 
         {view === "table" && (

@@ -101,3 +101,38 @@
   .fc-card.is-small { --cs: 50px; }
 }
 @media (prefers-reduced-motion: reduce) { .fc-card { transition: none; } .fc-card:hover, .fc-card.is-picked { transform: none; } }
+
+
+/* v203: bigger portrait cards with the player's picture in front. The size follows the pitch itself (four rows, up to five players across). */
+.fc-card { --cs: clamp(64px, min(20vh, 17vw), 150px); width: calc(var(--cs) * .84); height: var(--cs); border-radius: calc(var(--cs) * .1); }
+@supports (container-type: size) {
+  .lu-pitch { container-type: size; }
+  .fc-card { --cs: clamp(60px, min(23cqh, 19cqw), 190px); }
+}
+.fc-photo { inset: 0 0 25% 0; background: radial-gradient(ellipse at 50% 85%, rgba(192, 132, 252, .45), transparent 70%); }
+.fc-photo .pf { object-fit: cover; object-position: 50% 6%; opacity: 1; filter: none; z-index: 1; }
+.fc-init::before { width: 34%; top: 16%; } .fc-init::after { width: 70%; height: 46%; }
+.fc-name { height: 25%; font-size: calc(var(--cs) * .125); }
+.fc-name { font: 700 max(9px, calc(var(--cs) * .122))/1.05 "Chakra Petch", sans-serif; }
+.fc-rate { font-size: calc(var(--cs) * .3); top: calc(var(--cs) * .03); z-index: 3; }
+.fc-pos { font-size: max(9px, calc(var(--cs) * .12)); }
+.fc-card.is-small { --cs: clamp(78px, 24vw, 104px); }
+@media (max-height: 520px) {
+  .fc-card { --cs: clamp(54px, 20vh, 90px); }
+  @supports (container-type: size) { .fc-card { --cs: clamp(54px, 23cqh, 100px); } }
+  .fc-card.is-small { --cs: 62px; }
+}
+
+/* v203b: picture first. The overall and position sit in a narrow column on the left; the name never spills out of the plate. */
+@supports (container-type: size) {
+  .fc-card { --cs: clamp(60px, min(23cqh, 27cqw), 200px); }
+  .lu-line:has(> .fc-card:nth-child(5)) .fc-card { --cs: clamp(56px, min(23cqh, 21cqw), 200px); }
+}
+.fc-photo { inset: 0 0 22% 0; }
+.fc-photo .pf { object-position: 50% 4%; }
+.fc-rate { left: calc(var(--cs) * .06); right: auto; top: calc(var(--cs) * .04); font-size: calc(var(--cs) * .26); text-shadow: 0 2px 4px #000, 0 0 8px rgba(0, 0, 0, .8); }
+.fc-top { left: calc(var(--cs) * .06); top: calc(var(--cs) * .31); }
+.fc-pos { font-size: max(8px, calc(var(--cs) * .1)); }
+.fc-name { height: 22%; display: block; text-align: center; line-height: calc(var(--cs) * .22); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: max(9px, calc(var(--cs) * .115)); }
+.fc-name > :first-child { display: inline-block; vertical-align: middle; margin-right: calc(var(--cs) * .04); }
+.fc-flags { bottom: calc(var(--cs) * .26); } .fc-roles { bottom: calc(var(--cs) * .26); }

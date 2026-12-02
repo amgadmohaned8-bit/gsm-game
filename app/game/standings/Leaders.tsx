@@ -7,6 +7,8 @@ import type { Renewal } from "@/lib/football/contracts";
 import type { TrainingRow } from "@/lib/football/development";
 import { applyDeals, type Deal } from "@/lib/football/transfers";
 import { marketValue } from "@/lib/football/squads";
+import { supabase } from "@/lib/supabase";
+import { publishSquadValue } from "@/lib/football/squadValues";
 
 export type LeaderTab = "scorers" | "assists" | "teams" | "best" | "value";
 
@@ -41,7 +43,7 @@ const TITLES: Record<LeaderTab, { title: string; unit: string; sub: string }> = 
   assists: { title: "Playmakers", unit: "assists", sub: "Most assists of the season" },
   teams: { title: "Best attack", unit: "goals", sub: "Teams that scored the most" },
   best: { title: "Player of the season", unit: "G+A", sub: "Goals plus assists" },
-  value: { title: "Market value", unit: "€M", sub: "Total value of every squad, with the number of players" },
+  value: { title: "Market value", unit: "€M", sub: "Total value of every squad. Each manager publishes his real squad, so everyone sees the same number" },
 };
 
 type Row = { key: string; name: string; club: string; value: number; extra: string; position?: string };
@@ -54,6 +56,8 @@ export default function Leaders({
   renewals,
   leagueKey,
   myClub,
+  roomId,
+  season,
 }: {
   tab: LeaderTab;
   matches: StatMatch[];
@@ -62,8 +66,27 @@ export default function Leaders({
   renewals: Renewal[];
   leagueKey: string;
   myClub: string;
+  roomId?: string | null;
+  season?: string;
 }) {
-  const stats = useMemo(() => computeStats({ matches, deals, leagueKey, training, own: { club: myClub, renewals } }), [matches, deals, leagueKey, training, renewals, myClub]);
+  // what each manager of the room published about his real squad: club -> value and size
+  const [published, setPublished] = useState<Record<string, { value: number; players: number }>>({});
+  const mySquad = useMemo(() => applyDeals(deals, { season: season ?? matches[0]?.season, training, matchday: 999, own: { club: myClub, renewals } })[myClub] ?? [], [deals, training, renewals, myClub, season, matches]);
+  const myValue = useMemo(() => Math.round(mySquad.reduce((n, p) => n + marketValue(p), 0) * 10) / 10, [mySquad]);
+  useEffect(() => {
+    if (!roomId) return;
+    let off = false;
+    (async () => {
+      try {
+        await publishSquadValue(supabase, (await supabase.auth.getUser()).data.user?.id ?? "", myClub, mySquad);
+        const { data } = await supabase.from("room_squad_values").select("club_id, players, value").eq("room_id", roomId);
+        if (!off) setPublished(Object.fromEntries((data ?? []).map((r: { club_id: string; players: number; value: number }) => [r.club_id, { value: Number(r.value), players: r.players }])));
+      } catch { /* the base squads are the fallback */ }
+    })();
+    return () => { off = true; };
+  }, [roomId, myClub, mySquad]);
+
+  const stats = useMemo(() => computeStats({ matches, deals: [], leagueKey, training: [] }), [matches, leagueKey]); // the same list for every manager: no personal deals, training or renewals
 
   const rows: Row[] = useMemo(() => {
     const fromPlayers = (list: PlayerStat[], value: (p: PlayerStat) => number, extra: (p: PlayerStat) => string): Row[] =>
@@ -74,17 +97,19 @@ export default function Leaders({
     if (tab === "value") {
       const season = matches[0]?.season;
       const ids = [...new Set(matches.flatMap((m) => [m.home_club, m.away_club]))];
-      // one value for every manager: the base squads, with no personal deals, training or renewals
+      // one value for every manager: a club run by a manager shows the squad he published, any other club its base squad
       const squads = applyDeals([], { season, matchday: 999 });
       return ids
         .map((id) => {
+          const pub = published[id] ?? (id === myClub ? { value: myValue, players: mySquad.length } : undefined);
+          if (pub) return { key: id, name: clubOf(id)?.name ?? id, club: id, value: Math.round(pub.value), extra: `${pub.players} players` };
           const list = squads[id] ?? [];
           return { key: id, name: clubOf(id)?.name ?? id, club: id, value: Math.round(list.reduce((n, p) => n + marketValue(p), 0)), extra: `${list.length} players` };
         })
         .sort((a, b) => b.value - a.value);
     }
     return stats.teams.slice(0, 20).map((t) => ({ key: t.club, name: clubOf(t.club)?.name ?? t.club, club: t.club, value: t.goals, extra: `${t.per.toFixed(2)} per match` }));
-  }, [stats, tab, matches, deals, training, renewals, myClub]);
+  }, [stats, tab, matches, myClub, published, myValue, mySquad]);
 
   const meta = TITLES[tab];
   const max = Math.max(1, ...rows.map((r) => r.value));

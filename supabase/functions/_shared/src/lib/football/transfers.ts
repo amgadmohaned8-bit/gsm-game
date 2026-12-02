@@ -15,6 +15,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { allClubs, clubsOfLeague, leagueOfClub } from "./leagueClubs.ts";
 import { africanClubs } from "./africa.ts";
 import { getTier } from "./finance.ts";
+import { publishSquadValue } from "./squadValues.ts";
 import { marketValue, squads as baseSquads, type Player, type Position } from "./squads.ts";
 import { marketPlayers, originOf } from "./market.ts";
 import { contractOf, seasonsLeft, type Renewal } from "./contracts.ts";
@@ -560,8 +561,10 @@ export async function loadTransferState(
       listings = mineOnly(l2 as Listing[] | null);
       squads = view(deals);
     }
+    void publishSquadValue(client, userId, myClub, squads[myClub] ?? []);
     return { deals, listings, squads, training, renewals, offers: resolveListings(userId, listings, squads, myClub, matchday ?? 99).offers, aiDeals: others, net: transfersNet(deals, myClub) + friendlyMoney + awardMoney - renewalFees + bank.cash, matchday, bank };
   }
 
+  void publishSquadValue(client, userId, myClub, squads[myClub] ?? []);
   return { deals, listings, squads, training, renewals, offers: [], aiDeals: others, net: transfersNet(deals, myClub) + friendlyMoney + awardMoney - renewalFees + bank.cash, matchday, bank };
 }
