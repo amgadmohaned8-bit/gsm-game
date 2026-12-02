@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MOOD_LABEL, SPEECH_CPS, charsAt, dialogue, presidentMood, presidentName, speechSeconds, visemeTrack, type Mood, type Node, type PresidentCtx } from "@/lib/football/president";
 import type { OfficeScene, Quality } from "./scene";
+import PhotoDecor from "./PhotoDecor";
 import "./president.css";
 
 type Props = { ctx: PresidentCtx; clubId: string; clubColor?: string };
@@ -39,7 +40,7 @@ export default function PresidentOffice({ ctx, clubId, clubColor = "#7c3aed" }: 
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<OfficeScene | null>(null);
 
-  const [mode, setMode] = useState<"loading" | "3d" | "flat">("loading");
+  const [mode, setMode] = useState<"loading" | "3d" | "photo" | "flat">("loading");
   const [quality, setQuality] = useState<Quality>("medium");
   const [model, setModel] = useState("");
   const [mood, setMood] = useState<Mood>(startMood);
@@ -56,13 +57,32 @@ export default function PresidentOffice({ ctx, clubId, clubColor = "#7c3aed" }: 
     reduce.current = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     const q = pickQuality();
     setQuality(q);
-    if (!webglOk()) { setMode("flat"); return; }
     let dead = false;
     let io: IntersectionObserver | null = null;
     let vis: (() => void) | null = null;
 
     const boot = async () => {
       try {
+        // a real 3D avatar is used only when its file exists; otherwise the photo president sits there
+        let has3d = false;
+        if (webglOk()) {
+          try { has3d = (await fetch("/models/president.glb", { method: "HEAD" })).ok; } catch {}
+        }
+        if (dead) return;
+        if (!has3d) {
+          const { createPhotoScene } = await import("./photoScene");
+          if (dead || !wrap.current) return;
+          const s = createPhotoScene(wrap.current, { quality: q, mood: startMood });
+          scene.current = s;
+          setModel("photo");
+          setMode("photo");
+          const io2 = new IntersectionObserver(([e]) => s.setPaused(!e.isIntersecting || document.hidden), { threshold: 0.05 });
+          io2.observe(wrap.current);
+          io = io2;
+          vis = () => s.setPaused(document.hidden);
+          document.addEventListener("visibilitychange", vis);
+          return;
+        }
         const { createOfficeScene } = await import("./scene");
         if (dead || !canvas.current) return;
         const s = await createOfficeScene(canvas.current, {
@@ -153,12 +173,13 @@ export default function PresidentOffice({ ctx, clubId, clubColor = "#7c3aed" }: 
 
   return (
     <section className={`pr pr-${mood.toLowerCase()}`} aria-label="Club president">
-      <div className="pr-stage" ref={wrap}>
+      <div className="pr-stage" ref={wrap} data-mood={mood}>
+        <PhotoDecor />
         <canvas ref={canvas} className="pr-canvas" aria-hidden="true" data-on={mode === "3d"} />
-        {mode !== "3d" && (
+        {mode === "flat" && (
           <div className="pr-flat" aria-hidden="true">
             <div className="pr-face">{MOOD_ICON[mood]}</div>
-            <p>{mode === "loading" ? "Opening the office..." : "3D is not available on this device"}</p>
+            <p>Could not open the office</p>
           </div>
         )}
         <div className="pr-vig" aria-hidden="true" />

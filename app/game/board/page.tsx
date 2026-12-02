@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
@@ -9,10 +8,7 @@ import { activeSeason, seasonLabel } from "@/lib/football/season";
 import { evaluateBoard, type BoardMatch, type BoardReport } from "@/lib/football/board";
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
-import type { PresidentCtx } from "@/lib/football/president";
 import "./board.css";
-
-const PresidentOffice = dynamic(() => import("@/components/president/PresidentOffice"), { ssr: false, loading: () => <p className="bd-note">Opening the president's office...</p> });
 
 const MOODS: Record<BoardReport["mood"], { title: string; quote: string }> = {
   delighted: { title: "Delighted", quote: "This is exactly what we hoped for. Keep going." },
@@ -36,8 +32,6 @@ export default function BoardPage() {
   const [club, setClub] = useState("");
   const [season, setSeason] = useState("");
   const [report, setReport] = useState<BoardReport | null>(null);
-  const [trophies, setTrophies] = useState(0);
-  const [manager, setManager] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -46,7 +40,7 @@ export default function BoardPage() {
       if (!auth.user) return router.replace("/");
       const { data: c } = await supabase
         .from("manager_contracts")
-        .select("selected_club, selected_league, club_appointed_at, manager_name")
+        .select("selected_club, selected_league, club_appointed_at")
         .eq("user_id", auth.user.id)
         .maybeSingle();
       if (!c?.selected_club) return router.replace("/game/leagues");
@@ -61,10 +55,6 @@ export default function BoardPage() {
       const r = evaluateBoard((rows ?? []) as BoardMatch[], c.selected_club, c.club_appointed_at);
       if (cancelled) return;
       if (r.sacked) return router.replace("/game/sacked");
-      const { data: won } = await supabase.from("trophies").select("kind").eq("user_id", auth.user.id);
-      if (cancelled) return;
-      setTrophies(won?.length ?? 0);
-      setManager((c as { manager_name?: string }).manager_name ?? null);
       setClub(c.selected_club);
       setSeason(s);
       setReport(r);
@@ -104,12 +94,6 @@ export default function BoardPage() {
           <p>{me?.name} · Season {seasonLabel(season)}</p>
           <h1><span className="gx-slant">Board room</span></h1>
         </header>
-
-        <PresidentOffice
-          clubId={club}
-          clubColor={(me as { color?: string } | undefined)?.color}
-          ctx={{ report, clubName: me?.name ?? club, managerName: manager, trophies } satisfies PresidentCtx}
-        />
 
         {report.warning && <p className="bd-warn" role="alert">{report.warning}</p>}
 

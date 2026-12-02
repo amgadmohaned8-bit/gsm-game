@@ -1,7 +1,4 @@
-# President office (3D)
-
-1. `npm i three` and `npm i -D @types/three`
-2. Optional real avatar: put a rigged GLB at `public/models/president.glb`
-   (Ready Player Me / Avaturn: `?morphTargets=ARKit,Oculus Visemes&textureAtlas=1024`, Mixamo-style bone names).
-   Without it, the built-in 3D president is used.
-3. Quality: auto-detected; override with `?q=low|medium|high` or the buttons under the scene.
+# President office
+- Default: photo president (public/images/president.webp), no extra packages used at runtime.
+- Optional real 3D avatar: put a rigged GLB at public/models/president.glb (needs `npm i three` and `npm i -D @types/three`).
+- Quality: auto; override with ?q=low|medium|high.
