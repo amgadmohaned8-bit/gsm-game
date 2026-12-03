@@ -1,6 +1,14 @@
 import { Director } from "@/lib/football/presidentAnim";
 import type { Mood, VisemeKey } from "@/lib/football/president";
-import type { OfficeScene, Quality } from "./scene";
+
+export type Quality = "low" | "medium" | "high";
+export type OfficeScene = {
+  setMood(m: Mood): void;
+  speak(track: VisemeKey[]): void;
+  stop(): void;
+  setPaused(p: boolean): void;
+  dispose(): void;
+};
 
 /**
  * The photo president: a real photograph, cut out and split into three layers (body, head, jaw).
@@ -8,7 +16,7 @@ import type { OfficeScene, Quality } from "./scene";
  * No three.js is needed for this one.
  */
 export function createPhotoScene(stage: HTMLElement, opt: { quality: Quality; mood: Mood }): OfficeScene {
-  const fig = stage.querySelector<HTMLElement>(".ph-fig");
+  const fig = stage.querySelector<HTMLElement>(".ph-scene");
   const room = stage.querySelector<HTMLElement>(".ph-room");
   if (!fig || !room) throw new Error("photo stage markup is missing");
   const dir = new Director();
@@ -45,6 +53,10 @@ export function createPhotoScene(stage: HTMLElement, opt: { quality: Quality; mo
     s.setProperty("--bs", (1 + f.spine.breath * 0.006 + f.spine.lean * 0.05).toFixed(4));
     s.setProperty("--bz", `${(f.spine.side * 25).toFixed(2)}deg`);
     // the desk slam shakes the whole room a little
+    const hand = (v: { x: number; y: number; z: number }) => ({ x: Math.max(-4, Math.min(4, v.x * 14)), y: Math.max(-3, Math.min(2.5, (-v.y + v.z * 0.5) * 14)) });
+    const hl = hand(f.handL), hr = hand(f.handR);
+    s.setProperty("--hlx", hl.x.toFixed(2)); s.setProperty("--hly", hl.y.toFixed(2));
+    s.setProperty("--hrx", hr.x.toFixed(2)); s.setProperty("--hry", hr.y.toFixed(2));
     const sh = f.shake;
     room.style.transform = sh > 0.01 ? `translate(${(Math.sin(now * 0.061) * sh * 5).toFixed(2)}px, ${(Math.cos(now * 0.073) * sh * 5).toFixed(2)}px)` : "";
   };
@@ -54,7 +66,6 @@ export function createPhotoScene(stage: HTMLElement, opt: { quality: Quality; mo
     setMood: (m) => { dir.setMood(m); stage.dataset.mood = m; },
     speak: (t: VisemeKey[]) => dir.speak(t),
     stop: () => dir.stop(),
-    resize: () => {},
     setPaused: (p) => { paused = p; },
     dispose: () => cancelAnimationFrame(raf),
   };

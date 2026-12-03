@@ -18,7 +18,7 @@ export const SLOTS = 4;
 /** a session of up to three players takes this long to finish; the gains count once it is done */
 export const TRAIN_HOURS = 8;
 export const TRAIN_MS = TRAIN_HOURS * 3600_000;
-export const MAX_RATING = 96;
+export const MAX_RATING = 99;
 
 export type TrainingRow = { season: string; matchday: number; player_id: string; gain: number; created_at?: string; league_id?: string | null };
 
@@ -73,12 +73,12 @@ export function sessionGain(age: number) {
   return 0.05;
 }
 
-/** Most a player can gain from training in one season. */
-export function seasonCap(age: number) {
-  if (age <= 21) return 9;
-  if (age <= 24) return 5;
-  if (age <= 28) return 2.5;
-  return 1;
+/**
+ * There is no limit per season any more: a player keeps improving up to 99.
+ * What he can take depends on his age, through sessionGain (the young gain a lot per session, the old almost nothing).
+ */
+export function seasonCap(_age: number) {
+  return 1000;
 }
 
 /** How far a player is towards his next rating point (0 to 1), from his training total. */

@@ -1,44 +1,13 @@
-.pr { display: grid; gap: 12px; }
-.pr-stage { position: relative; aspect-ratio: 16 / 9; min-height: 280px; max-height: 70svh; overflow: hidden; background: #0b0810; border: 1px solid var(--edge, #4a2f6b); }
-.pr-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .6s; }
-.pr-canvas[data-on="true"] { opacity: 1; }
-.pr-flat { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; color: #cdb9ee; }
-.pr-face { font-size: 84px; line-height: 1; }
-.pr-flat p { margin: 0; font-size: 13px; }
-.pr-vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(5,3,10,.6)); }
-.pr-tag { position: absolute; left: 14px; bottom: 14px; padding: 8px 14px; background: rgba(9,6,15,.78); border-left: 3px solid #c9a24a; backdrop-filter: blur(8px); display: grid; }
-.pr-tag strong { font-size: 16px; color: #fff; }
-.pr-tag small { font-size: 12px; color: #d8c8f0; }
-.pr-mood { position: absolute; right: 14px; top: 14px; display: inline-flex; gap: 6px; align-items: center; padding: 6px 12px; font-size: 13px; font-weight: 700; color: #fff; background: rgba(9,6,15,.78); border: 1px solid #4a2f6b; transition: border-color .4s, background .4s; }
-.pr-mood i { font-style: normal; }
-.pr-happy .pr-mood { border-color: #6fdc8c; } .pr-angry .pr-mood { border-color: #ff5a5a; background: rgba(60,10,10,.8); }
-.pr-disappointed .pr-mood { border-color: #6c8cc8; } .pr-serious .pr-mood { border-color: #c9a24a; } .pr-surprised .pr-mood { border-color: #ffd04a; }
-.pr-talk { position: relative; padding: 16px 18px 14px; background: #1d122b; border: 1px solid #4a2f6b; display: grid; gap: 12px; }
-.pr-text { margin: 0; font-size: 17px; line-height: 1.55; color: #fff; min-height: 3.2em; max-width: 70ch; }
-.pr-ghost { opacity: 0; }
-.pr-skip { position: absolute; right: 12px; top: 10px; min-height: 32px; padding: 0 12px; background: transparent; color: #cdb9ee; border: 1px solid #4a2f6b; font-size: 12px; cursor: pointer; }
-.pr-replies { display: flex; flex-wrap: wrap; gap: 8px; }
-.pr-replies button, .pr-meta button { min-height: 44px; padding: 0 16px; background: #2a1a40; color: #fff; border: 1px solid #a855f7; font-size: 14px; font-weight: 700; cursor: pointer; transition: background .15s, transform .15s; touch-action: manipulation; }
-.pr-replies button:hover, .pr-meta button:hover { background: #3a2458; }
-.pr-replies button:active { transform: scale(.97); }
-.pr-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: #b9a5d8; }
-.pr-meta button { min-height: 28px; padding: 0 10px; font-size: 12px; border-color: #4a2f6b; text-transform: capitalize; }
-.pr-meta button[aria-pressed="true"] { background: #a855f7; border-color: #a855f7; color: #09060f; }
-.pr-meta em { margin-left: auto; font-style: normal; opacity: .7; }
-.pr button:focus-visible { outline: 3px solid #ffd04a; outline-offset: 2px; }
-@media (max-width: 640px) { .pr-stage { aspect-ratio: 4 / 5; max-height: 62svh; } .pr-text { font-size: 16px; } .pr-replies button { flex: 1 1 100%; } }
-@media (prefers-reduced-motion: reduce) { .pr-canvas, .pr-mood { transition: none; } }
-
-/* ---------- photo president ---------- */
-.pr-stage { container-type: size; }
+/* The president's office: a photo of the office, the president seated at his desk. */
+.ph-stage { container-type: size; position: relative; overflow: hidden; background: #05070d; }
 .ph-room { position: absolute; inset: 0; overflow: hidden; transform-origin: 50% 60%; }
-.ph-scene { position: absolute; left: 50%; top: 50%; width: max(100cqw, 177.7cqh); aspect-ratio: 1672 / 941; transform: translate(-50%, -50%); }
+.ph-scene { --yaw: 0deg; --pitch: 0deg; --roll: 0deg; --jaw: 0; --bx: 0px; --by: 0px; --bs: 1; --bz: 0deg; --hlx: 0; --hly: 0; --hrx: 0; --hry: 0;
+  position: absolute; left: 50%; top: 50%; width: max(100cqw, 177.7cqh); aspect-ratio: 1672 / 941; transform: translate(-50%, -50%); }
 .ph-bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; }
 .ph-clip { position: absolute; inset: 0; clip-path: inset(0 0 19.6% 0); }
 .ph-shadow { position: absolute; left: 36%; width: 28%; top: 40%; height: 40%; background: radial-gradient(ellipse at 50% 55%, rgba(0,0,0,.55), transparent 70%); }
 .ph-glow { position: absolute; inset: 0; background: radial-gradient(ellipse 40% 55% at 50% 40%, var(--mood-glow, transparent), transparent 70%); transition: background .8s; mix-blend-mode: screen; pointer-events: none; }
-.ph-fig { --yaw: 0deg; --pitch: 0deg; --roll: 0deg; --jaw: 0; --bx: 0px; --by: 0px; --bs: 1; --bz: 0deg;
-  position: absolute; left: 50.4%; top: 30%; height: 65%; aspect-ratio: 624 / 800; transform: translateX(-50%) translate(var(--bx), var(--by)) rotate(var(--bz)) scale(var(--bs)); transform-origin: 50% 70%;
+.ph-fig { position: absolute; left: 50.4%; top: 30%; height: 65%; aspect-ratio: 624 / 800; transform: translateX(-50%) translate(var(--bx), var(--by)) rotate(var(--bz)) scale(var(--bs)); transform-origin: 50% 70%;
   filter: var(--grade, none); transition: filter .8s; will-change: transform; }
 .ph-fig > div, .ph-headgrp > div { position: absolute; inset: 0; background: url("/images/president.webp") center / 100% 100% no-repeat; }
 .ph-body { clip-path: inset(28% 0 0 0); }
@@ -46,10 +15,14 @@
 .ph-head { clip-path: inset(0 0 78.4% 0); }
 .ph-jaw { clip-path: inset(21.6% 0 68% 0); transform: translateY(calc(var(--jaw) * 1.3%)); }
 .ph-headgrp > .ph-mouth { background: radial-gradient(ellipse at 50% 30%, #2a0c0c, #4a1a18 80%); inset: auto; left: 46.8%; width: 7%; top: 21.2%; height: 3.4%; border-radius: 50%; opacity: calc(var(--jaw) * 1.6); }
+/* the hands lie on the desk, in front of the desk edge */
+.ph-hand { position: absolute; top: 77.4%; width: 7.4%; height: auto; filter: var(--grade, none) drop-shadow(0 6px 5px rgba(0,0,0,.55)); user-select: none; }
+.ph-hl { left: 40.1%; transform: translate(calc(var(--hlx) * 1cqw), calc(var(--hly) * 1cqw)); }
+.ph-hr { left: 52.6%; transform: translate(calc(var(--hrx) * 1cqw), calc(var(--hry) * 1cqw)); }
 .ph-vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(5,3,10,.55)); }
-.pr-stage[data-mood="HAPPY"] { --grade: brightness(1.07) saturate(1.12) sepia(.08); --mood-glow: rgba(255,214,130,.22); }
-.pr-stage[data-mood="ANGRY"] { --grade: contrast(1.12) saturate(1.25) hue-rotate(-8deg) brightness(.96); --mood-glow: rgba(255,60,50,.22); }
-.pr-stage[data-mood="DISAPPOINTED"] { --grade: saturate(.7) brightness(.9); --mood-glow: rgba(100,130,200,.18); }
-.pr-stage[data-mood="SERIOUS"] { --grade: contrast(1.08) brightness(.97); --mood-glow: rgba(201,162,74,.18); }
-.pr-stage[data-mood="SURPRISED"] { --grade: brightness(1.1) saturate(1.08); --mood-glow: rgba(255,230,120,.22); }
-.pr-stage[data-mood="NEUTRAL"] { --grade: none; --mood-glow: transparent; }
+.ph-stage[data-mood="HAPPY"] { --grade: brightness(1.07) saturate(1.12) sepia(.08); --mood-glow: rgba(255,214,130,.22); }
+.ph-stage[data-mood="ANGRY"] { --grade: contrast(1.12) saturate(1.25) hue-rotate(-8deg) brightness(.96); --mood-glow: rgba(255,60,50,.22); }
+.ph-stage[data-mood="DISAPPOINTED"] { --grade: saturate(.7) brightness(.9); --mood-glow: rgba(100,130,200,.18); }
+.ph-stage[data-mood="SERIOUS"] { --grade: contrast(1.08) brightness(.97); --mood-glow: rgba(201,162,74,.18); }
+.ph-stage[data-mood="SURPRISED"] { --grade: brightness(1.1) saturate(1.08); --mood-glow: rgba(255,230,120,.22); }
+.ph-stage[data-mood="NEUTRAL"] { --grade: none; --mood-glow: transparent; }

@@ -1,4 +1,4 @@
-/** The office around the photo president: a photograph of the office, with the president seated in his chair. */
+/** The office: a photograph of it, with the president seated in his chair and his hands on the desk. */
 export default function PhotoDecor() {
   return (
     <div className="ph-room" aria-hidden="true">
@@ -15,6 +15,8 @@ export default function PhotoDecor() {
             </div>
           </div>
         </div>
+        <img className="ph-hand ph-hl" src="/images/president-hl.webp" alt="" draggable={false} />
+        <img className="ph-hand ph-hr" src="/images/president-hr.webp" alt="" draggable={false} />
         <div className="ph-glow" />
       </div>
       <div className="ph-vig" />

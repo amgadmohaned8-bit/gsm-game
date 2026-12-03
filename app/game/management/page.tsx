@@ -14,6 +14,8 @@ import { calculateStandings, type Match } from "@/lib/football/table";
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
 import Icon from "@/components/Icon";
+import PresidentBackdrop from "@/components/president/PresidentBackdrop";
+import { presidentName, type Mood } from "@/lib/football/president";
 import "./management.css";
 
 
@@ -317,6 +319,11 @@ export default function ManagementPage() {
       ? "angry"
       : "normal";
 
+  const presidentMood: Mood =
+    bubbleVisible && currentDialogue
+      ? currentDialogue.mood === "angry" ? "ANGRY" : currentDialogue.mood === "happy" ? "HAPPY" : currentDialogue.mood === "serious" ? "SERIOUS" : "NEUTRAL"
+      : imageMood === "angry" ? "SERIOUS" : "NEUTRAL";
+
   function talkToManager() {
     if (!dialogues.length) return;
 
@@ -387,14 +394,14 @@ export default function ManagementPage() {
       <div className="gx-curtain" aria-hidden="true" />
 
       {/* the whole screen is the office: tap the manager to talk */}
-      <button type="button" className="manager-character" onClick={talkToManager} aria-label="Talk to manager">
-        <img
-          key={imageMood}
-          src={imageMood === "angry" ? "/office/angry.jpg" : "/office/normal.jpg"}
-          alt="Football manager"
-          className="manager-image"
-        />
-      </button>
+      <PresidentBackdrop
+        className="manager-character"
+        mood={presidentMood}
+        say={bubbleVisible ? currentDialogue?.text : undefined}
+        sayKey={dialogueIndex}
+        onClick={talkToManager}
+        label="Talk to the president"
+      />
       <div className="mg-shade" aria-hidden="true" />
 
       <GameHud
@@ -437,7 +444,7 @@ export default function ManagementPage() {
           {bubbleVisible && currentDialogue ? (
             <div className={`mg-dialogue mg-glass mood-${currentDialogue.mood}`} key={dialogueIndex} role="status">
               <small>
-                {currentDialogue.label}
+                {presidentName(club.id)} · {currentDialogue.label}
                 <span className="mg-dialogue-count">
                   {(dialogueIndex % dialogues.length) + 1} / {dialogues.length}
                 </span>
@@ -446,7 +453,7 @@ export default function ManagementPage() {
               <p dir="auto">{currentDialogue.text}</p>
             </div>
           ) : (
-            <span className="mg-hint mg-glass">Tap the manager to talk</span>
+            <span className="mg-hint mg-glass">Tap the president to talk</span>
           )}
         </div>
 

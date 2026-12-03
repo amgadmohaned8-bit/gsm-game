@@ -5,7 +5,7 @@ import type { CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { levelOf, loadUnlocked, xpOf, trainingBoost, capBoost } from "@/lib/football/badges";
-import { finishesAt, gainsAt, phase, progressOf, seasonCap, sessionGain, SLOTS, TRAIN_HOURS, TRAIN_MS } from "@/lib/football/development";
+import { finishesAt, gainsAt, MAX_RATING, phase, progressOf, seasonCap, sessionGain, SLOTS, TRAIN_HOURS, TRAIN_MS } from "@/lib/football/development";
 import { alertAt } from "@/lib/notify";
 import { useTransfers } from "@/lib/football/useTransfers";
 import type { Player, Position } from "@/lib/football/squads";
@@ -125,6 +125,7 @@ export default function TrainingPage() {
     setBusy(true);
     setProblem("");
     try {
+      if (p.rating >= MAX_RATING) { setBusy(false); return; }
       const spent = seasonGain[p.id] ?? 0;
       const gain = Math.max(0, Math.min(sessionGain(p.age) * boost, cap(p.age) - spent));
       const row = { user_id: ctx.userId, league_id: ctx.leagueId, season: ctx.season, matchday: day, player_id: p.id, gain: Math.round(gain * 100) / 100 };
@@ -242,7 +243,7 @@ export default function TrainingPage() {
             <ul className="tc-list">
               {rows.map((p) => {
                 const spent = seasonGain[p.id] ?? 0;
-                const atCap = spent >= cap(p.age) - 0.005;
+                const atCap = p.rating >= MAX_RATING || spent >= cap(p.age) - 0.005;
                 const prog = progressOf(finished[p.id] ?? 0);
                 const add = atCap ? 0 : Math.max(0, Math.min(sessionGain(p.age) * boost, cap(p.age) - spent));
                 const done = Math.min(1 - prog, add);
@@ -260,7 +261,7 @@ export default function TrainingPage() {
                           <em className="is-wait" style={{ width: `${done * 100}%` }} />
                         </span>
                       </span>
-                      <span className="tc-end">{atCap ? "Season limit" : full ? `+1 rating` : `${Math.round(prog * 100)}→${Math.round((prog + add) * 100)}%`}</span>
+                      <span className="tc-end">{atCap ? "Maxed at 99" : full ? `+1 rating` : `${Math.round(prog * 100)}→${Math.round((prog + add) * 100)}%`}</span>
                     </button>
                   </li>
                 );

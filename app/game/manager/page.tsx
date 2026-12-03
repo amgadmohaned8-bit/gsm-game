@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import dynamic from "next/dynamic";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,11 +14,7 @@ import FriendsPanel from "@/components/FriendsPanel";
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
 import Icon from "@/components/Icon";
-import { activeSeason } from "@/lib/football/season";
-import { evaluateBoard, type BoardMatch, type BoardReport } from "@/lib/football/board";
 import "./manager.css";
-
-const PresidentOffice = dynamic(() => import("@/components/president/PresidentOffice"), { ssr: false, loading: () => <p className="mgr-note">Opening the president's office...</p> });
 
 type Manager = { manager_name: string; avatar: string | null; selected_league: string | null; selected_club: string | null; room_id: string | null; club_appointed_at: string | null };
 
@@ -32,7 +27,6 @@ export default function ManagerPage() {
   const [manager, setManager] = useState<Manager | null>(null);
   const [careers, setCareers] = useState<Career[]>([]);
   const [wins, setWins] = useState<Win[]>([]);
-  const [board, setBoard] = useState<BoardReport | null>(null);
   const [rows, setRows] = useState<Progress[]>([]);
   const [data, setData] = useState<Awaited<ReturnType<typeof loadBadgeData>> | null>(null);
   const [xp, setXp] = useState(0);
@@ -69,17 +63,6 @@ export default function ManagerPage() {
       setCareers(careerRows.length ? careerRows : [{ league_id: m.selected_league || "premier-league", club_id: m.selected_club, room_id: m.room_id ?? null, appointed_at: m.club_appointed_at ?? null }]);
       setWins(list.map((t) => ({ kind: t.kind, season: t.season, club_id: t.club_id, league_id: t.league_id || "premier-league" })));
       setData(badgeData);
-      try {
-        const lg = m.selected_league || "premier-league";
-        const season = await activeSeason(supabase, user.id, lg);
-        const { data: ms } = await supabase
-          .from("league_matches")
-          .select("home_club, away_club, home_score, away_score, status, matchday, played_at")
-          .eq("user_id", user.id).eq("league_id", lg).eq("season", season);
-        setBoard(evaluateBoard((ms ?? []) as BoardMatch[], m.selected_club, m.club_appointed_at));
-      } catch {
-        /* the office simply does not show */
-      }
       const progress = progressOf(measure(badgeData), unlocked);
       setRows(progress);
       setXp(xpOf(progress.filter((p) => p.done).map((p) => p.id)));
@@ -196,16 +179,6 @@ export default function ManagerPage() {
           </Link>
         </section>
 
-        {board && manager.selected_club && (
-          <section className="mgr-sec" aria-label="Club president">
-            <header className="mgr-sh"><div><p>{club?.name ?? manager.selected_club}</p><h2>President&apos;s office</h2></div></header>
-            <PresidentOffice
-              clubId={manager.selected_club}
-              clubColor={league.color}
-              ctx={{ report: board, clubName: club?.name ?? manager.selected_club, managerName: manager.manager_name, trophies: wins.length }}
-            />
-          </section>
-        )}
 
         <nav className="mgr-nav" aria-label="Sections">
           {[["mgr-ach", "Achievements"], ["mgr-friends", "Friends"], ["mgr-edit", "Edit profile"]].map(([id, label]) => (

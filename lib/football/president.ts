@@ -217,6 +217,11 @@ const LETTER: Record<string, Viseme> = {
   k: "kk", g: "kk", q: "kk", c: "kk", x: "kk",
   j: "CH", s: "SS", z: "SS",
   n: "nn", r: "RR", w: "U", h: "aa",
+  // Arabic letters
+  "ا": "aa", "أ": "aa", "إ": "I", "آ": "aa", "ى": "aa", "ة": "aa", "ه": "aa", "ح": "aa", "ع": "aa",
+  "و": "U", "ي": "I", "ب": "PP", "م": "PP", "ف": "FF", "ث": "TH", "ذ": "TH", "ظ": "TH",
+  "ت": "DD", "ط": "DD", "د": "DD", "ل": "DD", "ك": "kk", "ق": "kk", "خ": "kk", "غ": "kk",
+  "ج": "CH", "ش": "CH", "س": "SS", "ص": "SS", "ز": "SS", "ض": "DD", "ن": "nn", "ر": "RR",
 };
 
 /** A rough but convincing mouth: one mouth shape per letter, vowels wide open, pauses at punctuation. */
@@ -226,8 +231,8 @@ export function visemeTrack(text: string, cps = SPEECH_CPS): VisemeKey[] {
   let t = 0;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i].toLowerCase();
-    if (/[.!?]/.test(ch)) { out.push({ t, v: "sil", w: 0 }); t += step * 6; continue; }
-    if (/[,;:]/.test(ch)) { out.push({ t, v: "sil", w: 0 }); t += step * 3; continue; }
+    if (/[.!?؟]/.test(ch)) { out.push({ t, v: "sil", w: 0 }); t += step * 6; continue; }
+    if (/[,;:،؛]/.test(ch)) { out.push({ t, v: "sil", w: 0 }); t += step * 3; continue; }
     if (ch === " ") { out.push({ t, v: "sil", w: 0.1 }); t += step; continue; }
     const v = LETTER[ch];
     if (!v) { t += step; continue; }
@@ -252,7 +257,7 @@ export function charsAt(text: string, seconds: number, cps = SPEECH_CPS) {
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     if (t > seconds) return i;
-    t += /[.!?]/.test(ch) ? step * 6 : /[,;:]/.test(ch) ? step * 3 : step;
+    t += /[.!?؟]/.test(ch) ? step * 6 : /[,;:،؛]/.test(ch) ? step * 3 : step;
   }
   return text.length;
 }

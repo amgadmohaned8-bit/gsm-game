@@ -8,7 +8,6 @@ import {
   CATALOG,
   MAX_LEVEL,
   TIER_LABEL,
-  capBoost,
   levelOf,
   loadBadgeData,
   loadUnlocked,
@@ -107,7 +106,7 @@ export default function AchievementsPage() {
             <div className="ac-xp">
               <div className="ac-bar"><i style={{ width: level >= MAX_LEVEL ? "100%" : `${((xp - from) / (to - from)) * 100}%` }} /></div>
               <span>{xp} XP {level < MAX_LEVEL && `· ${to - xp} to level ${level + 1}`}</span>
-              <em>Training works {Math.round((trainingBoost(level) - 1) * 100)}% better · season cap +{Math.round((capBoost(level) - 1) * 100)}%</em>
+              <em>Training works {Math.round((trainingBoost(level) - 1) * 100)}% better</em>
             </div>
           </div>
         </header>
