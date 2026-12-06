@@ -314,8 +314,11 @@ export default function ManagementPage() {
       <button type="button" className="manager-character" onClick={() => setChatOpen(true)} aria-label="كلّم الرئيس">
         <span className="mg-box">
           <span className="mg-pic">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="mg-photo" src="/images/president-static.webp" alt="" draggable={false} />
+            <picture className="mg-picture">
+              <source media="(orientation: landscape)" srcSet="/images/president-landscape.webp" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="mg-photo" src="/images/president-static.webp" alt="" draggable={false} />
+            </picture>
             {/* the club crest sits in the lit circle on the wall */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {club.logo && <img className="mg-crest" src={club.logo} alt="" draggable={false} />}
