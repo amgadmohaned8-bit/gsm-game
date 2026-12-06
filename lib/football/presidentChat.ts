@@ -71,7 +71,7 @@ function suggestions(c: ChatCtx, skip: string): Choice[] {
   all.push({ id: "support", label: "محتاج دعمك يا ريس" });
   const bad = tier(c) === "bottom" || formWord(c) === "awful" || formWord(c) === "bad";
   if (bad) all.push({ id: "promise", label: "أوعدك هتتحسن" });
-  const out = all.filter((x) => x.id !== skip).slice(0, 4);
+  const out = all.filter((x) => x.id !== skip).slice(0, 3);
   out.push(BYE);
   return out;
 }

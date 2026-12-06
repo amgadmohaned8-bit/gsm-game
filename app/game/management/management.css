@@ -101,36 +101,24 @@
 .mg .mg-crest { position: absolute; left: 50.5%; top: 15.4%; width: 15.5%; aspect-ratio: 1; object-fit: contain; transform: translate(-50%, -50%); filter: drop-shadow(0 0 8px rgba(255,214,140,.55)); pointer-events: none; }
 
 
-/* ---- talking with the president ---- */
-button.mg-hint { cursor: pointer; font: inherit; font-size: 15px; font-weight: 700; min-height: 44px; padding: 0 22px; color: #fff; }
-.mg-talk { min-height: 0; }
-.mg-talk { grid-column: 3; grid-row: 1; align-self: end; justify-self: stretch; width: 100%; }
-.mg-talk .pc { max-height: min(72svh, 560px); }
-.mg-talk button.mg-hint { width: 100%; }
-@media (max-width: 960px) {
-  .mg-talk { grid-column: 1; grid-row: 3; }
-  .mg-talk .pc { max-height: 44svh; }
-  .mg-talk .pc-replies { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .mg-talk .pc-replies button { flex: none; white-space: nowrap; }
-}
-
-/* phones held sideways: the office photo takes the right side, the card and the chat sit in a column on the left */
+/* ---- talking with the president: a simple box that floats over the office ---- */
+.mg-talk-btn { position: fixed; z-index: 40; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); min-height: 46px; padding: 0 26px; border-radius: 99px; border: 1px solid var(--brass-hi, #e8c76a); background: rgba(8, 12, 24, 0.78); color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; backdrop-filter: blur(10px); }
+.mg-chat-wrap { position: fixed; z-index: 60; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); max-width: 520px; margin-inline: auto; height: min(52svh, 420px); display: grid; }
+.mg-chat-wrap .pc { height: 100%; }
 @media (orientation: landscape) and (max-height: 540px) {
+  .mg-talk-btn { left: 14px; transform: none; min-height: 40px; font-size: 14px; padding: 0 18px; }
+  .mg-chat-wrap { left: 12px; right: auto; margin: 0; width: min(54vw, 460px); height: calc(100svh - 24px); max-height: none; }
   .mg { height: 100svh; min-height: 0; }
   .mg .manager-character { left: 38%; width: auto; }
   .mg .manager-character::before { opacity: 1; }
   .mg .mg-pic { --w: 90cqh; top: 0; }
   .mg-shade { background: linear-gradient(90deg, rgba(3,5,10,.96) 0, rgba(3,5,10,.9) 36%, rgba(3,5,10,.25) 50%, transparent 70%), linear-gradient(180deg, rgba(3,5,10,.55), transparent 22%, transparent 70%, rgba(3,5,10,.6)); }
-  .mg-body { grid-template-columns: minmax(0, 52%) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 6px; padding: 4px 12px 8px; min-height: 0; }
+  .mg-body { grid-template-columns: minmax(0, 52%) minmax(0, 1fr); grid-template-rows: auto; gap: 6px; padding: 4px 12px 8px; min-height: 0; }
   .mg-side { grid-column: 1; grid-row: 1; align-self: start; padding: 6px 12px; border-radius: 14px; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 14px; }
   .mg-side-head h1 { font-size: 22px; } .mg-side-head p { margin: 2px 0 0; font-size: 12px; }
   .mg-stats { margin: 0; display: grid; grid-template-columns: repeat(4, auto); column-gap: 14px; }
   .mg-stats div { display: grid; gap: 2px; padding: 0; border: 0; justify-items: center; }
   .mg-stats dt { font-size: 10px; } .mg-stats dd { font-size: 17px; text-align: center; }
-  .mg-talk { grid-column: 1; grid-row: 2; align-self: stretch; justify-self: stretch; width: 100%; display: grid; align-content: end; }
-  .mg-talk { min-height: 0; overflow: hidden; grid-template-rows: minmax(0, 1fr); align-content: stretch; }
-  .mg-talk .pc { height: 100%; max-height: none; }
-  button.mg-hint { min-height: 38px; font-size: 13px; justify-self: start; }
   .mg-actions { position: absolute; right: 12px; bottom: 8px; grid-column: auto; grid-row: auto; }
   .mg-actions .mg-resign { min-height: 28px; font-size: 11px; padding: 0 10px; }
   .mg-plus { width: 36px; height: 36px; font-size: 22px; }

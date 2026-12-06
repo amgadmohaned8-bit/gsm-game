@@ -360,14 +360,6 @@ export default function ManagementPage() {
           </dl>
         </aside>
 
-        <div className="mg-talk">
-          {chatOpen && chatCtx ? (
-            <PresidentChat ctx={chatCtx} onClose={() => setChatOpen(false)} />
-          ) : (
-            <button type="button" className="mg-hint mg-glass" onClick={() => setChatOpen(true)}>كلّم الرئيس</button>
-          )}
-        </div>
-
         <div className="mg-actions mg-glass">
           <button type="button" className="mg-resign" onClick={() => setResignModal(true)}>
             <Icon name="logout" size={14} />
@@ -375,6 +367,14 @@ export default function ManagementPage() {
           </button>
         </div>
       </div>
+
+      {chatOpen && chatCtx ? (
+        <div className="mg-chat-wrap">
+          <PresidentChat ctx={chatCtx} onClose={() => setChatOpen(false)} />
+        </div>
+      ) : (
+        <button type="button" className="mg-talk-btn" onClick={() => setChatOpen(true)}>كلّم الرئيس</button>
+      )}
 
       {resignModal && (
         <div className="mg-overlay" role="dialog" aria-modal="true" aria-labelledby="resign-title" onClick={() => !resigning && setResignModal(false)}>
