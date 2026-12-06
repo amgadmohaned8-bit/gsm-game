@@ -71,9 +71,12 @@
 @media (max-width: 960px) {
   .mg { height: auto; min-height: 100svh; }
   .mg-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto auto; min-height: calc(100svh - 72px); padding-bottom: 14px; }
-  .mg-side { grid-column: 1; grid-row: 1; padding: 16px 18px 6px; }
-  .mg-stats { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; }
-  .mg-stats dd { font-size: 24px; }
+  .mg-side { grid-column: 1; grid-row: 1; padding: 10px 14px 8px; border-radius: 16px; }
+  .mg-side-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .mg-side-head h1 { font-size: 24px; } .mg-side-head p { margin: 0; font-size: 14px; }
+  .mg-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 6px; margin-top: 6px; }
+  .mg-stats div { display: grid; justify-items: center; gap: 2px; padding: 8px 0 0; }
+  .mg-stats dt { font-size: 11px; text-align: center; } .mg-stats dd { font-size: 17px; text-align: center; }
   .mg-talk { grid-column: 1; grid-row: 3; width: 100%; }
   .mg-actions { grid-column: 1; grid-row: 4; grid-template-columns: 1fr 1fr; }
   .mg-actions .gx-btn { font-size: 15px; padding-inline: 10px; }
@@ -96,3 +99,39 @@
 @media (min-aspect-ratio: 1/1) { .mg .mg-pic { --w: min(100cqw, 55.8cqh); top: calc((100cqh - var(--w) * 1.7917) * .5); } }
 .mg .mg-photo { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; }
 .mg .mg-crest { position: absolute; left: 50.5%; top: 15.4%; width: 15.5%; aspect-ratio: 1; object-fit: contain; transform: translate(-50%, -50%); filter: drop-shadow(0 0 8px rgba(255,214,140,.55)); pointer-events: none; }
+
+
+/* ---- talking with the president ---- */
+button.mg-hint { cursor: pointer; font: inherit; font-size: 15px; font-weight: 700; min-height: 44px; padding: 0 22px; color: #fff; }
+.mg-talk { min-height: 0; }
+.mg-talk { grid-column: 3; grid-row: 1; align-self: end; justify-self: stretch; width: 100%; }
+.mg-talk .pc { max-height: min(72svh, 560px); }
+.mg-talk button.mg-hint { width: 100%; }
+@media (max-width: 960px) {
+  .mg-talk { grid-column: 1; grid-row: 3; }
+  .mg-talk .pc { max-height: 44svh; }
+  .mg-talk .pc-replies { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .mg-talk .pc-replies button { flex: none; white-space: nowrap; }
+}
+
+/* phones held sideways: the office photo takes the right side, the card and the chat sit in a column on the left */
+@media (orientation: landscape) and (max-height: 540px) {
+  .mg { height: 100svh; min-height: 0; }
+  .mg .manager-character { left: 38%; width: auto; }
+  .mg .manager-character::before { opacity: 1; }
+  .mg .mg-pic { --w: 90cqh; top: 0; }
+  .mg-shade { background: linear-gradient(90deg, rgba(3,5,10,.96) 0, rgba(3,5,10,.9) 36%, rgba(3,5,10,.25) 50%, transparent 70%), linear-gradient(180deg, rgba(3,5,10,.55), transparent 22%, transparent 70%, rgba(3,5,10,.6)); }
+  .mg-body { grid-template-columns: minmax(0, 52%) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 6px; padding: 4px 12px 8px; min-height: 0; }
+  .mg-side { grid-column: 1; grid-row: 1; align-self: start; padding: 6px 12px; border-radius: 14px; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 14px; }
+  .mg-side-head h1 { font-size: 22px; } .mg-side-head p { margin: 2px 0 0; font-size: 12px; }
+  .mg-stats { margin: 0; display: grid; grid-template-columns: repeat(4, auto); column-gap: 14px; }
+  .mg-stats div { display: grid; gap: 2px; padding: 0; border: 0; justify-items: center; }
+  .mg-stats dt { font-size: 10px; } .mg-stats dd { font-size: 17px; text-align: center; }
+  .mg-talk { grid-column: 1; grid-row: 2; align-self: stretch; justify-self: stretch; width: 100%; display: grid; align-content: end; }
+  .mg-talk { min-height: 0; overflow: hidden; grid-template-rows: minmax(0, 1fr); align-content: stretch; }
+  .mg-talk .pc { height: 100%; max-height: none; }
+  button.mg-hint { min-height: 38px; font-size: 13px; justify-self: start; }
+  .mg-actions { position: absolute; right: 12px; bottom: 8px; grid-column: auto; grid-row: auto; }
+  .mg-actions .mg-resign { min-height: 28px; font-size: 11px; padding: 0 10px; }
+  .mg-plus { width: 36px; height: 36px; font-size: 22px; }
+}

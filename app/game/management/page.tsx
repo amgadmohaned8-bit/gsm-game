@@ -14,6 +14,8 @@ import { calculateStandings, type Match } from "@/lib/football/table";
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
 import Icon from "@/components/Icon";
+import PresidentChat from "@/components/president/PresidentChat";
+import type { ChatCtx, Form } from "@/lib/football/presidentChat";
 import { presidentName } from "@/lib/football/president";
 import "./management.css";
 
@@ -32,13 +34,6 @@ type LeagueMatch = Match & {
   played_at: string | null;
 };
 
-type Dialogue = {
-  title: string;
-  text: string;
-  mood: "normal" | "angry" | "happy" | "serious";
-  label: string;
-};
-
 export default function ManagementPage() {
   const router = useRouter();
 
@@ -46,8 +41,7 @@ export default function ManagementPage() {
   const [manager, setManager] = useState<ManagerData | null>(null);
   const [matches, setMatches] = useState<LeagueMatch[]>([]);
   const [cut, setCut] = useState(0);
-  const [dialogueIndex, setDialogueIndex] = useState(0);
-  const [bubbleVisible, setBubbleVisible] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
   const [resignModal, setResignModal] = useState(false);
   const [resigning, setResigning] = useState(false);
   const [resignError, setResignError] = useState("");
@@ -228,104 +222,39 @@ export default function ManagementPage() {
 
   const badForm = losses >= 3 || (position !== null && position > 10);
 
-  // Short and about the current round only. When the last line is read,
-  // the next click starts again from the first one.
-  const dialogues = useMemo<Dialogue[]>(() => {
-    if (!manager || !club) return [];
-
-    if (!matchResult) {
-      return [
-        {
-          title: "بداية الموسم",
-          text: `أهلاً يا ${manager.manager_name}. لسه ملعبناش أول مباراة.`,
-          mood: "normal",
-          label: "قبل الجولة 1",
-        },
-        {
-          title: "اللي مستنيه منك",
-          text: "عايز بداية قوية. جهّز الفريق كويس.",
-          mood: "serious",
-          label: "قبل الجولة 1",
-        },
-      ];
+  // what the president knows, taken from the real season
+  const chatCtx = useMemo<ChatCtx | null>(() => {
+    if (!manager || !club) return null;
+    const me = manager.selected_club;
+    let wins = 0, draws = 0, losses = 0, gf = 0, ga = 0;
+    const form: Form[] = [];
+    for (const m of completedMatches) {
+      const home = m.home_club === me;
+      const f = home ? m.home_score! : m.away_score!;
+      const a = home ? m.away_score! : m.home_score!;
+      gf += f; ga += a;
+      const r: Form = f > a ? "win" : f < a ? "loss" : "draw";
+      if (r === "win") wins++; else if (r === "loss") losses++; else draws++;
+      form.push(r);
     }
-
-    const label = `الجولة ${matchResult.matchday}`;
-    const score = `${matchResult.myGoals}-${matchResult.opponentGoals}`;
-
-    const reaction: Dialogue =
-      matchResult.result === "win"
-        ? {
-            title: "فوز كبير",
-            text: `كسبنا ${score}. شغل ممتاز.`,
-            mood: "happy",
-            label,
-          }
-        : matchResult.result === "loss"
-          ? {
-              title: "مش كفاية",
-              text: `خسرنا ${score}. مش مقبول.`,
-              mood: "angry",
-              label,
-            }
-          : {
-              title: "نقطة",
-              text: `تعادل ${score}. كنا نقدر ناخد أكتر.`,
-              mood: "serious",
-              label,
-            };
-
-    const standing: Dialogue = position
-      ? {
-          title: "ترتيب الدوري",
-          text:
-            position === 1
-              ? "إحنا في الصدارة. حافظ عليها."
-              : position <= 4
-                ? `إحنا في المركز ${position}. وضع كويس.`
-                : position <= 10
-                  ? `المركز ${position}. محتاجين أكتر.`
-                  : `المركز ${position}. ده مقلق.`,
-          mood: position <= 4 ? "happy" : position <= 10 ? "serious" : "angry",
-          label,
-        }
-      : {
-          title: "ترتيب الدوري",
-          text: "لسه الترتيب بيتحدد.",
-          mood: "normal",
-          label,
-        };
-
-    const next: Dialogue = {
-      title: "الجولة الجاية",
-      text:
-        matchResult.result === "win"
-          ? "ركّز، المباراة الجاية مش أسهل."
-          : "عايز رد فعل في الجولة الجاية.",
-      mood: matchResult.result === "loss" ? "serious" : "normal",
-      label,
+    const opp = latestMatch ? clubs.find((c) => c.id === (latestMatch.home_club === me ? latestMatch.away_club : latestMatch.home_club)) : null;
+    return {
+      president: presidentName(club.id),
+      club: club.name,
+      manager: manager.manager_name,
+      position,
+      teams: standings.length,
+      played: completedMatches.length,
+      points: wins * 3 + draws,
+      wins, draws, losses, gf, ga,
+      last: matchResult
+        ? { my: matchResult.myGoals, opp: matchResult.opponentGoals, result: matchResult.result === "win" ? "win" : matchResult.result === "loss" ? "loss" : "draw", matchday: matchResult.matchday, opponent: opp?.name ?? "الخصم" }
+        : null,
+      form,
+      stage: seasonStage,
     };
-
-    return [reaction, standing, next];
-  }, [manager, club, matchResult, position]);
-
-  const currentDialogue =
-    dialogues[dialogueIndex % Math.max(dialogues.length, 1)];
-
-  function talkToManager() {
-    if (!dialogues.length) return;
-
-    // first click opens the first line; after the last line it starts over
-    if (!bubbleVisible) {
-      setDialogueIndex(0);
-      setBubbleVisible(true);
-      return;
-    }
-
-    setDialogueIndex((current) =>
-      (current + 1) % dialogues.length
-    );
-  }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [manager, club, matches, position, standings.length, matchResult, seasonStage]);
 
   if (loading) {
     return (
@@ -382,7 +311,7 @@ export default function ManagementPage() {
       <div className="gx-curtain" aria-hidden="true" />
 
       {/* the whole screen is the office: tap the manager to talk */}
-      <button type="button" className="manager-character" onClick={talkToManager} aria-label="كلّم الرئيس">
+      <button type="button" className="manager-character" onClick={() => setChatOpen(true)} aria-label="كلّم الرئيس">
         <span className="mg-box">
           <span className="mg-pic">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -432,19 +361,10 @@ export default function ManagementPage() {
         </aside>
 
         <div className="mg-talk">
-          {bubbleVisible && currentDialogue ? (
-            <div className={`mg-dialogue mg-glass mood-${currentDialogue.mood}`} key={dialogueIndex} role="status">
-              <small>
-                {presidentName(club.id)} · {currentDialogue.label}
-                <span className="mg-dialogue-count">
-                  {(dialogueIndex % dialogues.length) + 1} / {dialogues.length}
-                </span>
-              </small>
-              <strong>{currentDialogue.title}</strong>
-              <p dir="auto">{currentDialogue.text}</p>
-            </div>
+          {chatOpen && chatCtx ? (
+            <PresidentChat ctx={chatCtx} onClose={() => setChatOpen(false)} />
           ) : (
-            <span className="mg-hint mg-glass">دوس على الرئيس عشان تكلمه</span>
+            <button type="button" className="mg-hint mg-glass" onClick={() => setChatOpen(true)}>كلّم الرئيس</button>
           )}
         </div>
 
