@@ -36,7 +36,9 @@ export function computeStats(opts: { matches: StatMatch[]; deals: Deal[]; league
   const teams = new Map<string, TeamStat>();
   const cache = new Map<number, Squads>();
 
-  for (const m of opts.matches) {
+  // oldest first, so a player who moved ends up under the club he scored for last
+  const ordered = [...opts.matches].sort((a, b) => a.season.localeCompare(b.season) || a.matchday - b.matchday);
+  for (const m of ordered) {
     if (m.status !== "completed" || m.home_score === null || m.away_score === null) continue;
     let squads = cache.get(m.matchday);
     if (!squads) {
@@ -69,6 +71,7 @@ export function computeStats(opts: { matches: StatMatch[]; deals: Deal[]; league
         const s = players.get(id) ?? { id, name, club, position: p?.position ?? "MF", goals: 0, assists: 0, total: 0 };
         s[key] += 1;
         s.total = s.goals + s.assists;
+        s.club = club;
         players.set(id, s);
       };
       credit(e.playerId, e.player ?? "", "goals");

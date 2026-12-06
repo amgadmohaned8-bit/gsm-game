@@ -14,8 +14,7 @@ import { calculateStandings, type Match } from "@/lib/football/table";
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
 import Icon from "@/components/Icon";
-import PresidentBackdrop from "@/components/president/PresidentBackdrop";
-import { presidentName, type Mood } from "@/lib/football/president";
+import { presidentName } from "@/lib/football/president";
 import "./management.css";
 
 
@@ -237,40 +236,40 @@ export default function ManagementPage() {
     if (!matchResult) {
       return [
         {
-          title: "Season opener",
+          title: "بداية الموسم",
           text: `أهلاً يا ${manager.manager_name}. لسه ملعبناش أول مباراة.`,
           mood: "normal",
-          label: "Before round 1",
+          label: "قبل الجولة 1",
         },
         {
-          title: "What I expect",
+          title: "اللي مستنيه منك",
           text: "عايز بداية قوية. جهّز الفريق كويس.",
           mood: "serious",
-          label: "Before round 1",
+          label: "قبل الجولة 1",
         },
       ];
     }
 
-    const label = `Round ${matchResult.matchday}`;
+    const label = `الجولة ${matchResult.matchday}`;
     const score = `${matchResult.myGoals}-${matchResult.opponentGoals}`;
 
     const reaction: Dialogue =
       matchResult.result === "win"
         ? {
-            title: "Great win",
+            title: "فوز كبير",
             text: `كسبنا ${score}. شغل ممتاز.`,
             mood: "happy",
             label,
           }
         : matchResult.result === "loss"
           ? {
-              title: "Not good enough",
+              title: "مش كفاية",
               text: `خسرنا ${score}. مش مقبول.`,
               mood: "angry",
               label,
             }
           : {
-              title: "A point",
+              title: "نقطة",
               text: `تعادل ${score}. كنا نقدر ناخد أكتر.`,
               mood: "serious",
               label,
@@ -278,7 +277,7 @@ export default function ManagementPage() {
 
     const standing: Dialogue = position
       ? {
-          title: "League position",
+          title: "ترتيب الدوري",
           text:
             position === 1
               ? "إحنا في الصدارة. حافظ عليها."
@@ -291,14 +290,14 @@ export default function ManagementPage() {
           label,
         }
       : {
-          title: "League position",
+          title: "ترتيب الدوري",
           text: "لسه الترتيب بيتحدد.",
           mood: "normal",
           label,
         };
 
     const next: Dialogue = {
-      title: "Next round",
+      title: "الجولة الجاية",
       text:
         matchResult.result === "win"
           ? "ركّز، المباراة الجاية مش أسهل."
@@ -312,17 +311,6 @@ export default function ManagementPage() {
 
   const currentDialogue =
     dialogues[dialogueIndex % Math.max(dialogues.length, 1)];
-
-  const imageMood =
-    currentDialogue?.mood === "angry" ||
-    (badForm && currentDialogue?.mood !== "happy")
-      ? "angry"
-      : "normal";
-
-  const presidentMood: Mood =
-    bubbleVisible && currentDialogue
-      ? currentDialogue.mood === "angry" ? "ANGRY" : currentDialogue.mood === "happy" ? "HAPPY" : currentDialogue.mood === "serious" ? "SERIOUS" : "NEUTRAL"
-      : imageMood === "angry" ? "SERIOUS" : "NEUTRAL";
 
   function talkToManager() {
     if (!dialogues.length) return;
@@ -343,7 +331,7 @@ export default function ManagementPage() {
     return (
       <main className="management-loading">
         <div className="management-loading-logo"><GsmMark size={64} /></div>
-        <p>Preparing your office...</p>
+        <p dir="auto">بنجهّز مكتبك...</p>
       </main>
     );
   }
@@ -351,9 +339,9 @@ export default function ManagementPage() {
   if (error || !manager || !club) {
     return (
       <main className="management-loading">
-        <p>{error || "Could not load management office."}</p>
+        <p>{error || "تعذر تحميل المكتب."}</p>
         <button onClick={() => router.push("/game/dashboard")}>
-          Back to dashboard
+          الرجوع للوحة الرئيسية
         </button>
       </main>
     );
@@ -384,7 +372,7 @@ export default function ManagementPage() {
       if (updateError) throw updateError;
       router.replace("/game/leagues");
     } catch {
-      setResignError("Could not submit your resignation. Check your connection and try again.");
+      setResignError("تعذر تقديم الاستقالة. اتأكد من الاتصال وحاول تاني.");
       setResigning(false);
     }
   }
@@ -394,47 +382,50 @@ export default function ManagementPage() {
       <div className="gx-curtain" aria-hidden="true" />
 
       {/* the whole screen is the office: tap the manager to talk */}
-      <PresidentBackdrop
-        className="manager-character"
-        mood={presidentMood}
-        say={bubbleVisible ? currentDialogue?.text : undefined}
-        sayKey={dialogueIndex}
-        onClick={talkToManager}
-        label="Talk to the president"
-      />
+      <button type="button" className="manager-character" onClick={talkToManager} aria-label="كلّم الرئيس">
+        <span className="mg-box">
+          <span className="mg-pic">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="mg-photo" src="/images/president-static.webp" alt="" draggable={false} />
+            {/* the club crest sits in the lit circle on the wall */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {club.logo && <img className="mg-crest" src={club.logo} alt="" draggable={false} />}
+          </span>
+        </span>
+      </button>
       <div className="mg-shade" aria-hidden="true" />
 
       <GameHud
         onBack={() => router.push("/game/dashboard")}
         right={
-          <Link href="/game/manager" className="mg-plus" aria-label="Profile and management tasks" title="Profile and management tasks">
+          <Link href="/game/manager" className="mg-plus" aria-label="الملف الشخصي ومهام الإدارة" title="الملف الشخصي ومهام الإدارة">
             +
           </Link>
         }
       />
 
       <div className="mg-body">
-        <aside className="mg-side mg-glass" aria-label="Club overview">
+        <aside className="mg-side mg-glass" aria-label="ملخص النادي">
           <div className="mg-side-head">
-            <h1>Your office</h1>
+            <h1>مكتبك</h1>
             <p>{club.name}</p>
           </div>
 
           <dl className="mg-stats">
             <div>
-              <dt>League position</dt>
+              <dt>ترتيب الدوري</dt>
               <dd>{position ? `#${position}` : "—"}</dd>
             </div>
             <div>
-              <dt>Last match</dt>
-              <dd>{matchResult ? `${matchResult.myGoals} - ${matchResult.opponentGoals}` : "Not played"}</dd>
+              <dt>آخر مباراة</dt>
+              <dd>{matchResult ? `${matchResult.myGoals} - ${matchResult.opponentGoals}` : "لسه ما لعبتش"}</dd>
             </div>
             <div>
-              <dt>Season stage</dt>
-              <dd>{seasonStage === "start" ? "Beginning" : seasonStage === "middle" ? "Mid season" : "Final stage"}</dd>
+              <dt>مرحلة الموسم</dt>
+              <dd>{seasonStage === "start" ? "البداية" : seasonStage === "middle" ? "منتصف الموسم" : "المرحلة الأخيرة"}</dd>
             </div>
             <div>
-              <dt>Matchday</dt>
+              <dt>الجولة</dt>
               <dd>{latestMatch ? latestMatch.matchday : "—"}</dd>
             </div>
           </dl>
@@ -453,14 +444,14 @@ export default function ManagementPage() {
               <p dir="auto">{currentDialogue.text}</p>
             </div>
           ) : (
-            <span className="mg-hint mg-glass">Tap the president to talk</span>
+            <span className="mg-hint mg-glass">دوس على الرئيس عشان تكلمه</span>
           )}
         </div>
 
         <div className="mg-actions mg-glass">
           <button type="button" className="mg-resign" onClick={() => setResignModal(true)}>
             <Icon name="logout" size={14} />
-            Resign from club
+            تقديم الاستقالة
           </button>
         </div>
       </div>
@@ -469,17 +460,17 @@ export default function ManagementPage() {
         <div className="mg-overlay" role="dialog" aria-modal="true" aria-labelledby="resign-title" onClick={() => !resigning && setResignModal(false)}>
           <div className="mg-modal" onClick={(event) => event.stopPropagation()}>
             <div className="mg-modal-icon"><Icon name="warning" size={24} /></div>
-            <h2 id="resign-title">Resign from {club.name}?</h2>
+            <h2 id="resign-title">تستقيل من {club.name}؟</h2>
             <p dir="auto">هل أنت متأكد إنك عايز تقدم استقالتك من تدريب {club.name}؟</p>
             <p className="mg-modal-warning" dir="auto">الاستقالة هتنهي الفريق ده بس (موسمه وصفقاته). باقي الفرق اللي بتدربها زي ما هي.</p>
             {resignError && <p className="mg-modal-error" role="alert">{resignError}</p>}
 
             <div className="mg-modal-buttons">
               <button type="button" className="gx-btn" onClick={() => setResignModal(false)} disabled={resigning}>
-                Keep my job
+                هكمّل في شغلي
               </button>
               <button type="button" className="mg-confirm" onClick={resign} disabled={resigning}>
-                {resigning ? "Resigning..." : "Confirm resignation"}
+                {resigning ? "بنقدّم الاستقالة..." : "أكّد الاستقالة"}
               </button>
             </div>
           </div>

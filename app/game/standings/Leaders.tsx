@@ -86,11 +86,13 @@ export default function Leaders({
     return () => { off = true; };
   }, [roomId, myClub, mySquad]);
 
+  // a player I bought belongs to my club in my list, whatever club he scored for before
+  const mine = useMemo(() => new Set(mySquad.map((p) => p.id)), [mySquad]);
   const stats = useMemo(() => computeStats({ matches, deals: [], leagueKey, training: [] }), [matches, leagueKey]); // the same list for every manager: no personal deals, training or renewals
 
   const rows: Row[] = useMemo(() => {
     const fromPlayers = (list: PlayerStat[], value: (p: PlayerStat) => number, extra: (p: PlayerStat) => string): Row[] =>
-      list.slice(0, 15).map((p) => ({ key: p.id, name: p.name, club: p.club, value: value(p), extra: extra(p), position: p.position }));
+      list.slice(0, 15).map((p) => ({ key: p.id, name: p.name, club: mine.has(p.id) ? myClub : p.club, value: value(p), extra: extra(p), position: p.position }));
     if (tab === "scorers") return fromPlayers(stats.scorers, (p) => p.goals, (p) => `${p.assists} assists`);
     if (tab === "assists") return fromPlayers(stats.assisters, (p) => p.assists, (p) => `${p.goals} goals`);
     if (tab === "best") return fromPlayers(stats.best.filter((p) => p.total > 0), (p) => p.total, (p) => `${p.goals}G · ${p.assists}A`);
@@ -109,7 +111,7 @@ export default function Leaders({
         .sort((a, b) => b.value - a.value);
     }
     return stats.teams.slice(0, 20).map((t) => ({ key: t.club, name: clubOf(t.club)?.name ?? t.club, club: t.club, value: t.goals, extra: `${t.per.toFixed(2)} per match` }));
-  }, [stats, tab, matches, myClub, published, myValue, mySquad]);
+  }, [stats, tab, matches, myClub, published, myValue, mySquad, mine]);
 
   const meta = TITLES[tab];
   const max = Math.max(1, ...rows.map((r) => r.value));
