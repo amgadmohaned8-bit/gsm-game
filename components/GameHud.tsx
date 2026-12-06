@@ -14,11 +14,23 @@ type Props = {
   right?: ReactNode;
   /** label such as 2027/28; defaults to the first season */
   season?: string;
+  /** Hide the GSM brand on pages that use a custom header */
+  showBrand?: boolean;
+  /** Optional page-specific HUD class */
+  className?: string;
 };
 
-export default function GameHud({ step, onBack, menu, right, season }: Props) {
+export default function GameHud({
+  step,
+  onBack,
+  menu,
+  right,
+  season,
+  showBrand = true,
+  className,
+}: Props) {
   return (
-    <header className="gx-hud">
+    <header className={`gx-hud ${className ?? ""}`}>
       <div className="gx-hud-left">
         {menu ?? (step ? null : <GameMenu />)}
         {onBack && (
@@ -26,10 +38,12 @@ export default function GameHud({ step, onBack, menu, right, season }: Props) {
             <Icon name="arrow-left" size={20} />
           </button>
         )}
-        <div className="gx-hud-brand">
-          <GsmMark size={34} />
-          <span>GSM</span>
-        </div>
+        {showBrand && (
+          <div className="gx-hud-brand">
+            <GsmMark size={34} />
+            <span>GSM</span>
+          </div>
+        )}
       </div>
 
       {step ? (

@@ -329,6 +329,8 @@ export default function ManagementPage() {
 
       <GameHud
         onBack={() => router.push("/game/dashboard")}
+        showBrand={false}
+        className="mg-hud"
         right={
           <Link href="/game/manager" className="mg-plus" aria-label="الملف الشخصي ومهام الإدارة" title="الملف الشخصي ومهام الإدارة">
             +
