@@ -11,8 +11,7 @@
 .mg { position: relative; height: 100svh; min-height: 560px; display: grid; grid-template-rows: auto 1fr; isolation: isolate; overflow: hidden; background: #05070d; }
 
 /* the manager fills the screen */
-.mg .manager-character::before { content: ""; position: absolute; inset: -30px; background: url("/images/president-static.webp") center / cover; filter: blur(26px) brightness(.55); opacity: 0; }
-@media (min-aspect-ratio: 1/1) { .mg .manager-character::before { opacity: 1; } }
+.mg .manager-character::before { content: ""; position: absolute; inset: -30px; background: url("/images/president-static.webp") center / cover; filter: none; opacity: 0; display: none; }
 .mg .manager-character { overflow: hidden; background: #1a0f08; position: absolute; inset: 0; z-index: -3; padding: 0; border: 0; cursor: pointer; display: block; width: 100%; height: 100%; }
 .mg .manager-image { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 24%; animation: mg-drift 26s ease-in-out infinite alternate, mg-swap 0.5s var(--ease-out); }
 .mg-shade { position: absolute; inset: 0; z-index: -2; pointer-events: none; background: linear-gradient(90deg, rgba(3, 5, 10, 0.55), transparent 34%, transparent 66%, rgba(3, 5, 10, 0.4)), linear-gradient(180deg, rgba(3, 5, 10, 0.5), transparent 26%, transparent 55%, rgba(3, 5, 10, 0.72)); }
@@ -96,7 +95,7 @@
 /* the photo keeps its own shape: tall screens fill it (cover), wide ones show all of it (contain) */
 .mg .mg-box { position: absolute; inset: 0; display: block; container-type: size; overflow: hidden; }
 .mg .mg-pic { --w: max(100cqw, 55.8cqh); position: absolute; display: block; width: var(--w); aspect-ratio: 768 / 1376; left: calc((100cqw - var(--w)) * .5); top: calc((100cqh - var(--w) * 1.7917) * .36); }
-@media (min-aspect-ratio: 1/1) { .mg .mg-pic { --w: min(100cqw, 55.8cqh); top: calc((100cqh - var(--w) * 1.7917) * .5); } }
+@media (min-aspect-ratio: 1/1) { .mg .mg-pic { --w: 100cqw; left: 0; top: calc((100cqh - var(--w) * 1.7917) * .37); } }
 .mg .mg-photo { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; }
 .mg .mg-crest { position: absolute; left: 50.5%; top: 15.4%; width: 15.5%; aspect-ratio: 1; object-fit: contain; transform: translate(-50%, -50%); filter: drop-shadow(0 0 8px rgba(255,214,140,.55)); pointer-events: none; }
 
@@ -109,10 +108,9 @@
   .mg-talk-btn { left: 14px; transform: none; min-height: 40px; font-size: 14px; padding: 0 18px; }
   .mg-chat-wrap { left: 12px; right: auto; margin: 0; width: min(54vw, 460px); height: calc(100svh - 24px); max-height: none; }
   .mg { height: 100svh; min-height: 0; }
-  .mg .manager-character { left: 38%; width: auto; }
-  .mg .manager-character::before { opacity: 1; }
-  .mg .mg-pic { --w: 90cqh; top: 0; }
-  .mg-shade { background: linear-gradient(90deg, rgba(3,5,10,.96) 0, rgba(3,5,10,.9) 36%, rgba(3,5,10,.25) 50%, transparent 70%), linear-gradient(180deg, rgba(3,5,10,.55), transparent 22%, transparent 70%, rgba(3,5,10,.6)); }
+  .mg .manager-character { left: 0; width: 100%; }
+  .mg .mg-pic { --w: 100cqw; left: 0; top: calc((100cqh - var(--w) * 1.7917) * .37); }
+  .mg-shade { background: linear-gradient(180deg, rgba(3,5,10,.5), transparent 28%, transparent 72%, rgba(3,5,10,.45)); }
   .mg-body { grid-template-columns: minmax(0, 52%) minmax(0, 1fr); grid-template-rows: auto; gap: 6px; padding: 4px 12px 8px; min-height: 0; }
   .mg-side { grid-column: 1; grid-row: 1; align-self: start; padding: 6px 12px; border-radius: 14px; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 14px; }
   .mg-side-head h1 { font-size: 22px; } .mg-side-head p { margin: 2px 0 0; font-size: 12px; }
