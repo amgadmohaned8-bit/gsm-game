@@ -1,9 +1,10 @@
 /**
  * Season calendar.
  *
- * Every matchday has its own date and kicks off at 8 PM Cairo time,
- * one matchday per day. The same kickoff applies to every match of that
- * matchday, so all managers in the same league play at the same minute.
+ * Every matchday has its own date and kicks off at the hour of matchday 1
+ * (8 PM Cairo for a season started now), one matchday per day. The same
+ * kickoff applies to every match of that matchday, so all managers in the
+ * same league play at the same minute, and the cup days keep that hour.
  */
 
 import { clubsOfLeague } from "@/lib/football/leagueClubs";
@@ -89,9 +90,14 @@ export function firstKickoff(now = new Date(nowMs())): Date {
  */
 export const CUP_AFTER_MATCHDAYS = [6, 12, 18, 24, 30];
 
+/**
+ * The same wall-clock time as matchday 1, `days` days later. League days and
+ * cup days both keep the hour of matchday 1, so the cup is played at the
+ * league's time and a season built earlier keeps its own kickoff hour.
+ */
 function atDayOffset(first: Date, days: number): Date {
   const p = zoneParts(first, KICKOFF_TIME_ZONE);
-  return zonedTimeToUtc(p.y, p.m, p.d + days, KICKOFF_HOUR, 0);
+  return zonedTimeToUtc(p.y, p.m, p.d + days, p.h, p.min);
 }
 
 /** Kickoff of matchday N, given the kickoff of matchday 1. */
