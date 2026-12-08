@@ -37,8 +37,12 @@ const avg = (l: Player[]) => (l.length ? l.reduce((s, p) => s + p.rating, 0) / l
 
 export type LineRow = { line: Position; name: string; mine: number; theirs: number };
 export type Plan = { style: StyleId; formation: FormationName; tactic: Tactic; gain: number; why: string[] };
+/** The plan and the tactics a club's own squad suits best. */
+export type TheirPlan = { style: StyleId; formation: FormationName; tactic: Tactic };
+
 export type Report = {
   theirStyle: StyleId;
+  theirPlan: TheirPlan;
   theirRating: number;
   myRating: number;
   lines: LineRow[];
@@ -53,10 +57,30 @@ export type Report = {
 
 const tacticFor = (style: StyleId): Tactic => ({ style, ...styleOf(style).ideal, opts: Object.fromEntries(styleOf(style).synergy.map((o) => [o, true])) });
 
+/**
+ * The plan and tactics a club plays to: its own style, in the shape that suits
+ * that style best for its squad. Used for the opponent, so a report shows the
+ * plan and the tactics of both teams and not only the manager's.
+ */
+export function planFor(squad: Player[], style: StyleId): TheirPlan {
+  const tactic = tacticFor(style);
+  let best: TheirPlan = { style, formation: "4-3-3", tactic };
+  let bestGain = -Infinity;
+  for (const formation of Object.keys(formations) as FormationName[]) {
+    const gain = tacticBonus(tactic, bestEleven(squad, formation), formation) + formationEdge(style, formation);
+    if (gain > bestGain) {
+      bestGain = gain;
+      best = { style, formation, tactic };
+    }
+  }
+  return best;
+}
+
 export function analyze(args: { myClub: string; opponent: string; mySquad: Player[]; theirSquad: Player[]; currentTactic: Tactic | null; currentFormation: FormationName }): Report {
   const { opponent, mySquad, theirSquad } = args;
   const theirStyle = aiStyle(opponent);
-  const theirEleven = bestEleven(theirSquad, "4-3-3");
+  const theirPlan = planFor(theirSquad, theirStyle);
+  const theirEleven = bestEleven(theirSquad, theirPlan.formation);
 
   // the best style and shape for my squad against how they play
   let best: Plan | null = null;
@@ -101,5 +125,5 @@ export function analyze(args: { myClub: string; opponent: string; mySquad: Playe
   tips.push(`They play ${style.name.toLowerCase()}: ${style.desc.toLowerCase()}`);
 
   const threats = [...theirEleven].sort((a, b) => b.rating - a.rating).slice(0, 3);
-  return { theirStyle, theirRating: getRating(opponent), myRating: Math.round(avg(planEleven)), lines, threats, weakest, strongest, plan, current, tips };
+  return { theirStyle, theirPlan, theirRating: getRating(opponent), myRating: Math.round(avg(planEleven)), lines, threats, weakest, strongest, plan, current, tips };
 }
