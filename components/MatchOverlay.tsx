@@ -122,17 +122,19 @@ export default function MatchOverlay(props: Props) {
 
 /* ---------- the studio ---------- */
 
-function Studio({ homeClub, awayClub, myClub, label = "Today's match", onDone }: Props & { onDone: () => void }) {
+function Studio({ homeClub, awayClub, myClub, label = "Today's match", press, onDone }: Props & { onDone: () => void }) {
   const home = clubOf(homeClub);
   const away = clubOf(awayClub);
   // the Egyptian league has its own studio (green neon); every other league keeps the blue one
   const egypt = [myClub, homeClub, awayClub].some((c) => leagueOfClub(c) === "egyptian-premier-league");
+  // a cup tie is the cup, not the league: the studio has to say so
+  const cup = press?.kind === "cup" || /\bcup\b/i.test(label);
   const script = useMemo<Line[]>(
     () =>
       home && away
-        ? (egypt ? egyptStudioScript : studioScript)({ home, away, myClub, label })
+        ? (egypt ? egyptStudioScript({ home, away, myClub, label, cup }) : studioScript({ home, away, myClub, label }))
         : [{ who: "m", name: "كريم", text: "أهلاً بيكم في استوديو GSM! الماتش يبدأ دلوقتي." }],
-    [home, away, myClub, label, egypt]
+    [home, away, myClub, label, egypt, cup]
   );
 
   const [i, setI] = useState(0);
