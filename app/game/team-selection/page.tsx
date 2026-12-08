@@ -11,6 +11,7 @@ import { isCup, leagueOf } from "@/lib/football/leaguesCatalog";
 import { CAF_CUPS, africanClubs, africaColors } from "@/lib/football/africa";
 import { UCL_CLUBS, UEL_CLUBS, europeColors } from "@/lib/football/europeClubs";
 import { defaultEnglish, euroComp } from "@/lib/football/europe";
+import { clubsOfLeague } from "@/lib/football/leagueClubs";
 import GameHud from "@/components/GameHud";
 import Icon from "@/components/Icon";
 import "./clubs.css";
@@ -98,7 +99,7 @@ export default function TeamSelectionPage() {
       const mine = (egypt ?? []).map((id) => egyptClubs.find((c) => c.id === id)).filter(Boolean) as Club[];
       return [...mine, ...africa];
     }
-    const all = baseLeague(league) === "egyptian-premier-league" ? egyptClubs : premierClubs;
+    const all = clubsOfLeague(league);
     // a club another team of yours already manages is not free
     return all.filter((c) => !usedClubs.includes(c.id));
   }, [league, egypt, cupDef, euroDef, usedClubs]);
