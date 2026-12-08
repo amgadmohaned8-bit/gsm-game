@@ -298,6 +298,7 @@ function Match({
   onClose,
   halftime,
   press,
+  label,
 }: Props) {
   const [data, setData] = useState({ events, homeScore, awayScore });
   const [statsOpen, setStatsOpen] = useState(false);
@@ -306,6 +307,8 @@ function Match({
   const homeName = home?.name ?? homeClub;
   const awayName = away?.name ?? awayClub;
   const seedBase = `${homeClub}|${awayClub}`;
+  // a cup tie is the cup, not the league: the full-time line has to know
+  const cup = press?.kind === "cup" || /\bcup\b/i.test(label ?? "");
   // one commentator calls the whole match
   const com = useMemo(() => commentatorFor(homeClub, awayClub, seedBase), [homeClub, awayClub, seedBase]);
   const said = useMemo(() => voiceOf(com.id), [com.id]);
@@ -494,7 +497,7 @@ function Match({
     sfx("whistleEnd");
     stopCrowd();
     duckMusic(false);
-    say(said.full(result, data.homeScore, data.awayScore, seedBase) + extra);
+    say(said.full(result, data.homeScore, data.awayScore, seedBase, cup) + extra);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done]);
 
