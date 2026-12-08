@@ -914,4 +914,4 @@ export default function FixturesPage() {
       )}
     </main>
   );
-          }
+}
