@@ -210,12 +210,16 @@ export function voiceOf(c: CommentatorId) {
 
     foulBuild: (team: string, seed: string) => `${team} ${formal ? "يدخل بالكرة" : "بيدخل بالكورة"}.. ${pick(["والمدافع يلحقه!", "وفي احتكاك قوي!"], seed)}`,
 
-    full: (my: "win" | "lose" | "draw" | null, h: number, a: number, seed: string) => {
+    full: (my: "win" | "lose" | "draw" | null, h: number, a: number, seed: string, cup = false) => {
       const win = pickOf(p.win ?? p.end, seed + "w");
       const end = pickOf(p.end ?? p.win, seed + "e");
       const text =
         my === "win" ? (formal ? `صافرة النهاية! ${h}-${a} ومبروك أيها المدرب. ${win}` : `صافرة النهاية! ${h}-${a} ومبروك يا مدرب. ${win}`)
-        : my === "lose" ? (formal ? `انتهى اللقاء ${h}-${a}.. خسارة صعبة لكن الطريق ما زال طويلاً. ${end}` : `انتهى الماتش ${h}-${a}.. خسارة صعبة بس الدوري طويل وهتعوّض! ${end}`)
+        : my === "lose" ? (formal
+            ? `انتهى اللقاء ${h}-${a}.. خسارة صعبة لكن الطريق ما زال طويلاً. ${end}`
+            : cup
+              ? `انتهى الماتش ${h}-${a}.. خسارة صعبة في الكأس، والكأس مفيش فيه تعويض. ${end}`
+              : `انتهى الماتش ${h}-${a}.. خسارة صعبة بس الدوري طويل وهتعوّض! ${end}`)
         : my === "draw" ? (formal ? `انتهى اللقاء بالتعادل ${h}-${a}. ${end}` : `انتهى الماتش بالتعادل ${h}-${a}.. نقطة ماشية. ${end}`)
         : `صافرة النهاية! النتيجة النهائية ${h}-${a}. ${end}`;
       return text.trim();
