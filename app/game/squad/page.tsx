@@ -2,7 +2,7 @@
 
 import Flag from "@/components/Flag";
 import { pushPref } from "@/lib/prefsSync";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
@@ -15,6 +15,7 @@ import {
   type Position,
 } from "@/lib/football/squads";
 import { bonusFor, savedExtras, slotPositions } from "@/lib/football/strength";
+import { kitOf } from "@/lib/football/kits";
 import { absenceOn, yellowsOf, YELLOWS_FOR_BAN } from "@/lib/football/availability";
 import { useTransfers } from "@/lib/football/useTransfers";
 import PlayerFace from "@/components/PlayerFace";
@@ -31,6 +32,14 @@ type Filter = "ALL" | Position;
 
 const ORDER: Position[] = ["GK", "DF", "MF", "FW"];
 const formationNames = Object.keys(formations) as FormationName[];
+
+/** black or white text, whichever reads on the club's colour */
+function inkOn(colour: string) {
+  if (!colour.startsWith("#")) return "#ffffff";
+  const hex = colour.length === 4 ? colour.slice(1).split("").map((c) => c + c).join("") : colour.slice(1);
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 150 ? "#101018" : "#ffffff";
+}
 
 function tone(rating: number) {
   return rating >= 85 ? "elite" : rating >= 78 ? "high" : rating >= 70 ? "mid" : "low";
@@ -54,6 +63,8 @@ export default function SquadPage() {
 
   const clubId = ctx?.clubId ?? "";
   const userId = ctx?.userId ?? "";
+  // the club's kit colours: the cards and the pitch trim wear them
+  const [kit, kitAlt] = kitOf(clubId);
   const club = clubs.find((c) => c.id === clubId);
   const players = useMemo(() => (ctx ? (ctx.state.squads[ctx.clubId] ?? []) : []), [ctx]);
   const byId = useMemo(() => new Map(players.map((p) => [p.id, p])), [players]);
@@ -225,7 +236,7 @@ export default function SquadPage() {
   };
 
   return (
-    <main className="lu">
+    <main className="lu" style={{ "--kit": kit, "--kit-2": kitAlt, "--kit-ink": inkOn(kit) } as CSSProperties}>
       <div className="lu-bg" aria-hidden="true" />
 
       <header className="lu-top">
@@ -267,7 +278,13 @@ export default function SquadPage() {
       </header>
 
       <section className="lu-pitch" aria-label="Starting eleven">
-        <div className="lu-marks" aria-hidden="true"><i className="lu-box lu-box-t" /><i className="lu-circle" /><i className="lu-box lu-box-b" /></div>
+        <div className="lu-marks" aria-hidden="true">
+          <i className="lu-box lu-box-t" /><i className="lu-six lu-six-t" /><i className="lu-spot lu-spot-t" />
+          <i className="lu-circle" />
+          <i className="lu-spot lu-spot-b" /><i className="lu-six lu-six-b" /><i className="lu-box lu-box-b" />
+          <i className="lu-corner lu-corner-tl" /><i className="lu-corner lu-corner-tr" />
+          <i className="lu-corner lu-corner-bl" /><i className="lu-corner lu-corner-br" />
+        </div>
         {lines.map((line) => (
           <div key={line.key} className="lu-line">
             {line.list.map(({ slot, p }) => p && card(p, { slot, onTap: () => tapPlayer(p) }))}
