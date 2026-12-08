@@ -2,7 +2,7 @@
 "use client";
 
 import { baseLeague } from "@/lib/football/leagueIds";
-import { egyptClubs } from "@/lib/football/egypt";
+import { allClubs as allLeagueClubs } from "@/lib/football/leagueClubs";
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { GAME_NAV } from "@/lib/gameNav";
@@ -49,30 +49,7 @@ type Club = {
   logo: string;
 };
 
-const premierClubs: Record<string, Club> = {
-  arsenal: { id: "arsenal", name: "Arsenal", city: "London", stadium: "Emirates Stadium", logo: "/club-logos/arsenal.png" },
-  "aston-villa": { id: "aston-villa", name: "Aston Villa", city: "Birmingham", stadium: "Villa Park", logo: "/club-logos/aston-villa.png" },
-  bournemouth: { id: "bournemouth", name: "Bournemouth", city: "Bournemouth", stadium: "Vitality Stadium", logo: "/club-logos/bournemouth.png" },
-  brentford: { id: "brentford", name: "Brentford", city: "London", stadium: "Gtech Community Stadium", logo: "/club-logos/brentford.png" },
-  brighton: { id: "brighton", name: "Brighton", city: "Brighton", stadium: "Amex Stadium", logo: "/club-logos/brighton.png" },
-  chelsea: { id: "chelsea", name: "Chelsea", city: "London", stadium: "Stamford Bridge", logo: "/club-logos/chelsea.png" },
-  coventry: { id: "coventry", name: "Coventry City", city: "Coventry", stadium: "Coventry Building Society Arena", logo: "/club-logos/coventry.png" },
-  "crystal-palace": { id: "crystal-palace", name: "Crystal Palace", city: "London", stadium: "Selhurst Park", logo: "/club-logos/crystal-palace.png" },
-  everton: { id: "everton", name: "Everton", city: "Liverpool", stadium: "Hill Dickinson Stadium", logo: "/club-logos/everton.png" },
-  fulham: { id: "fulham", name: "Fulham", city: "London", stadium: "Craven Cottage", logo: "/club-logos/fulham.png" },
-  "hull-city": { id: "hull-city", name: "Hull City", city: "Hull", stadium: "MKM Stadium", logo: "/club-logos/hull-city.png" },
-  ipswich: { id: "ipswich", name: "Ipswich Town", city: "Ipswich", stadium: "Portman Road", logo: "/club-logos/ipswich.png" },
-  leeds: { id: "leeds", name: "Leeds United", city: "Leeds", stadium: "Elland Road", logo: "/club-logos/leeds.png" },
-  liverpool: { id: "liverpool", name: "Liverpool", city: "Liverpool", stadium: "Anfield", logo: "/club-logos/liverpool.png" },
-  "man-city": { id: "man-city", name: "Manchester City", city: "Manchester", stadium: "Etihad Stadium", logo: "/club-logos/man-city.png" },
-  "man-united": { id: "man-united", name: "Manchester United", city: "Manchester", stadium: "Old Trafford", logo: "/club-logos/man-united.png" },
-  newcastle: { id: "newcastle", name: "Newcastle United", city: "Newcastle", stadium: "St James' Park", logo: "/club-logos/newcastle.png" },
-  "nottingham-forest": { id: "nottingham-forest", name: "Nottingham Forest", city: "Nottingham", stadium: "City Ground", logo: "/club-logos/nottingham-forest.png" },
-  sunderland: { id: "sunderland", name: "Sunderland", city: "Sunderland", stadium: "Stadium of Light", logo: "/club-logos/sunderland.png" },
-  tottenham: { id: "tottenham", name: "Tottenham Hotspur", city: "London", stadium: "Tottenham Hotspur Stadium", logo: "/club-logos/tottenham.png" },
-};
-
-const clubs: Record<string, Club> = { ...premierClubs, ...Object.fromEntries(egyptClubs.map((c) => [c.id, c])) };
+const clubs: Record<string, Club> = Object.fromEntries(allLeagueClubs.map((club) => [club.id, club]));
 
 const leagueNames: Record<string, string> = {
   "premier-league": "Premier League",
@@ -223,7 +200,7 @@ export default function DashboardPage() {
         const selectedClub = clubs[data.selected_club];
 
         if (!selectedClub) {
-          router.replace("/game/team-selection");
+          router.replace(`/game/team-selection${data.selected_league ? `?league=${encodeURIComponent(data.selected_league)}` : ""}`);
           return;
         }
 
