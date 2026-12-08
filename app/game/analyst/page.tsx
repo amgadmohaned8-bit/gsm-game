@@ -186,6 +186,21 @@ export default function AnalystPage() {
                 </section>
 
                 <section className="an-card">
+                  <strong>The plan and the tactics of both teams</strong>
+                  <dl className="an-lines">
+                    <div>
+                      <dt>You</dt>
+                      <dd>{styleOf(report.plan.style).name}, {report.plan.formation} · tempo {report.plan.tactic.tempo}, width {report.plan.tactic.width}, press {report.plan.tactic.press}, line {report.plan.tactic.line}</dd>
+                    </div>
+                    <div>
+                      <dt>{oppClub.name}</dt>
+                      <dd>{styleOf(report.theirPlan.style).name}, {report.theirPlan.formation} · tempo {report.theirPlan.tactic.tempo}, width {report.theirPlan.tactic.width}, press {report.theirPlan.tactic.press}, line {report.theirPlan.tactic.line}</dd>
+                    </div>
+                  </dl>
+                  <p className="an-note">Their plan is the shape and the tactic their squad plays best in their own style.</p>
+                </section>
+
+                <section className="an-card">
                   <strong>Tips for the match</strong>
                   <ul className="an-tips">{report.tips.map((t) => <li key={t}>{t}</li>)}</ul>
                 </section>
