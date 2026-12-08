@@ -13,7 +13,7 @@ import { playOnServer, playRoundOnServer, halftimeOnServer, ownPrefs } from "@/l
 import { activeSeason, nextSeason, seasonLabel } from "@/lib/football/season";
 import { isCafCup } from "@/lib/football/africa";
 import { cupForPosition, cafCup, fetchCont, fetchContSetup, roundLabel as contRoundLabel } from "@/lib/football/continental";
-import { fetchCup, playCupRound, settleCup, recordCupWin, cupStatus, CUP_ROUNDS, type PlayedCupRound } from "@/lib/football/cup";
+import { fetchCup, playCupRound, settleCup, recordCupWin, cupStatus, CUP_ROUNDS, type CupMatch, type PlayedCupRound } from "@/lib/football/cup";
 import { euroRoundLabel, fetchEuro, fetchEuroSetups } from "@/lib/football/europe";
 import { recordSeasonTrophies, summarizeSeason } from "@/lib/football/achievements";
 import { evaluateBoard, type BoardMatch } from "@/lib/football/board";
@@ -24,6 +24,7 @@ import {
   formatKickoff,
   formatKickoffDay,
   splitDuration,
+  CUP_AFTER_MATCHDAYS,
 } from "@/lib/football/schedule";
 import {
   canKickOff,
@@ -87,6 +88,7 @@ export default function FixturesPage() {
   const [playing, setPlaying] = useState<PlayedMatchday | null>(null);
   const [cupPlaying, setCupPlaying] = useState<PlayedCupRound | null>(null);
   const [cupBusy, setCupBusy] = useState(false);
+  const [cupSheet, setCupSheet] = useState<{ squad: import("@/lib/football/squads").Player[]; fitness: Record<string, number>; tie: CupMatch } | null>(null);
   const [cupError, setCupError] = useState("");
   const [cupReload, setCupReload] = useState(0);
   const [permission, setPermission] = useState<string>("default");
@@ -409,6 +411,34 @@ export default function FixturesPage() {
         return revised;
       },
     };
+  }
+
+  /** a cup tie opens the team sheet first, exactly like a league match */
+  async function openCupSheet() {
+    if (cupBusy || !manager) return;
+    setCupBusy(true);
+    setCupError("");
+    try {
+      const league = manager.selected_league || "premier-league";
+      const rows = await fetchCup(supabase, userId, season, league);
+      const nextTie = cupStatus(rows, myClub).next;
+      if (!nextTie || new Date(nextTie.kickoff_at).getTime() > nowMs()) throw new Error("This cup round is not open yet.");
+      let squad = squadOf(myClub);
+      let fitness: Record<string, number> = {};
+      try {
+        const sim = await withTimeout(loadSim(supabase, { userId, clubId: myClub, roomId: manager.room_id, season, matchday: null, leagueId: league }), 8000);
+        squad = sim.squads?.[myClub] ?? squad;
+        fitness = sim.fitness ?? {};
+      } catch {
+        /* the saved lineup is used */
+      }
+      setCupSheet({ squad, fitness, tie: nextTie });
+    } catch (err) {
+      console.error("Cup team sheet error:", err);
+      setCupError(err instanceof Error && err.message.includes("not open") ? err.message : "The cup team sheet could not open. Check your connection and try again.");
+    } finally {
+      setCupBusy(false);
+    }
   }
 
   /** the league cup is played from here too: the same round, the same server, the same result as on the cup page */
@@ -763,7 +793,7 @@ export default function FixturesPage() {
                         <span className="fx-score" data-result={res}>{c.home_score}-{c.away_score}</span>
                       ) : (
                         c.code === "CUP" && playableCupId === c.id ? (
-                          <button type="button" className="fx-state is-play" disabled={cupBusy} onClick={playCup}>{cupBusy ? "Starting..." : "Play"}</button>
+                          <button type="button" className="fx-state is-play" disabled={cupBusy} onClick={openCupSheet}>{cupBusy ? "Opening..." : "Play"}</button>
                         ) : (
                           <button type="button" className="fx-state" onClick={() => router.push(c.href)}>Open</button>
                         )
@@ -867,6 +897,21 @@ export default function FixturesPage() {
           }}
         />
       )}
+      {cupSheet && (
+        <TeamSheet
+          userId={userId}
+          clubId={myClub}
+          squad={cupSheet.squad}
+          day={{ key: manager?.room_id ?? userId, season, matchday: CUP_AFTER_MATCHDAYS[cupSheet.tie.round_no] ?? 1 }}
+          fitness={cupSheet.fitness}
+          opponent={clubOf(cupSheet.tie.home_club === myClub ? cupSheet.tie.away_club : cupSheet.tie.home_club)?.name ?? "the opponent"}
+          onCancel={() => setCupSheet(null)}
+          onConfirm={() => {
+            setCupSheet(null);
+            playCup();
+          }}
+        />
+      )}
     </main>
   );
-}
+          }
