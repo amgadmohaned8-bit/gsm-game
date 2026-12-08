@@ -27,6 +27,7 @@ import "./squad.css";
 import "./lineup.css";
 import "./lineup-skin.css";
 import "./lineup-cards.css";
+import "./lineup-premium.css";
 
 type Filter = "ALL" | Position;
 
