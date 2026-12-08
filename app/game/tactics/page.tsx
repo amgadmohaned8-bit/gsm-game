@@ -21,6 +21,8 @@ import {
   type Tactic,
 } from "@/lib/football/tactics";
 import { currentLineup } from "@/lib/football/strength";
+import { squadOf } from "@/lib/football/squads";
+import { planFor } from "@/lib/football/analyst";
 import { useTransfers } from "@/lib/football/useTransfers";
 import Link from "next/link";
 import GsmMark from "@/components/GsmMark";
@@ -112,6 +114,7 @@ export default function TacticsPage() {
   const bonus = tacticBonus(tactic, eleven, formation);
   const shape = formation ? formationEdge(tactic.style, formation) : 0;
   const theirStyle = opponent ? aiStyle(opponent) : null;
+  const theirPlan = opponent ? planFor(squadOf(opponent), aiStyle(opponent)) : null;
   const edge = theirStyle ? matchup(tactic.style, theirStyle) : 0;
   const oppClub = clubs.find((c) => c.id === opponent);
   const dirty = JSON.stringify(saved ?? defaultTactic()) !== JSON.stringify(tactic);
@@ -243,6 +246,9 @@ export default function TacticsPage() {
                   <p className={edge > 0 ? "is-up" : edge < 0 ? "is-down" : ""}>
                     {edge > 0 ? `Your ${def.name.toLowerCase()} beats their ${styleOf(theirStyle).name.toLowerCase()} (+${edge})` : edge < 0 ? `Their ${styleOf(theirStyle).name.toLowerCase()} is strong against your ${def.name.toLowerCase()} (${edge})` : `They play ${styleOf(theirStyle).name.toLowerCase()}: an even match-up.`}
                   </p>
+                  {theirPlan && (
+                    <p className="tk-note">Their plan: {styleOf(theirPlan.style).name}, {theirPlan.formation} · tempo {theirPlan.tactic.tempo}, width {theirPlan.tactic.width}, press {theirPlan.tactic.press}, line {theirPlan.tactic.line}</p>
+                  )}
                 </div>
               </section>
             )}
