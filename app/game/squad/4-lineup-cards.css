@@ -1,0 +1,493 @@
+/* =========================================================================
+   Lineups: premium player cards in the club's own kit colours, a real mown
+   pitch and a clean bench. Imported last, so it wins over lineup.css and
+   lineup-skin.css.
+   ========================================================================= */
+
+.lu {
+  --kit: #A855F7;
+  --kit-2: #C084FC;
+  --kit-ink: #ffffff;
+  --gold: var(--kit);
+  --gold-hi: color-mix(in srgb, var(--kit) 42%, #fff);
+  --gold-lo: color-mix(in srgb, var(--kit) 62%, #000);
+  --edge: color-mix(in srgb, var(--kit) 28%, #06070d);
+  --panel: #0f1018;
+  --panel-2: #06070d;
+  background: #06070d;
+}
+
+/* ---------------------------------------------------------------- header */
+.lu-bg {
+  background:
+    radial-gradient(1200px 520px at 50% -18%, color-mix(in srgb, var(--kit) 26%, transparent), transparent 70%),
+    linear-gradient(180deg, #0b0d15, #06070d 62%);
+}
+.lu-top {
+  gap: 12px;
+  padding: 8px clamp(10px, 2vw, 22px);
+  background: linear-gradient(180deg, rgba(14, 16, 25, .96), rgba(8, 9, 15, .94));
+  border-bottom: 1px solid rgba(255, 255, 255, .07);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--kit) 50%, transparent), 0 12px 28px rgba(0, 0, 0, .5);
+}
+.lu-title small {
+  color: color-mix(in srgb, var(--kit) 52%, #d5d8e6);
+  font: 700 10px/1.3 "Chakra Petch", sans-serif;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+.lu-title strong {
+  font-family: "Russo One", var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 19px;
+  letter-spacing: .07em;
+  color: #f6f5fb;
+}
+.lu-kpis { gap: 8px; }
+.lu-kpis div {
+  min-width: 64px;
+  padding: 4px 12px;
+  border: 1px solid rgba(255, 255, 255, .09);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .02));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1);
+}
+.lu-kpis dt { color: #8f93a8; font: 700 9px/1.3 "Chakra Petch", sans-serif; letter-spacing: .13em; }
+.lu-kpis dd { color: #fff; font: 400 19px/1.05 "Russo One", sans-serif; }
+.lu-kpis div:first-child dd { color: color-mix(in srgb, var(--kit) 26%, #fff); }
+.lu-kpis .is-up { color: #5ee0a0; }
+.lu-kpis .is-down { color: #ff8484; }
+.lu-icon, .lu-btn, .lu-toggle {
+  color: #eceaf6;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .03));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 2px 6px rgba(0, 0, 0, .4);
+  font: 600 13px/1 "Chakra Petch", sans-serif;
+  letter-spacing: .02em;
+  transition: transform .18s, box-shadow .18s, background .18s, border-color .18s;
+}
+.lu-icon:hover, .lu-btn:hover, .lu-toggle:hover {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .05));
+  border-color: color-mix(in srgb, var(--kit) 55%, transparent);
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 4px 12px rgba(0, 0, 0, .5);
+}
+.lu-btn b { background: color-mix(in srgb, var(--kit) 80%, #000); color: #fff; }
+.lu-btn.is-gold {
+  color: var(--kit-ink);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--kit) 66%, #fff), var(--kit));
+  border-color: color-mix(in srgb, var(--kit) 55%, #fff);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--kit) 45%, transparent), 0 6px 18px color-mix(in srgb, var(--kit) 40%, transparent);
+}
+.lu-btn.is-gold b { background: rgba(0, 0, 0, .38); color: #fff; }
+.lu-forms {
+  border-color: rgba(255, 255, 255, .12);
+  background: #14121d;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, .72);
+}
+.lu-forms button { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .1); font: 400 14px "Russo One", sans-serif; }
+.lu-forms .is-on { background: var(--kit); border-color: color-mix(in srgb, var(--kit) 55%, #fff); color: var(--kit-ink); }
+
+/* ----------------------------------------------------------------- pitch */
+.lu-pitch {
+  position: relative;
+  width: min(100% - 2 * clamp(8px, 2vw, 22px), 1040px);
+  margin: 10px auto 0;
+  padding: 8px 6px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 16px;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse 74% 44% at 50% -8%, rgba(255, 255, 255, .17), transparent 66%),
+    radial-gradient(ellipse 130% 62% at 50% 120%, rgba(0, 0, 0, .55), transparent 64%),
+    linear-gradient(180deg, #1f7c52 0%, #1a7049 44%, #115a3a 100%);
+  box-shadow:
+    inset 0 0 90px rgba(0, 0, 0, .5),
+    inset 0 1px 0 rgba(255, 255, 255, .13),
+    0 18px 40px rgba(0, 0, 0, .55);
+}
+/* mowing stripes over a fine turf weave */
+.lu-pitch::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  clip-path: none;
+  background: repeating-linear-gradient(180deg, rgba(255, 255, 255, .07) 0 12.5%, rgba(0, 0, 0, .06) 12.5% 25%);
+}
+/* the touchlines */
+.lu-pitch::after {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  z-index: 0;
+  pointer-events: none;
+  border: 2px solid rgba(255, 255, 255, .34);
+  border-radius: 3px;
+  clip-path: none;
+  background: none;
+}
+.lu-marks { position: absolute; inset: 9px; z-index: 1; overflow: hidden; pointer-events: none; clip-path: none; }
+.lu-marks i { position: absolute; border: 2px solid rgba(255, 255, 255, .3); }
+.lu-box { left: 50%; width: 58%; height: 17%; transform: translateX(-50%); }
+.lu-box-t { top: -2px; border-top: 0; }
+.lu-box-b { bottom: -2px; border-bottom: 0; }
+.lu-six { left: 50%; width: 28%; height: 7%; transform: translateX(-50%); }
+.lu-six-t { top: -2px; border-top: 0; }
+.lu-six-b { bottom: -2px; border-bottom: 0; }
+.lu-spot { left: 50%; width: 4px; height: 4px; margin-left: -2px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .62); }
+.lu-spot-t { top: 11.5%; }
+.lu-spot-b { bottom: 11.5%; }
+.lu-circle { left: 50%; top: 50%; width: min(24%, 150px); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; }
+.lu-corner { width: 18px; height: 18px; border-radius: 50%; }
+.lu-corner-tl { left: -2px; top: -2px; }
+.lu-corner-tr { right: -2px; top: -2px; }
+.lu-corner-bl { left: -2px; bottom: -2px; }
+.lu-corner-br { right: -2px; bottom: -2px; }
+.lu-marks::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 2px solid rgba(255, 255, 255, .3); }
+.lu-line { position: relative; z-index: 2; }
+
+/* ------------------------------------------------------------------ card */
+.fc-card {
+  --cs: clamp(58px, min(20vh, 24vw), 180px);
+  --rate-a: #cbd5e1;
+  --rate-b: #94a3b8;
+  --rate-ink: #0b1220;
+  position: relative;
+  display: block;
+  flex: none;
+  width: calc(var(--cs) * .86);
+  height: var(--cs);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  isolation: isolate;
+  border: 1px solid color-mix(in srgb, var(--kit) 40%, #0a0b12);
+  border-radius: calc(var(--cs) * .11);
+  background:
+    radial-gradient(ellipse 70% 46% at 50% 14%, color-mix(in srgb, var(--kit) 46%, transparent), transparent 76%),
+    radial-gradient(ellipse 90% 42% at 50% 104%, color-mix(in srgb, var(--kit) 34%, transparent), transparent 72%),
+    linear-gradient(180deg, #191424 0%, #0a0b12 62%);
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--kit) 70%, #fff 12%), inset 0 -2px 0 color-mix(in srgb, var(--kit) 62%, #000), 0 6px 14px rgba(0, 0, 0, .55);
+  transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+  touch-action: manipulation;
+}
+.fc-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(118deg, rgba(255, 255, 255, .18) 0%, rgba(255, 255, 255, .04) 24%, transparent 44%);
+}
+.fc-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--kit) 68%, #fff 6%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 12px 22px rgba(0, 0, 0, .6), 0 0 22px color-mix(in srgb, var(--kit) 34%, transparent);
+}
+.fc-card:active { transform: scale(.98); }
+.fc-card:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* rating tiers: the overall is the hero */
+.fc-card.t-low { --rate-a: #d3dbe8; --rate-b: #8f9bb0; --rate-ink: #0b1220; }
+.fc-card.t-mid { --rate-a: #96ddfb; --rate-b: #2ba5de; --rate-ink: #05202e; }
+.fc-card.t-high { --rate-a: #8bf0c3; --rate-b: #1cba7d; --rate-ink: #04241a; }
+.fc-card.t-elite { --rate-a: #ffe9ab; --rate-b: #dfa434; --rate-ink: #2a1b00; }
+
+/* the picture fills the card; the whole cut-out shows, head at the top */
+.fc-photo { position: absolute; inset: 4% 0 0 0; z-index: 1; overflow: hidden; }
+.fc-photo .pf {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  transform: scale(1.2);
+  transform-origin: 50% 0%;
+}
+.fc-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(6, 7, 13, .34) 0%, rgba(6, 7, 13, 0) 20%, rgba(6, 7, 13, 0) 48%, rgba(6, 7, 13, .34) 68%, rgba(6, 7, 13, .92) 100%);
+}
+/* no picture: a clean silhouette in the club's light */
+.fc-init { position: absolute; inset: 0; z-index: 0; }
+.fc-init::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 17%;
+  width: 36%;
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 38%, rgba(255, 255, 255, .26), rgba(255, 255, 255, .07));
+}
+.fc-init::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 15%;
+  width: 74%;
+  height: 42%;
+  transform: translateX(-50%);
+  border-radius: 46% 46% 24% 24%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .05));
+}
+
+.fc-rate {
+  position: absolute;
+  left: calc(var(--cs) * .055);
+  top: calc(var(--cs) * .05);
+  z-index: 4;
+  min-width: calc(var(--cs) * .28);
+  padding: calc(var(--cs) * .01) calc(var(--cs) * .035) calc(var(--cs) * .028);
+  text-align: center;
+  font: 400 calc(var(--cs) * .225)/1 "Russo One", sans-serif;
+  color: var(--rate-ink);
+  background: linear-gradient(180deg, var(--rate-a), var(--rate-b));
+  border-radius: calc(var(--cs) * .075);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(0, 0, 0, .22), 0 3px 9px rgba(0, 0, 0, .5);
+}
+
+.fc-top {
+  position: absolute;
+  right: calc(var(--cs) * .055);
+  top: calc(var(--cs) * .06);
+  left: auto;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--cs) * .05);
+}
+.fc-pos {
+  padding: calc(var(--cs) * .022) calc(var(--cs) * .06);
+  border-radius: calc(var(--cs) * .045);
+  background: color-mix(in srgb, var(--kit) 82%, #000);
+  color: var(--kit-ink);
+  font: 700 max(8px, calc(var(--cs) * .1))/1 "Chakra Petch", sans-serif;
+  font-style: normal;
+  letter-spacing: .06em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 1px 4px rgba(0, 0, 0, .55);
+}
+
+.fc-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  padding: 0 calc(var(--cs) * .045) calc(var(--cs) * .05);
+  display: block;
+  max-height: calc(var(--cs) * .3);
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font: 700 max(9px, calc(var(--cs) * .108))/1.15 "Chakra Petch", sans-serif;
+  letter-spacing: .005em;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .95), 0 0 10px rgba(0, 0, 0, .8);
+}
+.fc-name .flag {
+  display: inline-block;
+  width: auto;
+  height: calc(var(--cs) * .085);
+  margin: 0 calc(var(--cs) * .04) 0 0;
+  vertical-align: middle;
+  border-radius: 1px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .22);
+}
+
+.fc-flags {
+  position: absolute;
+  left: calc(var(--cs) * .05);
+  bottom: calc(var(--cs) * .34);
+  z-index: 5;
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--cs) * .04);
+}
+.fc-out {
+  display: block;
+  padding: calc(var(--cs) * .025) calc(var(--cs) * .05);
+  border-radius: calc(var(--cs) * .04);
+  background: #ef4444;
+  color: #fff;
+  font: 700 max(8px, calc(var(--cs) * .1))/1 "Chakra Petch", sans-serif;
+  font-style: normal;
+  letter-spacing: .04em;
+}
+.fc-out.is-ban { background: #7f1d1d; box-shadow: 0 0 0 1px #fca5a5; }
+.fc-yc {
+  display: grid;
+  place-items: center;
+  width: calc(var(--cs) * .15);
+  height: calc(var(--cs) * .21);
+  border-radius: 2px;
+  background: #facc15;
+  color: #1c1300;
+  font: 700 max(8px, calc(var(--cs) * .11))/1 "Chakra Petch", sans-serif;
+  font-style: normal;
+}
+.fc-yc.is-warn { box-shadow: 0 0 0 2px #ef4444; }
+
+.fc-roles {
+  position: absolute;
+  right: calc(var(--cs) * .05);
+  bottom: calc(var(--cs) * .34);
+  z-index: 5;
+  display: flex;
+  gap: calc(var(--cs) * .04);
+}
+.fc-cap, .fc-pk {
+  display: grid;
+  place-items: center;
+  width: calc(var(--cs) * .2);
+  height: calc(var(--cs) * .2);
+  border-radius: 50%;
+  font: 700 max(8px, calc(var(--cs) * .12))/1 "Chakra Petch", sans-serif;
+  font-style: normal;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .7);
+}
+.fc-cap { background: linear-gradient(180deg, #ffe9a8, #e0a92f); color: #241800; }
+.fc-pk { background: #fff; color: color-mix(in srgb, var(--kit) 70%, #000); }
+
+/* states */
+.fc-card.is-picked {
+  transform: translateY(-3px) scale(1.03);
+  z-index: 6;
+  border-color: #fff;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .85), 0 0 26px color-mix(in srgb, var(--kit) 55%, transparent), 0 12px 20px rgba(0, 0, 0, .55);
+}
+.fc-card.is-out .fc-photo, .fc-card.is-out .fc-rate { filter: grayscale(1) brightness(.55); }
+.fc-card.is-out { border-color: #ef4444; }
+.fc-card.is-off { border-color: #f87171; border-style: dashed; }
+.fc-card.is-off .fc-pos { background: #f87171; color: #fff; }
+
+@supports (container-type: size) {
+  .lu-pitch { container-type: size; }
+  .fc-card { --cs: clamp(54px, min(22.6cqh, 26cqw), 190px); }
+  .lu-line:has(> .fc-card:nth-child(5)) .fc-card { --cs: clamp(50px, min(22.6cqh, 21cqw), 190px); }
+}
+
+/* the bench lives in the Subs sheet only */
+.lu-benchbar { display: none; }
+.lu-hint { color: #9a9db2; font: 500 12.5px/1.3 "Chakra Petch", sans-serif; }
+
+.lu-picks { gap: 8px; }
+.lu-picks button {
+  min-height: 34px;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .05);
+  color: #eceaf6;
+  font: 700 12.5px/1 "Chakra Petch", sans-serif;
+  cursor: pointer;
+}
+.lu-picks button.is-on { background: linear-gradient(180deg, #ffe9a8, #e0a92f); border-color: #ffe9a8; color: #241800; }
+
+/* ------------------------------------------------------------ subs sheet */
+.lu-veil { background: rgba(4, 5, 10, .7); backdrop-filter: blur(3px); }
+.lu-sheet {
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+  background: linear-gradient(180deg, #17131f, #0a0b12 64%);
+  box-shadow: 0 -1px 0 color-mix(in srgb, var(--kit) 55%, transparent), 0 -24px 60px rgba(0, 0, 0, .6);
+  padding: 14px clamp(12px, 2vw, 24px) 18px;
+}
+.lu-sheet > header { gap: 12px; }
+.lu-sheet > header strong {
+  font: 400 21px/1 "Russo One", sans-serif;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #fff;
+}
+.lu-sheet > header span { color: #9a9db2; font: 500 12.5px/1.3 "Chakra Petch", sans-serif; }
+.lu-toggle {
+  min-height: 36px;
+  padding: 0 14px;
+  color: #eceaf6;
+  font: 700 12px/1 "Chakra Petch", sans-serif;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .06);
+}
+.lu-bench { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.lu-col { gap: 10px; }
+.lu-col h3 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 0 7px;
+  border-bottom: 1px solid rgba(255, 255, 255, .09);
+  font: 700 10.5px/1 "Chakra Petch", sans-serif;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: #b6b9ca;
+}
+.lu-col h3::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--kit);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--kit) 75%, transparent);
+}
+.fc-card.is-small { --cs: clamp(84px, 21vw, 116px); }
+.lu-empty {
+  width: min(100%, calc(clamp(84px, 21vw, 116px) * .86));
+  aspect-ratio: .86;
+  display: grid;
+  place-items: center;
+  border: 1px dashed rgba(255, 255, 255, .13);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .02);
+  color: #6c7085;
+  font: 700 10px/1 "Chakra Petch", sans-serif;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.lu-tabs { gap: 6px; padding: 4px; border-radius: 12px; background: rgba(255, 255, 255, .04); align-self: start; }
+.lu-tabs button {
+  min-height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #b6b9ca;
+  font: 700 12px/1 "Chakra Petch", sans-serif;
+  box-shadow: none;
+  cursor: pointer;
+}
+.lu-tabs .is-on { background: var(--kit); color: var(--kit-ink); box-shadow: 0 2px 10px color-mix(in srgb, var(--kit) 45%, transparent); }
+.lu-all { gap: 12px; }
+
+@media (max-aspect-ratio: 1/1) {
+  .lu-bench { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-height: 520px) {
+  .fc-card { --cs: clamp(54px, min(21cqh, 26cqw), 120px); }
+  .fc-card.is-small { --cs: 72px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fc-card, .lu-btn, .lu-icon, .lu-toggle { transition: none; }
+  .fc-card:hover, .fc-card.is-picked { transform: none; }
+}
