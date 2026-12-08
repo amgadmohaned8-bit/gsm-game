@@ -12,6 +12,7 @@ import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { egyptRatings } from "@/lib/football/egypt";
 import { africaRatings } from "@/lib/football/africa";
 import { europeRatings } from "@/lib/football/europeClubs";
+import { laligaRatings } from "@/lib/football/laliga";
 import { pickScorers, type Squads } from "@/lib/football/goals";
 import { bestEleven, squads as baseSquads, type FormationName, type Player } from "@/lib/football/squads";
 import { absenceOn, availableSquad, injuryBonus } from "@/lib/football/availability";
@@ -81,7 +82,7 @@ export function formOf(clubId: string, season: string): number {
 const GAP = 0.8;
 
 export function getRating(clubId: string) {
-  return clubRatings[clubId] ?? egyptRatings[clubId] ?? africaRatings[clubId] ?? europeRatings[clubId] ?? 72;
+  return clubRatings[clubId] ?? egyptRatings[clubId] ?? africaRatings[clubId] ?? europeRatings[clubId] ?? laligaRatings[clubId] ?? 72;
 }
 
 // ---- seeded random numbers ----
