@@ -11,6 +11,7 @@
 
 import { clubs as premierClubs } from "@/lib/football/clubs";
 import { egyptClubs } from "@/lib/football/egypt";
+import { laligaClubs } from "@/lib/football/laliga";
 import { africanClubs } from "@/lib/football/africa";
 import { europeanClubs } from "@/lib/football/europeClubs";
 import { baseLeague } from "@/lib/football/leagueIds";
@@ -20,6 +21,7 @@ export type LeagueClub = { id: string; name: string; city: string; stadium: stri
 const LEAGUE_CLUBS: Record<string, LeagueClub[]> = {
   "premier-league": premierClubs as LeagueClub[],
   "egyptian-premier-league": egyptClubs,
+  "la-liga": laligaClubs,
 };
 
 // the African cup clubs belong to no league: they are only here so names and logos can be looked up
