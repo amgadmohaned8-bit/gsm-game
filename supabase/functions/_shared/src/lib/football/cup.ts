@@ -305,6 +305,25 @@ async function createRound(
 }
 
 /**
+ * Every tie kicks off at the hour of league matchday 1. Rounds drawn before
+ * the calendar was set that way (or by an older build) are moved onto it here,
+ * so a manager never sees the cup at a different time from the league.
+ */
+async function alignKickoffs(client: SupabaseClient, rows: CupMatch[], first: Date): Promise<CupMatch[]> {
+  const out: CupMatch[] = [];
+  for (const match of rows) {
+    const want = cupKickoff(first, match.round_no).toISOString();
+    if (match.status !== "scheduled" || match.kickoff_at === want) {
+      out.push(match);
+      continue;
+    }
+    const { error } = await client.from("cup_matches").update({ kickoff_at: want }).eq("id", match.id);
+    out.push(error ? match : { ...match, kickoff_at: want });
+  }
+  return out;
+}
+
+/**
  * Creates the next round when the last one is finished, and plays rounds the
  * manager is not part of (out of the cup, or a tie that is not theirs) once
  * their date has passed. Returns the up-to-date matches.
@@ -320,7 +339,7 @@ export async function settleCup(
   sim?: SimContext,
   leagueId = "premier-league"
 ): Promise<CupMatch[]> {
-  let rows = await fetchCup(client, userId, season, leagueId);
+  let rows = await alignKickoffs(client, await fetchCup(client, userId, season, leagueId), first);
 
   for (let guard = 0; guard < 12; guard++) {
     let changed = false;
