@@ -13,7 +13,9 @@ import {
   formatKickoff,
   formatKickoffDay,
   splitDuration,
+  CUP_AFTER_MATCHDAYS,
 } from "@/lib/football/schedule";
+import { squadOf } from "@/lib/football/squads";
 import {
   CUP_ROUNDS,
   cupStatus,
@@ -27,6 +29,7 @@ import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
 import Icon from "@/components/Icon";
 import MatchOverlay from "@/components/MatchOverlay";
+import TeamSheet from "@/components/TeamSheet";
 import "../fixtures/fixtures.css";
 import "./cup.css";
 
@@ -51,6 +54,7 @@ export default function CupPage() {
   const [now, setNow] = useState(0); // set after mount: nowMs() during the first render breaks static prerendering
   const [saving, setSaving] = useState(false);
   const [playing, setPlaying] = useState<PlayedCupRound | null>(null);
+  const [sheet, setSheet] = useState<{ squad: import("@/lib/football/squads").Player[]; fitness: Record<string, number> } | null>(null);
 
   const refresh = useCallback(
     async (uid: string, seasonName: string, club: string, start: Date, seed?: string | null, leagueId = "premier-league") => {
@@ -155,6 +159,27 @@ export default function CupPage() {
     if (!rows.length || status.next || status.last || status.champion) return null;
     return rounds.find((r) => r.no === 1) ?? null;
   }, [rows, status, rounds]);
+
+  /** the team sheet comes first, like a league match */
+  async function openSheet() {
+    if (!next || !ready || saving) return;
+    setSaving(true);
+    setError("");
+    try {
+      let squad = squadOf(myClub);
+      let fitness: Record<string, number> = {};
+      try {
+        const sim = await withTimeout(loadSim(supabase, { userId, clubId: myClub, roomId: manager?.room_id, season, matchday: null, leagueId: manager?.selected_league }), 8000);
+        squad = sim.squads?.[myClub] ?? squad;
+        fitness = sim.fitness ?? {};
+      } catch {
+        /* the saved lineup is used */
+      }
+      setSheet({ squad, fitness });
+    } finally {
+      setSaving(false);
+    }
+  }
 
   async function startMatch() {
     if (!next || !ready || saving) return;
@@ -270,7 +295,7 @@ export default function CupPage() {
                 type="button"
                 className={`gx-btn fx-start ${ready ? "is-ready" : ""}`}
                 disabled={!ready || saving}
-                onClick={startMatch}
+                onClick={openSheet}
               >
                 {saving ? "Starting..." : ready ? "Start match" : "Locked until kickoff"}
               </button>
@@ -333,6 +358,22 @@ export default function CupPage() {
           </div>
         </section>
       </div>
+
+      {sheet && next && (
+        <TeamSheet
+          userId={userId}
+          clubId={myClub}
+          squad={sheet.squad}
+          day={{ key: manager?.room_id ?? userId, season, matchday: CUP_AFTER_MATCHDAYS[next.round_no] ?? 1 }}
+          fitness={sheet.fitness}
+          opponent={clubOf(next.home_club === myClub ? next.away_club : next.home_club)?.name ?? "the opponent"}
+          onCancel={() => setSheet(null)}
+          onConfirm={() => {
+            setSheet(null);
+            startMatch();
+          }}
+        />
+      )}
 
       {playing?.mine && (
         <MatchOverlay
