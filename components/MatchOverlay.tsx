@@ -22,6 +22,7 @@ import { readSettings } from "@/lib/settings";
 import { sfx, startCrowd, stopCrowd } from "@/lib/sound";
 import { duckMusic } from "@/lib/music";
 import "./broadcast.css";
+import "./matchscreen.css";
 import "./pitchview.css";
 
 export type OverlayOther = {
@@ -270,10 +271,9 @@ function Timeline({ moments, homeName, awayName, homeColor, awayColor }: { momen
             );
           }
           return (
-            <li key={`${m.minute}-${m.kind}-${m.team}-${i}`} className={`tl-row ${home ? "is-home" : "is-away"}`}>
-              <div className="tl-side">{home && body}</div>
+            <li key={`${m.minute}-${m.kind}-${m.team}-${i}`} className={`tl-row ${home ? "is-home" : "is-away"}`} style={{ "--k": color } as React.CSSProperties}>
               <span className="tl-min">{minute}</span>
-              <div className="tl-side">{!home && body}</div>
+              <div className="tl-body">{body}</div>
             </li>
           );
         })}
@@ -284,7 +284,7 @@ function Timeline({ moments, homeName, awayName, homeColor, awayColor }: { momen
 
 /* ---------- the match ---------- */
 
-function Match({
+export function Match({
   homeClub,
   awayClub,
   homeScore,
@@ -558,7 +558,7 @@ function Match({
   const goalNow = !done && stage === "result" && current?.kind === "goal";
 
   return (
-    <div className={`fx-match bc-match ${goalNow ? "is-goal" : ""}`} role="dialog" aria-modal="true" aria-label="Match">
+    <div className={`fx-match bc-match mscr ${goalNow ? "is-goal" : ""} ${done ? "is-done" : ""}`} role="dialog" aria-modal="true" aria-label="Match">
       <div className="fx-match-bg" aria-hidden="true" />
       <div className="bc-flash" aria-hidden="true" key={`f${goalCount}`} />
       {onBreak && halftime && (
@@ -573,125 +573,136 @@ function Match({
       )}
 
       <div className="fx-match-inner">
-        <header className="fx-board gx-cut" key={goalCount}>
-          <div className="fx-board-team">
-            {home && <img src={home.logo} alt="" />}
-            <strong style={{ borderBottom: `3px solid ${kits.home}`, paddingBottom: 2 }}>{home?.name}</strong>
+        <aside className="fx-rail">
+          <div className="fx-rail-card">
+            <div className="fx-rail-head">
+              <span className="fx-rail-comp">{label ?? "Match"}</span>
+              <span className={`fx-rail-state${done ? " is-ft" : ""}`}><i />{done ? "Full time" : "Live"}</span>
+            </div>
+
+            <header className="fx-board" key={goalCount}>
+              <div className="fx-board-team">
+                {home && <img src={home.logo} alt="" />}
+                <strong style={{ borderBottom: `3px solid ${kits.home}`, paddingBottom: 2 }}>{home?.name}</strong>
+              </div>
+
+              <div className="fx-board-score">
+                <b>{homeGoals}</b>
+                <i>-</i>
+                <b>{awayGoals}</b>
+              </div>
+
+              <div className="fx-board-team is-away">
+                {away && <img src={away.logo} alt="" />}
+                <strong style={{ borderBottom: `3px solid ${kits.away}`, paddingBottom: 2 }}>{away?.name}</strong>
+              </div>
+            </header>
+
+            <div className="fx-clock">
+              <span>{done ? "FT" : `${Math.floor(minute)}'`}</span>
+              <i>
+                <b style={{ width: `${(minute / 90) * 100}%` }} />
+              </i>
+              <button type="button" className="bc-voice" aria-pressed={voice} onClick={() => setVoice((v) => !v)} title="Read the commentary aloud">
+                {voice ? "Voice on" : "Voice off"}
+              </button>
+            </div>
+
+            {done && (
+              <p className={`fx-verdict is-${verdict.toLowerCase()}`} role="status">
+                {line}
+              </p>
+            )}
           </div>
 
-          <div className="fx-board-score">
-            <b>{homeGoals}</b>
-            <i>-</i>
-            <b>{awayGoals}</b>
+          <section className="bc-booth" aria-label="Commentary">
+            <figure className="bc-who">
+              <img className={`bc-man ${now ? "is-talking" : ""} ${now?.tone === "goal" ? "is-goal" : ""}`} src={com.photo} alt="" />
+              <figcaption lang="ar" dir="rtl">{com.name}</figcaption>
+            </figure>
+            {now && (
+              <div className={`bc-bubble is-${now.tone}`} key={now.id} dir="rtl" lang="ar" role="status">
+                {goalNow && <b className="bc-goal-word" aria-hidden="true">GOAL!</b>}
+                <p>{now.text}</p>
+              </div>
+            )}
+          </section>
+
+          <Timeline moments={[...moments.slice(0, revealed), ...(revealed > moments.findIndex((m) => m.kind === "half") ? subs : [])].sort((a, b) => a.minute - b.minute)} homeName={homeName} awayName={awayName} homeColor={kits.home} awayColor={kits.away} />
+
+          <ul className="fx-feed bc-log" aria-label="Commentary log" dir="rtl" lang="ar">
+            {log.slice(1).map((l) => (
+              <li key={l.id} data-type={l.tone === "goal" ? "goal" : "chance"}>
+                <span>{l.text}</span>
+              </li>
+            ))}
+          </ul>
+
+          {done && others.length > 0 && (
+            <section className="fx-others" aria-label="Other results">
+              <h3>{othersTitle}</h3>
+              <ul>
+                {others.map((o) => (
+                  <li key={o.id}>
+                    <span>{clubOf(o.home_club)?.name}</span>
+                    <b>
+                      {o.home_score} - {o.away_score}
+                      {o.pens ? ` (${o.pens})` : ""}
+                    </b>
+                    <span>{clubOf(o.away_club)?.name}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <div className="fx-match-actions">
+            {!done ? (
+              <button type="button" ref={button} className="fx-skip gx-cut gx-cut-s" onClick={skip}>
+                Skip to full time
+              </button>
+            ) : (
+              <>
+                <button type="button" className="gx-btn is-ghost" onClick={() => setStatsOpen(true)}>Statistics</button>
+                <button type="button" ref={button} className="gx-btn" onClick={onClose}>
+                  {closeLabel}
+                </button>
+              </>
+            )}
           </div>
+        </aside>
 
-          <div className="fx-board-team is-away">
-            {away && <img src={away.logo} alt="" />}
-            <strong style={{ borderBottom: `3px solid ${kits.away}`, paddingBottom: 2 }}>{away?.name}</strong>
-          </div>
-        </header>
+        <div className="fx-stage">
+          {!done && stage === "shoot" && penalties && (
+            <Shootout
+              homeClub={homeClub}
+              awayClub={awayClub}
+              homeName={homeName}
+              awayName={awayName}
+              homeColor={kits.home}
+              awayColor={kits.away}
+              seed={seedBase}
+              penalties={penalties}
+              fast={fast}
+              myClub={myClub}
+              myTaker={takerName}
+              lines={{
+                build: (t, s) => said.penBuild(t, s),
+                goal: (t, h, a, m, s, w) => said.penGoal(t, h, a, m, s, { player: w }),
+                miss: (t, sv, s) => said.penMiss(t, sv, s),
+              }}
+              say={say}
+              onDone={() => setStage("end")}
+            />
+          )}
 
-        <div className="fx-clock" aria-hidden="true">
-          <span>{done ? "FT" : `${Math.floor(minute)}'`}</span>
-          <i>
-            <b style={{ width: `${(minute / 90) * 100}%` }} />
-          </i>
-          <button type="button" className="bc-voice" aria-pressed={voice} onClick={() => setVoice((v) => !v)} title="Read the commentary aloud">
-            {voice ? "Voice on" : "Voice off"}
-          </button>
-        </div>
-
-        {done && (
-          <p className={`fx-verdict is-${verdict.toLowerCase()}`} role="status">
-            {line}
-          </p>
-        )}
-
-        {!done && stage === "shoot" && penalties && (
-          <Shootout
-            homeClub={homeClub}
-            awayClub={awayClub}
-            homeName={homeName}
-            awayName={awayName}
+          {stage !== "shoot" && <PitchView
+            check={!done ? varCheck : null}
             homeColor={kits.home}
             awayColor={kits.away}
             seed={seedBase}
-            penalties={penalties}
-            fast={fast}
-            myClub={myClub}
-            myTaker={takerName}
-            lines={{
-              build: (t, s) => said.penBuild(t, s),
-              goal: (t, h, a, m, s, w) => said.penGoal(t, h, a, m, s, { player: w }),
-              miss: (t, sv, s) => said.penMiss(t, sv, s),
-            }}
-            say={say}
-            onDone={() => setStage("end")}
-          />
-        )}
-
-        {stage !== "shoot" && <PitchView
-          check={!done ? varCheck : null}
-          homeColor={kits.home}
-          awayColor={kits.away}
-          seed={seedBase}
-          ev={!done && current && current.kind !== "half" && current.kind !== "sub" && (stage === "build" || stage === "result") ? { id: cursor, kind: current.kind === "disallowed" ? "goal" : current.kind, cancel: current.kind === "disallowed" && voided, team: current.kind === "foul" ? (current.team === "home" ? "away" : "home") : current.team, stage: stage === "build" ? "build" : "result", pen: current.pen, card: current.card } : null}
-        />}
-
-        <section className="bc-booth" aria-label="Commentary">
-          <figure className="bc-who">
-            <img className={`bc-man ${now ? "is-talking" : ""} ${now?.tone === "goal" ? "is-goal" : ""}`} src={com.photo} alt="" />
-            <figcaption lang="ar" dir="rtl">{com.name}</figcaption>
-          </figure>
-          {now && (
-            <div className={`bc-bubble is-${now.tone}`} key={now.id} dir="rtl" lang="ar" role="status">
-              {goalNow && <b className="bc-goal-word" aria-hidden="true">GOAL!</b>}
-              <p>{now.text}</p>
-            </div>
-          )}
-        </section>
-
-        <Timeline moments={[...moments.slice(0, revealed), ...(revealed > moments.findIndex((m) => m.kind === "half") ? subs : [])].sort((a, b) => a.minute - b.minute)} homeName={homeName} awayName={awayName} homeColor={kits.home} awayColor={kits.away} />
-
-        <ul className="fx-feed bc-log" aria-label="Commentary log" dir="rtl" lang="ar">
-          {log.slice(1).map((l) => (
-            <li key={l.id} data-type={l.tone === "goal" ? "goal" : "chance"}>
-              <span>{l.text}</span>
-            </li>
-          ))}
-        </ul>
-
-        {done && others.length > 0 && (
-          <section className="fx-others" aria-label="Other results">
-            <h3>{othersTitle}</h3>
-            <ul>
-              {others.map((o) => (
-                <li key={o.id}>
-                  <span>{clubOf(o.home_club)?.name}</span>
-                  <b>
-                    {o.home_score} - {o.away_score}
-                    {o.pens ? ` (${o.pens})` : ""}
-                  </b>
-                  <span>{clubOf(o.away_club)?.name}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        <div className="fx-match-actions">
-          {!done ? (
-            <button type="button" ref={button} className="fx-skip gx-cut gx-cut-s" onClick={skip}>
-              Skip to full time
-            </button>
-          ) : (
-            <>
-              <button type="button" className="gx-btn is-ghost" onClick={() => setStatsOpen(true)}>Statistics</button>
-              <button type="button" ref={button} className="gx-btn" onClick={onClose}>
-                {closeLabel}
-              </button>
-            </>
-          )}
+            ev={!done && current && current.kind !== "half" && current.kind !== "sub" && (stage === "build" || stage === "result") ? { id: cursor, kind: current.kind === "disallowed" ? "goal" : current.kind, cancel: current.kind === "disallowed" && voided, team: current.kind === "foul" ? (current.team === "home" ? "away" : "home") : current.team, stage: stage === "build" ? "build" : "result", pen: current.pen, card: current.card } : null}
+          />}
         </div>
       </div>
       {statsOpen && <MatchStats homeClub={homeClub} awayClub={awayClub} homeScore={data.homeScore} awayScore={data.awayScore} events={data.events} onClose={() => setStatsOpen(false)} />}
