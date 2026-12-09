@@ -331,9 +331,14 @@
   border-bottom: 1px solid rgba(227, 178, 88, 0.2);
 }
 .dx-thead span:nth-child(3), .dx-thead span:nth-child(4) { text-align: right; }
-.dx-rows { display: flex; flex-direction: column; gap: 4px; flex: 1; min-height: 0; justify-content: center; margin: 0; padding: 0; list-style: none; }
+/* the rows keep their height in every league: a 20-club table never squashes them */
+.dx-rows { display: flex; flex-direction: column; gap: 4px; flex: 1; min-height: 0; justify-content: center; overflow: hidden; margin: 0; padding: 0; list-style: none; }
 .dx-trow {
   position: relative;
+  /* every row keeps a readable height: a tall or short screen never squashes the table */
+  flex: 1 1 auto;
+  min-height: 22px;
+  max-height: 34px;
   display: grid;
   grid-template-columns: 16px minmax(0, 1fr) 20px 32px;
   gap: 8px;
@@ -534,6 +539,17 @@
 }
 
 /* a very short sideways screen: keep the match, shrink the trimmings */
+/* a short sideways screen: the five rows stay whole and readable */
+@media (orientation: landscape) and (max-height: 480px) {
+  .dx-trow { padding: 3px 8px 3px 11px; }
+  .dx-rk { width: 16px; height: 16px; font-size: 10px; }
+  .dx-lg { width: 18px; height: 18px; }
+  .dx-lg img { width: 14px; height: 14px; }
+  .dx-nm { font-size: 10px; }
+  .dx-pt { font-size: 14px; }
+  .dx-pl { font-size: 11px; }
+}
+
 @media (orientation: landscape) and (max-height: 340px) {
   .dx-plate { width: 74px; height: 74px; border-radius: 18px; }
   .dx-plate img { width: 56px; height: 56px; }
