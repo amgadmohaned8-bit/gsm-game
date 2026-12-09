@@ -418,10 +418,10 @@ export default function DashboardPage() {
   const timeLeft = kickoffIn(nextMatch?.kickoff ?? null, tick);
   const clockTime = kickoffTime(nextMatch?.kickoff ?? null);
   const clockDay = kickoffDay(nextMatch?.kickoff ?? null);
-  const venue = nextMatch ? (nextMatch.home ? club.stadium : opp?.stadium ?? leagueName) : leagueName;
+  const venue = nextMatch ? (nextMatch.home ? club.stadium : opp?.stadium ?? leagueName) : null;
   const best = [...mySquad].sort((a, b) => b.rating - a.rating).slice(0, 3);
   const wins = form.filter((f) => f === "W").length;
-  const formWord = !form.length ? "No matches yet" : wins >= 4 ? "On fire" : wins === 3 ? "On form" : wins === 2 ? "Steady" : wins === 1 ? "Wobbling" : "Off colour";
+  const formWord = !form.length ? "Pre-season" : wins >= 4 ? "On fire" : wins === 3 ? "On form" : wins === 2 ? "Steady" : wins === 1 ? "Wobbling" : "Off colour";
 
   const row = (r: Row, rank: number, mine: boolean) => {
     const [c1, c2] = kitOf(r.clubId);
@@ -451,7 +451,7 @@ export default function DashboardPage() {
 
   return (
     <main className="dx">
-      <div className="dx-bg" aria-hidden="true" />
+      <div className="dx-haze" aria-hidden="true" />
       <TrophyCelebration />
 
       <header className="dx-top">
@@ -470,20 +470,22 @@ export default function DashboardPage() {
           <Icon name="wallet" size={15} />
           <b>{balance !== null ? formatMoney(shownBalance) : "—"}</b>
         </button>
-        <span className="dx-pill dx-md">
-          <small>{seasonDone ? "Season" : "Matchday"}</small>
-          <b>{nextMatch ? nextMatch.matchday : seasonDone ? "Done" : "—"}</b>
-        </span>
+        {(nextMatch || seasonDone) && (
+          <span className="dx-pill dx-md">
+            <small>{nextMatch ? "Matchday" : "Season"}</small>
+            <b>{nextMatch ? nextMatch.matchday : "Done"}</b>
+          </span>
+        )}
       </header>
 
       <div className="dx-body">
         <section className="dx-match" aria-label="Next match">
           <div className="dx-match-top">
-            <span>{leagueName} · {venue}</span>
+            <span>{leagueName}{venue ? ` · ${venue}` : ""}</span>
             <em>{nextMatch ? "Next up" : seasonDone ? "Season finished" : "Pre-season"}</em>
           </div>
 
-          <div className="dx-match-mid">
+          <div className={`dx-match-mid${nextMatch ? "" : " is-single"}`}>
             <div className="dx-team">
               <span className="dx-plate"><img src={homeClub?.logo} alt="" /></span>
               <strong>{homeClub?.name ?? club.name}</strong>
@@ -493,10 +495,12 @@ export default function DashboardPage() {
               {timeLeft && <span className="dx-cd"><i aria-hidden="true" />Kick-off in <b>{timeLeft}</b></span>}
               <small>{clockDay ?? (nextMatch ? "Kick-off time to be set" : seasonDone ? "The season is over" : "Waiting for the calendar")}</small>
             </div>
-            <div className="dx-team">
-              {awayClub ? <span className="dx-plate"><img src={awayClub.logo} alt="" /></span> : <span className="dx-plate is-blank" />}
-              <strong>{awayClub?.name ?? "—"}</strong>
-            </div>
+            {nextMatch && (
+              <div className="dx-team">
+                {awayClub ? <span className="dx-plate"><img src={awayClub.logo} alt="" /></span> : <span className="dx-plate is-blank" />}
+                <strong>{awayClub?.name ?? "—"}</strong>
+              </div>
+            )}
           </div>
 
           {form.length > 0 && (
@@ -537,7 +541,7 @@ export default function DashboardPage() {
             </button>
             <button type="button" className="dx-tile" onClick={() => router.push("/game/management")}>
               <img className="dx-face" src="/images/president-static.webp" alt="" />
-              <span className="dx-tile-txt is-ar"><small>President</small><b>الرئيس مستنيك في المكتب</b></span>
+              <span className="dx-tile-txt is-ar"><small>President</small><b>مستنيك في المكتب</b></span>
               <span className="dx-chev" aria-hidden="true">›</span>
             </button>
           </div>
