@@ -12,10 +12,10 @@ import TrophyCelebration from "@/components/TrophyCelebration";
 import { nowMs } from "@/lib/serverTime";
 import Icon from "@/components/Icon";
 import { buildFinance, formatMoney } from "@/lib/football/finance";
-import { formatKickoff } from "@/lib/football/schedule";
 import { evaluateBoard } from "@/lib/football/board";
 import { calculateStandings } from "@/lib/football/table";
 import { teamRating, type Player } from "@/lib/football/squads";
+import { kitOf } from "@/lib/football/kits";
 import { loadTransferState } from "@/lib/football/transfers";
 import { settleOnServer } from "@/lib/football/serverPlay";
 import { currentMatchday } from "@/lib/football/useTransfers";
@@ -65,19 +65,6 @@ const navigation = GAME_NAV.map((n) => ({ ...n, active: false }));
 type Row = { clubId: string; name: string; logo: string; played: number; gd: number; points: number };
 
 
-/** "1d 11h 40m 52s" until the kick-off, or null once it has come (server clock) */
-function countdown(iso: string | null, _tick: number): string | null {
-  if (!iso) return null;
-  const left = new Date(iso).getTime() - nowMs();
-  if (left <= 0) return null;
-  const sec = Math.floor(left / 1000);
-  const d = Math.floor(sec / 86400);
-  const h = Math.floor((sec % 86400) / 3600);
-  const m = Math.floor((sec % 3600) / 60);
-  const x = sec % 60;
-  return d > 0 ? `${d}d ${h}h ${m}m ${x}s` : h > 0 ? `${h}h ${m}m ${x}s` : `${m}m ${x}s`;
-}
-
 /** counts up to a number once, unless the person prefers less motion */
 function useCountUp(target: number | null, ms = 1100) {
   const [value, setValue] = useState(0);
@@ -95,6 +82,49 @@ function useCountUp(target: number | null, ms = 1100) {
     return () => cancelAnimationFrame(raf);
   }, [target, ms]);
   return value;
+}
+
+
+/** "#a50044" -> "rgba(165,0,68,.17)", so a club colour can tint a row */
+function hexA(hex: string, a: number) {
+  const h = (hex || "").replace("#", "");
+  const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
+  const n = parseInt(full, 16);
+  if (!Number.isFinite(n)) return `rgba(227,178,88,${a})`;
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+/** the kick-off pill: "2D 04H 18M", or null once the match has started */
+function kickoffIn(iso: string | null, _tick: number): string | null {
+  if (!iso) return null;
+  const left = new Date(iso).getTime() - nowMs();
+  if (left <= 0) return null;
+  const s = Math.floor(left / 1000);
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const x = s % 60;
+  const two = (n: number) => String(n).padStart(2, "0");
+  if (d > 0) return `${d}D ${two(h)}H ${two(m)}M`;
+  if (h > 0) return `${h}H ${two(m)}M`;
+  return `${m}M ${two(x)}S`;
+}
+
+/** the kick-off clock in Cairo, "21:00" */
+function kickoffTime(iso: string | null): string | null {
+  if (!iso) return null;
+  try {
+    return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Africa/Cairo" }).format(new Date(iso));
+  } catch { return null; }
+}
+
+/** the match day, "SAT 12 DEC" */
+function kickoffDay(iso: string | null): string | null {
+  if (!iso) return null;
+  try {
+    return new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "2-digit", month: "short", timeZone: "Africa/Cairo" })
+      .format(new Date(iso)).replace(/,/g, "").toUpperCase();
+  } catch { return null; }
 }
 
 export default function DashboardPage() {
@@ -377,137 +407,152 @@ export default function DashboardPage() {
 
   const myIndex = table.findIndex((row) => row.clubId === club.id);
   const myRow = myIndex >= 0 ? table[myIndex] : null;
-  const windowStart = Math.max(0, Math.min(myIndex - 2, table.length - 5));
-  const snapshot = myIndex >= 0 ? table.slice(windowStart, windowStart + 5) : [];
 
-  const timeLeft = countdown(nextMatch?.kickoff ?? null, tick);
   const opp = nextMatch ? clubs[nextMatch.opponent] : undefined;
   const homeClub = nextMatch ? (nextMatch.home ? club : opp) : club;
   const awayClub = nextMatch ? (nextMatch.home ? opp : club) : undefined;
   const strength = mySquad.length ? Math.round(shownRating) : 0;
 
+  const top = table.slice(0, 5);
+  const meOutside = myIndex >= 5;
+  const timeLeft = kickoffIn(nextMatch?.kickoff ?? null, tick);
+  const clockTime = kickoffTime(nextMatch?.kickoff ?? null);
+  const clockDay = kickoffDay(nextMatch?.kickoff ?? null);
+  const venue = nextMatch ? (nextMatch.home ? club.stadium : opp?.stadium ?? leagueName) : leagueName;
+  const best = [...mySquad].sort((a, b) => b.rating - a.rating).slice(0, 3);
+  const wins = form.filter((f) => f === "W").length;
+  const formWord = !form.length ? "No matches yet" : wins >= 4 ? "On fire" : wins === 3 ? "On form" : wins === 2 ? "Steady" : wins === 1 ? "Wobbling" : "Off colour";
+
+  const row = (r: Row, rank: number, mine: boolean) => {
+    const [c1, c2] = kitOf(r.clubId);
+    return (
+      <li
+        key={r.clubId}
+        className={`dx-trow r${rank <= 5 ? rank : 5}${mine ? " is-me" : ""}`}
+        style={{
+          background: mine
+            ? `linear-gradient(90deg, ${hexA(c1, 0.34)}, ${hexA(c1, 0.1)} 44%, rgba(227,178,88,.10) 100%)`
+            : `linear-gradient(90deg, ${hexA(c1, 0.17)}, ${hexA(c1, 0.045)} 44%, rgba(255,255,255,.012) 100%)`,
+        }}
+      >
+        <span className="dx-rail" style={{ background: `linear-gradient(180deg,${c1},${c2})` }} aria-hidden="true" />
+        <span className="dx-rk">{rank}</span>
+        <span className="dx-cl">
+          <span className="dx-lg" style={{ boxShadow: `0 0 0 1.2px ${hexA(c1, 0.62)}, 0 3px 7px rgba(0,0,0,.42)` }}>
+            <img src={r.logo} alt="" />
+          </span>
+          <span className="dx-nm">{r.name}</span>
+        </span>
+        <span className="dx-pl">{r.played}</span>
+        <span className="dx-pt">{r.points}</span>
+      </li>
+    );
+  };
+
   return (
     <main className="dx">
-      <div className="dx-stage" aria-hidden="true">
-        <i className="dx-lamp dx-lamp-a" />
-        <i className="dx-lamp dx-lamp-b" />
-        <svg viewBox="0 0 1200 600" preserveAspectRatio="xMidYMax slice">
-          <g fill="none" stroke="currentColor" strokeWidth="2.5">
-            <rect x="60" y="80" width="1080" height="470" rx="6" />
-            <path d="M600 80v470" />
-            <circle cx="600" cy="315" r="92" />
-            <rect x="60" y="200" width="150" height="230" />
-            <rect x="990" y="200" width="150" height="230" />
-          </g>
-        </svg>
-      </div>
+      <div className="dx-bg" aria-hidden="true" />
       <TrophyCelebration />
 
       <header className="dx-top">
-        <button type="button" className="dx-me" onClick={() => router.push("/game/management")} aria-label="Open your manager page">
-          {manager.avatar ? <img src={manager.avatar} alt="" /> : <span className="dx-me-init">{manager.manager_name.slice(0, 1).toUpperCase()}</span>}
-          <b>{myRow ? myIndex + 1 : "–"}</b>
+        <button type="button" className="dx-ico" onClick={() => setMenuOpen(true)} aria-label="Open game menu" aria-expanded={menuOpen} aria-controls="dx-drawer">
+          <Icon name="menu" size={22} />
         </button>
-        <button type="button" className="dx-pill dx-money" onClick={() => router.push("/game/finances")} aria-label="Open the finances">
-          <Icon name="wallet" size={18} />
-          <span>{balance !== null ? formatMoney(shownBalance) : "—"}</span>
-        </button>
-        <span className="dx-pill dx-season">{season ? seasonLabel(season) : ""}</span>
+        <div className="dx-id">
+          <span className="dx-crest"><img src={club.logo} alt="" /></span>
+          <div>
+            <small>{leagueName}{season ? ` · ${seasonLabel(season)}` : ""}</small>
+            <strong>{club.name}</strong>
+          </div>
+        </div>
         <span className="dx-grow" />
-        <button type="button" className="dx-ico" onClick={() => router.push("/game/standings")} aria-label="League table"><Icon name="table" size={22} /></button>
-        <button type="button" className="dx-ico" disabled={!nextMatch} onClick={() => setPressOpen(true)} aria-label="Press conference">
-          <Icon name="news" size={22} />
-          {nextMatch && <em aria-hidden="true" />}
+        <button type="button" className="dx-pill dx-money" onClick={() => router.push("/game/finances")} aria-label="Open the finances">
+          <Icon name="wallet" size={15} />
+          <b>{balance !== null ? formatMoney(shownBalance) : "—"}</b>
         </button>
-        <button type="button" className="dx-ico" onClick={() => setRoomOpen(true)} aria-label="Friends league"><Icon name="user" size={22} /></button>
-        <button type="button" className="dx-ico" onClick={handleLogout} aria-label="Sign out"><Icon name="logout" size={22} /></button>
-        <button type="button" className="dx-ico dx-burger" onClick={() => setMenuOpen(true)} aria-label="Open game menu" aria-expanded={menuOpen} aria-controls="dx-drawer">
-          <Icon name="menu" size={24} />
-        </button>
+        <span className="dx-pill dx-md">
+          <small>{seasonDone ? "Season" : "Matchday"}</small>
+          <b>{nextMatch ? nextMatch.matchday : seasonDone ? "Done" : "—"}</b>
+        </span>
       </header>
 
       <div className="dx-body">
-        <section className="dx-hero" aria-label="Next match">
-          <div className="dx-team">
-            <img src={homeClub?.logo} alt="" />
-            <strong>{homeClub?.name ?? club.name}</strong>
-            {homeClub?.id === club.id && <small>{manager.manager_name}</small>}
+        <section className="dx-match" aria-label="Next match">
+          <div className="dx-match-top">
+            <span>{leagueName} · {venue}</span>
+            <em>{nextMatch ? "Next up" : seasonDone ? "Season finished" : "Pre-season"}</em>
           </div>
 
-          <div className="dx-mid">
-            <span className="dx-chip">{nextMatch ? `Matchday ${nextMatch.matchday}` : seasonDone ? "Season finished" : "No match yet"}</span>
-            <span className="dx-clock" aria-live="off">
-              {nextMatch ? (nextMatch.kickoff ? (timeLeft ?? "Kick-off time!") : "Time to be set") : leagueName}
-            </span>
-            <span className="dx-vs">VS</span>
-            {nextMatch && <small className="dx-where">{nextMatch.home ? "Home" : "Away"} · {nextMatch.kickoff ? `${formatKickoff(nextMatch.kickoff)} · Cairo` : leagueName}</small>}
-            {form.length > 0 && (
-              <ul className="dx-form" aria-label={`Last ${form.length} results, newest first`}>
-                {form.map((r, i) => <li key={i} className={`is-${r}`}>{r}</li>)}
-              </ul>
-            )}
-          </div>
-
-          <div className="dx-team">
-            {awayClub ? <img src={awayClub.logo} alt="" /> : <span className="dx-blank" />}
-            <strong>{awayClub?.name ?? "—"}</strong>
-          </div>
-        </section>
-
-        <section className="dx-actions" aria-label="Actions">
-          <button type="button" className="dx-card dx-play" onClick={() => router.push("/game/fixtures")}>
-            <span className="dx-card-h">Play match</span>
-            <span className="dx-card-b">{nextMatch ? (timeLeft ? "Opens at kick-off" : "Ready to play") : seasonDone ? "Season complete" : "Open fixtures"}</span>
-            <Icon name="chevron-right" size={26} />
-          </button>
-          <button type="button" className="dx-card" onClick={() => router.push("/game/squad")}>
-            <Icon name="squad" size={26} />
-            <span className="dx-card-h">Match preparation</span>
-            <span className="dx-meter" role="img" aria-label={`Squad rating ${strength}`}><i style={{ width: `${Math.min(100, strength)}%` }} /></span>
-            <span className="dx-card-b">Rating {strength || "—"} · lineup and tactics</span>
-          </button>
-          <button type="button" className="dx-card" onClick={() => router.push("/game/training")}>
-            <Icon name="training" size={26} />
-            <span className="dx-card-h">Training</span>
-            <span className="dx-card-b">Develop your players</span>
-          </button>
-          <button type="button" className="dx-card" onClick={() => router.push("/game/transfers")}>
-            <Icon name="transfer" size={26} />
-            <span className="dx-card-h">Transfers</span>
-            <span className="dx-card-b">Buy and sell</span>
-          </button>
-        </section>
-
-        <section className="dx-lower">
-          <div className="dx-left">
-            <button type="button" className="dx-banner" onClick={() => router.push("/game/friendlies")}>
-              <Icon name="ball" size={28} />
-              <span><strong>Friendlies</strong><small>Play warm-up matches against clubs in your league</small></span>
-            </button>
-            <div className="dx-tiles">
-              <button type="button" onClick={() => router.push("/game/cup")}><Icon name="star" size={26} /><strong>League Cup</strong><small>Knockout run</small></button>
-              {hasCont && <button type="button" onClick={() => router.push("/game/continental")}><Icon name="star" size={26} /><strong>CAF Cup</strong><small>Africa&apos;s stage</small></button>}
-              {hasEuro && <button type="button" onClick={() => router.push("/game/europe")}><Icon name="star" size={26} /><strong>Europe</strong><small>Continental nights</small></button>}
-              <button type="button" onClick={() => router.push("/game/board")}><Icon name="flag" size={26} /><strong>Board</strong><small>Objectives and trust</small></button>
-              <button type="button" onClick={() => router.push("/game/contracts")}><Icon name="contract" size={26} /><strong>Contracts</strong><small>Renew and release</small></button>
+          <div className="dx-match-mid">
+            <div className="dx-team">
+              <span className="dx-plate"><img src={homeClub?.logo} alt="" /></span>
+              <strong>{homeClub?.name ?? club.name}</strong>
+            </div>
+            <div className="dx-ko">
+              <b className={clockTime ? undefined : "is-small"}>{clockTime ?? (seasonDone ? "Done" : "TBC")}</b>
+              {timeLeft && <span className="dx-cd"><i aria-hidden="true" />Kick-off in <b>{timeLeft}</b></span>}
+              <small>{clockDay ?? (nextMatch ? "Kick-off time to be set" : seasonDone ? "The season is over" : "Waiting for the calendar")}</small>
+            </div>
+            <div className="dx-team">
+              {awayClub ? <span className="dx-plate"><img src={awayClub.logo} alt="" /></span> : <span className="dx-plate is-blank" />}
+              <strong>{awayClub?.name ?? "—"}</strong>
             </div>
           </div>
 
-          <button type="button" className="dx-table" onClick={() => router.push("/game/standings")} aria-label="Open the league table">
-            <span className="dx-table-h">{leagueName}</span>
-            {snapshot.length > 0 ? (
-              <ul>
-                {snapshot.map((row, i) => (
-                  <li key={row.clubId} className={row.clubId === club.id ? "is-me" : undefined}>
-                    <b>{windowStart + i + 1}</b><img src={row.logo} alt="" /><span>{row.name}</span><strong>{row.points}</strong>
-                  </li>
-                ))}
+          {form.length > 0 && (
+            <ul className="dx-form" aria-label={`Last ${form.length} results, newest first`}>
+              {form.map((r, i) => <li key={i} className={`is-${r}`}>{r}</li>)}
+            </ul>
+          )}
+
+          <div className="dx-match-actions">
+            <button type="button" className="dx-cta" onClick={() => router.push("/game/fixtures")}>
+              {seasonDone && !nextMatch ? "See the season" : "Play match"}
+            </button>
+            <div className="dx-sub">
+              <button type="button" onClick={() => router.push("/game/tactics")}>Tactics</button>
+              <button type="button" onClick={() => router.push("/game/squad")}>Squad</button>
+            </div>
+          </div>
+        </section>
+
+        <aside className="dx-side">
+          <button type="button" className="dx-card dx-table" onClick={() => router.push("/game/standings")} aria-label="Open the league table">
+            <span className="dx-thead"><span>#</span><span>Club</span><span>P</span><span>Pts</span></span>
+            {top.length > 0 ? (
+              <ul className="dx-rows">
+                {top.map((r, i) => row(r, i + 1, r.clubId === club.id))}
+                {meOutside && myRow && <li className="dx-split" aria-hidden="true" />}
+                {meOutside && myRow && row(myRow, myIndex + 1, true)}
               </ul>
             ) : (
-              <span className="dx-table-empty">The table appears once your calendar is ready.</span>
+              <span className="dx-empty">The table appears once your calendar is ready.</span>
             )}
           </button>
-        </section>
+
+          <div className="dx-tiles">
+            <button type="button" className="dx-tile" onClick={() => router.push("/game/squad")}>
+              <span className="dx-ring" aria-hidden="true"><b>{strength || "—"}</b></span>
+              <span className="dx-tile-txt"><small>Squad</small><b>{formWord}</b></span>
+            </button>
+            <button type="button" className="dx-tile" onClick={() => router.push("/game/management")}>
+              <img className="dx-face" src="/images/president-static.webp" alt="" />
+              <span className="dx-tile-txt is-ar"><small>President</small><b>الرئيس مستنيك في المكتب</b></span>
+              <span className="dx-chev" aria-hidden="true">›</span>
+            </button>
+          </div>
+        </aside>
+
+        {best.length > 0 && (
+          <section className="dx-strip" aria-label="Your best players">
+            {best.map((p) => (
+              <button key={p.id} type="button" className="dx-pcard" onClick={() => router.push("/game/squad")}>
+                <b>{p.rating}</b>
+                <span>{p.name}</span>
+              </button>
+            ))}
+          </section>
+        )}
       </div>
 
       {menuOpen && <div className="dx-scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
@@ -536,6 +581,11 @@ export default function DashboardPage() {
               </button>
             );
           })}
+          <button type="button" onClick={() => { setMenuOpen(false); router.push("/game/cup"); }}><Icon name="star" size={26} /><span>League Cup</span></button>
+          {hasCont && <button type="button" onClick={() => { setMenuOpen(false); router.push("/game/continental"); }}><Icon name="star" size={26} /><span>CAF Cup</span></button>}
+          {hasEuro && <button type="button" onClick={() => { setMenuOpen(false); router.push("/game/europe"); }}><Icon name="star" size={26} /><span>Europe</span></button>}
+          <button type="button" onClick={() => { setMenuOpen(false); router.push("/game/board"); }}><Icon name="flag" size={26} /><span>Board</span></button>
+          <button type="button" onClick={() => { setMenuOpen(false); void handleLogout(); }}><Icon name="logout" size={26} /><span>Sign out</span></button>
         </nav>
       </aside>
     {pressOpen && club && manager && nextMatch && (
