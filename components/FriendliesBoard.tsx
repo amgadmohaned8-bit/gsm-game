@@ -1,0 +1,238 @@
+"use client";
+
+import { useState } from "react";
+import GameMenu from "@/components/GameMenu";
+import Icon from "@/components/Icon";
+import "./friendlies-board.css";
+
+export type PlayedSlot = {
+  home: string;
+  away: string;
+  homeLogo?: string;
+  awayLogo?: string;
+  hs: number;
+  as: number;
+  outcome: "win" | "draw" | "loss";
+  oppManager?: string | null;
+  hasEvents: boolean;
+};
+
+export type Slot = { n: number; played?: PlayedSlot };
+
+export type Opponent = {
+  id: string;
+  name: string;
+  logo?: string;
+  tier: string;
+  rating: number;
+  /** how far his squad is from yours, in rating points */
+  diff: number;
+  friend?: string;
+};
+
+type Props = {
+  clubName: string;
+  crest?: string;
+  squadRating: number;
+  seasonText?: string;
+  /** the round these friendlies belong to: they are played before this matchday */
+  beforeMatchday: number | null;
+  slots: Slot[];
+  played: number;
+  total: number;
+  /** clubs still free this round: nearest to your squad first */
+  opponents: Opponent[];
+  busy: boolean;
+  error?: string;
+  /** set when the round is closed: the season is over, or every slot is used */
+  closed?: string | null;
+  onBack: () => void;
+  onPlay: (id: string) => void;
+  onStats: (slot: PlayedSlot) => void;
+};
+
+const outcomeWord = { win: "Win", draw: "Draw", loss: "Loss" } as const;
+
+/**
+ * Friendly night, as it looks: the round's five scoreboards, the clubs nearest
+ * to your squad on the rail under them, and one tap to put a club on a slot.
+ */
+export default function FriendliesBoard({
+  clubName, crest, squadRating, seasonText, beforeMatchday, slots, played, total, opponents,
+  busy, error, closed, onBack, onPlay, onStats,
+}: Props) {
+  const [picking, setPicking] = useState(false);
+
+  const openSlot = slots.find((s) => !s.played);
+  const canPlay = !closed && !!openSlot && !busy;
+  const rail = opponents.slice(0, 7);
+
+  function pick(id: string) {
+    if (!canPlay) return;
+    setPicking(false);
+    onPlay(id);
+  }
+
+  return (
+    <main className="fmb">
+      <div className="fmb-bg" aria-hidden="true" />
+
+      <header className="fmb-top">
+        <GameMenu />
+        <button type="button" className="fmb-back" onClick={onBack} aria-label="Go back">
+          <Icon name="arrow-left" size={20} />
+        </button>
+        <div className="fmb-id">
+          <span className="fmb-kicker">
+            Friendly night{beforeMatchday !== null ? ` · before matchday ${beforeMatchday}` : ""}
+          </span>
+          <h1 className="fmb-title">Friendlies</h1>
+        </div>
+        {seasonText ? <span className="fmb-season">{seasonText}</span> : null}
+      </header>
+
+      <div className="fmb-main">
+        <aside className="fmb-side" aria-label="Your club">
+          <div className="fmb-side-id">
+            <span className="fmb-plate">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {crest && <img className="fmb-crest" src={crest} alt="" />}
+            </span>
+            <div className="fmb-side-who">
+              <span className="fmb-side-kicker">Your side</span>
+              <strong className="fmb-side-name">{clubName}</strong>
+            </div>
+          </div>
+          <dl className="fmb-side-stats">
+            <div>
+              <dt>Squad</dt>
+              <dd>{squadRating}</dd>
+            </div>
+            <div>
+              <dt>Played</dt>
+              <dd>{played}<small>/{total}</small></dd>
+            </div>
+          </dl>
+          <div className="fmb-dots" aria-hidden="true">
+            {Array.from({ length: total }, (_, i) => (
+              <i key={i} className={i < played ? "is-on" : ""} />
+            ))}
+          </div>
+        </aside>
+
+        <section className="fmb-slots" aria-label="This round's friendly matches">
+            {slots.map((slot) => (
+              <div key={slot.n} className={`fmb-slot ${slot.played ? "is-done" : "is-open"}`}>
+                <span className="fmb-slot-n">Slot {slot.n}</span>
+                {slot.played ? (
+                  <button
+                    type="button"
+                    className="fmb-slot-body"
+                    onClick={() => onStats(slot.played!)}
+                    disabled={!slot.played.hasEvents}
+                    aria-label={`Match details, ${slot.played.home} ${slot.played.hs} ${slot.played.as} ${slot.played.away}`}
+                  >
+                    <span className="fmb-versus">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      {slot.played.homeLogo && <img src={slot.played.homeLogo} alt="" />}
+                      <b>{slot.played.hs}<i>–</i>{slot.played.as}</b>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      {slot.played.awayLogo && <img src={slot.played.awayLogo} alt="" />}
+                    </span>
+                    <span className={`fmb-out is-${slot.played.outcome}`}>{outcomeWord[slot.played.outcome]}</span>
+                    <small className="fmb-slot-who">
+                      {slot.played.oppManager ? `vs ${slot.played.oppManager}` : `${slot.played.home} v ${slot.played.away}`}
+                    </small>
+                  </button>
+                ) : (
+                  <button type="button" className="fmb-slot-body" onClick={() => canPlay && setPicking(true)} disabled={!canPlay} aria-label={`Fill friendly slot ${slot.n}`}>
+                    <span className="fmb-plus" aria-hidden="true">+</span>
+                    <b className="fmb-slot-cta">Open slot</b>
+                    <small className="fmb-slot-who">{closed ? "Closed" : "Pick a club"}</small>
+                  </button>
+                )}
+              </div>
+            ))}
+          </section>
+
+        <section className="fmb-rail" aria-label="Clubs near you">
+            <header className="fmb-rail-head">
+              <span className="fmb-rail-title">Clubs near you</span>
+              <span className="fmb-rail-hint">{closed ? "Round closed" : "Tap a club to play it"}</span>
+              <button type="button" className="fmb-rail-all" onClick={() => setPicking(true)} disabled={!canPlay}>
+                All clubs
+              </button>
+            </header>
+            <ul className="fmb-rail-list">
+              {rail.map((o, i) => (
+                <li key={o.id}>
+                  <button type="button" className={`fmb-card ${i === 0 ? "is-best" : ""} ${o.friend ? "is-pal" : ""}`} onClick={() => pick(o.id)} disabled={!canPlay}>
+                    {i === 0 && <span className="fmb-card-tag">Best</span>}
+                    <span className="fmb-card-plate">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      {o.logo && <img src={o.logo} alt="" />}
+                    </span>
+                    <strong className="fmb-card-name">{o.name}</strong>
+                    <small className="fmb-card-sub">{o.friend ? `Friend · ${o.friend}` : o.tier}</small>
+                    <span className="fmb-card-num">
+                      {o.rating}
+                      <i className={o.diff > 0 ? "is-up" : o.diff < 0 ? "is-down" : ""}>
+                        {o.diff === 0 ? "level" : o.diff > 0 ? `+${o.diff}` : `${o.diff}`}
+                      </i>
+                    </span>
+                    <span className="fmb-card-go">{busy ? "…" : "Play"}</span>
+                  </button>
+                </li>
+              ))}
+              {rail.length === 0 && <li className="fmb-none">No club left to play this round.</li>}
+            </ul>
+        </section>
+      </div>
+
+      {error ? <p className="fmb-error" role="alert">{error}</p> : null}
+
+      <footer className="fmb-foot">
+        {closed ? <p className="fmb-closed">{closed}</p> : null}
+        <p className="fmb-legend">
+          <i className="is-win" /> win <i className="is-draw" /> draw <i className="is-loss" /> loss
+          <span>{busy ? "Warming up..." : "No money, no table change, nothing carries over"}</span>
+        </p>
+      </footer>
+
+      {picking && (
+        <div className="fmb-sheet-bg" onClick={() => setPicking(false)}>
+          <section className="fmb-sheet" role="dialog" aria-label="Choose an opponent" onClick={(e) => e.stopPropagation()}>
+            <header>
+              <div>
+                <span className="fmb-sheet-kicker">Slot {openSlot?.n ?? total}</span>
+                <h2>Choose an opponent</h2>
+              </div>
+              <button type="button" className="fmb-x" onClick={() => setPicking(false)} aria-label="Close">×</button>
+            </header>
+            <p className="fmb-sheet-note">Closest to your squad first. A friend's club is marked, and the club of your next league match is never here.</p>
+            <ul className="fmb-list">
+              {opponents.map((o) => (
+                <li key={o.id}>
+                  <button type="button" className={`fmb-row ${o.friend ? "is-pal" : ""}`} onClick={() => pick(o.id)} disabled={busy}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {o.logo ? <img src={o.logo} alt="" /> : <span className="fmb-row-blank" />}
+                    <span className="fmb-row-who">
+                      <strong>{o.name}</strong>
+                      <small>
+                        {o.friend ? `Friend: ${o.friend}` : o.tier}
+                        <i className="fmb-row-diff">{o.diff === 0 ? "level" : o.diff > 0 ? `+${o.diff}` : `${o.diff}`}</i>
+                      </small>
+                    </span>
+                    <span className="fmb-row-rating">{o.rating}</span>
+                    <span className="fmb-row-go">Play</span>
+                  </button>
+                </li>
+              ))}
+              {opponents.length === 0 && <li className="fmb-none">No club left to play this round.</li>}
+            </ul>
+          </section>
+        </div>
+      )}
+    </main>
+  );
+}
