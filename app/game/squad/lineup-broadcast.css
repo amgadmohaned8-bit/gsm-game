@@ -237,13 +237,15 @@
 .lu .fc-card.t-high .fc-rate { background: linear-gradient(180deg, #eef3f8, #b8c4d0); }
 .lu .fc-card.t-low .fc-rate { background: linear-gradient(180deg, #e6d8bd, #c3aa7c); }
 .lu .fc-top {
-  position: absolute; left: 56px; right: 8px; top: 8px; bottom: auto;
+  position: absolute; left: 56px; right: 8px; top: 7px; bottom: auto;
   z-index: 3;
   display: block;
+  line-height: 1;
   background: none;
 }
 .lu .fc-pos {
-  display: inline-block;
+  display: block;
+  line-height: 1;
   padding: 0;
   background: none;
   border: 0;
@@ -254,23 +256,23 @@
   letter-spacing: .18em; text-transform: uppercase;
 }
 .lu .fc-name {
-  position: absolute; left: 56px; right: 6px; top: 20px;
-  height: auto; bottom: auto;
+  position: absolute; left: 56px; right: 6px; top: 17px;
+  height: auto; bottom: auto; max-height: 21px;
   z-index: 3;
-  display: block;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
   background: none;
   box-shadow: none;
   padding: 0;
-  font: 700 12px/1.2 "Manrope", sans-serif;
+  font: 700 9px/1.1 "Manrope", sans-serif;
   color: #f2ede4;
   text-shadow: none;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  white-space: normal; overflow: hidden; overflow-wrap: break-word; word-break: normal;
   text-align: left;
 }
 .lu .fc-name > :first-child {
-  width: auto; height: 9px; flex: none;
+  width: auto; height: 7px; flex: none;
   display: inline-block; vertical-align: -1px;
-  margin-right: 4px;
+  margin-right: 3px;
   border-radius: 1px;
 }
 .lu .fc-roles { position: absolute; top: -6px; right: -6px; z-index: 5; display: flex; gap: 3px; }
@@ -347,8 +349,10 @@
   min-width: 0; width: 100%;
 }
 .lu .lu-bn i {
-  font: 700 8px/1.15 "Manrope", sans-serif; font-style: normal;
-  max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font: 700 7.5px/1.08 "Manrope", sans-serif; font-style: normal;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  max-width: 100%; white-space: normal; overflow: hidden; overflow-wrap: break-word;
+  text-align: center;
   color: #f2ede4;
 }
 .lu .lu-bn em {
@@ -452,8 +456,8 @@
   .lu .fc-top { left: 0; right: 0; top: 45px; bottom: auto; text-align: center; }
   .lu .fc-pos { font-size: 5.5px; letter-spacing: .14em; }
   .lu .fc-name {
-    left: 2px; right: 2px; top: 56px; bottom: auto;
-    text-align: center; font-size: 8.5px;
+    left: 2px; right: 2px; top: 54px; bottom: auto; max-height: 18px;
+    text-align: center; font-size: 8px; line-height: 1.08;
   }
   .lu .fc-name > :first-child { display: none; }
   .lu .fc-roles { top: -4px; right: -4px; }
@@ -469,7 +473,7 @@
   .lu .lu-bscroll { grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr 1fr; gap: 5px; }
   .lu .lu-bn { padding: 3px; border-radius: 9px; }
   .lu .lu-bn-face { width: 24px; height: 24px; }
-  .lu .lu-bn i { font-size: 7.5px; }
+  .lu .lu-bn i { font-size: 7px; line-height: 1.06; }
   .lu .lu-bn em { font-size: 5px; }
   .lu .lu-bn b { font-size: 10px; top: 2px; right: 4px; }
   .lu .lu-hint { grid-row: 5; font-size: 8px; }
