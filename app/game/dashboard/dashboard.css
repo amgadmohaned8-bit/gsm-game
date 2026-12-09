@@ -528,8 +528,9 @@
   .dx-pill b { font-size: 17px; }
   .dx-money b { font-size: 14px; }
   .dx-money svg { display: none; }
-  .dx-tile { padding: 11px 12px; }
+  .dx-tile { padding: 9px 12px; }
   .dx-ring, .dx-face { width: 56px; height: 56px; }
+  .dx-pcard { padding: 6px 6px; }
 }
 
 /* a very short sideways screen: keep the match, shrink the trimmings */
