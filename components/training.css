@@ -1,0 +1,532 @@
+/* =========================================================
+   The training ground, broadcast look.
+
+   The same language as the match screen: deep navy panels with
+   a thin brass edge, condensed numerals for every count, brass
+   for anything that matters. Four stations across the board on
+   a phone held sideways, two by two upright, nothing to scroll.
+   ========================================================= */
+
+.tcg {
+  /* the game skin repaints brass purple; the training ground keeps its own palette */
+  --brass: #e3b258;
+  --brass-hi: #f7db96;
+  --brass-lo: #a47a2c;
+  --brass-ink: #1a1204;
+  --ink-0: #06080c;
+  --ink-1: #0d1424;
+  --chalk: #f2ede0;
+  --chalk-2: #b4b9c4;
+  --chalk-3: #8a93a3;
+  --line: rgba(236, 228, 208, 0.1);
+  --line-2: rgba(236, 228, 208, 0.18);
+  --pitch: #3fd79a;
+  --card-red: #ee6a60;
+
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 100dvh;
+  padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: #06080c;
+  color: var(--chalk);
+  font-family: var(--font-text), system-ui, sans-serif;
+}
+.tcg-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 55% 45% at 8% 0%, rgba(227, 178, 88, 0.1), transparent 62%),
+    radial-gradient(ellipse 70% 65% at 92% 100%, rgba(38, 74, 138, 0.3), transparent 70%),
+    linear-gradient(180deg, #0a0d15, #05070b 72%);
+}
+
+.tcg button { font: inherit; color: inherit; cursor: pointer; }
+.tcg button:focus-visible { outline: 2px solid var(--brass-hi); outline-offset: 2px; }
+
+/* ---------- the top strip: back, the club, the numbers, the menu ---------- */
+.tcg-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 44px; }
+.tcg-back {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--chalk);
+}
+.tcg-back:hover { border-color: rgba(227, 178, 88, 0.5); color: var(--brass-hi); }
+.tcg-crest { flex: none; width: 34px; height: 34px; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.65)); }
+.tcg-id { display: grid; gap: 1px; min-width: 0; flex: 1 1 auto; }
+.tcg-kicker {
+  font: 800 9px/1 var(--font-display);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--brass);
+  font-variant-numeric: tabular-nums;
+}
+.tcg-title { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.tcg-title h1 {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 900 21px/1 var(--font-display);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--chalk);
+}
+.tcg-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 800 9.5px/1 var(--font-display);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--chalk-3);
+}
+
+.tcg-stats { display: flex; gap: 6px; margin: 0 0 0 auto; flex: none; }
+.tcg-stats div {
+  min-width: 86px;
+  padding: 4px 9px 5px;
+  border: 1px solid rgba(227, 178, 88, 0.22);
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(15, 23, 40, 0.92), rgba(8, 12, 21, 0.96));
+}
+.tcg-stats dt {
+  font: 800 7.5px/1.2 var(--font-display);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--chalk-3);
+  white-space: nowrap;
+}
+.tcg-stats dd {
+  margin: 0;
+  font: 900 18px/1 var(--font-display);
+  color: var(--brass-hi);
+  font-variant-numeric: tabular-nums;
+}
+.tcg-stats small { font-size: 11px; color: var(--chalk-3); }
+.tcg .gm-burger {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  margin: 0;
+  border-radius: 10px;
+  border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--chalk);
+}
+.tcg .gm-burger:hover { border-color: rgba(227, 178, 88, 0.5); color: var(--brass-hi); background: rgba(255, 255, 255, 0.06); }
+
+/* ---------- the board: four stations ---------- */
+.tcg-board { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+
+.tcg-slot {
+  --pos: var(--brass);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 0 10px;
+  overflow: hidden;
+  text-align: center;
+  border: 1px solid rgba(227, 178, 88, 0.2);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(15, 23, 40, 0.94), rgba(8, 12, 21, 0.97));
+  box-shadow: 0 20px 44px -30px #000, inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.tcg-slot::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--pos) 75%, transparent), transparent);
+  opacity: 0.6;
+}
+.tcg-slot.is-gk { --pos: #4ec9a0; }
+.tcg-slot.is-df { --pos: #74a9d8; }
+.tcg-slot.is-mf { --pos: #e3b258; }
+.tcg-slot.is-fw { --pos: #dd8f6b; }
+.tcg-slot:not(:disabled):hover { border-color: rgba(227, 178, 88, 0.55); }
+.tcg-slot:not(:disabled):active { transform: scale(0.99); }
+.tcg-slot:disabled { cursor: default; }
+
+.tcg-slot-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 7px 9px 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+.tcg-code {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 15px;
+  padding: 0 4px;
+  border: 1px solid color-mix(in srgb, var(--pos) 45%, transparent);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--pos) 12%, transparent);
+  color: var(--pos);
+  font: 900 8.5px/1 var(--font-display);
+  letter-spacing: 0.08em;
+}
+.tcg-slot-head svg { flex: none; color: var(--pos); opacity: 0.85; }
+.tcg-slot-head strong {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font: 800 9.5px/1 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--chalk-2);
+}
+.tcg-slot-head em {
+  flex: none;
+  font: 800 10px/1 var(--font-display);
+  color: var(--chalk-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* the running player and his ring */
+.tcg-face {
+  position: relative;
+  width: min(96px, 26vh);
+  height: min(96px, 26vh);
+  margin-top: 6px;
+  padding: 4px;
+  border-radius: 50%;
+  background: conic-gradient(var(--brass) calc(var(--p, 0) * 360deg), rgba(255, 255, 255, 0.08) 0);
+  box-shadow: 0 10px 24px -12px #000;
+}
+.tcg-photo {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #26314a, #0a0f1a);
+}
+.tcg-ini {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 900 clamp(18px, 5.4vh, 26px)/1 var(--font-display);
+  letter-spacing: 0.04em;
+  color: rgba(227, 178, 88, 0.72);
+}
+.tcg-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; border-radius: 0; }
+.tcg-sil { position: absolute; inset: 0; }
+.tcg-sil::before { content: ""; position: absolute; left: 50%; top: 24%; width: 30%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; background: rgba(255, 255, 255, 0.13); }
+.tcg-sil::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 62%; height: 38%; transform: translateX(-50%); border-radius: 999px 999px 0 0; background: rgba(255, 255, 255, 0.13); }
+.tcg-rate {
+  position: absolute;
+  right: -5px;
+  bottom: -3px;
+  min-width: 30px;
+  height: 22px;
+  padding: 0 5px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  background: linear-gradient(180deg, var(--brass-hi), var(--brass) 60%, var(--brass-lo));
+  color: var(--brass-ink);
+  font: 900 14px/1 var(--font-display);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
+}
+
+.tcg-run { width: 100%; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 4px 6px 0; }
+.tcg-pname {
+  max-width: calc(100% - 16px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 800 12.5px/1.2 var(--font-text), system-ui, sans-serif;
+  color: var(--chalk);
+}
+.tcg-clock {
+  font: 900 clamp(19px, 6.2vh, 28px)/1 var(--font-display);
+  letter-spacing: 0.03em;
+  color: var(--brass-hi);
+  font-variant-numeric: tabular-nums;
+}
+.tcg-ends {
+  font: 700 8px/1 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--chalk-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* two-tone bar: solid brass = his progress now, pale brass = what this session adds */
+.tcg-prog { display: flex; width: calc(100% - 18px); height: 5px; border-radius: 2px; overflow: hidden; background: rgba(255, 255, 255, 0.08); }
+.tcg-prog em { display: block; height: 100%; }
+.tcg-prog .is-done { background: linear-gradient(90deg, var(--brass-lo), var(--brass)); }
+.tcg-prog .is-wait { background: rgba(247, 219, 150, 0.4); }
+.tcg-next {
+  font: 700 8px/1.1 var(--font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--chalk-3);
+  font-variant-numeric: tabular-nums;
+}
+.tcg-next i { font-style: normal; color: var(--chalk-2); }
+
+/* a free station */
+.tcg-slot.is-free { border-style: dashed; border-color: color-mix(in srgb, var(--pos) 34%, transparent); background: linear-gradient(180deg, rgba(15, 23, 40, 0.62), rgba(8, 12, 21, 0.9)); }
+.tcg-slot.is-free:hover { border-color: color-mix(in srgb, var(--pos) 60%, transparent); }
+.tcg-free { display: grid; flex: 1; justify-items: center; align-content: center; gap: 7px; padding: 6px; }
+.tcg-plus {
+  display: grid;
+  place-items: center;
+  width: min(64px, 18vh);
+  height: min(64px, 18vh);
+  border: 2px dashed color-mix(in srgb, var(--pos) 55%, transparent);
+  border-radius: 50%;
+  color: var(--pos);
+  font: 300 30px/1 var(--font-display);
+  font-style: normal;
+  transition: background 0.15s ease;
+}
+.tcg-slot.is-free:hover .tcg-plus { background: color-mix(in srgb, var(--pos) 12%, transparent); }
+.tcg-free b { font: 800 11px/1.2 var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--chalk-2); }
+.tcg-free small { font: 700 8px/1 var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--chalk-3); }
+
+/* ---------- the footer key ---------- */
+.tcg-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 2px;
+  color: var(--chalk-3);
+  font: 700 8px/1 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.tcg-key { display: inline-flex; align-items: center; gap: 5px; }
+.tcg-key i { width: 13px; height: 5px; border-radius: 2px; display: inline-block; }
+.tcg-key .d { background: linear-gradient(90deg, var(--brass-lo), var(--brass)); }
+.tcg-key .l { background: rgba(247, 219, 150, 0.4); margin-left: 6px; }
+
+/* ---------- the status line under the board ---------- */
+.tcg-msg {
+  flex: 1;
+  min-width: 0;
+  padding-left: 8px;
+  border-left: 2px solid var(--brass);
+  color: var(--brass-hi);
+  font: 700 11px/1.3 var(--font-text), system-ui, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+.tcg-foot.is-bad .tcg-msg { border-left-color: var(--card-red); color: #ffd9d4; }
+
+/* ---------- the picker ---------- */
+.tcg-sheet-bg { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; background: rgba(3, 5, 10, 0.72); }
+.tcg-sheet {
+  width: 100%;
+  max-width: 620px;
+  margin: 0 auto;
+  max-height: 84dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 11px 11px calc(10px + env(safe-area-inset-bottom));
+  border: 1px solid rgba(227, 178, 88, 0.28);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  background: linear-gradient(180deg, #0f1728, #080c15 70%);
+  box-shadow: 0 -24px 60px rgba(0, 0, 0, 0.7);
+  animation: tcg-up 0.2s ease-out;
+}
+@keyframes tcg-up { from { translate: 0 34px; opacity: 0; } }
+
+.tcg-sheet header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tcg-sheet h2 {
+  margin: 0;
+  flex: 1 1 auto;
+  font: 900 16px/1 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--chalk);
+}
+.tcg-x {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--chalk-2);
+  font-size: 20px;
+  line-height: 1;
+}
+.tcg-filters { display: flex; gap: 6px; order: 3; width: 100%; }
+.tcg-filters button {
+  flex: 1;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--chalk-2);
+  font: 800 8.5px/1 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.tcg-filters button[aria-pressed="true"] { border-color: rgba(227, 178, 88, 0.65); background: rgba(227, 178, 88, 0.12); color: var(--brass-hi); }
+
+.tcg-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+  overflow-y: auto;
+  align-content: start;
+  min-height: 0;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+.tcg-row {
+  display: grid;
+  grid-template-columns: 30px 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  padding: 6px 10px 6px 7px;
+  text-align: left;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.tcg-row:not(:disabled):hover { border-color: rgba(227, 178, 88, 0.5); background: rgba(227, 178, 88, 0.07); }
+.tcg-row:disabled { opacity: 0.45; }
+.tcg-rate-col {
+  display: grid;
+  place-items: center;
+  min-height: 30px;
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
+  padding-right: 6px;
+  color: var(--brass-hi);
+  font: 900 19px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+.tcg-av { position: relative; display: block; width: 34px; height: 34px; }
+.tcg-av::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #26314a, #0a0f1a); }
+.tcg-av .tcg-ini { font-size: 13px; border-radius: 50%; }
+.tcg-av > img, .tcg-av > .tcg-sil { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; }
+.tcg-av > img { object-fit: cover; object-position: 50% 15%; }
+.tcg-av > .tcg-sil { overflow: hidden; }
+.tcg-who { display: grid; gap: 3px; min-width: 0; }
+.tcg-who strong { font: 700 12.5px/1.1 var(--font-text), system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tcg-who small { display: flex; align-items: center; gap: 6px; color: var(--chalk-3); font-size: 10px; }
+.tcg-phase {
+  padding: 1px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 3px;
+  font: 800 7.5px/1.5 var(--font-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-style: normal;
+  color: var(--chalk-2);
+}
+.tcg-row.ph-rising .tcg-phase { border-color: rgba(63, 215, 154, 0.45); color: var(--pitch); }
+.tcg-row.ph-declining .tcg-phase { border-color: rgba(238, 106, 96, 0.45); color: var(--card-red); }
+.tcg-who .tcg-prog { margin-top: 2px; width: 100%; height: 4px; }
+.tcg-end { font: 900 13px/1 var(--font-display); color: var(--brass-hi); white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+.tcg-none { padding: 24px; text-align: center; color: var(--chalk-3); font-size: 12px; }
+.tcg-legend {
+  margin: 0;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  color: var(--chalk-3);
+  font: 700 8px/1 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.tcg-legend i { width: 13px; height: 5px; border-radius: 2px; display: inline-block; }
+.tcg-legend .d { background: linear-gradient(90deg, var(--brass-lo), var(--brass)); }
+.tcg-legend .l { background: rgba(247, 219, 150, 0.4); margin-inline-start: 6px; }
+
+/* ---------- upright phone: two by two, the sheet from the bottom ---------- */
+@media (orientation: portrait) {
+  .tcg-stats { order: 3; flex: 1 1 100%; margin: 0; }
+  .tcg-stats div { flex: 1 1 0; }
+  .tcg-board { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); }
+  .tcg-title h1 { font-size: 24px; }
+  .tcg-stats div { min-width: 78px; }
+  .tcg-clock { font-size: 26px; }
+  .tcg-face { width: min(132px, 17vh); height: min(132px, 17vh); }
+}
+
+@media (max-width: 640px) {
+  .tcg-sub { display: none; }
+  .tcg-slot-head svg { flex: none; color: var(--pos); opacity: 0.85; }
+.tcg-slot-head strong { letter-spacing: 0.1em; }
+}
+
+@media (max-width: 430px) {
+  .tcg { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
+  .tcg-stats div { min-width: 68px; padding: 3px 7px 4px; }
+  .tcg-stats dt { font-size: 7px; letter-spacing: 0.12em; }
+  .tcg-stats dd { font-size: 16px; }
+  .tcg-run { width: 100%; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 4px 6px 0; }
+.tcg-pname { font-size: 12px; }
+}
+
+/* ---------- sideways phone: one screen, the sheet on the right ---------- */
+@media (orientation: landscape) and (max-height: 560px) {
+  .tcg { gap: 7px; }
+  .tcg-sheet-bg { align-items: stretch; justify-content: flex-end; }
+  .tcg-sheet {
+    width: min(56%, 460px);
+    max-width: none;
+    max-height: none;
+    height: 100%;
+    margin: 0;
+    border-radius: 12px 0 0 12px;
+    border-bottom: 1px solid rgba(227, 178, 88, 0.28);
+    padding: 9px 9px calc(8px + env(safe-area-inset-bottom));
+  }
+  .tcg-sheet h2 { font-size: 14px; }
+  .tcg-row { min-height: 46px; padding: 4px 8px 4px 6px; }
+  .tcg-av { width: 32px; height: 32px; }
+  .tcg-row { grid-template-columns: 26px 30px minmax(0, 1fr) auto; }
+  .tcg-rate-col { font-size: 17px; padding-right: 4px; }
+  .tcg-av { width: 30px; height: 30px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tcg-slot, .tcg-row { transition: none; }
+  .tcg-slot:not(:disabled):hover { border-color: rgba(227, 178, 88, 0.2); }
+  .tcg-sheet { animation: none; }
+}
