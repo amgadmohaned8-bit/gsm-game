@@ -1171,7 +1171,7 @@ export function originOf(playerId: string): Origin | null {
 /** The origin of the league a manager plays in: the market does not offer its players (his own league's clubs are where he trades with them). */
 export const hiddenOrigin = (leagueId: string | null | undefined): Origin | null => {
   const id = baseLeague(leagueId);
-  return id === "premier-league" ? "England" : id === "egyptian-premier-league" ? "Egypt" : id === "la-liga" ? "LaLiga" : null;
+  return id === "premier-league" ? "England" : id === "egyptian-premier-league" ? "Egypt" : id === "la-liga" ? "LaLiga" : id === "serie-a" ? "SerieA" : null;
 };
 
 /** The club he really plays for, when known ("Real Madrid"). */
