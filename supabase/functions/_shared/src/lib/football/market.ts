@@ -17,6 +17,7 @@ import type { Player, Position } from "./squads.ts";
 
 import { nowMs } from "../serverTime.ts";
 import { REGIONAL_LINES } from "./marketRegional.ts";
+import { baseLeague } from "./leagueIds.ts";
 export type Origin = "LaLiga" | "Bundesliga" | "SerieA" | "Ligue1" | "Saudi" | "Portugal" | "Netherlands" | "Turkey" | "Brazil" | "MLS" | "England" | "Egypt" | "Belgium" | "Scotland" | "Austria" | "Greece" | "Ukraine" | "Czech" | "Croatia" | "Argentina" | "Mexico" | "Japan" | "Korea" | "Icon" | "Star" | "Prospect" | "Free" | "CAFCL" | "CAFCC" | "Arab" | "Africa";
 
 export const originLabel: Record<Origin, string> = {
@@ -1169,8 +1170,10 @@ export function originOf(playerId: string): Origin | null {
 }
 
 /** The origin of the league a manager plays in: the market does not offer its players (his own league's clubs are where he trades with them). */
-export const hiddenOrigin = (leagueId: string | null | undefined): Origin | null =>
-  leagueId === "premier-league" ? "England" : leagueId === "egyptian-premier-league" ? "Egypt" : null;
+export const hiddenOrigin = (leagueId: string | null | undefined): Origin | null => {
+  const id = baseLeague(leagueId);
+  return id === "premier-league" ? "England" : id === "egyptian-premier-league" ? "Egypt" : id === "la-liga" ? "LaLiga" : id === "serie-a" ? "SerieA" : null;
+};
 
 /** The club he really plays for, when known ("Real Madrid"). */
 export const realClubOf = (playerId: string) => clubByPlayer.get(playerId) ?? null;
