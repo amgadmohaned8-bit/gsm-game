@@ -19,6 +19,7 @@ import { kitOf } from "@/lib/football/kits";
 import { absenceOn, yellowsOf, YELLOWS_FOR_BAN } from "@/lib/football/availability";
 import { useTransfers } from "@/lib/football/useTransfers";
 import PlayerFace from "@/components/PlayerFace";
+import PlayerPortrait from "@/components/PlayerPortrait";
 import { photoOf } from "@/lib/football/playerPhotos";
 import GsmMark from "@/components/GsmMark";
 import GameMenu from "@/components/GameMenu";
@@ -28,6 +29,7 @@ import "./lineup.css";
 import "./lineup-skin.css";
 import "./lineup-cards.css";
 import "./lineup-premium.css";
+import "./lineup-broadcast.css";
 
 type Filter = "ALL" | Position;
 
@@ -219,8 +221,7 @@ export default function SquadPage() {
         aria-pressed={picked === p.id}
         aria-label={`${p.name}, ${p.position}${off ? ` playing as ${opts.slot}` : ""}, rating ${p.rating}${captain === p.id ? ", captain" : ""}${penalty === p.id ? ", penalty taker" : ""}${gone ? `, out: ${gone.label}` : ""}`}>
         <span className="fc-photo" aria-hidden="true">
-          <i className="fc-init" />
-          {photoOf(p) && <PlayerFace player={p} />}
+          {photoOf(p) ? <PlayerFace player={p} /> : <PlayerPortrait player={p} />}
         </span>
         {badges(p, "fc")}
         <span className="fc-top"><em className="fc-pos">{off ? `${p.position}>${opts.slot}` : p.position}</em></span>
@@ -245,8 +246,16 @@ export default function SquadPage() {
           <Icon name="arrow-left" size={22} />
         </button>
         <div className="lu-title">
-          <small>{club?.name}</small>
-          <strong>Lineups</strong>
+          {club?.logo && (
+            <span className="lu-crest">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={club.logo} alt="" />
+            </span>
+          )}
+          <div>
+            <small>{club?.name}</small>
+            <strong>Lineups</strong>
+          </div>
         </div>
         <dl className="lu-kpis">
           <div><dt>Rating</dt><dd>{rating}</dd></div>
@@ -270,9 +279,6 @@ export default function SquadPage() {
           </div>
           <button type="button" className="lu-btn" onClick={() => router.push("/game/tactics")}>
             <Icon name="tactics" size={18} /><span>Tactics</span>
-          </button>
-          <button type="button" className="lu-btn is-gold lu-subs-btn" onClick={() => setSubsOpen(true)}>
-            <Icon name="squad" size={18} /><span>Subs</span><b>{bench.length}</b>
           </button>
           <GameMenu />
         </div>
@@ -317,7 +323,7 @@ export default function SquadPage() {
         <div className="lu-bscroll">
           {chosen.flatMap(({ list }) => list).map((p) => (
             <button key={p.id} type="button" data-pos={p.position} className={`lu-bn t-${tone(p.rating)} ${picked === p.id ? "is-picked" : ""} ${outOf(p) ? "is-out" : ""}`} onClick={() => tapPlayer(p)} aria-pressed={picked === p.id} aria-label={`${p.name}, ${p.position}, rating ${p.rating}`}>
-              {photoOf(p) ? <PlayerFace player={p} /> : <s className="lu-ph" aria-hidden="true" />}
+              <span className="lu-bn-face" aria-hidden="true">{photoOf(p) ? <PlayerFace player={p} /> : <PlayerPortrait player={p} />}</span>
               <span><i>{p.name}</i><em>{p.position}</em><b>{p.rating}</b></span>{badges(p)}
             </button>
           ))}
