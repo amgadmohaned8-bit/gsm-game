@@ -1,19 +1,17 @@
-
 "use client";
 
 import { leaveCurrentRoom, loadCareers, switchCareer } from "@/lib/football/careers";
 import { resetCareerData } from "@/lib/football/careerReset";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { loadDeductions } from "@/lib/football/bank";
 import { activeSeason } from "@/lib/football/season";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { calculateStandings, type Match } from "@/lib/football/table";
 import GsmMark from "@/components/GsmMark";
-import GameHud from "@/components/GameHud";
 import Icon from "@/components/Icon";
+import PresidentOfficeView from "@/components/PresidentOfficeView";
 import PresidentChat from "@/components/president/PresidentChat";
 import type { ChatCtx, Form } from "@/lib/football/presidentChat";
 import { presidentName } from "@/lib/football/president";
@@ -40,6 +38,7 @@ export default function ManagementPage() {
   const [loading, setLoading] = useState(true);
   const [manager, setManager] = useState<ManagerData | null>(null);
   const [matches, setMatches] = useState<LeagueMatch[]>([]);
+  const [season, setSeason] = useState("");
   const [cut, setCut] = useState(0);
   const [chatOpen, setChatOpen] = useState(false);
   const [resignModal, setResignModal] = useState(false);
@@ -92,6 +91,7 @@ export default function ManagementPage() {
 
         if (!cancelled) {
           setCut(taken);
+          setSeason(season);
           setManager(contract as ManagerData);
           setMatches((matchData ?? []) as LeagueMatch[]);
         }
@@ -307,79 +307,25 @@ export default function ManagementPage() {
   }
 
   return (
-    <main className="mg gx-grain">
-      <div className="gx-curtain" aria-hidden="true" />
-
-      {/* the whole screen is the office: tap the manager to talk */}
-      <button type="button" className="manager-character" onClick={() => setChatOpen(true)} aria-label="كلّم الرئيس">
-        <span className="mg-box">
-          <span className="mg-pic">
-            <picture className="mg-picture">
-              <source media="(orientation: landscape)" srcSet="/images/president-landscape.webp" />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="mg-photo" src="/images/president-static.webp" alt="" draggable={false} />
-            </picture>
-            {/* the club crest sits in the lit circle on the wall */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {club.logo && <img className="mg-crest" src={club.logo} alt="" draggable={false} />}
-          </span>
-        </span>
-      </button>
-      <div className="mg-shade" aria-hidden="true" />
-
-      <GameHud
+    <>
+      <PresidentOfficeView
+        clubName={club.name}
+        crest={club.logo}
+        position={position}
+        matchday={latestMatch ? latestMatch.matchday : null}
+        lastScore={matchResult ? `${matchResult.myGoals} - ${matchResult.opponentGoals}` : null}
+        stage={seasonStage}
+        seasonText={season || undefined}
         onBack={() => router.push("/game/dashboard")}
-        showBrand={false}
-        className="mg-hud"
-        right={
-          <Link href="/game/manager" className="mg-plus" aria-label="الملف الشخصي ومهام الإدارة" title="الملف الشخصي ومهام الإدارة">
-            +
-          </Link>
-        }
+        onTalk={() => setChatOpen(true)}
+        onResign={() => setResignModal(true)}
       />
-
-      <div className="mg-body">
-        <aside className="mg-side mg-glass" aria-label="ملخص النادي">
-          <div className="mg-side-head">
-            <h1>مكتبك</h1>
-            <p>{club.name}</p>
-          </div>
-
-          <dl className="mg-stats">
-            <div>
-              <dt>ترتيب الدوري</dt>
-              <dd>{position ? `#${position}` : "—"}</dd>
-            </div>
-            <div>
-              <dt>آخر مباراة</dt>
-              <dd>{matchResult ? `${matchResult.myGoals} - ${matchResult.opponentGoals}` : "لسه ما لعبتش"}</dd>
-            </div>
-            <div>
-              <dt>مرحلة الموسم</dt>
-              <dd>{seasonStage === "start" ? "البداية" : seasonStage === "middle" ? "منتصف الموسم" : "المرحلة الأخيرة"}</dd>
-            </div>
-            <div>
-              <dt>الجولة</dt>
-              <dd>{latestMatch ? latestMatch.matchday : "—"}</dd>
-            </div>
-          </dl>
-        </aside>
-
-        <div className="mg-actions mg-glass">
-          <button type="button" className="mg-resign" onClick={() => setResignModal(true)}>
-            <Icon name="logout" size={14} />
-            تقديم الاستقالة
-          </button>
-        </div>
-      </div>
 
       {chatOpen && chatCtx ? (
         <div className="mg-chat-wrap">
           <PresidentChat ctx={chatCtx} onClose={() => setChatOpen(false)} />
         </div>
-      ) : (
-        <button type="button" className="mg-talk-btn" onClick={() => setChatOpen(true)}>كلّم الرئيس</button>
-      )}
+      ) : null}
 
       {resignModal && (
         <div className="mg-overlay" role="dialog" aria-modal="true" aria-labelledby="resign-title" onClick={() => !resigning && setResignModal(false)}>
@@ -401,6 +347,6 @@ export default function ManagementPage() {
           </div>
         </div>
       )}
-    </main>
+    </>
   );
 }
