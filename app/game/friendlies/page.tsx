@@ -14,14 +14,23 @@ import { loadSim, withTimeout } from "@/lib/football/strength";
 import { squadOf, teamRating } from "@/lib/football/squads";
 import { aiStyle, matchup } from "@/lib/football/tactics";
 import GsmMark from "@/components/GsmMark";
-import DxBar from "@/components/DxBar";
 import MatchOverlay from "@/components/MatchOverlay";
 import MatchStats from "@/components/MatchStats";
-import "./friendlies.css";
+import FriendliesBoard from "@/components/FriendliesBoard";
+import type { Opponent, Slot } from "@/components/FriendliesBoard";
 
 type Played = { home: string; away: string; result: SimulationResult; income: number };
 
 const tierLabel = (id: string) => (getTier(id) === "elite" ? "Big club" : getTier(id) === "mid" ? "Mid-table" : "Smaller club");
+
+/** a club's squad rating, or 0 when the squad is not there (a cup side, an empty slot) */
+function ratingOf(clubId: string): number {
+  try {
+    return teamRating(squadOf(clubId));
+  } catch {
+    return 0;
+  }
+}
 
 export default function FriendliesPage() {
   const router = useRouter();
@@ -198,81 +207,79 @@ export default function FriendliesPage() {
   }
 
   const name = (id: string) => clubs.find((c) => c.id === id)?.name ?? id;
+  const logo = (id: string) => clubs.find((c) => c.id === id)?.logo;
   const outcome = (f: Friendly) => {
     const mine = f.home_club === myClub ? f.home_score : f.away_score;
     const theirs = f.home_club === myClub ? f.away_score : f.home_score;
     return mine > theirs ? "win" : mine < theirs ? "loss" : "draw";
   };
-  // only this round: when the next round opens the old ones go and the new ones come
-  const past = slot === null ? [] : history.filter((f) => f.after_matchday === slot);
-  const canPlay = slot !== null && !used;
 
-  // the recommended opponent: the club closest to you in strength (a friend's club is never the pick)
-  let rec: (typeof list)[number] | undefined;
-  try {
-    const mine = teamRating(squadOf(myClub));
-    rec = list.filter((c) => !friends[c.id]).sort((x, y) => Math.abs(teamRating(squadOf(x.id)) - mine) - Math.abs(teamRating(squadOf(y.id)) - mine))[0];
-  } catch { /* no recommendation */ }
-  const rest = list.filter((c) => c.id !== rec?.id);
-  const card = (c: (typeof list)[number], recommended: boolean) => (
-    <article key={c.id} className={`ff-club ${recommended ? "is-rec" : ""} ${friends[c.id] ? "is-pal" : ""}`}>
-      {recommended && <span className="ff-tag">Recommended</span>}
-      <img src={c.logo} alt="" />
-      <strong>{c.name}</strong>
-      <small>{friends[c.id] ? `Friend: ${friends[c.id].name}` : tierLabel(c.id)}</small>
-      <button type="button" className="ff-go" disabled={busy} onClick={() => play(c.id)}>
-        {busy ? "Warming up..." : "Play Friendly"}
-      </button>
-    </article>
-  );
+  const myRating = ratingOf(myClub);
+
+  /** the sheet: friends first, then the clubs nearest to your squad */
+  const sheet: Opponent[] = list
+    .map((c) => {
+      const rating = ratingOf(c.id);
+      return {
+        id: c.id,
+        name: c.name,
+        logo: c.logo,
+        tier: tierLabel(c.id),
+        rating,
+        diff: rating - myRating,
+        friend: friends[c.id]?.name,
+      };
+    })
+    .sort((a, b) => Number(!!b.friend) - Number(!!a.friend) || Math.abs(a.diff) - Math.abs(b.diff));
+
+  /** the round's five scoreboards, filled in the order they were played */
+  const slots: Slot[] = Array.from({ length: FRIENDLIES_PER_ROUND }, (_, i) => {
+    const f = inRound[i];
+    if (!f) return { n: i + 1 };
+    return {
+      n: i + 1,
+      played: {
+        home: name(f.home_club),
+        away: name(f.away_club),
+        homeLogo: logo(f.home_club),
+        awayLogo: logo(f.away_club),
+        hs: f.home_score,
+        as: f.away_score,
+        outcome: outcome(f),
+        oppManager: f.opp_manager ?? null,
+        hasEvents: !!f.events?.length,
+      },
+    };
+  });
+
+  const closed = slot === null
+    ? "The season is over. Friendlies come back with the new one."
+    : used
+      ? `All ${FRIENDLIES_PER_ROUND} played this round. More open after matchday ${slot + 1}.`
+      : null;
 
   return (
-    <main className="ff dxp">
-      <DxBar title="Friendlies" onBack={() => router.push("/game/dashboard")} season={season ? seasonLabel(season) : undefined} />
-
-      <div className="ff-wrap">
-        <h1 className="ff-lead">Play friendlies to progress your players and test your tactics</h1>
-        <p className="ff-meta">
-          <span>{slot === null ? "Season over" : `Before matchday ${slot + 1}`}</span>
-          <b>{count} / {FRIENDLIES_PER_ROUND} played</b>
-        </p>
-        {error && <p className="ff-error" role="alert">{error}</p>}
-
-        {slot === null ? (
-          <p className="ff-done">The season is over. Friendlies come back with the new one.</p>
-        ) : used ? (
-          <p className="ff-done">All {FRIENDLIES_PER_ROUND} played this round. More open after matchday {slot + 1}.</p>
-        ) : canPlay ? (
-          <div className="ff-grid">
-            {rec && card(rec, true)}
-            {rest.map((c) => card(c, false))}
-          </div>
-        ) : null}
-        <p className="ff-note">There is no money in friendlies and your table is not affected. You play with your saved lineup and tactics. Nothing carries over: no cards, no injuries, no training. The club of your next league match is not on the list.</p>
-
-        <section className="ff-past" aria-label="Past friendly matches">
-          <h2>{slot === null ? "Friendlies" : `Round ${slot + 1} friendlies`}</h2>
-          {past.length === 0 ? (
-            <p className="ff-none">No friendlies this round yet. Pick a club and play the first one.</p>
-          ) : (
-            <ul>
-              {past.map((f) => {
-                const h = clubs.find((c) => c.id === f.home_club), a = clubs.find((c) => c.id === f.away_club);
-                const o = outcome(f);
-                return (
-                  <li key={`${f.after_matchday}-${f.home_club}-${f.away_club}`}>
-                    <span className="ff-h">{h && <img src={h.logo} alt="" />}{name(f.home_club)}</span>
-                    <b className="ff-sc">{f.home_score} - {f.away_score}</b>
-                    <span className="ff-a">{a && <img src={a.logo} alt="" />}{name(f.away_club)}{f.opp_manager ? <em> · vs {f.opp_manager}</em> : null}</span>
-                    <i className={`ff-res is-${o}`}>{o === "win" ? "Win" : o === "loss" ? "Loss" : "Draw"}</i>
-                    {f.events?.length ? <button type="button" className="ff-stats" onClick={() => setStatsOf(f)}>Players & stats</button> : null}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-      </div>
+    <>
+      <FriendliesBoard
+        clubName={name(myClub)}
+        crest={logo(myClub)}
+        squadRating={myRating}
+        seasonText={season ? seasonLabel(season) : undefined}
+        beforeMatchday={slot === null ? null : slot + 1}
+        slots={slots}
+        played={count}
+        total={FRIENDLIES_PER_ROUND}
+        opponents={sheet}
+        busy={busy}
+        error={error}
+        closed={closed}
+        onBack={() => router.push("/game/dashboard")}
+        onPlay={play}
+        onStats={(p) => {
+          const found = inRound.find((f) => name(f.home_club) === p.home && name(f.away_club) === p.away && f.home_score === p.hs && f.away_score === p.as);
+          if (found) setStatsOf(found);
+        }}
+      />
 
       {statsOf?.events && (
         <MatchStats homeClub={statsOf.home_club} awayClub={statsOf.away_club} homeScore={statsOf.home_score} awayScore={statsOf.away_score} events={statsOf.events} label="Friendly match" onClose={() => setStatsOf(null)} />
@@ -296,6 +303,6 @@ export default function FriendliesPage() {
           }}
         />
       )}
-    </main>
+    </>
   );
 }
