@@ -13,6 +13,8 @@ import { allClubs as clubs } from "./leagueClubs.ts";
 import { egyptRatings } from "./egypt.ts";
 import { africaRatings } from "./africa.ts";
 import { europeRatings } from "./europeClubs.ts";
+import { laligaRatings } from "./laliga.ts";
+import { serieaRatings } from "./seriea.ts";
 import { pickScorers, type Squads } from "./goals.ts";
 import { bestEleven, squads as baseSquads, type FormationName, type Player } from "./squads.ts";
 import { absenceOn, availableSquad, injuryBonus } from "./availability.ts";
@@ -81,8 +83,10 @@ export function formOf(clubId: string, season: string): number {
 /** How much of the gap between two ratings counts in a match (the rest is football being football). */
 const GAP = 0.8;
 
+// The league's own file comes before the European cup list, so a Serie A club is
+// rated by seriea.ts even though it also plays in Europe.
 export function getRating(clubId: string) {
-  return clubRatings[clubId] ?? egyptRatings[clubId] ?? africaRatings[clubId] ?? europeRatings[clubId] ?? 72;
+  return clubRatings[clubId] ?? egyptRatings[clubId] ?? africaRatings[clubId] ?? serieaRatings[clubId] ?? europeRatings[clubId] ?? laligaRatings[clubId] ?? 72;
 }
 
 // ---- seeded random numbers ----
