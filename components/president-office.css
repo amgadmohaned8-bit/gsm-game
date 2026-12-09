@@ -1,0 +1,306 @@
+/* =========================================================
+   The president's office, broadcast look.
+
+   The photograph stays the hero: it fills the screen behind
+   everything. On top sit the same pieces the match screen
+   uses — a thin brass edge, deep navy panels, condensed
+   numerals — so the office belongs to the same broadcast as
+   the training ground and the manager profile.
+   ========================================================= */
+
+.pof {
+  --brass: #e3b258;
+  --brass-hi: #f7db96;
+  --brass-lo: #a47a2c;
+  --brass-ink: #1a1204;
+  --ink-0: #06080c;
+  --ink-1: #0d1424;
+  --chalk: #f2ede0;
+  --chalk-2: #b4b9c4;
+  --chalk-3: #8a93a3;
+  --line: rgba(236, 228, 208, 0.1);
+  --line-2: rgba(236, 228, 208, 0.18);
+  --card-red: #ee6a60;
+
+  position: relative;
+  isolation: isolate;
+  height: 100svh;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: #06080c;
+  color: var(--chalk);
+  font-family: var(--font-text), system-ui, sans-serif;
+}
+
+/* ---------- the office itself: one photograph, edge to edge ---------- */
+.pof-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: #1a0f08;
+  cursor: pointer;
+}
+.pof-pic { position: absolute; inset: 0; display: block; }
+.pof-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 26%;
+  user-select: none;
+  -webkit-user-drag: none;
+  animation: pof-drift 30s ease-in-out infinite alternate;
+}
+@keyframes pof-drift { from { transform: scale(1.02); } to { transform: scale(1.07); } }
+
+.pof-shade {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(3, 5, 10, 0.62), transparent 38%, transparent 62%, rgba(3, 5, 10, 0.52)),
+    linear-gradient(180deg, rgba(3, 5, 10, 0.68), transparent 30%, transparent 48%, rgba(3, 5, 10, 0.86));
+}
+
+/* ---------- the top strip ---------- */
+.pof-top { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.pof button { font: inherit; color: inherit; cursor: pointer; }
+.pof button:focus-visible,
+.pof a:focus-visible { outline: 2px solid var(--brass-hi); outline-offset: 2px; }
+
+.pof-back {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--line-2);
+  background: rgba(8, 12, 20, 0.6);
+  color: var(--chalk);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.pof-back:hover { border-color: rgba(227, 178, 88, 0.6); color: var(--brass-hi); }
+
+.pof-id { display: grid; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.pof-kicker {
+  font: 800 9px/1 var(--font-display);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--brass);
+}
+.pof-name {
+  margin: 0;
+  font: 800 clamp(18px, 2.4vw, 24px)/1 var(--font-display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--chalk);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pof-plus {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid rgba(227, 178, 88, 0.5);
+  background: rgba(8, 12, 20, 0.6);
+  color: var(--brass-hi);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.pof-plus:hover { background: var(--brass); color: var(--brass-ink); }
+
+/* the game menu keeps its own button; only the colours follow the office */
+.pof-top .gm-burger {
+  border-radius: 10px;
+  border: 1px solid var(--line-2);
+  background: rgba(8, 12, 20, 0.6);
+  color: var(--chalk);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.pof-top .gm-burger:hover { border-color: rgba(227, 178, 88, 0.6); color: var(--brass-hi); }
+
+/* ---------- the club's card: one navy panel, brass edge ---------- */
+.pof-card {
+  background: linear-gradient(180deg, rgba(13, 20, 36, 0.97), rgba(6, 10, 19, 0.98));
+  border: 1px solid rgba(227, 178, 88, 0.34);
+  border-radius: 12px;
+  box-shadow: 0 26px 54px -34px #000, inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(14px) saturate(1.05);
+  -webkit-backdrop-filter: blur(14px) saturate(1.05);
+  overflow: hidden;
+}
+.pof-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 12px 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+/* the crest sits on a small cream plate: most club badges carry black type */
+.pof-plate {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  background: rgba(242, 237, 224, 0.94);
+  box-shadow: inset 0 1px 0 #fff, 0 6px 12px -8px #000;
+}
+.pof-crest { width: 23px; height: 23px; object-fit: contain; }
+.pof-who { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pof-office {
+  margin: 0;
+  font: 800 clamp(17px, 2.1vw, 21px)/1 var(--font-ar), var(--font-display);
+  color: var(--chalk);
+}
+.pof-club {
+  font: 800 11px/1 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--brass-hi);
+  white-space: nowrap;
+}
+
+.pof-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+}
+.pof-stat { padding: 7px 12px 9px; border-inline-start: 1px solid var(--line); min-width: 0; }
+.pof-stat:first-child { border-inline-start: 0; }
+.pof-stat dt {
+  margin: 0;
+  font: 700 10px/1.2 var(--font-ar), var(--font-text), system-ui, sans-serif;
+  color: var(--chalk-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pof-stat dd {
+  margin: 3px 0 0;
+  font: 800 clamp(20px, 2.6vw, 26px)/1 var(--font-display);
+  letter-spacing: 0.02em;
+  color: var(--brass-hi);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pof-stat dd small {
+  margin-inline-start: 2px;
+  font-size: 0.55em;
+  color: var(--chalk-3);
+  letter-spacing: 0.08em;
+}
+.pof-stat.is-quiet dd { color: var(--chalk); font-size: clamp(15px, 1.9vw, 19px); }
+
+/* ---------- what he can do from the desk ---------- */
+.pof-actions {
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 10px;
+}
+.pof-talk {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  border-radius: 12px;
+  border: 1px solid rgba(247, 219, 150, 0.9);
+  background: linear-gradient(180deg, #f2cd82, #d0a04a);
+  color: var(--brass-ink);
+  font: 800 15px/1 var(--font-ar), var(--font-display);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  box-shadow: 0 14px 30px -18px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  transition: filter 0.18s, transform 0.18s;
+}
+.pof-talk:hover { filter: brightness(1.06); }
+.pof-talk:active { transform: translateY(1px); }
+
+.pof-quit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 46px;
+  border-radius: 12px;
+  border: 1px solid rgba(238, 106, 96, 0.42);
+  background: rgba(10, 8, 12, 0.72);
+  color: #ffb7b0;
+  font: 700 13px/1 var(--font-ar), var(--font-text), system-ui, sans-serif;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: background 0.18s, color 0.18s, border-color 0.18s;
+}
+.pof-quit:hover { background: #e5483c; border-color: #e5483c; color: #fff; }
+
+/* ---------- upright phones: the photo keeps the middle of the screen ---------- */
+@media (max-width: 640px) and (orientation: portrait) {
+  .pof { gap: 8px; }
+  .pof-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pof-stat { padding: 7px 10px 8px; }
+  .pof-stat:nth-child(odd) { border-inline-start: 0; }
+  .pof-stat:nth-child(n + 3) { border-top: 1px solid var(--line); }
+  .pof-actions { grid-template-columns: minmax(0, 1fr) minmax(0, 0.82fr); }
+  .pof-photo { object-position: 50% 22%; }
+}
+
+/* ---------- held sideways: everything on one line, the photo carries the screen ---------- */
+@media (orientation: landscape) {
+  /* the desk sits along the bottom: his face keeps the middle of the screen */
+  .pof { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); grid-template-rows: auto 1fr auto; column-gap: 12px; }
+  .pof-top { grid-column: 1 / -1; grid-row: 1; }
+  .pof-card { grid-column: 1; grid-row: 3; align-self: end; max-width: none; margin: 0; }
+  .pof-actions { grid-column: 2; grid-row: 3; align-self: end; margin: 0; max-width: none; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
+  .pof-photo { object-position: 50% 48%; animation: none; }
+  .pof-shade {
+    background:
+      linear-gradient(180deg, rgba(3, 5, 10, 0.62), transparent 30%, transparent 62%, rgba(3, 5, 10, 0.7)),
+      linear-gradient(90deg, rgba(3, 5, 10, 0.5), transparent 30%, transparent 70%, rgba(3, 5, 10, 0.5));
+  }
+  .pof-talk, .pof-quit { min-height: 42px; }
+}
+
+@media (orientation: landscape) and (max-width: 800px) {
+  .pof-talk { font-size: 13px; padding-inline: 10px; }
+  .pof-quit { font-size: 12px; padding-inline: 9px; gap: 5px; }
+}
+
+@media (orientation: landscape) and (max-height: 460px) {
+  .pof { gap: 8px; padding-block: 8px; }
+  .pof-card-head { padding: 5px 10px 4px; }
+  .pof-stat { padding: 5px 10px 7px; }
+  .pof-stat dd { font-size: 21px; }
+  .pof-talk, .pof-quit { min-height: 40px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pof-photo { animation: none; }
+}
