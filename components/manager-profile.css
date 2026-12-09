@@ -1,0 +1,374 @@
+/* =========================================================
+   The manager profile, broadcast look.
+
+   Same language as the match screen and the training ground:
+   deep navy panels with a thin brass edge, condensed numerals,
+   brass for the record. The first screen carries the card, the
+   six numbers and the sections' tabs; everything else scrolls.
+   ========================================================= */
+
+.mpf {
+  --brass: #e3b258;
+  --brass-hi: #f7db96;
+  --brass-lo: #a47a2c;
+  --brass-ink: #1a1204;
+  --ink-0: #06080c;
+  --ink-1: #0d1424;
+  --chalk: #f2ede0;
+  --chalk-2: #b4b9c4;
+  --chalk-3: #8a93a3;
+  --line: rgba(236, 228, 208, 0.1);
+  --line-2: rgba(236, 228, 208, 0.18);
+  --pitch: #3fd79a;
+  --card-red: #ee6a60;
+
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  min-height: 100dvh;
+  padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: #06080c;
+  color: var(--chalk);
+  font-family: var(--font-text), system-ui, sans-serif;
+}
+.mpf-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background: url("/images/stadium-night.jpg") center / cover no-repeat;
+  filter: saturate(0.4) brightness(0.22);
+}
+.mpf-shade {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 55% 45% at 8% 0%, rgba(227, 178, 88, 0.12), transparent 62%),
+    radial-gradient(ellipse 70% 65% at 92% 100%, rgba(38, 74, 138, 0.32), transparent 70%),
+    linear-gradient(180deg, rgba(6, 8, 12, 0.72), #06080c 78%);
+}
+
+.mpf button { font: inherit; color: inherit; cursor: pointer; }
+.mpf button:focus-visible,
+.mpf a:focus-visible { outline: 2px solid var(--brass-hi); outline-offset: 2px; }
+
+/* ---------- the top strip ---------- */
+.mpf-top { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.mpf-back {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--chalk);
+}
+.mpf-back:hover { border-color: rgba(227, 178, 88, 0.5); color: var(--brass-hi); }
+.mpf-id { display: flex; align-items: baseline; gap: 10px; min-width: 0; flex: 1 1 auto; }
+.mpf-kicker {
+  font: 800 9px/1 var(--font-display);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--brass);
+  white-space: nowrap;
+}
+.mpf-sub {
+  font: 800 9px/1 var(--font-display);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--chalk-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mpf .gm-burger {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  border-radius: 10px;
+  border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--chalk);
+}
+.mpf .gm-burger:hover { border-color: rgba(227, 178, 88, 0.5); color: var(--brass-hi); }
+
+.mpf-wrap { display: grid; gap: 8px; padding-top: 8px; }
+
+/* ---------- the card ---------- */
+.mpf-hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid rgba(227, 178, 88, 0.24);
+  border-radius: 12px;
+  background:
+    radial-gradient(ellipse 60% 120% at 0% 0%, rgba(227, 178, 88, 0.1), transparent 60%),
+    linear-gradient(180deg, rgba(15, 23, 40, 0.94), rgba(8, 12, 21, 0.97));
+  box-shadow: 0 20px 44px -30px #000, inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.mpf-face {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 2px solid var(--brass);
+  border-radius: 8px;
+  background: radial-gradient(circle at 50% 30%, #26314a, #0a0f1a);
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+}
+.mpf-face img { width: 100%; height: 100%; object-fit: cover; }
+.mpf-face > span { font: 900 44px/1 var(--font-display); color: var(--brass-hi); }
+.mpf-pen {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: linear-gradient(180deg, var(--brass-hi), var(--brass));
+  color: var(--brass-ink);
+}
+
+.mpf-who { min-width: 0; display: grid; gap: 6px; }
+.mpf-who h1 {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: 900 clamp(26px, 6.4vh, 42px)/0.94 var(--font-display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--chalk);
+}
+.mpf-club { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mpf-club img { width: 26px; height: 26px; object-fit: contain; flex: none; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6)); }
+.mpf-club b { display: block; font: 800 12px/1.2 var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--chalk); }
+.mpf-club small { color: var(--chalk-3); font-size: 10px; }
+
+/* the coach level: a brass ring with the number inside */
+.mpf-level { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
+.mpf-ring { position: relative; width: 78px; height: 78px; flex: none; display: grid; place-items: center; }
+.mpf-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.mpf-ring circle { fill: none; stroke-width: 8; }
+.mpf-ring .bg { stroke: rgba(255, 255, 255, 0.1); }
+.mpf-ring .fg { stroke: var(--brass); stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(227, 178, 88, 0.45)); }
+.mpf-ring b { font: 900 30px/1 var(--font-display); color: var(--brass-hi); font-variant-numeric: tabular-nums; }
+.mpf-lv { display: grid; gap: 1px; }
+.mpf-lv small { font: 800 8px/1 var(--font-display); letter-spacing: 0.18em; text-transform: uppercase; color: var(--chalk-3); }
+.mpf-lv em { font-style: normal; font-size: 10px; color: var(--chalk-2); line-height: 1.3; white-space: nowrap; }
+
+/* ---------- the record ---------- */
+.mpf-stats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.mpf-stats li {
+  padding: 7px 10px 8px;
+  border: 1px solid rgba(227, 178, 88, 0.18);
+  border-top: 2px solid rgba(227, 178, 88, 0.55);
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(15, 23, 40, 0.9), rgba(8, 12, 21, 0.95));
+}
+.mpf-stats b { display: block; font: 900 clamp(18px, 4.6vh, 26px)/1 var(--font-display); color: var(--brass-hi); font-variant-numeric: tabular-nums; }
+.mpf-stats span { display: block; margin-top: 2px; font: 800 7.5px/1 var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--chalk-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- the tabs ---------- */
+.mpf-nav { display: flex; gap: 6px; }
+.mpf-nav button {
+  flex: 1 1 0;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--chalk-2);
+  font: 800 8.5px/1 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.mpf-nav button:hover { border-color: rgba(227, 178, 88, 0.55); color: var(--brass-hi); background: rgba(227, 178, 88, 0.08); }
+
+.mpf-note {
+  margin: 0;
+  padding: 7px 11px;
+  border-left: 2px solid var(--brass);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--chalk);
+  font-size: 11px;
+}
+
+/* ---------- sections ---------- */
+.mpf-sec { display: grid; gap: 8px; scroll-margin-top: 10px; }
+.mpf-sh { display: flex; align-items: end; justify-content: space-between; gap: 12px; padding: 2px 2px 0; }
+.mpf-sh h2 { margin: 1px 0 0; font: 900 clamp(18px, 3.4vh, 26px)/1 var(--font-display); letter-spacing: 0.05em; text-transform: uppercase; }
+.mpf-more { display: inline-flex; align-items: center; gap: 5px; color: var(--brass-hi); font: 800 9px/1 var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none; white-space: nowrap; }
+.mpf-more:hover { color: var(--chalk); }
+
+.mpf-panel {
+  padding: 10px 12px 12px;
+  border: 1px solid rgba(227, 178, 88, 0.2);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(15, 23, 40, 0.94), rgba(8, 12, 21, 0.97));
+  box-shadow: 0 20px 44px -30px #000, inset 0 1px 0 rgba(255, 255, 255, 0.045);
+}
+.mpf-panel h3 {
+  margin: 0 0 7px;
+  font: 800 9px/1 var(--font-display);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--chalk-3);
+}
+
+.mpf-ach { display: grid; grid-template-columns: 1.5fr 1fr; gap: 8px; align-items: start; }
+
+/* next up: one row per achievement, a brass bar, the count on the right */
+.mpf-next { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.mpf-next li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-left: 2px solid rgba(227, 178, 88, 0.5);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.025);
+}
+.mpf-next li.t-medium { border-left-color: #74a9d8; }
+.mpf-next li.t-hard { border-left-color: #b58ce0; }
+.mpf-next li.t-legend { border-left-color: var(--brass-hi); }
+.mpf-ico { font-size: 17px; text-align: center; line-height: 1; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Noto Emoji", sans-serif; }
+.mpf-nx { display: grid; gap: 3px; min-width: 0; }
+.mpf-nx strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 11px/1.2 var(--font-text), system-ui, sans-serif; color: var(--chalk); }
+.mpf-nx small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9.5px; color: var(--chalk-3); }
+.mpf-nx i { display: block; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.mpf-nx em { display: block; height: 100%; background: linear-gradient(90deg, var(--brass-lo), var(--brass-hi)); }
+.mpf-next b { font: 900 12px/1 var(--font-display); color: var(--brass-hi); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mpf-next b i { font-style: normal; color: var(--chalk-3); }
+
+/* your best: the medals, in the tier's colour */
+.mpf-medals { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 6px; }
+.mpf-medals li {
+  aspect-ratio: 1;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Noto Emoji", sans-serif;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  border-radius: 50%;
+  border: 1px solid rgba(78, 201, 160, 0.55);
+  background: rgba(78, 201, 160, 0.1);
+}
+.mpf-medals li.t-medium { border-color: rgba(116, 169, 216, 0.6); background: rgba(116, 169, 216, 0.12); }
+.mpf-medals li.t-hard { border-color: rgba(181, 140, 224, 0.6); background: rgba(181, 140, 224, 0.12); }
+.mpf-medals li.t-legend { border-color: rgba(247, 219, 150, 0.7); background: rgba(227, 178, 88, 0.14); }
+.mpf-medals li.mpf-empty { aspect-ratio: auto; grid-column: 1 / -1; padding: 14px; border-radius: 6px; border: 1px dashed var(--line-2); background: none; color: var(--chalk-3); font-size: 11px; text-align: center; }
+
+/* friends: the shared panel, kept in the same frame */
+.mpf-friends { padding: 10px 12px; }
+
+/* edit: the photo and the name */
+.mpf-edit { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; }
+.mpf-photo {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  cursor: pointer;
+  border: 1px dashed rgba(227, 178, 88, 0.5);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--brass);
+  font: 800 16px var(--font-display);
+  letter-spacing: 0.1em;
+}
+.mpf-photo img { width: 100%; height: 100%; object-fit: cover; }
+.mpf-photo i {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px;
+  background: rgba(4, 6, 10, 0.82);
+  color: var(--chalk-2);
+  font: 800 8px/1 var(--font-display);
+  font-style: normal;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.mpf-photo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.mpf-field { display: grid; gap: 6px; max-width: 420px; }
+.mpf-field > label { font: 800 8px/1 var(--font-display); letter-spacing: 0.18em; text-transform: uppercase; color: var(--chalk-3); }
+.mpf-field input {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--chalk);
+  font-size: 14px;
+}
+.mpf-field input:focus { outline: none; border-color: rgba(227, 178, 88, 0.7); }
+.mpf-btn {
+  justify-self: start;
+  min-height: 32px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--brass-hi), var(--brass) 60%, var(--brass-lo));
+  color: var(--brass-ink);
+  font: 900 10px/1 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+}
+.mpf-btn:disabled { filter: grayscale(0.8) brightness(0.6); cursor: not-allowed; }
+.mpf-field small { color: var(--chalk-3); font-size: 9.5px; }
+
+/* ---------- upright phone ---------- */
+@media (orientation: portrait) {
+  .mpf-hero { grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; }
+  .mpf-face { width: 88px; height: 88px; }
+  .mpf-face > span { font-size: 40px; }
+  .mpf-level { grid-column: 1 / -1; justify-content: flex-start; gap: 12px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+  .mpf-ring { width: 64px; height: 64px; }
+  .mpf-ring b { font-size: 24px; }
+  .mpf-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mpf-stats b { font-size: 22px; }
+  .mpf-ach { grid-template-columns: minmax(0, 1fr); }
+  .mpf-who h1 { font-size: clamp(24px, 7.4vw, 34px); }
+}
+
+@media (max-width: 560px) {
+  .mpf-sub { display: none; }
+  .mpf-edit { grid-template-columns: minmax(0, 1fr); }
+  .mpf-photo { width: 84px; height: 84px; }
+}
+
+/* ---------- sideways phone: the card, the record and the tabs on one screen ---------- */
+@media (orientation: landscape) and (max-height: 560px) {
+  .mpf { padding-bottom: 16px; }
+  .mpf-wrap { gap: 7px; padding-top: 7px; }
+  .mpf-hero { padding: 10px 12px; gap: 12px; }
+  .mpf-face { width: 86px; height: 86px; }
+  .mpf-face > span { font-size: 38px; }
+  .mpf-who h1 { font-size: clamp(24px, 7.6vh, 34px); }
+  .mpf-ring { width: 66px; height: 66px; }
+  .mpf-ring b { font-size: 26px; }
+  .mpf-stats li { padding: 6px 9px 7px; }
+  .mpf-stats b { font-size: clamp(17px, 5.6vh, 22px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mpf-nav button, .mpf-back, .mpf .gm-burger { transition: none; }
+}
