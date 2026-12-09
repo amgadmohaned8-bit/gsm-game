@@ -269,11 +269,9 @@
   white-space: normal; overflow: hidden; overflow-wrap: break-word; word-break: normal;
   text-align: left;
 }
+/* the name needs the whole card width to fit two lines, so the flag sits on the position row */
 .lu .fc-name > :first-child {
-  width: auto; height: 7px; flex: none;
-  display: inline-block; vertical-align: -1px;
-  margin-right: 3px;
-  border-radius: 1px;
+  display: none;
 }
 .lu .fc-roles { position: absolute; top: -6px; right: -6px; z-index: 5; display: flex; gap: 3px; }
 .lu .fc-cap, .lu .fc-pk {
