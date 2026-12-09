@@ -1,0 +1,495 @@
+/* =========================================================
+   Friendly night, broadcast look.
+
+   The round is five scoreboards on one board: what is done
+   reads like a result, what is open waits for a club. Under
+   them a rail of the clubs nearest your squad, one tap each.
+   Same language as the match screen: deep navy panels, a thin
+   brass edge, condensed numerals, brass for anything that
+   matters. One screen, no scroll, held either way.
+   ========================================================= */
+
+.fmb {
+  --brass: #e3b258;
+  --brass-hi: #f7db96;
+  --brass-lo: #a47a2c;
+  --brass-ink: #1a1204;
+  --ink-0: #06080c;
+  --ink-1: #0d1424;
+  --chalk: #f2ede0;
+  --chalk-2: #b4b9c4;
+  --chalk-3: #8a93a3;
+  --line: rgba(236, 228, 208, 0.1);
+  --line-2: rgba(236, 228, 208, 0.18);
+  --pitch: #3fd79a;
+  --card-red: #ee6a60;
+
+  position: relative;
+  isolation: isolate;
+  height: 100svh;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+  padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: #06080c;
+  color: var(--chalk);
+  font-family: var(--font-text), system-ui, sans-serif;
+}
+.fmb-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 55% 45% at 8% 0%, rgba(227, 178, 88, 0.1), transparent 62%),
+    radial-gradient(ellipse 70% 65% at 92% 100%, rgba(38, 74, 138, 0.3), transparent 70%),
+    linear-gradient(180deg, #0a0d15, #05070b 72%);
+}
+.fmb button { font-family: inherit; color: inherit; cursor: pointer; }
+.fmb button:focus-visible { outline: 2px solid var(--brass-hi); outline-offset: 2px; }
+
+/* ---------- the top strip ---------- */
+.fmb-top { display: flex; align-items: center; gap: 10px; min-height: 40px; flex: none; }
+.fmb-back {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--chalk);
+}
+.fmb-back:hover { border-color: rgba(227, 178, 88, 0.5); color: var(--brass-hi); }
+.fmb-id { display: grid; gap: 1px; min-width: 0; flex: 1 1 auto; }
+.fmb-kicker {
+  font: 800 9px/1 var(--font-display);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--brass);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fmb-title {
+  margin: 0;
+  font: 800 clamp(19px, 2.5vw, 25px)/1 var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.fmb-season {
+  flex: none;
+  padding: 5px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  font: 800 11px/1 var(--font-display);
+  letter-spacing: 0.12em;
+  color: var(--chalk-2);
+}
+.fmb-top .gm-burger {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--chalk);
+}
+
+/* ---------- the board ---------- */
+.fmb-main {
+  display: grid;
+  grid-template-columns: minmax(170px, 208px) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 8px;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+.fmb-side { grid-column: 1; grid-row: 1; }
+.fmb-slots { grid-column: 2; grid-row: 1; }
+.fmb-rail { grid-column: 1 / -1; grid-row: 2; }
+
+.fmb-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(227, 178, 88, 0.2);
+  background: linear-gradient(180deg, rgba(15, 23, 40, 0.94), rgba(8, 12, 21, 0.97));
+  box-shadow: 0 20px 44px -30px #000, inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  min-width: 0;
+}
+.fmb-side-id { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.fmb-plate {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: rgba(242, 237, 224, 0.94);
+  box-shadow: inset 0 1px 0 #fff, 0 8px 16px -10px #000;
+}
+.fmb-crest { width: 30px; height: 30px; object-fit: contain; }
+.fmb-side-who { min-width: 0; }
+.fmb-side-kicker {
+  display: block;
+  font: 800 8px/1 var(--font-display);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--chalk-3);
+}
+.fmb-side-name {
+  display: block;
+  margin-top: 3px;
+  font: 800 16px/1.05 var(--font-display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fmb-side-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0; }
+.fmb-side-stats div { padding: 6px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line); }
+.fmb-side-stats dt {
+  font: 800 8px/1 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--chalk-3);
+}
+.fmb-side-stats dd {
+  margin: 3px 0 0;
+  font: 800 22px/1 var(--font-display);
+  color: var(--brass-hi);
+  font-variant-numeric: tabular-nums;
+}
+.fmb-side-stats dd small { font-size: 0.55em; color: var(--chalk-3); }
+.fmb-dots { display: flex; gap: 4px; margin-top: auto; }
+.fmb-dots i { flex: 1 1 0; height: 4px; border-radius: 2px; background: rgba(236, 228, 208, 0.14); }
+.fmb-dots i.is-on { background: var(--brass); box-shadow: 0 0 8px rgba(227, 178, 88, 0.5); }
+
+/* five scoreboards: a result when played, a slot when open */
+.fmb-slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; min-height: 0; }
+.fmb-slot {
+  position: relative;
+  display: grid;
+  min-height: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(227, 178, 88, 0.2);
+  background: linear-gradient(180deg, rgba(15, 23, 40, 0.94), rgba(8, 12, 21, 0.97));
+  box-shadow: 0 20px 44px -30px #000, inset 0 1px 0 rgba(255, 255, 255, 0.045);
+}
+.fmb-slot.is-open { border-style: dashed; border-color: rgba(227, 178, 88, 0.3); background: linear-gradient(180deg, rgba(13, 19, 33, 0.66), rgba(7, 10, 18, 0.76)); }
+.fmb-slot-n {
+  position: absolute;
+  top: 7px;
+  left: 9px;
+  font: 800 8px/1 var(--font-display);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--chalk-3);
+}
+.fmb-slot-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 20px 8px 9px;
+  border: 0;
+  background: none;
+  text-align: center;
+  min-width: 0;
+  min-height: 0;
+}
+.fmb-slot-body:disabled { cursor: default; }
+.fmb-versus { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; }
+.fmb-versus img { width: clamp(20px, 2.8vw, 30px); height: clamp(20px, 2.8vw, 30px); object-fit: contain; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.65)); }
+.fmb-versus b {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  font: 800 clamp(20px, 2.7vw, 28px)/1 var(--font-display);
+  color: var(--brass-hi);
+  font-variant-numeric: tabular-nums;
+}
+.fmb-versus b i { font-style: normal; color: var(--chalk-3); font-size: 0.6em; }
+.fmb-out {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font: 800 8px/1.4 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #04140f;
+}
+.fmb-out.is-win { background: var(--pitch); }
+.fmb-out.is-draw { background: #c9b184; color: #241a06; }
+.fmb-out.is-loss { background: var(--card-red); color: #2a0705; }
+.fmb-slot-who {
+  display: block;
+  max-width: 100%;
+  font: 600 9px/1.25 var(--font-text), system-ui, sans-serif;
+  color: var(--chalk-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fmb-plus {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px dashed rgba(227, 178, 88, 0.6);
+  color: var(--brass-hi);
+  font: 400 19px/1 var(--font-display);
+}
+.fmb-slot-cta {
+  font: 800 10px/1 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--chalk-2);
+}
+.fmb-slot.is-open .fmb-slot-body:hover .fmb-plus { border-color: var(--brass-hi); background: rgba(227, 178, 88, 0.12); }
+
+/* ---------- the rail: the clubs nearest to your squad ---------- */
+.fmb-rail { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.fmb-rail-head { display: flex; align-items: center; gap: 8px; }
+.fmb-rail-title {
+  font: 800 10px/1 var(--font-display);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--brass);
+}
+.fmb-rail-hint { font-size: 10px; color: var(--chalk-3); }
+.fmb-rail-all {
+  margin-left: auto;
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--chalk-2);
+  font: 800 9px/1 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.fmb-rail-all:hover:not(:disabled) { border-color: rgba(227, 178, 88, 0.5); color: var(--brass-hi); }
+.fmb-rail-all:disabled { opacity: 0.4; cursor: default; }
+.fmb-rail-list { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; min-height: 0; overflow: hidden; flex: 1 1 auto; }
+.fmb-rail-list > li { display: grid; min-height: 0; }
+.fmb-card {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 16px 8px 8px;
+  border-radius: 11px;
+  border: 1px solid var(--line-2);
+  background: linear-gradient(180deg, rgba(17, 25, 42, 0.9), rgba(8, 12, 21, 0.94));
+  text-align: center;
+  min-width: 0;
+  transition: border-color 0.16s, transform 0.16s, background 0.16s;
+}
+.fmb-card:hover:not(:disabled) { border-color: rgba(227, 178, 88, 0.6); transform: translateY(-1px); }
+.fmb-card:disabled { opacity: 0.5; cursor: default; }
+.fmb-card.is-best { border-color: rgba(247, 219, 150, 0.75); background: linear-gradient(180deg, rgba(38, 32, 18, 0.9), rgba(10, 13, 22, 0.95)); }
+.fmb-card.is-pal { border-color: rgba(63, 215, 154, 0.45); }
+.fmb-card-tag {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 9px;
+  border-radius: 0 0 6px 6px;
+  background: var(--brass);
+  color: var(--brass-ink);
+  font: 800 7px/1.5 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.fmb-card-plate {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: rgba(242, 237, 224, 0.92);
+  box-shadow: inset 0 1px 0 #fff, 0 8px 14px -10px #000;
+}
+.fmb-card-plate img { width: 27px; height: 27px; object-fit: contain; }
+.fmb-card-name {
+  max-width: 100%;
+  font: 800 11px/1.15 var(--font-display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fmb-card-sub {
+  max-width: 100%;
+  font-size: 8.5px;
+  color: var(--chalk-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fmb-card.is-pal .fmb-card-sub { color: var(--pitch); }
+.fmb-card-num {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font: 800 16px/1 var(--font-display);
+  color: var(--brass-hi);
+  font-variant-numeric: tabular-nums;
+}
+.fmb-card-num i { font-style: normal; font-size: 8.5px; font-family: var(--font-text), system-ui, sans-serif; color: var(--chalk-3); }
+.fmb-card-num i.is-up { color: #ff9a92; }
+.fmb-card-go {
+  margin-top: auto;
+  padding: 6px 16px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #f2cd82, #d0a04a);
+  color: var(--brass-ink);
+  font: 800 9.5px/1 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  box-shadow: 0 8px 16px -12px #000;
+}
+.fmb-card-num i.is-down { color: var(--pitch); }
+
+.fmb-error {
+  flex: none;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(238, 106, 96, 0.5);
+  background: rgba(238, 106, 96, 0.12);
+  color: #ffd6cf;
+  font-size: 12px;
+}
+
+/* ---------- the foot ---------- */
+.fmb-foot { flex: none; display: grid; gap: 6px; }
+.fmb-closed { margin: 0; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.03); color: var(--chalk-2); font-size: 12px; }
+.fmb-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font: 700 9px/1 var(--font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--chalk-3);
+}
+.fmb-legend i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.fmb-legend i.is-win { background: var(--pitch); }
+.fmb-legend i.is-draw { background: #c9b184; }
+.fmb-legend i.is-loss { background: var(--card-red); }
+.fmb-legend span { margin-left: auto; letter-spacing: 0.04em; color: rgba(138, 147, 163, 0.85); text-transform: none; font-family: var(--font-text), system-ui, sans-serif; font-size: 10px; }
+
+/* ---------- the opponent sheet ---------- */
+.fmb-sheet-bg { position: fixed; inset: 0; z-index: 70; display: grid; align-items: end; justify-items: center; padding: 10px; background: rgba(2, 3, 6, 0.72); backdrop-filter: blur(5px); animation: fmb-fade 0.18s ease-out; }
+@keyframes fmb-fade { from { opacity: 0; } }
+.fmb-sheet {
+  width: min(720px, 100%);
+  max-height: min(78svh, 560px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  border: 1px solid rgba(227, 178, 88, 0.34);
+  background: linear-gradient(180deg, #0e1726, #070a12);
+  box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+}
+.fmb-sheet header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px 8px; border-bottom: 1px solid var(--line); }
+.fmb-sheet-kicker { font: 800 8px/1 var(--font-display); letter-spacing: 0.2em; text-transform: uppercase; color: var(--brass); }
+.fmb-sheet h2 { margin: 3px 0 0; font: 800 19px/1 var(--font-display); letter-spacing: 0.03em; text-transform: uppercase; }
+.fmb-x { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line-2); background: transparent; color: var(--chalk-2); font-size: 20px; line-height: 1; }
+.fmb-x:hover { border-color: var(--brass); color: var(--brass-hi); }
+.fmb-sheet-note { margin: 0; padding: 8px 14px 6px; font-size: 11px; color: var(--chalk-3); }
+.fmb-list { list-style: none; margin: 0; padding: 0 8px 10px; display: grid; gap: 5px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.fmb-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.025);
+  text-align: left;
+}
+.fmb-row:hover:not(:disabled) { border-color: rgba(227, 178, 88, 0.5); background: rgba(227, 178, 88, 0.07); }
+.fmb-row:disabled { opacity: 0.5; }
+.fmb-row img, .fmb-row-blank { width: 30px; height: 30px; object-fit: contain; flex: none; }
+.fmb-row-who { display: grid; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.fmb-row-who strong { font: 800 14px/1.1 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fmb-row-who small { display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--chalk-3); }
+.fmb-row.is-pal .fmb-row-who small { color: var(--brass-hi); }
+.fmb-row-diff { font-style: normal; padding: 1px 5px; border-radius: 4px; background: rgba(255, 255, 255, 0.07); font-variant-numeric: tabular-nums; }
+.fmb-row-rating { font: 800 17px/1 var(--font-display); color: var(--brass-hi); font-variant-numeric: tabular-nums; }
+.fmb-row-go {
+  flex: none;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #f2cd82, #d0a04a);
+  color: var(--brass-ink);
+  font: 800 11px/1 var(--font-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.fmb-none { padding: 14px; text-align: center; color: var(--chalk-3); font-size: 12px; }
+
+/* ---------- upright phones: the five slots stack, the rail keeps its row ---------- */
+@media (max-width: 760px) and (orientation: portrait) {
+  .fmb-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+  .fmb-side { grid-column: 1; grid-row: 1; }
+  .fmb-slots { grid-column: 1; grid-row: 2; grid-template-rows: repeat(5, minmax(0, 1fr)); }
+  .fmb-slot { width: 100%; }
+  .fmb-rail { grid-column: 1; grid-row: 3; }
+  .fmb-kicker { font-size: 8px; letter-spacing: 0.14em; }
+  .fmb-slot { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+  .fmb-slot-n { padding-left: 12px; }
+  .fmb-side { flex-direction: row; align-items: center; gap: 10px; padding: 8px 10px; }
+  .fmb-side-who { flex: 1 1 auto; }
+  .fmb-side-stats { grid-template-columns: auto auto; gap: 5px; }
+  .fmb-side-stats div { padding: 5px 8px; }
+  .fmb-dots { display: none; }
+  .fmb-slots { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(5, minmax(0, 1fr)); }
+  .fmb-slot-body { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 10px 12px; }
+  .fmb-slot-n { position: static; align-self: center; flex: none; }
+  .fmb-versus { flex: 0 0 auto; }
+  .fmb-out { order: 4; margin-left: auto; }
+  .fmb-slot-who { order: 5; text-align: right; max-width: 32%; }
+  .fmb-slot.is-open .fmb-plus { flex: none; }
+  .fmb-slot.is-open .fmb-slot-cta { flex: 1 1 auto; text-align: left; }
+  .fmb-slot.is-open .fmb-slot-who { order: 4; }
+  .fmb-rail-list { grid-auto-columns: minmax(104px, 1fr); overflow-x: auto; overflow-y: hidden; padding-bottom: 2px; scroll-snap-type: x proximity; align-content: stretch; }
+  .fmb-rail-list > li { scroll-snap-align: start; }
+  .fmb-card { height: 198px; }
+  .fmb-rail-hint { display: none; }
+  .fmb-legend span { display: none; }
+  .fmb-sheet { max-height: min(84svh, 640px); }
+}
+
+/* ---------- held sideways: five scoreboards, the rail underneath ---------- */
+@media (orientation: landscape) and (max-height: 460px) {
+  .fmb { gap: 6px; padding-block: 6px; }
+  .fmb-side { padding: 8px 10px; gap: 6px; }
+  .fmb-side-stats dd { font-size: 19px; }
+  .fmb-slot-body { padding: 16px 6px 7px; }
+  .fmb-card { padding: 14px 6px 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fmb-sheet-bg { animation: none; }
+}
