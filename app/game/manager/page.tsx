@@ -1,8 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { CSSProperties } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
@@ -12,9 +10,7 @@ import { careerStats, syncCareers, type Career } from "@/lib/football/careers";
 import { MAX_LEVEL, levelOf, loadBadgeData, loadUnlocked, measure, progressOf, trainingBoost, xpForLevel, xpOf, type Progress } from "@/lib/football/badges";
 import FriendsPanel from "@/components/FriendsPanel";
 import GsmMark from "@/components/GsmMark";
-import GameHud from "@/components/GameHud";
-import Icon from "@/components/Icon";
-import "./manager.css";
+import ManagerView from "@/components/ManagerView";
 
 type Manager = { manager_name: string; avatar: string | null; selected_league: string | null; selected_club: string | null; room_id: string | null; club_appointed_at: string | null };
 
@@ -33,7 +29,6 @@ export default function ManagerPage() {
   const [failed, setFailed] = useState("");
   const [busy, setBusy] = useState("");
   const [note, setNote] = useState("");
-  const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
@@ -107,6 +102,7 @@ export default function ManagerPage() {
   const titles = wins.filter((w) => w.kind === "league").length;
   const winRate = stats.totals.played ? Math.round((stats.totals.w / stats.totals.played) * 100) : 0;
   const bestFinish = stats.seasons.filter((s) => s.done).reduce((b, s) => Math.min(b, s.pos), 99);
+
   async function saveProfile() {
     const clean = draft.trim();
     if (clean.length < 2) return setNote("The name needs at least 2 letters.");
@@ -125,7 +121,6 @@ export default function ManagerPage() {
       setManager({ ...manager!, manager_name: clean, avatar });
       setFile(null);
       setPreview("");
-      setEditing(false);
       setNote("Profile saved.");
     } catch {
       setNote("Could not save. Please try again.");
@@ -140,117 +135,38 @@ export default function ManagerPage() {
     setFile(f);
   }
 
-  const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  const face = preview || manager.avatar;
-
   return (
-    <main className="mgr" style={{ "--lc": league.color, "--lc2": league.color2 } as CSSProperties}>
-      <div className="gx-curtain" aria-hidden="true" />
-      <div className="mgr-bg gx-kb" aria-hidden="true" />
-      <div className="mgr-shade" aria-hidden="true" />
-      <GameHud onBack={() => router.push("/game/dashboard")} />
-
-      <div className="mgr-wrap">
-        {/* hero */}
-        <section className="mgr-hero">
-          <div className="mgr-face">
-            {face ? <img src={face} alt="" /> : <span>{manager.manager_name.slice(0, 1).toUpperCase()}</span>}
-            <button type="button" onClick={() => { setEditing(true); go("mgr-edit"); }} aria-label="Edit your photo and name"><Icon name="pen" size={16} /></button>
-          </div>
-          <div className="mgr-who">
-            <p>Manager profile</p>
-            <h1><span className="gx-slant">{manager.manager_name}</span></h1>
-            <div className="mgr-at">
-              {club && <img src={club.logo} alt="" />}
-              <span>
-                <b>{club?.name ?? manager.selected_club}</b>
-                <small>{league.name}{league.country ? ` · ${league.country}` : ""}</small>
-              </span>
-            </div>
-          </div>
-          <Link href="/game/achievements" className="mgr-level" aria-label={`Coach level ${level}. Open achievements`}>
-            <svg viewBox="0 0 120 120" aria-hidden="true">
-              <circle cx="60" cy="60" r="52" className="bg" />
-              <circle cx="60" cy="60" r="52" className="fg" strokeDasharray={`${(pct / 100) * 326.7} 326.7`} />
-            </svg>
-            <b>{level}</b>
-            <small>Coach level</small>
-            <em>{doneCount} of {rows.length} achievements · training +{Math.round((trainingBoost(level) - 1) * 100)}%</em>
-          </Link>
-        </section>
-
-
-        <nav className="mgr-nav" aria-label="Sections">
-          {[["mgr-ach", "Achievements"], ["mgr-friends", "Friends"], ["mgr-edit", "Edit profile"]].map(([id, label]) => (
-            <button key={id} type="button" onClick={() => go(id)}>{label}</button>
-          ))}
-        </nav>
-
-        {note && <p className="mgr-note" role="status">{note}</p>}
-
-        <ul className="mgr-stats">
-          {[
-            [stats.seasons.filter((s) => s.done).length, "Seasons"],
-            [stats.totals.played, "Matches"],
-            [`${winRate}%`, "Win rate"],
-            [stats.totals.gf, "Goals"],
-            [titles, "Titles"],
-            [bestFinish === 99 ? "-" : `${bestFinish}${ord(bestFinish)}`, "Best finish"],
-          ].map(([v, l], i) => (
-            <li key={l as string} style={{ animationDelay: `${i * 60}ms` }}><b>{v}</b><span>{l}</span></li>
-          ))}
-        </ul>
-
-        {/* achievements */}
-        <section id="mgr-ach" className="mgr-sec">
-          <header className="mgr-sh">
-            <div><p>Earn coach levels</p><h2>Achievements</h2></div>
-            <Link href="/game/achievements" className="mgr-more">See all {rows.length} <Icon name="arrow-right" size={16} /></Link>
-          </header>
-          <div className="mgr-ach">
-            <div>
-              <h3>Next up</h3>
-              <ul className="mgr-next">
-                {next.map((r) => (
-                  <li key={r.id} className={`t-${r.tier}`}>
-                    <span aria-hidden="true">{r.icon}</span>
-                    <div><strong>{r.name}</strong><small>{r.desc}</small><i><em style={{ width: `${Math.round(r.ratio * 100)}%` }} /></i></div>
-                    <b>{r.value}/{r.target}</b>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <h3>Your best</h3>
-              <ul className="mgr-medals">
-                {recent.length ? recent.map((r) => <li key={r.id} className={`t-${r.tier}`} title={`${r.name}: ${r.desc}`}><span>{r.icon}</span></li>) : <li className="mgr-empty">Nothing unlocked yet.</li>}
-              </ul>
-            </div>
-          </div>
-        </section>
-
-        <section id="mgr-friends" className="mgr-sec">
-          <header className="mgr-sh"><div><p>Play together</p><h2>Friends</h2></div></header>
-          <FriendsPanel userId={uid} />
-        </section>
-
-        <section id="mgr-edit" className="mgr-sec">
-          <header className="mgr-sh"><div><p>Your details</p><h2>Edit profile</h2></div></header>
-          <div className="mgr-edit">
-            <label className="mgr-photo">
-              {face ? <img src={face} alt="Your photo" /> : <span>GSM</span>}
-              <i><Icon name="upload" size={16} /> Change</i>
-              <input type="file" accept="image/*" onChange={(e) => pickFile(e.target.files?.[0])} />
-            </label>
-            <div className="mgr-field">
-              <label htmlFor="mgr-name">Manager name</label>
-              <input id="mgr-name" value={draft} maxLength={40} onChange={(e) => { setDraft(e.target.value); setEditing(true); }} />
-              <button type="button" className="gx-btn" onClick={saveProfile} disabled={busy === "save" || (!file && draft.trim() === manager.manager_name)}>{busy === "save" ? "Saving..." : "Save changes"}</button>
-              {editing && <small>Your name and photo show to your friends and in rooms.</small>}
-            </div>
-          </div>
-        </section>
-      </div>
-    </main>
+    <ManagerView
+      name={manager.manager_name}
+      face={preview || manager.avatar}
+      clubName={club?.name ?? manager.selected_club ?? undefined}
+      clubLogo={club?.logo}
+      leagueName={league.name}
+      leagueCountry={league.country}
+      level={level}
+      levelPct={pct}
+      doneCount={doneCount}
+      totalCount={rows.length}
+      boostPct={Math.round((trainingBoost(level) - 1) * 100)}
+      stats={[
+        { value: stats.seasons.filter((s) => s.done).length, label: "Seasons" },
+        { value: stats.totals.played, label: "Matches" },
+        { value: `${winRate}%`, label: "Win rate" },
+        { value: stats.totals.gf, label: "Goals" },
+        { value: titles, label: "Titles" },
+        { value: bestFinish === 99 ? "-" : `${bestFinish}${ord(bestFinish)}`, label: "Best finish" },
+      ]}
+      next={next}
+      recent={recent}
+      note={note}
+      friends={<FriendsPanel userId={uid} />}
+      draft={draft}
+      busy={busy === "save"}
+      dirty={!!file || draft.trim() !== manager.manager_name}
+      onDraft={setDraft}
+      onSave={saveProfile}
+      onPickFile={pickFile}
+      onBack={() => router.push("/game/dashboard")}
+    />
   );
 }
