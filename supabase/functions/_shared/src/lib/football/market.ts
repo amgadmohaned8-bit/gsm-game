@@ -1135,137 +1135,139 @@ Badji FW SN 22 65 Egypt Smouha
 Balaha FW EG 30 66 Egypt Smouha`;
 const EXTRA_FIRST_PERIOD = 10388; // the period in which the first of them arrives
 const EXTRA_PER_PERIOD = 2;
+const LEGENDS_FIRST_PERIOD = 10398; // 2026-12-09: the first six legends arrive in the Egyptian market
 
 
-// Egyptian and Arab legends: all aged 26 and rated 81-90.
-// They are always on sale in the market of the Egyptian league (the Africa & Arab market), and never in the world market.
+// Egyptian and Arab legends: all aged 26, rated 72-78 on the scale of the Egyptian league (its best players are 76-80).
+// They arrive six at a time in the market of the Egyptian league (the Africa & Arab market) and are never in the world market.
 // Appended last so every old id stays the same.
 const LEGENDS = `
-Mahmoud_El-Khatib FW EG 26 90 Arab Al_Ahly
-Mohamed_Aboutrika MF EG 26 90 Arab Al_Ahly
-Rabah_Madjer FW DZ 26 89 Arab Porto
-Hossam_Hassan FW EG 26 88 Arab Al_Ahly
-Essam_El-Hadary GK EG 26 88 Arab Al_Ahly
-Lakhdar_Belloumi MF DZ 26 88 Arab GCR_Mascara
-Majid_Abdullah FW SA 26 87 Arab Al_Nassr
-Ahmed_Hassan MF EG 26 87 Arab Al_Ahly
-Mohamed_Zidan FW EG 26 86 Arab Borussia_Dortmund
-Mido FW EG 26 86 Arab Zamalek
-Tarek_Dhiab MF TN 26 86 Arab Esperance
-Ahmed_Faras FW MA 26 86 Arab FAR_Rabat
-Sami_Al-Jaber FW SA 26 86 Arab Al_Hilal
-Saeed_Al-Owairan FW SA 26 86 Arab Al_Shabab
-Mohamed_Al-Deayea GK SA 26 86 Arab Al_Tai
-Hazem_Emam MF EG 26 89 Arab Zamalek
-Wael_Gomaa DF EG 26 86 Arab Al_Ahly
-Mahmoud_Abdel-Razek_Shikabala FW EG 26 89 Arab Zamalek
-Mustapha_Hadji MF MA 26 86 Arab Deportivo
-Noureddine_Naybet DF MA 26 86 Arab Deportivo
-Mohammed_Timoumi MF MA 26 86 Arab FAR_Rabat
-Salah_Assad FW DZ 26 86 Arab Mulhouse
-Taher_Abouzeid FW EG 26 86 Arab Al_Ahly
-Abdel-Zaher_El-Saka DF EG 26 82 Arab Zamalek
-Magdy_Abdelghani MF EG 26 84 Arab Al_Ahly
-Mohamed_Nagy_Gedo FW EG 26 84 Arab Al_Ahly
-Amr_Zaki FW EG 26 84 Arab Zamalek
-Mohamed_Fadl MF EG 26 81 Arab Al_Ahly
-Ahmed_Fathy DF EG 26 81 Arab Al_Ahly
-Hany_Ramzy DF EG 26 81 Arab Al_Ahly
-Salaheddine_Bassir FW MA 26 81 Arab Deportivo
-Emad_Moteab FW EG 26 86 Arab Al_Ahly
-Hassan_Shehata MF EG 26 90 Arab Zamalek
-Gamal_Abdel-Hamid FW EG 26 87 Arab Zamalek
-Abdelhalim_Ali FW EG 26 87 Arab Zamalek
-Gamal_Hamza MF EG 26 86 Arab Zamalek
-Farouk_Gaafar MF EG 26 86 Arab Zamalek
-Abdel-Sattar_Sabry FW EG 26 86 Arab Zamalek
-Sayed_Moawad DF EG 26 84 Arab Al_Ahly
-Saleh_Selim MF EG 26 87 Arab Al_Ahly
-Ahmed_El-Kass FW EG 26 86 Arab Zamalek
-Hossam_Ghaly MF EG 26 86 Arab Al_Ahly
-Mohamed_Barakat FW EG 26 86 Arab Al_Ahly
-Rabie_Yassin DF EG 26 86 Arab Al_Ahly
-Mostafa_Younes DF EG 26 86 Arab Al_Ahly
-Mohamed_Shawky MF EG 26 85 Arab Al_Ahly
-Mohamed_Abu_Greisha FW EG 26 86 Arab Ismaily
-Flavio_Amado FW AO 26 87 Arab Al_Ahly
-Ali_Maaloul DF TN 26 86 Arab Al_Ahly
-Percy_Tau FW ZA 26 86 Arab Al_Ahly
-Aliou_Dieng MF ML 26 86 Arab Al_Ahly
-Anthony_Modeste FW FR 26 85 Arab Al_Ahly
-Ferjani_Sassi MF TN 26 86 Arab Zamalek
-Seifeddine_Jaziri FW TN 26 86 Arab Zamalek
-Achraf_Bencharki FW MA 26 86 Arab Zamalek
-Hamdi_Naguez FW TN 26 85 Arab Zamalek
-Tarek_Hamed MF EG 26 86 Arab Zamalek
-Ahmed_Hegazi DF EG 26 85 Arab Al_Ahly
-Mahmoud_Trezeguet FW EG 26 85 Arab Al_Ahly
-Hossam_Ashour MF EG 26 85 Arab Al_Ahly
-Ahmed_El-Mohamady DF EG 26 85 Arab Hull_City
-Mohamed_Elneny MF EG 26 85 Arab Arsenal
-Yasser_Al-Qahtani FW SA 26 86 Arab Al_Hilal
-Adnan_Al-Talyani FW AE 26 86 Arab Al_Ain
-Younis_Mahmoud FW IQ 26 86 Arab Al_Gharafa
-Nashat_Akram MF IQ 26 83 Arab Al_Gharafa
-Firas_Al-Khatib FW SY 26 82 Arab Al_Ahli
-Djamel_Menad FW DZ 26 84 Arab Algeria
-Karim_Ziani MF DZ 26 84 Arab Marseille
-Rafik_Saifi FW DZ 26 83 Arab Troyes
-Marouane_Chamakh FW MA 26 84 Arab Bordeaux
-Mbark_Boussoufa MF MA 26 83 Arab Anzhi
-Youssef_Hadji MF MA 26 82 Arab Nancy
-Riadh_Bouazizi MF TN 26 83 Arab Tunisia
-Radhi_Jaidi DF TN 26 82 Arab Bolton
-Ziad_Jaziri FW TN 26 82 Arab Tunisia
-Johan_Cruyff FW NL 26 93 Arab Ajax
-Michel_Platini MF FR 26 92 Arab Juventus
-Marco_van_Basten FW NL 26 93 Arab AC_Milan
-Franco_Baresi DF IT 26 91 Arab AC_Milan
-Eusébio FW PT 26 92 Arab Benfica
-Ferenc_Puskás FW HU 26 92 Arab Real_Madrid
-Alfredo_Di_Stéfano FW AR 26 92 Arab Real_Madrid
-Zico MF BR 26 91 Arab Flamengo
-Romário FW BR 26 91 Arab Barcelona
-Rivaldo MF BR 26 90 Arab Barcelona
-Kaká MF BR 26 90 Arab AC_Milan
-Luís_Figo MF PT 26 90 Arab Real_Madrid
-Francesco_Totti MF IT 26 91 Arab Roma
-Alessandro_Del_Piero FW IT 26 90 Arab Juventus
-Raúl FW ES 26 90 Arab Real_Madrid
-Steven_Gerrard MF ENG 26 90 Arab Liverpool
-Frank_Lampard MF ENG 26 90 Arab Chelsea
-Paul_Scholes MF ENG 26 89 Arab Manchester_United
-Didier_Drogba FW CI 26 90 Arab Chelsea
-Samuel_Eto'o FW CM 26 90 Arab Inter
-George_Weah FW LR 26 88 Arab AC_Milan
-Jay-Jay_Okocha MF NG 26 88 Arab Bolton
-Yaya_Touré MF CI 26 89 Arab Manchester_City
-Patrick_Vieira MF FR 26 89 Arab Arsenal
-Andrea_Pirlo MF IT 26 91 Arab AC_Milan
-Andriy_Shevchenko FW UA 26 90 Arab AC_Milan
-Dennis_Bergkamp FW NL 26 90 Arab Arsenal
-Hristo_Stoichkov FW BG 26 89 Arab Barcelona
-Michael_Laudrup MF DK 26 90 Arab Barcelona
-Peter_Schmeichel GK DK 26 90 Arab Manchester_United
-Oliver_Kahn GK DE 26 90 Arab Bayern_Munich
-Carles_Puyol DF ES 26 90 Arab Barcelona
-Alessandro_Nesta DF IT 26 91 Arab AC_Milan
-Garrincha FW BR 26 92 Arab Botafogo
-Bobby_Charlton MF ENG 26 91 Arab Manchester_United
-Hosny_Abd_Rabo MF EG 26 86 Arab Ismaily
-Ismail_Youssef MF EG 26 86 Arab Zamalek
-Hesham_Yakan DF EG 26 86 Arab Zamalek
-Ashraf_Kasem DF EG 26 86 Arab Zamalek
-Tarek_Yehia FW EG 26 85 Arab Zamalek
-Hamada_Abdel-Latif MF EG 26 86 Arab Zamalek
-Reda_Abdel-Aal MF EG 26 85 Arab Zamalek
-Khaled_El-Ghandour MF EG 26 86 Arab Zamalek
-Emmanuel_Amunike FW NG 26 86 Arab Zamalek
-Tamer_Abdel-Hamid MF EG 26 85 Arab Zamalek
-Bashir_El-Tabei DF EG 26 85 Arab Zamalek
-Mohamed_Abdel-Shafy DF EG 26 85 Arab Zamalek
-Mohamed_Sabry MF EG 26 84 Arab Zamalek
-Hussein_Yasser_El-Mohamady MF QA 26 86 Arab Zamalek`;
+Mahmoud_El-Khatib FW EG 26 76 Arab Al_Ahly
+Mohamed_Aboutrika MF EG 26 76 Arab Al_Ahly
+Rabah_Madjer FW DZ 26 76 Arab Porto
+Hossam_Hassan FW EG 26 76 Arab Al_Ahly
+Essam_El-Hadary GK EG 26 76 Arab Al_Ahly
+Lakhdar_Belloumi MF DZ 26 76 Arab GCR_Mascara
+Majid_Abdullah FW SA 26 75 Arab Al_Nassr
+Ahmed_Hassan MF EG 26 75 Arab Al_Ahly
+Mohamed_Zidan FW EG 26 74 Arab Borussia_Dortmund
+Mido FW EG 26 74 Arab Zamalek
+Tarek_Dhiab MF TN 26 74 Arab Esperance
+Ahmed_Faras FW MA 26 74 Arab FAR_Rabat
+Sami_Al-Jaber FW SA 26 74 Arab Al_Hilal
+Saeed_Al-Owairan FW SA 26 74 Arab Al_Shabab
+Mohamed_Al-Deayea GK SA 26 74 Arab Al_Tai
+Hazem_Emam MF EG 26 76 Arab Zamalek
+Wael_Gomaa DF EG 26 74 Arab Al_Ahly
+Mahmoud_Abdel-Razek_Shikabala FW EG 26 76 Arab Zamalek
+Mustapha_Hadji MF MA 26 74 Arab Deportivo
+Noureddine_Naybet DF MA 26 74 Arab Deportivo
+Mohammed_Timoumi MF MA 26 74 Arab FAR_Rabat
+Salah_Assad FW DZ 26 74 Arab Mulhouse
+Taher_Abouzeid FW EG 26 74 Arab Al_Ahly
+Abdel-Zaher_El-Saka DF EG 26 72 Arab Zamalek
+Magdy_Abdelghani MF EG 26 74 Arab Al_Ahly
+Mohamed_Nagy_Gedo FW EG 26 74 Arab Al_Ahly
+Amr_Zaki FW EG 26 74 Arab Zamalek
+Mohamed_Fadl MF EG 26 72 Arab Al_Ahly
+Ahmed_Fathy DF EG 26 72 Arab Al_Ahly
+Hany_Ramzy DF EG 26 72 Arab Al_Ahly
+Salaheddine_Bassir FW MA 26 72 Arab Deportivo
+Emad_Moteab FW EG 26 74 Arab Al_Ahly
+Hassan_Shehata MF EG 26 76 Arab Zamalek
+Gamal_Abdel-Hamid FW EG 26 75 Arab Zamalek
+Abdelhalim_Ali FW EG 26 75 Arab Zamalek
+Gamal_Hamza MF EG 26 74 Arab Zamalek
+Farouk_Gaafar MF EG 26 74 Arab Zamalek
+Abdel-Sattar_Sabry FW EG 26 74 Arab Zamalek
+Sayed_Moawad DF EG 26 74 Arab Al_Ahly
+Saleh_Selim MF EG 26 75 Arab Al_Ahly
+Ahmed_El-Kass FW EG 26 74 Arab Zamalek
+Hossam_Ghaly MF EG 26 74 Arab Al_Ahly
+Mohamed_Barakat FW EG 26 74 Arab Al_Ahly
+Rabie_Yassin DF EG 26 74 Arab Al_Ahly
+Mostafa_Younes DF EG 26 74 Arab Al_Ahly
+Mohamed_Shawky MF EG 26 74 Arab Al_Ahly
+Mohamed_Abu_Greisha FW EG 26 74 Arab Ismaily
+Flavio_Amado FW AO 26 75 Arab Al_Ahly
+Ali_Maaloul DF TN 26 74 Arab Al_Ahly
+Percy_Tau FW ZA 26 74 Arab Al_Ahly
+Aliou_Dieng MF ML 26 74 Arab Al_Ahly
+Anthony_Modeste FW FR 26 74 Arab Al_Ahly
+Ferjani_Sassi MF TN 26 74 Arab Zamalek
+Seifeddine_Jaziri FW TN 26 74 Arab Zamalek
+Achraf_Bencharki FW MA 26 74 Arab Zamalek
+Hamdi_Naguez FW TN 26 74 Arab Zamalek
+Tarek_Hamed MF EG 26 74 Arab Zamalek
+Ahmed_Hegazi DF EG 26 74 Arab Al_Ahly
+Mahmoud_Trezeguet FW EG 26 74 Arab Al_Ahly
+Hossam_Ashour MF EG 26 74 Arab Al_Ahly
+Ahmed_El-Mohamady DF EG 26 74 Arab Hull_City
+Mohamed_Elneny MF EG 26 74 Arab Arsenal
+Yasser_Al-Qahtani FW SA 26 74 Arab Al_Hilal
+Adnan_Al-Talyani FW AE 26 74 Arab Al_Ain
+Younis_Mahmoud FW IQ 26 74 Arab Al_Gharafa
+Nashat_Akram MF IQ 26 73 Arab Al_Gharafa
+Firas_Al-Khatib FW SY 26 72 Arab Al_Ahli
+Djamel_Menad FW DZ 26 74 Arab Algeria
+Karim_Ziani MF DZ 26 74 Arab Marseille
+Rafik_Saifi FW DZ 26 73 Arab Troyes
+Marouane_Chamakh FW MA 26 74 Arab Bordeaux
+Mbark_Boussoufa MF MA 26 73 Arab Anzhi
+Youssef_Hadji MF MA 26 72 Arab Nancy
+Riadh_Bouazizi MF TN 26 73 Arab Tunisia
+Radhi_Jaidi DF TN 26 72 Arab Bolton
+Ziad_Jaziri FW TN 26 72 Arab Tunisia
+Johan_Cruyff FW NL 26 78 Arab Ajax
+Michel_Platini MF FR 26 78 Arab Juventus
+Marco_van_Basten FW NL 26 78 Arab AC_Milan
+Franco_Baresi DF IT 26 77 Arab AC_Milan
+Eusébio FW PT 26 78 Arab Benfica
+Ferenc_Puskás FW HU 26 78 Arab Real_Madrid
+Alfredo_Di_Stéfano FW AR 26 78 Arab Real_Madrid
+Zico MF BR 26 77 Arab Flamengo
+Romário FW BR 26 77 Arab Barcelona
+Rivaldo MF BR 26 76 Arab Barcelona
+Kaká MF BR 26 76 Arab AC_Milan
+Luís_Figo MF PT 26 76 Arab Real_Madrid
+Francesco_Totti MF IT 26 77 Arab Roma
+Alessandro_Del_Piero FW IT 26 76 Arab Juventus
+Raúl FW ES 26 76 Arab Real_Madrid
+Steven_Gerrard MF ENG 26 76 Arab Liverpool
+Frank_Lampard MF ENG 26 76 Arab Chelsea
+Paul_Scholes MF ENG 26 76 Arab Manchester_United
+Didier_Drogba FW CI 26 76 Arab Chelsea
+Samuel_Eto'o FW CM 26 76 Arab Inter
+George_Weah FW LR 26 76 Arab AC_Milan
+Jay-Jay_Okocha MF NG 26 76 Arab Bolton
+Yaya_Touré MF CI 26 76 Arab Manchester_City
+Patrick_Vieira MF FR 26 76 Arab Arsenal
+Andrea_Pirlo MF IT 26 77 Arab AC_Milan
+Andriy_Shevchenko FW UA 26 76 Arab AC_Milan
+Dennis_Bergkamp FW NL 26 76 Arab Arsenal
+Hristo_Stoichkov FW BG 26 76 Arab Barcelona
+Michael_Laudrup MF DK 26 76 Arab Barcelona
+Peter_Schmeichel GK DK 26 76 Arab Manchester_United
+Oliver_Kahn GK DE 26 76 Arab Bayern_Munich
+Carles_Puyol DF ES 26 76 Arab Barcelona
+Alessandro_Nesta DF IT 26 77 Arab AC_Milan
+Garrincha FW BR 26 78 Arab Botafogo
+Bobby_Charlton MF ENG 26 77 Arab Manchester_United
+Hosny_Abd_Rabo MF EG 26 74 Arab Ismaily
+Ismail_Youssef MF EG 26 74 Arab Zamalek
+Hesham_Yakan DF EG 26 74 Arab Zamalek
+Ashraf_Kasem DF EG 26 74 Arab Zamalek
+Tarek_Yehia FW EG 26 74 Arab Zamalek
+Hamada_Abdel-Latif MF EG 26 74 Arab Zamalek
+Reda_Abdel-Aal MF EG 26 74 Arab Zamalek
+Khaled_El-Ghandour MF EG 26 74 Arab Zamalek
+Emmanuel_Amunike FW NG 26 74 Arab Zamalek
+Tamer_Abdel-Hamid MF EG 26 74 Arab Zamalek
+Bashir_El-Tabei DF EG 26 74 Arab Zamalek
+Mohamed_Abdel-Shafy DF EG 26 74 Arab Zamalek
+Mohamed_Sabry MF EG 26 74 Arab Zamalek
+Hussein_Yasser_El-Mohamady MF QA 26 74 Arab Zamalek`;
+const LEG_PER_PERIOD = 6; // how many legends arrive in the Egyptian market per refresh
 
 const clubByPlayer = new Map<string, string>();
 
@@ -1327,6 +1329,7 @@ const EXTRA_FROM = WORLD_COUNT - EXTRA.trim().split("\n").length;
 /** The period from which a player can be on the market (the new stars come a few at a time). */
 const unlockOf = (id: string) => {
   const n = Number(id.slice(3));
+  if (n >= LEG_FROM) return LEGENDS_FIRST_PERIOD + Math.floor((n - LEG_FROM) / LEG_PER_PERIOD); // the legends arrive six at a time
   if (n < EXTRA_FROM || n >= WORLD_COUNT) return 0; // the regional market is always there
   const k = n - EXTRA_FROM;
   return k < 20 ? EXTRA_FIRST_PERIOD + Math.floor(k / EXTRA_PER_PERIOD) : EXTRA_FIRST_PERIOD; // the second batch is all on sale right away
@@ -1404,8 +1407,8 @@ export function visibleRegional(now: number = nowMs()): MarketEntry[] {
   const before = regionalSelection(period - 1);
   const after = regionalSelection(period + 1);
   return marketPlayers
-    .filter((p) => now_.has(p.id) || isLegend(p.id))
+    .filter((p) => (isLegend(p.id) ? unlockOf(p.id) <= period : now_.has(p.id)))
     .map((player) => (isLegend(player.id)
-      ? { player, isNew: false, leaving: false } // the legends never leave the Egyptian market
+      ? { player, isNew: unlockOf(player.id) === period, leaving: false } // the legends arrive six at a time and stay
       : { player, isNew: !before.has(player.id), leaving: !after.has(player.id) }));
 }
