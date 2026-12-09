@@ -50,7 +50,10 @@
   font-family: var(--font-text), system-ui, sans-serif;
   overflow-x: clip;
 }
-.dx-bg {
+/* the game skin paints every page a purple wash: the club hub keeps its own night sky */
+.gsm-teal > main.dx { background: #06080c; }
+
+.dx-haze {
   position: fixed;
   inset: 0;
   z-index: -1;
@@ -199,6 +202,7 @@
   align-items: center;
   gap: 6px;
 }
+.dx-match-mid.is-single { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
 .dx-team { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
 .dx-plate {
   width: 84px;
