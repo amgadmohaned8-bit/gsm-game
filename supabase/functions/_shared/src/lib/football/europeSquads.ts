@@ -8,32 +8,6 @@
  */
 
 export const europeRaw: Record<string, string> = {
-  "real-madrid": `
-1 Thibaut_Courtois GK BE 34 89
-13 Andriy_Lunin GK UA 27 79
-26 Fran_González GK ES 20 70
-2 Dani_Carvajal DF ES 34 84
-3 Eder_Militão DF BR 28 86
-24 Dean_Huijsen DF ES 21 84
-22 Antonio_Rüdiger DF DE 33 86
-4 David_Alaba DF AT 34 79
-18 Álvaro_Carreras DF ES 23 83
-23 Ferland_Mendy DF FR 31 82
-12 Trent_Alexander-Arnold DF EN 33 86
-17 Raúl_Asencio DF ES 23 76
-5 Jude_Bellingham MF EN 23 92
-8 Federico_Valverde MF UY 28 89
-14 Aurélien_Tchouaméni MF FR 26 86
-6 Eduardo_Camavinga MF FR 24 85
-15 Arda_Güler MF TR 21 84
-30 Franco_Mastantuono MF AR 19 80
-19 Dani_Ceballos MF ES 30 76
-10 Kylian_Mbappé FW FR 27 93
-7 Vinícius_Júnior FW BR 26 91
-11 Rodrygo FW BR 25 85
-9 Endrick FW BR 20 78
-21 Brahim_Díaz FW MA 27 80
-`,
   "barcelona": `
 13 Joan_García GK ES 25 84
 1 Marc-André_ter_Stegen GK DE 34 82
