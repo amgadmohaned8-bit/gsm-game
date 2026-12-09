@@ -1,63 +1,53 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { levelOf, loadUnlocked, xpOf, trainingBoost, capBoost } from "@/lib/football/badges";
-import { finishesAt, gainsAt, MAX_RATING, phase, progressOf, seasonCap, sessionGain, SLOTS, TRAIN_HOURS, TRAIN_MS } from "@/lib/football/development";
+import { levelOf, loadUnlocked, xpOf } from "@/lib/football/badges";
+import { finishesAt, TRAIN_MS } from "@/lib/football/development";
 import { alertAt } from "@/lib/notify";
 import { useTransfers } from "@/lib/football/useTransfers";
-import type { Player, Position } from "@/lib/football/squads";
-import GsmMark from "@/components/GsmMark";
-import DxBar from "@/components/DxBar";
+import type { Player } from "@/lib/football/squads";
 import { seasonLabel } from "@/lib/football/season";
-import PlayerFace from "@/components/PlayerFace";
-import "./training.css";
+import { allClubs } from "@/lib/football/leagueClubs";
+import GsmMark from "@/components/GsmMark";
+import TrainingBoard from "@/components/TrainingBoard";
 
 import { nowMs } from "@/lib/serverTime";
-type Filter = "ALL" | "YOUNG";
 
 export default function TrainingPage() {
   const router = useRouter();
   const { ctx, loading, error, reload } = useTransfers();
   const [level, setLevel] = useState(1);
-  const [filter, setFilter] = useState<Filter>("ALL");
-  const [sel, setSel] = useState<Position | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const [result, setResult] = useState<{ name: string; gain: number } | null>(null);
+  const [now, setNow] = useState(0);
 
   const uid = ctx?.userId;
   useEffect(() => {
     if (uid) loadUnlocked(supabase, uid).then((ids) => setLevel(levelOf(xpOf(ids))));
   }, [uid]);
-  const boost = trainingBoost(level);
-  const cap = (age: number) => seasonCap(age) * capBoost(level);
 
-  const squad: Player[] = ctx?.state.squads[ctx.clubId] ?? [];
-  const training = ctx?.state.training ?? [];
-  const day = ctx?.matchday ?? null;
-
-  const [now, setNow] = useState(0);
   useEffect(() => {
     setNow(nowMs());
     const t = setInterval(() => setNow(nowMs()), 1000);
     return () => clearInterval(t);
   }, []);
 
-  /** the session in progress: its players and when it ends (8 hours after it started) */
-  const doneToday = useMemo(
-    () => (now ? training.filter((t) => { if (t.matchday < 0) return false; /* match practice from a friendly is not a session the manager started */ const end = finishesAt(t); return end !== null && end > now; }) : []),
+  const training = useMemo(() => ctx?.state.training ?? [], [ctx]);
+  const running = useMemo(
+    () => (now ? training.filter((t) => { if (t.matchday < 0) return false; const end = finishesAt(t); return end !== null && end > now; }) : []),
     [now, training]
   );
-  const running = useMemo(() => doneToday.slice().sort((a, b) => (finishesAt(a) ?? 0) - (finishesAt(b) ?? 0)), [doneToday]);
+
   const wasCount = useRef(0);
   useEffect(() => {
     // someone just finished while the page is open: load the new ratings
     if (running.length < wasCount.current) void reload();
     wasCount.current = running.length;
   }, [running.length, reload]);
+
   const runKey = running.map((t) => `${t.player_id}:${t.created_at}`).join("|");
   useEffect(() => {
     running.forEach((t, i) => {
@@ -66,25 +56,7 @@ export default function TrainingPage() {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runKey]);
-  const seasonGain = useMemo(() => {
-    const out: Record<string, number> = {};
-    if (!ctx) return out;
-    for (const t of training) if (t.season === ctx.season) out[t.player_id] = (out[t.player_id] ?? 0) + Number(t.gain);
-    return out;
-  }, [ctx, training]);
 
-  /** finished training per player (the green bar) and what the running session will add */
-  const finished = useMemo(() => (ctx ? gainsAt(training, ctx.season, ctx.matchday ?? 99, squad) : {}), [ctx, training, squad]);
-  const pendingGain = useMemo(() => {
-    const out: Record<string, number> = {};
-    doneToday.forEach((t) => { out[t.player_id] = (out[t.player_id] ?? 0) + Number(t.gain); });
-    return out;
-  }, [doneToday]);
-
-  const rows = useMemo(() => {
-    const list = squad.filter((p) => p.position === sel && (filter === "ALL" || p.age <= 23));
-    return list.slice().sort((a, b) => a.age - b.age || b.rating - a.rating);
-  }, [squad, filter, sel]);
   useEffect(() => {
     if (!result) return;
     const t = setTimeout(() => setResult(null), 5000);
@@ -100,40 +72,17 @@ export default function TrainingPage() {
     );
   }
 
-  const byId = new Map(squad.map((p) => [p.id, p]));
-  const posOf = (id: string) => byId.get(id)?.position;
-  const runningBy = (k: Position) => running.filter((t) => posOf(t.player_id) === k).length;
-  const trainingIds = new Set(running.map((t) => t.player_id));
-
-  /** four sessions at a time, and every position keeps a place: nobody can fill the board with one position */
-  function slotProblem(k: Position): string {
-    if (day === null) return "The season is over.";
-    if (runningBy(k) > 0) return "This place is busy. Wait for the player to finish.";
-    const others = (["GK", "DF", "MF", "FW"] as Position[]).filter((x) => x !== k && runningBy(x) === 0).length;
-    const reserved = runningBy(k) === 0 ? 0 : others;
-    if (running.length + reserved >= SLOTS) {
-      return running.length >= SLOTS ? "All four training places are busy. Wait for a player to finish." : "Keep a place free for the other positions: train a goalkeeper, defender, midfielder and forward first.";
-    }
-    return "";
-  }
-
-  /** one tap starts that player's own 8 hour countdown */
-  async function train(p: Player) {
-    if (!ctx || day === null || busy || trainingIds.has(p.id)) return;
-    const why = slotProblem(p.position);
-    if (why) { setProblem(why); setSel(null); return; }
+  /** one tap starts that player's own 8 hour countdown; the board has worked out what it is worth */
+  async function train(p: Player, gain: number) {
+    if (!ctx || ctx.matchday === null || busy) return;
     setBusy(true);
     setProblem("");
     try {
-      if (p.rating >= MAX_RATING) { setBusy(false); return; }
-      const spent = seasonGain[p.id] ?? 0;
-      const gain = Math.max(0, Math.min(sessionGain(p.age) * boost, cap(p.age) - spent));
-      const row = { user_id: ctx.userId, league_id: ctx.leagueId, season: ctx.season, matchday: day, player_id: p.id, gain: Math.round(gain * 100) / 100 };
+      const row = { user_id: ctx.userId, league_id: ctx.leagueId, season: ctx.season, matchday: ctx.matchday, player_id: p.id, gain };
       const { error: insertError } = await supabase.from("training_sessions").insert(row);
       if (insertError) throw insertError;
       void alertAt(40 + running.length, nowMs() + TRAIN_MS, "Training finished", `${p.name} finished training.`);
-      setResult({ name: p.name, gain: row.gain });
-      setSel(null);
+      setResult({ name: p.name, gain });
       await reload();
     } catch (err) {
       console.error("Training error:", err);
@@ -143,135 +92,26 @@ export default function TrainingPage() {
     }
   }
 
-  function clock(ms: number) {
-    const t = Math.max(0, Math.floor(ms / 1000));
-    const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = t % 60;
-    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
-  }
-  const posIcon = (k: Position) =>
-    k === "GK" ? <path d="M8 21v-7l-2-4 2-1 1 2V5l2 0v6l1-7 2 0v7l1-5 2 1-1 7 2 4v8z" fill="currentColor" /> :
-    k === "DF" ? <path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="currentColor" /> :
-    k === "MF" ? <g fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9" /><path d="M12 7l4 3-1.5 5h-5L8 10z" /></g> :
-    <g fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" /><path d="M12 1v5M12 18v5M1 12h5M18 12h5" /></g>;
-  const TYPES: { pos: Position; title: string; tone: string }[] = [
-    { pos: "GK", title: "Goalkeeper", tone: "gk" },
-    { pos: "DF", title: "Defenders", tone: "df" },
-    { pos: "MF", title: "Midfielders", tone: "mf" },
-    { pos: "FW", title: "Forwards", tone: "fw" },
-  ];
-  const chips: [Filter, string][] = [["ALL", "All ages"], ["YOUNG", "23 and under"]];
-  const open = TYPES.find((t) => t.pos === sel);
+  const club = allClubs.find((c) => c.id === ctx.clubId);
 
   return (
-    <main className="tc dxp">
-      <DxBar title="Training" onBack={() => router.push("/game/dashboard")} season={ctx.season ? seasonLabel(ctx.season) : undefined} />
-
-      <div className="tc-wrap">
-        <div className="tc-intro">
-          <div>
-            <h1>Training ground</h1>
-            <p>Pick a place, then a player. His {TRAIN_HOURS} hour session starts at once.</p>
-          </div>
-          <dl className="tc-sum">
-            <div><dt>Places busy</dt><dd>{running.length}<small>/{SLOTS}</small></dd></div>
-            <div><dt>Coach level {level}</dt><dd>+{Math.round((boost - 1) * 100)}<small>%</small></dd></div>
-          </dl>
-        </div>
-
-        {problem && <p className="tc-problem" role="alert" onClick={() => setProblem("")}>{problem}</p>}
-        {result && <p className="tc-result" role="status">{result.name} started training (+{result.gain.toFixed(2)}).</p>}
-
-        <section className="tc-places" aria-label="Training places">
-          {TYPES.map((t) => {
-            const run = running.find((r) => posOf(r.player_id) === t.pos);
-            const p = run ? byId.get(run.player_id) : undefined;
-            const end = run ? finishesAt(run) : null;
-            const share = end && now ? Math.min(1, Math.max(0, 1 - (end - now) / TRAIN_MS)) : 0;
-            const n = squad.filter((x) => x.position === t.pos).length;
-            const prog = p ? progressOf(finished[p.id] ?? 0) : 0;
-            const wait = p ? Math.min(1 - prog, pendingGain[p.id] ?? 0) : 0;
-            return (
-              <button key={t.pos} type="button" className={`tc-place is-${t.tone} ${p ? "is-run" : "is-free"}`} disabled={!!p || day === null} onClick={() => { setProblem(""); setFilter("ALL"); setSel(t.pos); }} aria-label={p ? `${t.title}: ${p.name} is training` : `Choose a ${t.title}`}>
-                <span className="tc-ptop">
-                  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">{posIcon(t.pos)}</svg>
-                  <strong>{t.title}</strong>
-                  <em data-n={n}>{n} players</em>
-                </span>
-                {p ? (
-                  <>
-                    <span className="tc-ring" style={{ "--p": share } as CSSProperties}>
-                      <span className="tc-photo">
-                        <span className="tc-sil" aria-hidden="true" />
-                        <PlayerFace player={p} />
-                      </span>
-                      <b className="tc-rate">{p.rating}</b>
-                    </span>
-                    <strong className="tc-pname">{p.name}</strong>
-                    <span className="tc-count" role="timer">{end ? clock(end - now) : clock(TRAIN_MS)}</span>
-                    <small className="tc-ends">{end ? `Finishes at ${new Date(end).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""}</small>
-                    <span className="tc-prog" aria-hidden="true">
-                      <em className="is-done" style={{ width: `${prog * 100}%` }} />
-                      <em className="is-wait" style={{ width: `${wait * 100}%` }} />
-                    </span>
-                    <small className="tc-next">{Math.round(prog * 100)}% → {Math.round((prog + wait) * 100)}% towards {p.rating + 1}</small>
-                  </>
-                ) : (
-                  <span className="tc-empty">
-                    <i className="tc-plus" aria-hidden="true">+</i>
-                    <b>Assign a player</b>
-                    <small>Starts a {TRAIN_HOURS} hour session</small>
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </section>
-      </div>
-
-      {open && (
-        <div className="tc-sheet-bg" onClick={() => setSel(null)}>
-          <section className="tc-sheet" role="dialog" aria-label={`Choose ${open.title}`} onClick={(e) => e.stopPropagation()}>
-            <header>
-              <h2>{open.title}</h2>
-              <div className="tc-filters" role="group" aria-label="Filter by age">
-                {chips.map(([id, label]) => (
-                  <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>
-                ))}
-              </div>
-              <button type="button" className="tc-x" onClick={() => setSel(null)} aria-label="Close">×</button>
-            </header>
-            <ul className="tc-list">
-              {rows.map((p) => {
-                const spent = seasonGain[p.id] ?? 0;
-                const atCap = p.rating >= MAX_RATING || spent >= cap(p.age) - 0.005;
-                const prog = progressOf(finished[p.id] ?? 0);
-                const add = atCap ? 0 : Math.max(0, Math.min(sessionGain(p.age) * boost, cap(p.age) - spent));
-                const done = Math.min(1 - prog, add);
-                const full = prog + add >= 0.995;
-                const ph = phase(p.age);
-                return (
-                  <li key={p.id}>
-                    <button type="button" className={`tc-row ph-${ph}`} onClick={() => void train(p)} disabled={busy || atCap}>
-                      <span className="tc-av"><span className="tc-sil" aria-hidden="true" /><PlayerFace player={p} /><b>{p.rating}</b></span>
-                      <span className="tc-who">
-                        <strong>{p.name}</strong>
-                        <small><i className="tc-phase">{ph === "rising" ? "Rising" : ph === "prime" ? "Prime" : "Declining"}</i>{p.age} years old</small>
-                        <span className="tc-prog" aria-hidden="true">
-                          <em className="is-done" style={{ width: `${prog * 100}%` }} />
-                          <em className="is-wait" style={{ width: `${done * 100}%` }} />
-                        </span>
-                      </span>
-                      <span className="tc-end">{atCap ? "Maxed at 99" : full ? `+1 rating` : `${Math.round(prog * 100)}→${Math.round((prog + add) * 100)}%`}</span>
-                    </button>
-                  </li>
-                );
-              })}
-              {rows.length === 0 && <li className="tc-none">No players here{filter === "YOUNG" ? " aged 23 or under" : ""}.</li>}
-            </ul>
-            <p className="tc-legend"><i className="d" /> his progress now <i className="l" /> what this session adds</p>
-          </section>
-        </div>
-      )}
-    </main>
+    <TrainingBoard
+      squad={ctx.state.squads[ctx.clubId] ?? []}
+      training={training}
+      season={ctx.season}
+      matchday={ctx.matchday ?? null}
+      level={level}
+      now={now}
+      busy={busy}
+      problem={problem}
+      result={result}
+      seasonText={ctx.season ? seasonLabel(ctx.season) : undefined}
+      clubName={club?.name}
+      crest={club?.logo}
+      onBack={() => router.push("/game/dashboard")}
+      onTrain={(p, gain) => void train(p, gain)}
+      onProblem={(message) => setProblem(message)}
+      onClearProblem={() => setProblem("")}
+    />
   );
 }
