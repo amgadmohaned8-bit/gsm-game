@@ -15,6 +15,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { allClubs as clubs, clubsOfLeague } from "./leagueClubs.ts";
 import { sharedScores, shareScores, type SimContext } from "./strength.ts";
 import { simulateFixture, type SimOptions, type SimulationResult } from "./matchSim.ts";
+import { matchup, aiStyle } from "./tactics.ts";
 import { cupKickoff } from "./schedule.ts";
 
 import { nowMs } from "../serverTime.ts";
@@ -182,6 +183,45 @@ export function simulateTie(
   return { ...base, events, pens_home, pens_away, winner };
 }
 
+/**
+ * The options a tie is played with. His own club plays it the way it plays a league match: the squad of the
+ * day, the eleven and the formation he saved, his penalty taker, and the style match-up against the opponent.
+ * The other ties on the card are between computer clubs and keep the plain seeded simulation.
+ */
+export function tieSimOptions(
+  match: Pick<CupMatch, "home_club" | "away_club">,
+  sim?: SimContext,
+  fixed?: SimOptions["fixed"]
+): SimOptions {
+  const bonus = sim?.bonus ?? {};
+  const base: SimOptions = { homeBonus: bonus[match.home_club], awayBonus: bonus[match.away_club], fixed };
+  const mine = sim?.myClub === match.home_club ? "home" : sim?.myClub === match.away_club ? "away" : null;
+  if (!mine || !sim?.myClub) return base;
+  const style = sim.style;
+  const opponent = mine === "home" ? match.away_club : match.home_club;
+  const edge = style ? matchup(style, aiStyle(opponent)) : 0;
+  const myBonus = (bonus[sim.myClub] ?? 0) + edge;
+  const xi = sim.xi;
+  const pen = sim.penalty;
+  return {
+    ...base,
+    ...(sim.squads ? { squads: sim.squads } : {}),
+    ...(mine === "home"
+      ? {
+          homeBonus: myBonus,
+          ...(style ? { homeStyle: style, awayStyle: aiStyle(match.away_club) } : {}),
+          ...(xi ? { homeXi: xi } : {}),
+          ...(pen ? { homePen: pen } : {}),
+        }
+      : {
+          awayBonus: myBonus,
+          ...(style ? { awayStyle: style, homeStyle: aiStyle(match.home_club) } : {}),
+          ...(xi ? { awayXi: xi } : {}),
+          ...(pen ? { awayPen: pen } : {}),
+        }),
+  };
+}
+
 async function saveTie(
   client: SupabaseClient,
   match: CupMatch,
@@ -190,8 +230,8 @@ async function saveTie(
   sim?: SimContext,
   fixed?: { home: number; away: number }
 ) {
-  const bonus = sim?.bonus ?? {};
-  const options = (fixed?: SimOptions["fixed"]): SimOptions => ({ homeBonus: bonus[match.home_club], awayBonus: bonus[match.away_club], fixed });
+  const options = (fixed?: SimOptions["fixed"]): SimOptions => tieSimOptions(match, sim, fixed);
+
   const day = 100 + match.round_no;
   let result = simulateTie(seed, match.season, match.round_no, match.home_club, match.away_club, options(fixed));
   if (sim?.roomId && !fixed) {
