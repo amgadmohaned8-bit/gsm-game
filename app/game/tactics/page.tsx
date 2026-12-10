@@ -15,12 +15,11 @@ import {
   readTactic,
   saveTactic,
   styleOf,
-  tacticBonus,
   formationEdge,
   type StyleId,
   type Tactic,
 } from "@/lib/football/tactics";
-import { currentLineup } from "@/lib/football/strength";
+import { currentLineup, matchEffect } from "@/lib/football/strength";
 import { squadOf } from "@/lib/football/squads";
 import { planFor } from "@/lib/football/analyst";
 import { CUP_ROUNDS } from "@/lib/football/cup";
@@ -129,7 +128,9 @@ export default function TacticsPage() {
   const def = styleOf(tactic.style);
   const fit = fitOf(tactic.style, eleven);
   const coh = coherence(tactic);
-  const bonus = tacticBonus(tactic, eleven, formation);
+  // the headline is the whole match effect, the same figure the lineups page shows: this XI plus this tactic
+  const effect = matchEffect(ctx.userId, ctx.clubId, eleven, formation, undefined, tactic);
+  const bonus = effect.total;
   const shape = formation ? formationEdge(tactic.style, formation) : 0;
   const theirStyle = opponent ? aiStyle(opponent) : null;
   const theirPlan = opponent ? planFor(squadOf(opponent), aiStyle(opponent)) : null;
@@ -247,7 +248,7 @@ export default function TacticsPage() {
             <section className="tk-card tk-effect" aria-label="Match effect">
               <small>Match effect</small>
               <strong className={bonus >= 0 ? "is-up" : "is-down"}>{bonus > 0 ? "+" : ""}{bonus.toFixed(1)}</strong>
-              <em>rating points from tactics</em>
+              <em>rating points in a match: your eleven {effect.xi > 0 ? "+" : ""}{effect.xi.toFixed(1)}, your tactics {effect.tactics > 0 ? "+" : ""}{effect.tactics.toFixed(1)}</em>
               <dl className="tk-meters">
                 <div><dt>Suits your players</dt><dd><span><i style={{ width: `${fit.score}%` }} /></span>{fit.score}</dd></div>
                 <div><dt>Plan is coherent</dt><dd><span><i style={{ width: `${coh}%` }} /></span>{coh}</dd></div>
