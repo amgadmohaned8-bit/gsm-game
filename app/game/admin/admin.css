@@ -75,3 +75,52 @@ button.ad-row:hover { background: #241536; border-color: #4A2F6B; }
   .ad-row > span:nth-child(2), .ad-row > span:nth-child(3), .ad-row > span:nth-child(4), .ad-row > span:nth-child(7), .ad-row > span:nth-child(8) { display: none; }
   .ad-flag { grid-template-columns: 70px minmax(0, 1fr); } .ad-flag > span:last-child { grid-column: 2; }
 }
+
+/* ---------- the money tab ---------- */
+.ad-money { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.ad-mwho { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.ad-mwho h2 { margin: 0; font: 800 22px/1 var(--font-display), sans-serif; letter-spacing: .02em; }
+.ad-mwho p { margin: 0; color: #8F7EAA; font-size: 13px; }
+.ad-mwho .ad-btn { min-height: 34px; padding: 0 12px; font-size: 13px; }
+
+.ad-split { display: flex; height: 8px; margin-top: 8px; border-radius: 4px; overflow: hidden; background: #1B1128; }
+.ad-split b { display: block; height: 100%; }
+.ad-split .own { background: linear-gradient(90deg, #7C3AED, #C084FC); }
+.ad-split .debt { background: linear-gradient(90deg, #B91C1C, #F87171); }
+.ad-cards .is-debt strong { color: #FCA5A5; }
+
+.ad-verdict { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border-radius: 14px; border: 1px solid #3B2656; background: #160E22; }
+.ad-verdict.ok { border-color: rgba(52, 211, 153, .55); box-shadow: inset 4px 0 0 #34D399; }
+.ad-verdict.warn { border-color: rgba(245, 158, 11, .55); box-shadow: inset 4px 0 0 #F59E0B; }
+.ad-verdict .tag { flex: none; font-style: normal; font-weight: 800; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; padding: 6px 9px; border-radius: 7px; background: rgba(52, 211, 153, .16); color: #6EE7B7; }
+.ad-verdict.warn .tag { background: rgba(245, 158, 11, .16); color: #FCD34D; }
+.ad-verdict > div { min-width: 0; }
+.ad-verdict b { display: block; font: 800 19px/1.1 var(--font-display), sans-serif; letter-spacing: .03em; margin-bottom: 3px; }
+.ad-verdict p { margin: 0; color: #B9A9CC; font-size: 14px; line-height: 1.5; }
+.ad-verdict p b { display: inline; font: 700 14px var(--font-text), sans-serif; letter-spacing: 0; margin: 0; color: #F3E8FF; }
+.ad-verdict code { font: 600 13px ui-monospace, SFMono-Regular, Menlo, monospace; color: #E9D5FF; background: #221433; padding: 1px 5px; border-radius: 5px; word-break: break-word; }
+
+.ad-books { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ad-books article { padding: 14px 16px; border-radius: 14px; border: 1px solid #3B2656; background: #160E22; }
+.ad-books h3 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 8px; color: #C084FC; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+.ad-books h3 b { font: 800 20px/1 var(--font-display), sans-serif; color: #F3E8FF; letter-spacing: 0; }
+.ad-mline { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid #241536; font-size: 14px; }
+.ad-mline:last-child { border-bottom: 0; }
+.ad-mline span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #D8C8EE; }
+.ad-mline i { flex: none; width: 112px; height: 7px; border-radius: 4px; background: #1B1128; overflow: hidden; }
+.ad-mline i u { display: block; height: 100%; text-decoration: none; }
+.ad-mline em { flex: none; width: 44px; text-align: right; color: #8F7EAA; font-size: 12px; font-style: normal; font-variant-numeric: tabular-nums; }
+.ad-mline b { flex: none; width: 64px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ad-books .in i u { background: linear-gradient(90deg, #7C3AED, #C084FC); }
+.ad-books .out i u { background: linear-gradient(90deg, #B45309, #F59E0B); }
+.ad-drawer-btns { display: flex; gap: 8px; }
+.ad-drawer-btns .ad-btn { min-height: 34px; padding: 0 12px; font-size: 13px; }
+
+@media (max-width: 760px) {
+  .ad-tabs { flex-wrap: wrap; overflow: visible; }
+  .ad-books { grid-template-columns: minmax(0, 1fr); }
+  .ad-mline { gap: 7px; }
+  .ad-mline i { width: 60px; }
+  .ad-mline em { width: 38px; }
+  .ad-verdict { flex-direction: column; gap: 8px; }
+}
