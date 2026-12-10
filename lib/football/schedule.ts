@@ -114,6 +114,12 @@ export function cupKickoff(first: Date, roundNo: number): Date {
 /**
  * Builds the 380 fixtures of a 20-club season (circle method), each with
  * its kickoff. Matchdays 20-38 repeat 1-19 with the venues swapped.
+ *
+ * Who hosts alternates per club. A club that played away last time hosts the
+ * next one, and when both clubs of a pairing want to host, the club with fewer
+ * home matches so far takes it. So every club plays 9 or 10 of its 19
+ * first-half matches at home (19 of 38 over the season), nobody is left with a
+ * long run of home or away matches, and no club is home (or away) every week.
  */
 export function buildSeasonFixtures(
   userId: string,
@@ -129,17 +135,36 @@ export function buildSeasonFixtures(
 
   const rotation = [...teams];
   const firstHalf: ScheduledFixture[] = [];
+  const homes = new Map<string, number>();
+  const lastWasHome = new Map<string, boolean>();
+
+  for (const id of teams) homes.set(id, 0);
+
+  /** The club of a pairing that hosts this matchday. */
+  const host = (a: string, b: string) => {
+    const wantsA = lastWasHome.get(a) !== true;
+    const wantsB = lastWasHome.get(b) !== true;
+
+    if (wantsA !== wantsB) return wantsA ? a : b;
+
+    const diff = (homes.get(a) ?? 0) - (homes.get(b) ?? 0);
+    if (diff !== 0) return diff < 0 ? a : b;
+
+    return teams.indexOf(a) <= teams.indexOf(b) ? a : b;
+  };
 
   for (let round = 1; round <= 19; round++) {
     const kickoff = matchdayKickoff(first, round).toISOString();
 
     for (let i = 0; i < 10; i++) {
-      let home = rotation[i];
-      let away = rotation[19 - i];
+      const a = rotation[i];
+      const b = rotation[19 - i];
+      const home = host(a, b);
+      const away = home === a ? b : a;
 
-      if ((round + i) % 2 === 0) {
-        [home, away] = [away, home];
-      }
+      homes.set(home, (homes.get(home) ?? 0) + 1);
+      lastWasHome.set(home, true);
+      lastWasHome.set(away, false);
 
       firstHalf.push({
         user_id: userId,
