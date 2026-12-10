@@ -113,9 +113,8 @@ export default function AdminPage() {
   const [open, setOpen] = useState<string | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
-  const [me, setMe] = useState("");
-  const [moneyFor, setMoneyFor] = useState<{ uid: string | null; name: string | null }>({ uid: null, name: null });
-  const [money, setMoney] = useState<Money | null>(null);
+  const [moneyFocus, setMoneyFocus] = useState<string | null>(null);
+  const [money, setMoney] = useState<MoneyClub[] | null>(null);
   const [moneyBusy, setMoneyBusy] = useState(false);
   const [moneyError, setMoneyError] = useState("");
 
@@ -123,7 +122,6 @@ export default function AdminPage() {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return router.replace("/");
-      setMe(user.id);
       const { data: ok } = await supabase.rpc("is_admin");
       if (!ok) return setState("denied");
       const [a, b, c, d] = await Promise.all([supabase.rpc("admin_overview"), supabase.rpc("admin_managers"), supabase.rpc("admin_rooms"), supabase.rpc("admin_suspects")]);
@@ -150,30 +148,28 @@ export default function AdminPage() {
     setLoadingDetail(false);
   }, []);
 
-  /** Load one club's books. uid null means the admin's own career. */
-  const loadMoney = useCallback(async (uid: string | null, name: string | null) => {
-    setMoneyFor({ uid, name });
+  /** Every manager's books in one call. admin_money_all() returns the raw pieces; the table adds them up. */
+  const loadMoney = useCallback(async () => {
     setMoney(null);
     setMoneyError("");
     setMoneyBusy(true);
     try {
-      const target = uid ?? me;
-      if (!target) throw new Error("No account loaded yet");
-      const { data, error } = await supabase.rpc("admin_money", { uid: target });
+      const { data, error } = await supabase.rpc("admin_money_all");
       if (error) throw error;
-      setMoney((data ?? null) as Money | null);
+      setMoney((data ?? []) as MoneyClub[]);
     } catch (err) {
       console.error("Money tab error:", err);
       setMoneyError(err instanceof Error ? err.message : "The money tab could not load");
     } finally {
       setMoneyBusy(false);
     }
-  }, [me]);
+  }, []);
 
-  /** The tab opens on the admin's own club; a manager row switches it to theirs. */
-  const openMoney = useCallback((uid: string | null, name: string | null) => {
+  /** The tab shows every club at once; opening it from a manager row only marks that row. */
+  const openMoney = useCallback((uid: string | null) => {
     setTab("money");
-    void loadMoney(uid, name);
+    setMoneyFocus(uid);
+    void loadMoney();
   }, [loadMoney]);
 
   const shown = useMemo(() => {
@@ -208,7 +204,7 @@ export default function AdminPage() {
 
       <nav className="ad-tabs" role="tablist" aria-label="Sections">
         {TABS.map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => (id === "money" ? openMoney(moneyFor.uid, moneyFor.name) : setTab(id))}>
+          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => (id === "money" ? openMoney(null) : setTab(id))}>
             {label}{id === "flags" && flags.length > 0 && <b>{flags.length}</b>}
           </button>
         ))}
@@ -273,14 +269,7 @@ export default function AdminPage() {
       )}
 
       {tab === "money" && (
-        <MoneyTab
-          money={money}
-          busy={moneyBusy}
-          error={moneyError}
-          viewing={moneyFor.uid ? moneyFor.name || "this manager" : null}
-          onRetry={() => loadMoney(moneyFor.uid, moneyFor.name)}
-          onHome={() => openMoney(null, null)}
-        />
+        <MoneyTab clubs={money} busy={moneyBusy} error={moneyError} focus={moneyFocus} onRetry={loadMoney} />
       )}
 
       {open && (
@@ -288,7 +277,7 @@ export default function AdminPage() {
           <header>
             <div><strong>{detail?.contract?.manager_name ?? "Manager"}</strong><small>{detail?.email}</small></div>
             <div className="ad-drawer-btns">
-              <button type="button" className="ad-btn" onClick={() => { const m = managers.find((x) => x.user_id === open); openMoney(open, m?.manager_name ?? null); }}>Money</button>
+              <button type="button" className="ad-btn" onClick={() => openMoney(open)}>Money</button>
               <button type="button" className="ad-btn" onClick={() => { setOpen(null); setDetail(null); }} aria-label="Close">Close</button>
             </div>
           </header>
@@ -317,153 +306,120 @@ export default function AdminPage() {
   );
 }
 
-/* ---------- the money tab ---------- */
+/* ---------- the money tab: every club on one screen ---------- */
 
-const HEADLINE: Record<string, string> = {
-  gap: "THE BALANCE DOES NOT MATCH THE LEDGER",
-  borrowed: "THE CLUB IS LIVING ON BORROWED MONEY",
-  cannot: "THE LOAN IS BIGGER THAN THE CLUB",
-  losing: "THE CLUB IS LOSING MONEY",
-};
+/** One row of admin_money_all(): a manager's club and the raw pieces of its books. */
+type MoneyClub = Money & { uid: string };
 
-function MoneyTab({ money, busy, error, viewing, onRetry, onHome }: {
-  money: Money | null;
+/**
+ * The four figures he asked for, side by side: sold, bought, spent from the club's
+ * money, borrowed from the bank. Income is the fifth because without it a club that
+ * lives inside its own budget would still read as a deficit.
+ */
+function clubBooks(c: MoneyClub) {
+  const b = booksOf(c);
+  const sold = c.deals.filter((d) => d.from_club === c.club).reduce((s, d) => s + Number(d.fee), 0);
+  const bought = c.deals.filter((d) => d.to_club === c.club).reduce((s, d) => s + Number(d.fee), 0);
+  const income = b.finance.totalIncome / 1_000_000;
+  const spent = b.finance.totalExpenses / 1_000_000;
+  const borrowed = b.loanCash; // the bank's money still sitting in the club
+  return { c, b, sold, bought, income, spent, borrowed, net: sold + income + borrowed - bought - spent };
+}
+
+/** Every figure on the screen is in the same unit, so the table itself carries no currency signs. */
+const million = (v: number) => (Math.abs(v) < 0.05 ? "0" : v.toFixed(1));
+const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "-" : ""}${million(Math.abs(v))}`;
+const money = (v: number) => formatMoney(Math.abs(v) * 1_000_000);
+
+function MoneyTab({ clubs, busy, error, focus, onRetry }: {
+  clubs: MoneyClub[] | null;
   busy: boolean;
   error: string;
-  viewing: string | null;
+  focus: string | null;
   onRetry: () => void;
-  onHome: () => void;
 }) {
-  if (busy) return <p className="ad-empty">Working out the books...</p>;
+  const rows = useMemo(() => (clubs ?? []).filter((c) => c.ok).map(clubBooks).sort((x, y) => x.net - y.net), [clubs]);
+
+  if (busy) return <p className="ad-empty">Working out every club&apos;s books...</p>;
   if (error) {
     return (
       <section className="ad-empty">
         <p>The money tab could not load: {error}</p>
-        <p>Run supabase/044_admin_money.sql in the SQL editor, then try again.</p>
+        <p>Run supabase/045_admin_money_all.sql in the SQL editor, then try again.</p>
         <p><button type="button" className="ad-btn" onClick={onRetry}>Try again</button></p>
       </section>
     );
   }
-  if (!money) return <p className="ad-empty">Nothing loaded yet.</p>;
-  if (!money.ok) return <p className="ad-empty">This manager has no club yet, so there are no books to read.</p>;
+  if (!clubs) return <p className="ad-empty">Nothing loaded yet.</p>;
+  if (rows.length === 0) return <p className="ad-empty">No manager has picked a club yet, so there are no books to read.</p>;
 
-  const b = booksOf(money);
-  const euros = (millions: number) => formatMoney(millions * 1_000_000);
-  const signed = (millions: number) => `${millions < 0 ? "−" : "+"} ${euros(Math.abs(millions))}`;
-  const share = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 1000) / 10 : 0);
-  const { incomeByType, expensesByType, totalIncome, totalExpenses } = b.finance;
-
-  const moneyIn = [
-    { label: "TV money", value: incomeByType.tv },
-    { label: "Prize money", value: incomeByType.prize },
-    { label: "Sponsors", value: incomeByType.sponsors },
-    { label: `Gate, ${b.home} home ${b.home === 1 ? "game" : "games"}`, value: incomeByType.gate },
-  ].sort((x, y) => y.value - x.value);
-
-  const moneyOut = [
-    { label: "Wages", value: expensesByType.wages },
-    { label: "Running the club", value: expensesByType.operations },
-    { label: "Win bonuses", value: expensesByType.bonuses },
-  ].sort((x, y) => y.value - x.value);
-
-  const tone = b.trouble.length ? "warn" : "ok";
-  const transferLine = b.deals + b.friendlies + b.awards - b.renewals;
+  const sum = rows.reduce(
+    (t, r) => ({ sold: t.sold + r.sold, income: t.income + r.income, borrowed: t.borrowed + r.borrowed, bought: t.bought + r.bought, spent: t.spent + r.spent, net: t.net + r.net }),
+    { sold: 0, income: 0, borrowed: 0, bought: 0, spent: 0, net: 0 },
+  );
+  const inTotal = sum.sold + sum.income + sum.borrowed;
+  const outTotal = sum.bought + sum.spent;
+  const gap = outTotal - inTotal;
+  const deficit = gap > 0.05;
 
   return (
     <section className="ad-money">
       <div className="ad-mwho">
-        <h2>{clubName(b.club)}</h2>
+        <h2>Every club&apos;s money</h2>
         <p>
-          {leagueName(money.league)} · {seasonLabel(money.season)} · {b.played} of 38 played
-          {viewing ? ` · ${viewing}'s club` : " · your own club"}
+          {rows.length} {rows.length === 1 ? "manager" : "managers"} · {seasonLabel(rows[0].c.season)} · € millions · worst first · opening balance not counted
         </p>
-        {viewing && <button type="button" className="ad-btn" onClick={onHome}>My club</button>}
       </div>
 
-      <section className="ad-cards">
-        <article>
-          <small>Club balance</small>
-          <strong>{euros(b.balance)}</strong>
-          <span>{euros(b.balance - b.loanCash)} own · {euros(b.loanCash)} borrowed</span>
-          <div className="ad-split">
-            <b className="own" style={{ width: `${(1 - b.borrowedShare) * 100}%` }} />
-            <b className="debt" style={{ width: `${b.borrowedShare * 100}%` }} />
-          </div>
-        </article>
-        <article>
-          <small>In this season</small>
-          <strong style={{ color: "#6EE7B7" }}>{euros(totalIncome / 1_000_000)}</strong>
-          <span>
-            against {euros(totalExpenses / 1_000_000)} out
-            {b.ratio > 0 ? ` · €${b.ratio.toFixed(2)} for every €1` : ""}
-          </span>
-        </article>
-        {b.active.length > 0 ? (
-          <article className="is-debt">
-            <small>Owed to the bank</small>
-            <strong>{euros(b.debt)}</strong>
-            <span>
-              {euros(b.active.reduce((s, l) => s + Number(l.principal), 0))} principal +{" "}
-              {euros(b.debt - b.active.reduce((s, l) => s + Number(l.principal) - Number(l.paid), 0))} interest and fees
-            </span>
-            <span>
-              at {Math.round(Math.max(...b.active.map((l) => Number(l.rate))) * 1000) / 10}% · {b.dueIn === null ? "no due date" : b.dueIn <= 0 ? "overdue" : `due in ${b.dueIn} ${b.dueIn === 1 ? "game" : "games"}`}
-            </span>
-          </article>
-        ) : (
-          <article>
-            <small>Owed to the bank</small>
-            <strong>{euros(0)}</strong>
-            <span>Nothing borrowed · {b.grade.grade} rating, {euros(b.limit)} of credit</span>
-          </article>
-        )}
-      </section>
-
-      <section className={`ad-verdict ${tone}`}>
-        <em className="tag">{tone === "ok" ? "The books add up" : "Something is off"}</em>
-        <div>
-          <b>{tone === "ok" ? "EVERY EURO IS ACCOUNTED FOR" : HEADLINE[b.trouble[0].key]}</b>
-          {tone === "ok" ? (
-            <p>
-              The balance is exactly what the ledger says it should be: <code>{euros(b.opening)} opening {signed(transferLine)} transfers {signed(b.loanCash)} loan {signed(b.seasonNet)} season = {euros(b.balance)}</code>.
-              {" "}Money in beat money out <b>{euros(totalIncome / 1_000_000)} to {euros(totalExpenses / 1_000_000)}</b>
-              {b.home > 0 && <>, and the club is still earning on matchdays: <b>{euros(incomeByType.gate)}</b> of gate from {b.home} home {b.home === 1 ? "game" : "games"}</>}.
-            </p>
-          ) : (
-            <p>{b.trouble.map((t) => t.text).join(" ")}</p>
-          )}
+      <div className="ad-mtable" role="table" aria-label="Every club's money">
+        <div className="ad-mrow ad-mhead" role="row">
+          <span>Manager<small>المدير</small></span>
+          <span className="in">Sold<small>باع</small></span>
+          <span className="in">Income<small>دخل</small></span>
+          <span className="in">Borrowed<small>استلف</small></span>
+          <span className="out">Bought<small>اشترى</small></span>
+          <span className="out">Spent<small>اتصرف</small></span>
+          <span className="net">Net<small>الصافي</small></span>
         </div>
-      </section>
 
-      <section className="ad-books">
-        <article className="in">
-          <h3>Money in <b>{euros(totalIncome / 1_000_000)}</b></h3>
-          {moneyIn.map((row) => (
-            <div className="ad-mline" key={row.label}>
-              <span>{row.label}</span>
-              <i><u style={{ width: `${share(row.value, totalIncome)}%` }} /></i>
-              <em>{share(row.value, totalIncome)}%</em>
-              <b>{euros(row.value / 1_000_000)}</b>
+        <div className="ad-mbody">
+          {rows.map((r) => (
+            <div key={r.c.uid} role="row" className={`ad-mrow ${r.net < 0 ? "is-red" : ""} ${focus === r.c.uid ? "is-focus" : ""}`}>
+              <span><b>{r.c.manager_name || "No name"}</b><small>{clubName(r.c.club)}</small></span>
+              <span className="in">{million(r.sold)}</span>
+              <span className="in">{million(r.income)}</span>
+              <span className="in">{million(r.borrowed)}</span>
+              <span className="out">{million(r.bought)}</span>
+              <span className="out">{million(r.spent)}</span>
+              <span className={`net ${r.net < 0 ? "neg" : "pos"}`}>{signed(r.net)}</span>
             </div>
           ))}
-          {totalIncome === 0 && <p className="ad-empty">No round played yet, so nothing has come in.</p>}
-        </article>
-        <article className="out">
-          <h3>Money out <b>{euros(totalExpenses / 1_000_000)}</b></h3>
-          {moneyOut.map((row) => (
-            <div className="ad-mline" key={row.label}>
-              <span>{row.label}</span>
-              <i><u style={{ width: `${share(row.value, totalExpenses)}%` }} /></i>
-              <em>{share(row.value, totalExpenses)}%</em>
-              <b>{euros(row.value / 1_000_000)}</b>
-            </div>
-          ))}
-          {totalExpenses === 0 && <p className="ad-empty">No round played yet, so nothing has gone out.</p>}
-        </article>
-      </section>
+        </div>
+
+        <div className="ad-mrow ad-mtotal" role="row">
+          <span><b>All {rows.length} clubs</b><small>الإجمالي</small></span>
+          <span className="in">{million(sum.sold)}</span>
+          <span className="in">{million(sum.income)}</span>
+          <span className="in">{million(sum.borrowed)}</span>
+          <span className="out">{million(sum.bought)}</span>
+          <span className="out">{million(sum.spent)}</span>
+          <span className={`net ${sum.net < 0 ? "neg" : "pos"}`}>{signed(sum.net)}</span>
+        </div>
+      </div>
+
+      <div className={`ad-verdict ${deficit ? "warn" : "ok"}`}>
+        <em className="tag">{deficit ? "عجز · Deficit" : "متوازن · Balanced"}</em>
+        <div>
+          <b>{deficit ? `${money(gap)} more went out than came in` : "The field took in at least what it spent"}</b>
+          <p>
+            In <b>{money(inTotal)}</b> (sold + income + borrowed) · Out <b>{money(outTotal)}</b> (bought + spent) · Difference{" "}
+            <b>{sum.net < 0 ? "-" : ""}{money(sum.net)}</b>
+          </p>
+        </div>
+      </div>
 
       <p className="ad-note">
-        <b>What this tab can and cannot see:</b> wages, TV, sponsors, gate and prize are the game&apos;s own fixed tier numbers, not a player-by-player wage bill or a ticket price, and the transfer line is sales minus signings plus friendlies, awards, renewal fees and the cash of any loan. The loan itself is real (bank_loans, with interest and a due day). The president has no stored claims to check against, so the verdict audits the numbers, not his words.
+        <b>What counts:</b> sold and bought are transfer fees · income is the game&apos;s own TV, sponsors, gate and prize money · spent is wages, running the club and win bonuses · borrowed is the bank&apos;s money still in the club. The opening balance is not income, so a club spending its savings shows a deficit.
       </p>
     </section>
   );
