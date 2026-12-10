@@ -14,7 +14,7 @@ import {
   type Player,
   type Position,
 } from "@/lib/football/squads";
-import { bonusFor, savedExtras, slotPositions } from "@/lib/football/strength";
+import { bonusFor, savedEleven, savedExtras, slotPositions } from "@/lib/football/strength";
 import { kitOf } from "@/lib/football/kits";
 import { absenceOn, yellowsOf, YELLOWS_FOR_BAN } from "@/lib/football/availability";
 import { useTransfers } from "@/lib/football/useTransfers";
@@ -97,10 +97,11 @@ export default function SquadPage() {
     let ids = bestEleven(players, name).map((p) => p.id);
     try {
       const saved = JSON.parse(localStorage.getItem(`gsm-lineup:${ctx.userId}:${ctx.clubId}`) ?? "null");
-      if (saved && formationNames.includes(saved.formation) && Array.isArray(saved.starters) && saved.starters.length === 11 && saved.starters.every((id: string) => byId.has(id))) {
-        name = saved.formation;
-        // an older save has no slot order: line it up by position
-        ids = saved.slots ? saved.starters : ORDER.flatMap((g) => (saved.starters as string[]).filter((id) => byId.get(id)?.position === g));
+      // his own eleven, with only the slots whose player has left the club filled from the squad
+      const picked = savedEleven(saved, players);
+      if (picked) {
+        name = picked.formation;
+        ids = picked.starters.map((p) => p.id);
       } else if (saved && formationNames.includes(saved.formation)) {
         name = saved.formation;
         ids = bestEleven(players, name).map((p) => p.id);
