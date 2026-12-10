@@ -8,7 +8,7 @@ import {
   CATALOG,
   MAX_LEVEL,
   TIER_LABEL,
-  levelOf,
+  coachLevelFromXp,
   loadBadgeData,
   loadUnlocked,
   measure,
@@ -36,6 +36,7 @@ export default function AchievementsPage() {
   const [cat, setCat] = useState<Cat | "all">("all");
   const [show, setShow] = useState<"all" | "open" | "done">("all");
   const [limit, setLimit] = useState(PAGE);
+  const [uid, setUid] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -44,6 +45,7 @@ export default function AchievementsPage() {
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) return router.replace("/");
+      setUid(user.id);
       const { data: contract } = await supabase.from("manager_contracts").select("selected_club").eq("user_id", user.id).maybeSingle();
       const club = contract?.selected_club ?? "";
       const [data, saved] = await Promise.all([loadBadgeData(supabase, user.id, club), loadUnlocked(supabase, user.id)]);
@@ -67,7 +69,8 @@ export default function AchievementsPage() {
 
   const done = useMemo(() => rows.filter((b) => b.done), [rows]);
   const xp = useMemo(() => xpOf(done.map((b) => b.id)), [done]);
-  const level = levelOf(xp);
+  // never lower than the last level this device saw: a read that comes back empty must not demote him
+  const level = coachLevelFromXp(uid, xp);
   const from = xpForLevel(level);
   const to = xpForLevel(level + 1);
 
