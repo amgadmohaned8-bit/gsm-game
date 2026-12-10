@@ -510,7 +510,8 @@ export default function DashboardPage() {
           )}
 
           <div className="dx-match-actions">
-            <button type="button" className="dx-cta" onClick={() => router.push("/game/fixtures")}>
+            {/* with a fixture waiting, this goes straight into the match; with none, the match centre */}
+            <button type="button" className="dx-cta" onClick={() => router.push(nextMatch ? "/game/fixtures?play=1" : "/game/fixtures")}>
               {seasonDone && !nextMatch ? "See the season" : "Play match"}
             </button>
             <div className="dx-sub">
