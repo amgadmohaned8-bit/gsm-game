@@ -23,6 +23,7 @@ import {
 import { currentLineup } from "@/lib/football/strength";
 import { squadOf } from "@/lib/football/squads";
 import { planFor } from "@/lib/football/analyst";
+import { CUP_ROUNDS } from "@/lib/football/cup";
 import { useTransfers } from "@/lib/football/useTransfers";
 import Link from "next/link";
 import GsmMark from "@/components/GsmMark";
@@ -55,6 +56,8 @@ export default function TacticsPage() {
   const [tactic, setTactic] = useState<Tactic>(defaultTactic());
   const [saved, setSaved] = useState<Tactic | null>(null);
   const [opponent, setOpponent] = useState<string | null>(null);
+  /** which match that opponent is in, when it is not the league: "League Cup · Qualifying round" */
+  const [oppComp, setOppComp] = useState<string | null>(null);
   const [flash, setFlash] = useState(false);
 
   const uid = ctx?.userId;
@@ -66,26 +69,41 @@ export default function TacticsPage() {
     if (t) setTactic(t);
     (async () => {
       try {
+        // the next match, whichever competition it is in: league, League Cup, or a European tie
+        type Cand = { club: string; when: number; comp: string | null };
+        const cands: Cand[] = [];
         const { data } = await supabase
           .from("league_matches")
-          .select("home_club, away_club, matchday")
+          .select("home_club, away_club, matchday, kickoff_at")
           .eq("user_id", uid)
           .eq("status", "scheduled")
           .order("matchday", { ascending: true })
           .limit(40);
-        const next = (data ?? []).find((m) => m.home_club === clubId || m.away_club === clubId);
-        if (next) {
-          setOpponent(next.home_club === clubId ? next.away_club : next.home_club);
-          return;
-        }
+        const next = ((data ?? []) as { home_club: string; away_club: string; kickoff_at?: string | null }[]).find((m) => m.home_club === clubId || m.away_club === clubId);
+        if (next) cands.push({ club: next.home_club === clubId ? next.away_club : next.home_club, when: Date.parse(next.kickoff_at ?? "") || Number.POSITIVE_INFINITY, comp: null });
+
+        const { data: cupData } = await supabase
+          .from("cup_matches")
+          .select("home_club, away_club, round_no, kickoff_at")
+          .eq("user_id", uid)
+          .eq("status", "scheduled")
+          .order("round_no", { ascending: true })
+          .limit(40);
+        const tie = ((cupData ?? []) as { home_club: string; away_club: string; round_no: number; kickoff_at: string }[]).find((m) => m.home_club === clubId || m.away_club === clubId);
+        if (tie) cands.push({ club: tie.home_club === clubId ? tie.away_club : tie.home_club, when: Date.parse(tie.kickoff_at) || Number.POSITIVE_INFINITY, comp: `League Cup · ${CUP_ROUNDS[tie.round_no]?.label ?? "Cup"}` });
+
         // a cup career (Africa or Europe): the next tie of the competition
         for (const table of ["continental_matches", "euro_matches"] as const) {
           const { data: ties } = await supabase.from(table).select("home_club, away_club, round_no").eq("user_id", uid).eq("status", "scheduled").order("round_no", { ascending: true }).limit(40);
-          const tie = (ties ?? []).find((m) => m.home_club === clubId || m.away_club === clubId);
-          if (tie) {
-            setOpponent(tie.home_club === clubId ? tie.away_club : tie.home_club);
-            return;
-          }
+          const row = ((ties ?? []) as { home_club: string; away_club: string; round_no: number }[]).find((m) => m.home_club === clubId || m.away_club === clubId);
+          if (row) cands.push({ club: row.home_club === clubId ? row.away_club : row.home_club, when: Number.POSITIVE_INFINITY, comp: table === "euro_matches" ? "European tie" : "Continental tie" });
+        }
+
+        // the soonest one wins; with no kick-off time the league stays first, as before
+        const best = cands.sort((a, b) => a.when - b.when)[0];
+        if (best) {
+          setOpponent(best.club);
+          setOppComp(best.comp);
         }
       } catch {
         /* scouting is optional */
@@ -241,7 +259,7 @@ export default function TacticsPage() {
               <section className="tk-card tk-scout" aria-label="Next opponent">
                 <img src={oppClub.logo} alt="" />
                 <div>
-                  <small>Next opponent</small>
+                  <small>{oppComp ?? "Next opponent"}</small>
                   <strong>{oppClub.name}</strong>
                   <p className={edge > 0 ? "is-up" : edge < 0 ? "is-down" : ""}>
                     {edge > 0 ? `Your ${def.name.toLowerCase()} beats their ${styleOf(theirStyle).name.toLowerCase()} (+${edge})` : edge < 0 ? `Their ${styleOf(theirStyle).name.toLowerCase()} is strong against your ${def.name.toLowerCase()} (${edge})` : `They play ${styleOf(theirStyle).name.toLowerCase()}: an even match-up.`}
