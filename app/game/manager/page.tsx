@@ -7,7 +7,7 @@ import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { leagueOf } from "@/lib/football/leaguesCatalog";
 import { type Win } from "@/lib/football/trophyCatalog";
 import { careerStats, syncCareers, type Career } from "@/lib/football/careers";
-import { MAX_LEVEL, levelOf, loadBadgeData, loadUnlocked, measure, progressOf, trainingBoost, xpForLevel, xpOf, type Progress } from "@/lib/football/badges";
+import { MAX_LEVEL, coachLevelFromXp, loadBadgeData, loadUnlocked, measure, progressOf, trainingBoost, xpForLevel, xpOf, type Progress } from "@/lib/football/badges";
 import FriendsPanel from "@/components/FriendsPanel";
 import GsmMark from "@/components/GsmMark";
 import ManagerView from "@/components/ManagerView";
@@ -94,7 +94,8 @@ export default function ManagerPage() {
 
   const club = clubOf(manager.selected_club!);
   const league = leagueOf(activeLeague);
-  const level = levelOf(xp);
+  // never lower than the last level this device saw: a read that comes back empty must not demote him
+  const level = coachLevelFromXp(uid ?? "", xp);
   const from = xpForLevel(level);
   const to = xpForLevel(level + 1);
   const pct = level >= MAX_LEVEL ? 100 : Math.round(((xp - from) / (to - from)) * 100);
