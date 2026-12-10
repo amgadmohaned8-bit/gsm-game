@@ -543,6 +543,11 @@
 /* a very short sideways screen: keep the match, shrink the trimmings */
 /* a short sideways screen: the five rows stay whole and readable */
 @media (orientation: landscape) and (max-height: 480px) {
+  /* one budget for the column: the two cards under the table take less, the table keeps the rows */
+  .dx-side { grid-template-rows: minmax(0, 1fr) minmax(0, 76px); }
+  .dx-table { padding: 6px 9px 7px; }
+  .dx-thead { padding: 0 8px 4px; margin-bottom: 3px; }
+  .dx-tile { padding: 6px 9px; gap: 8px; }
   .dx-trow { padding: 3px 8px 3px 11px; }
   .dx-rk { width: 16px; height: 16px; font-size: 10px; }
   .dx-lg { width: 18px; height: 18px; }
