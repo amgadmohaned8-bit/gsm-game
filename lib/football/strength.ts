@@ -50,29 +50,55 @@ export function savedExtras(userId: string, clubId: string): { captain?: string;
   } catch { return {}; }
 }
 
+/**
+ * The eleven the manager saved, as it can be fielded today: his formation and his slots, and only the
+ * slots whose player has left the club (sold, moved on) filled from the squad. A saved eleven is never
+ * thrown away over one missing name.
+ */
+export function savedEleven(saved: unknown, squad: Player[]): { formation: FormationName; starters: Player[] } | null {
+  const s = saved as { formation?: string; starters?: string[]; slots?: boolean } | null;
+  if (!s || typeof s.formation !== "string" || !(s.formation in formations)) return null;
+  if (!Array.isArray(s.starters) || s.starters.length !== 11) return null;
+  const formation = s.formation as FormationName;
+  const byId = new Map(squad.map((p) => [p.id, p]));
+  const slots = slotPositions(formation);
+  const kept = s.starters.map((id) => (typeof id === "string" ? byId.get(id) ?? null : null));
+  // an older save has no slot order: the players it has are lined up by position, goalkeeper first
+  const present = kept.filter(Boolean) as Player[];
+  const used = new Set<string>();
+  const out: Player[] = [];
+  for (let i = 0; i < 11; i++) {
+    const need = slots[i];
+    const mine = s.slots ? kept[i] : present.find((p) => p.position === need && !used.has(p.id));
+    const pick =
+      mine && !used.has(mine.id)
+        ? mine
+        : squad.filter((x) => !used.has(x.id) && x.position === need).sort((a, b) => b.rating - a.rating)[0] ??
+          squad.filter((x) => !used.has(x.id)).sort((a, b) => b.rating - a.rating)[0];
+    if (!pick) return null;
+    used.add(pick.id);
+    out.push(pick);
+  }
+  return { formation, starters: out };
+}
+
 /** The formation and eleven for the next match: the saved lineup, with injured or banned players replaced. */
 export function currentLineup(userId: string, clubId: string, squad: Player[], day?: DayCtx): { formation: FormationName; starters: Player[] } {
   const pool = day && !day.noAbsence ? availableSquad(squad, day.key, day.season, day.matchday) : squad;
   const ok = new Set(pool.map((p) => p.id));
   try {
     const saved = JSON.parse(localStorage.getItem(`gsm-lineup:${userId}:${clubId}`) ?? "null");
-    if (saved && saved.formation in formations && Array.isArray(saved.starters) && saved.starters.length === 11) {
-      const byId = new Map(squad.map((p) => [p.id, p]));
-      let eleven = saved.starters.map((id: string) => byId.get(id)).filter(Boolean) as Player[];
-      // a starter was sold: keep the formation the manager chose and let the best eleven fill it, as the Lineups page does
-      if (eleven.length !== 11) return { formation: saved.formation as FormationName, starters: bestEleven(pool, saved.formation as FormationName) };
-      // an older save has no slot order: line it up by position, goalkeeper first
-      if (!saved.slots) eleven = (["GK", "DF", "MF", "FW"] as Position[]).flatMap((g) => eleven.filter((p) => p.position === g));
-      if (eleven.length === 11) {
-        const used = new Set(eleven.filter((p) => ok.has(p.id)).map((p) => p.id));
-        const fitted = eleven.map((p) => {
-          if (ok.has(p.id)) return p;
-          const sub = pool.filter((x) => x.position === p.position && !used.has(x.id)).sort((a, b) => b.rating - a.rating)[0];
-          if (sub) used.add(sub.id);
-          return sub ?? p;
-        });
-        return { formation: saved.formation as FormationName, starters: fitted };
-      }
+    const picked = savedEleven(saved, squad);
+    if (picked) {
+      // an injured or banned starter makes way for the best player of his position who can play
+      const used = new Set(picked.starters.filter((p) => ok.has(p.id)).map((p) => p.id));
+      const fitted = picked.starters.map((p) => {
+        if (ok.has(p.id)) return p;
+        const sub = pool.filter((x) => x.position === p.position && !used.has(x.id)).sort((a, b) => b.rating - a.rating)[0];
+        if (sub) used.add(sub.id);
+        return sub ?? p;
+      });
+      return { formation: picked.formation, starters: fitted };
     }
   } catch {
     /* the best eleven is fine */
