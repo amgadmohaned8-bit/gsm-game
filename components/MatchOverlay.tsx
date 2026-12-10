@@ -47,6 +47,8 @@ type Props = {
   press?: { userId: string; season: string; matchday: number; kind: "league" | "cup"; roomId?: string | null; managerName?: string | null };
   /** shown on the studio screen, e.g. "Matchday 5" */
   label?: string;
+  /** the real eleven rating of each side when the caller knows it: the studio shows these, not the base squad */
+  teamRatings?: { home?: number; away?: number };
   othersTitle: string;
   others: OverlayOther[];
   closeLabel: string;
@@ -123,7 +125,7 @@ export default function MatchOverlay(props: Props) {
 
 /* ---------- the studio ---------- */
 
-function Studio({ homeClub, awayClub, myClub, label = "Today's match", press, onDone }: Props & { onDone: () => void }) {
+function Studio({ homeClub, awayClub, myClub, label = "Today's match", press, teamRatings, onDone }: Props & { onDone: () => void }) {
   const home = clubOf(homeClub);
   const away = clubOf(awayClub);
   // the Egyptian league has its own studio (green neon); every other league keeps the blue one
@@ -133,9 +135,11 @@ function Studio({ homeClub, awayClub, myClub, label = "Today's match", press, on
   const script = useMemo<Line[]>(
     () =>
       home && away
-        ? (egypt ? egyptStudioScript({ home, away, myClub, label, cup }) : studioScript({ home, away, myClub, label }))
+        ? (egypt
+            ? egyptStudioScript({ home, away, myClub, label, cup, homeRating: teamRatings?.home, awayRating: teamRatings?.away })
+            : studioScript({ home, away, myClub, label, homeRating: teamRatings?.home, awayRating: teamRatings?.away }))
         : [{ who: "m", name: "كريم", text: "أهلاً بيكم في استوديو GSM! الماتش يبدأ دلوقتي." }],
-    [home, away, myClub, label, egypt, cup]
+    [home, away, myClub, label, egypt, cup, teamRatings?.home, teamRatings?.away]
   );
 
   const [i, setI] = useState(0);
@@ -708,4 +712,4 @@ export function Match({
       {statsOpen && <MatchStats homeClub={homeClub} awayClub={awayClub} homeScore={data.homeScore} awayScore={data.awayScore} events={data.events} onClose={() => setStatsOpen(false)} />}
     </div>
   );
-}
+              }
