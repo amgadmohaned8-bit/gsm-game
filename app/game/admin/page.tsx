@@ -404,10 +404,10 @@ function MoneyTab({ money, busy, error, viewing, onRetry, onHome }: {
             <strong>{euros(b.debt)}</strong>
             <span>
               {euros(b.active.reduce((s, l) => s + Number(l.principal), 0))} principal +{" "}
-              {euros(b.debt - b.active.reduce((s, l) => s + Number(l.principal) - Number(l.paid), 0))} interest
+              {euros(b.debt - b.active.reduce((s, l) => s + Number(l.principal) - Number(l.paid), 0))} interest and fees
             </span>
             <span>
-              at {Math.round(b.active[0].rate * 1000) / 10}% · {b.dueIn === null ? "no due date" : b.dueIn <= 0 ? "overdue" : `due in ${b.dueIn} ${b.dueIn === 1 ? "game" : "games"}`}
+              at {Math.round(Math.max(...b.active.map((l) => Number(l.rate))) * 1000) / 10}% · {b.dueIn === null ? "no due date" : b.dueIn <= 0 ? "overdue" : `due in ${b.dueIn} ${b.dueIn === 1 ? "game" : "games"}`}
             </span>
           </article>
         ) : (
