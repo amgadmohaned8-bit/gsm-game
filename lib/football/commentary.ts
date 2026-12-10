@@ -21,10 +21,11 @@ export function pick<T>(list: T[], seed: string): T {
 
 type Club = { id: string; name: string; stadium?: string };
 
-export function studioScript(opts: { home: Club; away: Club; myClub: string; label: string }): Line[] {
+export function studioScript(opts: { home: Club; away: Club; myClub: string; label: string; homeRating?: number; awayRating?: number }): Line[] {
   const { home, away, myClub, label } = opts;
-  const hr = teamRating(squadOf(home.id)) || 72;
-  const ar = teamRating(squadOf(away.id)) || 72;
+  // the rating the manager sees on his Lineups page is the eleven he fields, not the base squad
+  const hr = opts.homeRating || teamRating(squadOf(home.id)) || 72;
+  const ar = opts.awayRating || teamRating(squadOf(away.id)) || 72;
   const star = (id: string) => bestEleven(squadOf(id), "4-3-3").sort((a, b) => b.rating - a.rating)[0]?.name;
   const seed = `${home.id}|${away.id}|${label}`;
   const f = (text: string): Line => ({ who: "f", name: PRESENTERS.f, text });
@@ -56,10 +57,11 @@ export function studioScript(opts: { home: Club; away: Club; myClub: string; lab
 
 /** the studio of the Egyptian league: its own words, about Egyptian football. The speakers are "المذيع" and "المحلل". */
 export const EGYPT_ROLES = { f: "المحلل", m: "المذيع" } as const;
-export function egyptStudioScript(opts: { home: Club; away: Club; myClub: string; label: string; cup?: boolean }): Line[] {
+export function egyptStudioScript(opts: { home: Club; away: Club; myClub: string; label: string; cup?: boolean; homeRating?: number; awayRating?: number }): Line[] {
   const { home, away, myClub, label, cup } = opts;
-  const hr = teamRating(squadOf(home.id)) || 72;
-  const ar = teamRating(squadOf(away.id)) || 72;
+  // the rating the manager sees on his Lineups page is the eleven he fields, not the base squad
+  const hr = opts.homeRating || teamRating(squadOf(home.id)) || 72;
+  const ar = opts.awayRating || teamRating(squadOf(away.id)) || 72;
   const star = (id: string) => bestEleven(squadOf(id), "4-3-3").sort((a, b) => b.rating - a.rating)[0]?.name;
   const seed = `eg|${home.id}|${away.id}|${label}`;
   const m = (text: string): Line => ({ who: "m", name: EGYPT_ROLES.m, text });
