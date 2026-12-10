@@ -14,7 +14,7 @@ import {
   type Player,
   type Position,
 } from "@/lib/football/squads";
-import { bonusFor, savedEleven, savedExtras, slotPositions } from "@/lib/football/strength";
+import { matchEffect, savedEleven, savedExtras, slotPositions } from "@/lib/football/strength";
 import { kitOf } from "@/lib/football/kits";
 import { absenceOn, yellowsOf, YELLOWS_FOR_BAN } from "@/lib/football/availability";
 import { useTransfers } from "@/lib/football/useTransfers";
@@ -42,6 +42,11 @@ function inkOn(colour: string) {
   const hex = colour.length === 4 ? colour.slice(1).split("").map((c) => c + c).join("") : colour.slice(1);
   const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 150 ? "#101018" : "#ffffff";
+}
+
+/** +7.0, -1.5, 0.0 */
+function signed(n: number) {
+  return `${n > 0 ? "+" : ""}${n.toFixed(1)}`;
 }
 
 function tone(rating: number) {
@@ -165,7 +170,8 @@ export default function SquadPage() {
   const outStarters = eleven.filter((p) => outOf(p));
   const bench = players.filter((p) => !starters.includes(p.id)).sort((a, b) => b.rating - a.rating);
   const rating = teamRating(eleven.length ? eleven : players, formation);
-  const effect = bonusFor(eleven, clubId, undefined, formation);
+  // the same number the tactics board and the match itself use: this eleven plus this tactic
+  const effect = matchEffect(userId, clubId, eleven, formation);
   // the chosen bench: the best of each position (one goalkeeper, two of every other line)
   const BENCH: Record<Position, number> = { GK: 1, DF: 2, MF: 2, FW: 2 };
   const chosen = ORDER.map((g) => ({ g, list: bench.filter((p) => p.position === g).slice(0, BENCH[g]) }));
@@ -260,7 +266,7 @@ export default function SquadPage() {
         </div>
         <dl className="lu-kpis">
           <div><dt>Rating</dt><dd>{rating}</dd></div>
-          <div title="How much this eleven moves your club rating in matches"><dt>Effect</dt><dd className={effect >= 0 ? "is-up" : "is-down"}>{effect > 0 ? "+" : ""}{effect.toFixed(1)}</dd></div>
+          <div title={`Rating points this side adds in a match: your eleven ${signed(effect.xi)}, your tactics ${signed(effect.tactics)}`}><dt>Effect</dt><dd className={effect.total >= 0 ? "is-up" : "is-down"}>{signed(effect.total)}</dd></div>
         </dl>
         <div className="lu-actions">
           <div className="lu-formwrap">
