@@ -34,6 +34,8 @@ type Props = {
   clubName: string;
   crest?: string;
   squadRating: number;
+  /** the formation he fields, when it is known */
+  xi?: string;
   seasonText?: string;
   /** the round these friendlies belong to: they are played before this matchday */
   beforeMatchday: number | null;
@@ -58,7 +60,7 @@ const outcomeWord = { win: "Win", draw: "Draw", loss: "Loss" } as const;
  * to your squad on the rail under them, and one tap to put a club on a slot.
  */
 export default function FriendliesBoard({
-  clubName, crest, squadRating, seasonText, beforeMatchday, slots, played, total, opponents,
+  clubName, crest, squadRating, xi, seasonText, beforeMatchday, slots, played, total, opponents,
   busy, error, closed, onBack, onPlay, onStats,
 }: Props) {
   const [picking, setPicking] = useState(false);
@@ -106,7 +108,10 @@ export default function FriendliesBoard({
           <dl className="fmb-side-stats">
             <div>
               <dt>Squad</dt>
-              <dd>{squadRating}</dd>
+              <dd>
+                {squadRating}
+                {xi ? <small> · {xi}</small> : null}
+              </dd>
             </div>
             <div>
               <dt>Played</dt>
@@ -235,4 +240,4 @@ export default function FriendliesBoard({
       )}
     </main>
   );
-}
+      }
