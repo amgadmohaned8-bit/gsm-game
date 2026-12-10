@@ -7,13 +7,16 @@
    ========================================================================== */
 
 .lu {
-  position: relative;
-  height: 100dvh;
+  position: fixed;
+  inset: 0;
+  height: auto;
+  min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 208px;
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 8px;
-  padding: 9px 11px 7px;
+  /* the page draws edge to edge, so it keeps clear of the status bar and the gesture bar itself */
+  padding: max(9px, env(safe-area-inset-top)) max(11px, env(safe-area-inset-right)) max(7px, env(safe-area-inset-bottom)) max(11px, env(safe-area-inset-left));
   overflow: hidden;
   background:
     radial-gradient(120% 80% at 50% -20%, rgba(120, 160, 220, .10), transparent 60%),
@@ -402,13 +405,51 @@
 }
 .lu .lu-picks button.is-on { background: rgba(227, 178, 88, .2); color: #f7db96; border-color: rgba(227, 178, 88, .6); }
 
+/* ============================================ a short sideways screen (phone)
+   The whole page drops one step together: cards, chips, bench and hint, so the
+   back five always fit the pitch and nothing is cut off by the screen edge. */
+@media (orientation: landscape) and (max-height: 400px) {
+  .lu { gap: 6px; }
+  .lu .lu-icon, .lu .gm-burger { width: 30px; height: 30px; border-radius: 9px; }
+  .lu .lu-crest { width: 30px; height: 30px; border-radius: 8px; }
+  .lu .lu-crest img { width: 24px; height: 24px; }
+  .lu .lu-title strong { font-size: 17px; }
+  .lu .lu-title small { font-size: 6.5px; }
+  .lu .lu-kpis { height: 30px; padding: 0 9px; }
+  .lu .lu-kpis dt { font-size: 5.5px; }
+  .lu .lu-kpis dd { font-size: 13px; }
+  .lu .lu-btn { height: 30px; padding: 0 10px; font-size: 8.5px; border-radius: 9px; }
+  .lu .lu-pitch { padding: 4px 0; border-radius: 12px; }
+  .lu .lu-line { padding: 3px 0; }
+  .lu .fc-card { width: 98px; height: 42px; --cs: 42px; border-radius: 10px; }
+  .lu .fc-card::before { top: 6px; bottom: 6px; }
+  .lu .fc-photo { left: 5px; top: 5px; width: 32px; height: 32px; }
+  .lu .fc-rate { left: 4px; bottom: 2px; min-width: 16px; height: 14px; font-size: 9.5px; border-radius: 5px; }
+  .lu .fc-top { left: 42px; right: 6px; top: 4px; }
+  .lu .fc-pos { font-size: 5.5px; letter-spacing: .14em; }
+  .lu .fc-name { left: 42px; right: 5px; top: 13px; max-height: 16px; font-size: 7.5px; line-height: 1.06; }
+  .lu .fc-roles { top: -5px; right: -5px; }
+  .lu .fc-cap, .lu .fc-pk { width: 12px; height: 12px; font-size: 7px; }
+  .lu .lu-benchbar { padding: 6px; gap: 4px; border-radius: 11px; }
+  .lu .lu-bhead strong { font-size: 12px; }
+  .lu .lu-bhead small { font-size: 5px; }
+  .lu .lu-bscroll { gap: 4px; }
+  .lu .lu-bn { padding: 3px; gap: 1px; border-radius: 9px; }
+  .lu .lu-bn-face { width: 22px; height: 22px; }
+  .lu .lu-bn i { font-size: 6.5px; line-height: 1.05; }
+  .lu .lu-bn em { font-size: 4.5px; }
+  .lu .lu-bn b { font-size: 10px; top: 2px; right: 4px; }
+  .lu .lu-bn.is-more { font-size: 6.5px; }
+  .lu .lu-hint { font-size: 8px; padding: 2px 8px; }
+}
+
 /* ====================================================== upright (portrait) */
 @media (max-aspect-ratio: 1/1) {
   .lu {
     grid-template-columns: 1fr;
     grid-template-rows: auto auto minmax(0, 1fr) auto auto;
     gap: 7px;
-    padding: 8px 9px 6px;
+    padding: max(8px, env(safe-area-inset-top)) max(9px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(9px, env(safe-area-inset-left));
   }
   .lu .lu-top { flex-wrap: wrap; row-gap: 7px; }
   .lu .lu-title { flex: 1; }
