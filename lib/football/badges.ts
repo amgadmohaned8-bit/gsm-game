@@ -346,6 +346,39 @@ export async function loadUnlocked(client: SupabaseClient, userId: string): Prom
   }
 }
 
+/** The unlocked ids, or null when the answer could not be read: no answer is not "no badges". */
+export async function loadUnlockedOrNull(client: SupabaseClient, userId: string): Promise<Set<string> | null> {
+  try {
+    const { data, error } = await client.from("achievements_unlocked").select("id").eq("user_id", userId);
+    if (error) return null;
+    return new Set((data ?? []).map((r: { id: string }) => r.id));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The coach level, which never goes down: it is the highest of what the database says and
+ * what this device last saw. A read that fails or comes back empty can no longer demote a
+ * manager mid-session, which used to drop him to level 1 and cut the value of his training.
+ */
+export function coachLevel(userId: string, ids: Iterable<string> | null): number {
+  const fresh = ids ? levelOf(xpOf(ids)) : 0;
+  let cached = 0;
+  try {
+    cached = Number(localStorage.getItem(`gsm-coach-level:${userId}`)) || 0;
+  } catch {
+    /* private mode: the read still stands */
+  }
+  const level = Math.max(fresh, cached, 1);
+  try {
+    if (level > cached) localStorage.setItem(`gsm-coach-level:${userId}`, String(level));
+  } catch {
+    /* private mode */
+  }
+  return level;
+}
+
 export async function saveUnlocked(client: SupabaseClient, userId: string, ids: string[]) {
   if (!ids.length) return;
   try {
