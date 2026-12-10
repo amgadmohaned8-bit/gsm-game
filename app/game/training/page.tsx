@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { levelOf, loadUnlocked, xpOf } from "@/lib/football/badges";
+import { coachLevel, loadUnlockedOrNull } from "@/lib/football/badges";
 import { finishesAt, TRAIN_MS } from "@/lib/football/development";
 import { alertAt } from "@/lib/notify";
 import { useTransfers } from "@/lib/football/useTransfers";
@@ -26,7 +26,17 @@ export default function TrainingPage() {
 
   const uid = ctx?.userId;
   useEffect(() => {
-    if (uid) loadUnlocked(supabase, uid).then((ids) => setLevel(levelOf(xpOf(ids))));
+    if (!uid) return;
+    let alive = true;
+    // the coach level only ever goes up: a slow, failed or empty read must not demote him to
+    // level 1, which used to cut the value of the session he was about to start
+    setLevel((cur) => Math.max(cur, coachLevel(uid, null)));
+    void loadUnlockedOrNull(supabase, uid).then((ids) => {
+      if (alive) setLevel((cur) => Math.max(cur, coachLevel(uid, ids)));
+    });
+    return () => {
+      alive = false;
+    };
   }, [uid]);
 
   useEffect(() => {
