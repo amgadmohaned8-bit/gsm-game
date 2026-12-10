@@ -10,7 +10,7 @@ import { isCafCup } from "@/lib/football/africa";
 import { entrantsOf as euroEntrants, euroStatus, fetchEuro, fetchEuroSetups, isEuroComp } from "@/lib/football/europe";
 import { EGYPT_LEAGUE, contStatus, drawGroups, fetchCont, fetchContSetup, qualifyFromLeague, type ContSetup } from "@/lib/football/continental";
 import { careerStats, stashCareer, switchCareer, syncCareers, type Career } from "@/lib/football/careers";
-import { MAX_LEVEL, levelOf, loadBadgeData, loadUnlocked, measure, progressOf, xpForLevel, xpOf } from "@/lib/football/badges";
+import { MAX_LEVEL, coachLevelFromXp, loadBadgeData, loadUnlocked, measure, progressOf, xpForLevel, xpOf } from "@/lib/football/badges";
 import GsmMark from "@/components/GsmMark";
 import Icon from "@/components/Icon";
 import "@/components/dx-theme.css";
@@ -138,7 +138,7 @@ export default function MyTeamsPage() {
         ]);
         const rows = progressOf(measure(data), unlocked);
         const xp = xpOf(rows.filter((r) => r.done).map((r) => r.id));
-        const level = levelOf(xp);
+        const level = coachLevelFromXp(uid, xp);
         const from = xpForLevel(level);
         const to = xpForLevel(level + 1);
         const trophies = ((won.data ?? []) as { kind: string }[]).filter((t) => t.kind !== "objective").length;
