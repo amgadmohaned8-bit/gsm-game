@@ -26,21 +26,28 @@ async function client() {
   return data.user ? { supabase: mod.supabase, userId: data.user.id } : null;
 }
 
+/**
+ * Writes one saved value to the database and waits for the answer.
+ * A match played right after it (a friendly) then reads the lineup this device has, not an older one.
+ */
+export async function pushPrefNow(key: string): Promise<boolean> {
+  try {
+    const v = read(key);
+    if (v === null) return false;
+    const ts = Date.now();
+    localStorage.setItem(stamp(key), String(ts));
+    const c = await client();
+    if (!c) return false;
+    const { error } = await c.supabase.from(TABLE).upsert({ user_id: c.userId, k: key, v, ts }, { onConflict: "user_id,k" });
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
 /** Call after a lineup, a tactic or the cards were saved on this device. */
 export function pushPref(key: string) {
-  void (async () => {
-    try {
-      const v = read(key);
-      if (v === null) return;
-      const ts = Date.now();
-      localStorage.setItem(stamp(key), String(ts));
-      const c = await client();
-      if (!c) return;
-      await c.supabase.from(TABLE).upsert({ user_id: c.userId, k: key, v, ts }, { onConflict: "user_id,k" });
-    } catch {
-      /* this device keeps it */
-    }
-  })();
+  void pushPrefNow(key);
 }
 
 /**
