@@ -28,6 +28,9 @@ import { isCafCup } from "@/lib/football/africa";
 import { qualifyFromLeague } from "@/lib/football/continental";
 import { qualifyFromEngland, isEuroComp } from "@/lib/football/europe";
 
+/** the pill on the next-match card is small: the cup rounds get a short name */
+const CUP_SHORT: Record<number, string> = { 0: "Qualifying", 1: "R16", 2: "QF", 3: "SF", 4: "Final" };
+
 type TrophyCounts = { league: number; league_cup: number; objective: number };
 import { summarizeSeason, recordSeasonTrophies, type SeasonSummary } from "@/lib/football/achievements";
 import { activeSeason, seasonLabel } from "@/lib/football/season";
@@ -157,7 +160,7 @@ export default function DashboardPage() {
   const [userId, setUserId] = useState("");
   const [summary, setSummary] = useState<SeasonSummary | null>(null);
   const [, setCounts] = useState<TrophyCounts>({ league: 0, league_cup: 0, objective: 0 });
-  const [nextMatch, setNextMatch] = useState<{ matchday: number; opponent: string; home: boolean; kickoff: string | null } | null>(null);
+  const [nextMatch, setNextMatch] = useState<{ matchday: number; opponent: string; home: boolean; kickoff: string | null; cup?: { round: number } } | null>(null);
 
   useEffect(() => {
     if (!wanted || !club || !manager) return;
@@ -241,7 +244,7 @@ export default function DashboardPage() {
         const trophyCounts: TrophyCounts = { league: 0, league_cup: 0, objective: 0 };
         let tableRows: Row[] = [];
         let formRows: ("W" | "D" | "L")[] = [];
-        let nextFixture: { matchday: number; opponent: string; home: boolean; kickoff: string | null } | null = null;
+        let nextFixture: { matchday: number; opponent: string; home: boolean; kickoff: string | null; cup?: { round: number } } | null = null;
         try {
           const season = await activeSeason(supabase, authData.user.id, data.selected_league || "premier-league");
           currentSeason = season;
@@ -311,6 +314,36 @@ export default function DashboardPage() {
               home,
               kickoff: upcoming.kickoff_at,
             };
+          }
+
+          // the League Cup is a match too: when the tie comes before the next league game, the card shows the cup
+          try {
+          const { data: cupData } = await supabase
+            .from("cup_matches")
+            .select("home_club, away_club, round_no, kickoff_at")
+            .eq("user_id", authData.user.id)
+            .eq("status", "scheduled")
+            .order("round_no", { ascending: true })
+            .limit(40);
+          const tie = ((cupData ?? []) as { home_club: string; away_club: string; round_no: number; kickoff_at: string }[]).find(
+            (m) => m.home_club === data.selected_club || m.away_club === data.selected_club
+          );
+          if (tie) {
+            const tieWhen = Date.parse(tie.kickoff_at);
+            const leagueWhen = nextFixture?.kickoff ? Date.parse(nextFixture.kickoff) : Number.POSITIVE_INFINITY;
+            if (!nextFixture || (Number.isFinite(tieWhen) && tieWhen < leagueWhen)) {
+              const home = tie.home_club === data.selected_club;
+              nextFixture = {
+                matchday: 0,
+                opponent: home ? tie.away_club : tie.home_club,
+                home,
+                kickoff: tie.kickoff_at,
+                cup: { round: tie.round_no },
+              };
+            }
+          }
+          } catch {
+            /* no cup row yet: the league card stands */
           }
         } catch {
           clubBalance = null;
@@ -472,8 +505,8 @@ export default function DashboardPage() {
         </button>
         {(nextMatch || seasonDone) && (
           <span className="dx-pill dx-md">
-            <small>{nextMatch ? "Matchday" : "Season"}</small>
-            <b>{nextMatch ? nextMatch.matchday : "Done"}</b>
+            <small>{nextMatch ? (nextMatch.cup ? "League Cup" : "Matchday") : "Season"}</small>
+            <b>{nextMatch ? (nextMatch.cup ? CUP_SHORT[nextMatch.cup.round] ?? "Cup" : nextMatch.matchday) : "Done"}</b>
           </span>
         )}
       </header>
@@ -481,7 +514,7 @@ export default function DashboardPage() {
       <div className="dx-body">
         <section className="dx-match" aria-label="Next match">
           <div className="dx-match-top">
-            <span>{leagueName}{venue ? ` · ${venue}` : ""}</span>
+            <span>{nextMatch?.cup ? "League Cup" : leagueName}{venue ? ` · ${venue}` : ""}</span>
             <em>{nextMatch ? "Next up" : seasonDone ? "Season finished" : "Pre-season"}</em>
           </div>
 
@@ -511,7 +544,7 @@ export default function DashboardPage() {
 
           <div className="dx-match-actions">
             {/* with a fixture waiting, this goes straight into the match; with none, the match centre */}
-            <button type="button" className="dx-cta" onClick={() => router.push(nextMatch ? "/game/fixtures?play=1" : "/game/fixtures")}>
+            <button type="button" className="dx-cta" onClick={() => router.push(nextMatch ? (nextMatch.cup ? "/game/cup" : "/game/fixtures?play=1") : "/game/fixtures")}>
               {seasonDone && !nextMatch ? "See the season" : "Play match"}
             </button>
             <div className="dx-sub">
