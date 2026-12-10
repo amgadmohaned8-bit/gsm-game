@@ -391,7 +391,7 @@ function MoneyTab({ clubs, busy, error, focus, onRetry }: {
               <span className="in">{million(r.borrowed)}</span>
               <span className="out">{million(r.bought)}</span>
               <span className="out">{million(r.spent)}</span>
-              <span className={`net ${r.net < 0 ? "neg" : "pos"}`}>{signed(r.net)}</span>
+              <span className={`net ${r.net < 0 ? "neg" : r.net > 0 ? "pos" : ""}`}>{signed(r.net)}</span>
             </div>
           ))}
         </div>
@@ -403,7 +403,7 @@ function MoneyTab({ clubs, busy, error, focus, onRetry }: {
           <span className="in">{million(sum.borrowed)}</span>
           <span className="out">{million(sum.bought)}</span>
           <span className="out">{million(sum.spent)}</span>
-          <span className={`net ${sum.net < 0 ? "neg" : "pos"}`}>{signed(sum.net)}</span>
+          <span className={`net ${sum.net < 0 ? "neg" : sum.net > 0 ? "pos" : ""}`}>{signed(sum.net)}</span>
         </div>
       </div>
 
