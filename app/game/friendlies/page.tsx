@@ -319,6 +319,10 @@ export default function FriendliesPage() {
           events={played.result.events}
           myClub={myClub}
           label="Friendly match"
+          teamRatings={{
+            home: played.home === myClub ? myStrength : ratingOf(played.home),
+            away: played.away === myClub ? myStrength : ratingOf(played.away),
+          }}
           othersTitle=""
           others={[]}
           closeLabel="Back to friendlies"
