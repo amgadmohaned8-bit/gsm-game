@@ -36,7 +36,7 @@ export type MatchEvent = {
   assist?: string;
   assistId?: string;
   /** the final whistle carries the two elevens that played */
-  lineups?: { home: LineupInfo; away: LineupInfo };
+  lineups?: { home: PlayedLineup; away: PlayedLineup };
 };
 
 export type SimulationResult = {
@@ -149,6 +149,9 @@ export type SimOptions = {
 };
 
 export type LineupInfo = { formation: string; ids: string[] };
+
+/** the eleven that actually played, with the numbers the report shows, so nobody is left out of the ratings */
+export type PlayedLineup = { formation: string; ids: string[]; players?: { id: string; name: string; position: Player["position"]; rating: number }[] };
 
 const AI_FORMATIONS: FormationName[] = ["4-3-3", "4-4-2", "4-2-3-1", "3-5-2", "4-3-3", "4-4-2"];
 
@@ -334,7 +337,10 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
     minute: 90,
     text: "Full time. The referee ends the match.",
     type: "whistle",
-    lineups: { home: { formation: homeLu.formation, ids: homeLu.xi.map((p) => p.id) }, away: { formation: awayLu.formation, ids: awayLu.xi.map((p) => p.id) } },
+    lineups: {
+      home: { formation: homeLu.formation, ids: homeLu.xi.map((p) => p.id), players: homeLu.xi.map((p) => ({ id: p.id, name: p.name, position: p.position, rating: p.rating })) },
+      away: { formation: awayLu.formation, ids: awayLu.xi.map((p) => p.id), players: awayLu.xi.map((p) => ({ id: p.id, name: p.name, position: p.position, rating: p.rating })) },
+    },
   });
 
   return { home_score: homeGoals, away_score: awayGoals, events };
