@@ -632,7 +632,9 @@
 }
 .lu .lu-pitch .fc-roles { top: 4px; right: 4px; z-index: 6; }
 .lu .lu-pitch .fc-cap, .lu .lu-pitch .fc-pk { width: 15px; height: 15px; font-size: 9px; }
-.lu .lu-pitch .fc-flags { left: auto; right: 4px; top: 23px; z-index: 6; }
+.lu .lu-pitch .fc-flags { left: 5px; right: auto; top: auto; bottom: calc(34% + 6px); z-index: 6; }
+.lu .lu-pitch .fc-yc { width: 16px; height: 20px; border-radius: 3px; font-size: 10px; }
+.lu .lu-pitch .fc-out { font-size: 8px; padding: 2px 4px; border-radius: 4px; }
 .lu .lu-pitch .fc-card.is-picked { transform: translateY(-2px); box-shadow: 0 0 0 2px rgba(247, 219, 150, .6), 0 16px 28px -12px rgba(0, 0, 0, .95); }
 
 /* the bench: same shape, one step down, with room for a real face and a full name */
@@ -661,7 +663,9 @@
   .lu .lu-pitch .fc-name { font-size: 7px; line-height: 1.05; padding: 0 3px; height: 36%; }
   .lu .lu-pitch .fc-roles { top: 2px; right: 2px; }
   .lu .lu-pitch .fc-cap, .lu .lu-pitch .fc-pk { width: 11px; height: 11px; font-size: 6.5px; }
-  .lu .lu-pitch .fc-flags { right: 3px; top: 14px; }
+  .lu .lu-pitch .fc-flags { left: 3px; right: auto; top: auto; bottom: calc(36% + 3px); }
+  .lu .lu-pitch .fc-yc { width: 11px; height: 14px; font-size: 7px; border-radius: 2px; }
+  .lu .lu-pitch .fc-out { font-size: 6px; padding: 1px 3px; }
   .lu .lu-bn { padding: 4px 3px; gap: 2px; border-radius: 9px; }
   .lu .lu-bn-face { width: 34px; height: 34px; }
   .lu .lu-bn i { font-size: 8px; line-height: 1.1; }
@@ -682,7 +686,9 @@
   .lu .lu-pitch .fc-name { font-size: 8px; line-height: 1.06; padding: 0 4px; height: 32%; }
   .lu .lu-pitch .fc-roles { top: 3px; right: 3px; }
   .lu .lu-pitch .fc-cap, .lu .lu-pitch .fc-pk { width: 12px; height: 12px; font-size: 7px; }
-  .lu .lu-pitch .fc-flags { right: 3px; top: 17px; }
+  .lu .lu-pitch .fc-flags { left: 4px; right: auto; top: auto; bottom: calc(32% + 4px); }
+  .lu .lu-pitch .fc-yc { width: 13px; height: 16px; font-size: 8px; border-radius: 2px; }
+  .lu .lu-pitch .fc-out { font-size: 7px; padding: 1px 3px; }
   .lu .lu-bn { padding: 4px; gap: 2px; border-radius: 9px; }
   .lu .lu-bn-face { width: 28px; height: 28px; }
   .lu .lu-bn i { font-size: 7.5px; line-height: 1.08; }
