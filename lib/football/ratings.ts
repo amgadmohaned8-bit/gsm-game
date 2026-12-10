@@ -15,13 +15,17 @@ const find = (id: string) => {
 export function matchRatings(events: MatchEvent[], homeScore: number, awayScore: number, seed: string): MatchRatings | null {
   const lu = events.find((e) => e.lineups)?.lineups;
   if (!lu) return null;
+  // the eleven that played carries its own names and numbers: a player signed from the market is not in the
+  // static squads table, and he still played, so he has to be rated like everybody else
+  const played = new Map<string, { id: string; name: string; position: Player["position"]; rating: number }>();
+  for (const side of [lu.home, lu.away]) for (const p of side.players ?? []) played.set(p.id, p);
   const r = rng(`ratings|${seed}|${homeScore}-${awayScore}`);
   const rate = (side: "home" | "away"): RatedPlayer[] => {
     const mine = side === "home" ? homeScore : awayScore;
     const theirs = side === "home" ? awayScore : homeScore;
     const out: RatedPlayer[] = [];
     for (const id of lu[side].ids) {
-      const p = find(id);
+      const p = played.get(id) ?? find(id);
       if (!p) continue;
       const goals = events.filter((e) => e.type === "goal" && e.team === side && e.playerId === id).length;
       const assists = events.filter((e) => e.type === "goal" && e.team === side && e.assistId === id).length;
