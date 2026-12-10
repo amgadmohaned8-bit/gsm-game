@@ -302,7 +302,9 @@
 }
 
 /* ---------- the side column ---------- */
-.dx-side { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) 104px; gap: 9px; }
+/* one budget for the whole side column: the table takes what is left and the two
+   cards under it never eat the room its five rows need */
+.dx-side { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 88px); gap: 9px; }
 
 .dx-card { min-height: 0; }
 .dx-table {
