@@ -165,16 +165,31 @@ export function knockoutPairs(roundNo: number, rows: ContMatch[], groups: string
 const nameOf = (id: string) => allClubs.find((c) => c.id === id)?.name ?? id;
 
 /** The manager's own club in a cup match: its squad strength, its signings and its style count, like in the league. */
-function simOptions(home: string, away: string, sim?: SimContext): SimOptions {
+export function simOptions(home: string, away: string, sim?: SimContext): SimOptions {
   if (!sim?.myClub) return {};
   const mine = sim.myClub === home ? "home" : sim.myClub === away ? "away" : null;
   if (!mine) return {};
   const style = sim.style;
   const edge = style ? matchup(style, aiStyle(mine === "home" ? away : home)) : 0;
   const bonus = (sim.bonus[sim.myClub] ?? 0) + edge;
+  // his own eleven and formation, exactly as a league match fields them; the other side stays the computer's
+  const xi = sim.xi;
+  const pen = sim.penalty;
   return {
-    squads: sim.squads,
-    ...(mine === "home" ? { homeBonus: bonus, ...(style ? { homeStyle: style, awayStyle: aiStyle(away) } : {}) } : { awayBonus: bonus, ...(style ? { awayStyle: style, homeStyle: aiStyle(home) } : {}) }),
+    ...(sim.squads ? { squads: sim.squads } : {}),
+    ...(mine === "home"
+      ? {
+          homeBonus: bonus,
+          ...(style ? { homeStyle: style, awayStyle: aiStyle(away) } : {}),
+          ...(xi ? { homeXi: xi } : {}),
+          ...(pen ? { homePen: pen } : {}),
+        }
+      : {
+          awayBonus: bonus,
+          ...(style ? { awayStyle: style, homeStyle: aiStyle(home) } : {}),
+          ...(xi ? { awayXi: xi } : {}),
+          ...(pen ? { awayPen: pen } : {}),
+        }),
   };
 }
 
