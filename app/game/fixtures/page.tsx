@@ -359,6 +359,19 @@ export default function FixturesPage() {
     }
   }
 
+  // "Play match" on the hub arrives with ?play=1: kick off here instead of stopping on the
+  // match centre. One attempt per visit, and only once the kickoff time has come.
+  const autoPlay = useRef(false);
+  useEffect(() => {
+    if (autoPlay.current || loading || !manager) return;
+    autoPlay.current = true;
+    if (new URLSearchParams(window.location.search).get("play") !== "1") return;
+    // the flag is dropped at once, so a reload never kicks a match off on its own
+    window.history.replaceState(null, "", window.location.pathname);
+    if (!ready || !next || saving || playing) return;
+    void startMatch();
+  }, [loading, manager, ready, next, saving, playing]);
+
   /** what the manager can change at half-time, and how it is saved */
   function halftimeProps(match: StoredMatch) {
     if (!manager) return undefined;
