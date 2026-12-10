@@ -38,6 +38,7 @@ import Icon from "@/components/Icon";
 import TeamSheet from "@/components/TeamSheet";
 import { saveLineup } from "@/lib/football/fitness";
 import { availableSquad } from "@/lib/football/availability";
+import { teamRating } from "@/lib/football/squads";
 import { reviseSecondHalf, type Revised } from "@/lib/football/halftime";
 import { squadOf, type Player } from "@/lib/football/squads";
 import MatchStats from "@/components/MatchStats";
@@ -85,6 +86,8 @@ export default function FixturesPage() {
   const [pickedRound, setPickedRound] = useState(0); // 0 = the latest round that was played
   const [saving, setSaving] = useState(false);
   const liveSquad = useRef<Player[]>([]);
+  /** the rating of the eleven he fields, so the studio says the number his Lineups page says */
+  const [myRating, setMyRating] = useState(0);
   const [playing, setPlaying] = useState<PlayedMatchday | null>(null);
   const [cupPlaying, setCupPlaying] = useState<PlayedCupRound | null>(null);
   const [cupBusy, setCupBusy] = useState(false);
@@ -346,6 +349,7 @@ export default function FixturesPage() {
         20000
       );
       liveSquad.current = sim.squads?.[myClub] ?? squadOf(myClub);
+      setMyRating(teamRating(currentLineup(userId, myClub, liveSquad.current, { key: manager.room_id ?? userId, season, matchday: next.matchday }).starters));
       // the eleven that play are saved: it is what tires them
       void saveLineup(supabase, userId, season, next.matchday, myClub, currentLineup(userId, myClub, liveSquad.current, { key: manager.room_id ?? userId, season, matchday: next.matchday }).starters.map((p) => p.id));
       setPlaying(result);
@@ -868,6 +872,7 @@ export default function FixturesPage() {
             events={playing.mine.result.events}
             myClub={myClub}
             label={`Matchday ${playing.mine.match.matchday}`}
+            teamRatings={{ home: playing.mine.match.home_club === myClub ? myRating : undefined, away: playing.mine.match.away_club === myClub ? myRating : undefined }}
             press={{ userId, season: playing.mine.match.season, matchday: playing.mine.match.matchday, kind: "league", roomId: manager?.room_id, managerName: manager?.manager_name }}
             halftime={halftimeProps(playing.mine.match)}
             othersTitle={`Other results, matchday ${playing.mine.match.matchday}`}
@@ -888,6 +893,7 @@ export default function FixturesPage() {
           penalties={cupPlaying.mine.result.pens_home !== null ? [cupPlaying.mine.result.pens_home, cupPlaying.mine.result.pens_away ?? 0] : null}
           myClub={myClub}
           label={`League Cup · ${CUP_ROUNDS[cupPlaying.mine.match.round_no]?.label ?? "Cup"}`}
+          teamRatings={{ home: cupPlaying.mine.match.home_club === myClub ? myRating : undefined, away: cupPlaying.mine.match.away_club === myClub ? myRating : undefined }}
           press={{ userId, season: cupPlaying.mine.match.season, matchday: cupPlaying.mine.match.round_no, kind: "cup", roomId: manager?.room_id, managerName: manager?.manager_name }}
           othersTitle="Other ties"
           others={cupPlaying.others.map(({ match }) => ({ id: match.id, home_club: match.home_club, away_club: match.away_club, home_score: match.home_score, away_score: match.away_score, pens: match.pens_home !== null ? `pens ${match.pens_home}-${match.pens_away}` : undefined }))}
@@ -927,4 +933,4 @@ export default function FixturesPage() {
       )}
     </main>
   );
-}
+          }
