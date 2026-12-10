@@ -28,6 +28,9 @@ begin
   )
   select coalesce(jsonb_agg(jsonb_build_object(
     'uid', b.user_id,
+    'ok', true,
+    'score', coalesce((select p.score from public.bank_profile p
+                       where p.user_id = b.user_id and p.league_id = b.league), 600),
     'manager_name', b.manager_name,
     'club', b.club,
     'league', b.league,
