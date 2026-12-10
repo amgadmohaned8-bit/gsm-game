@@ -76,51 +76,86 @@ button.ad-row:hover { background: #241536; border-color: #4A2F6B; }
   .ad-flag { grid-template-columns: 70px minmax(0, 1fr); } .ad-flag > span:last-child { grid-column: 2; }
 }
 
-/* ---------- the money tab ---------- */
-.ad-money { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+/* ---------- the money tab: one table, every club ---------- */
+.ad-money { display: grid; gap: 12px; }
 .ad-mwho { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .ad-mwho h2 { margin: 0; font: 800 22px/1 var(--font-display), sans-serif; letter-spacing: .02em; }
 .ad-mwho p { margin: 0; color: #8F7EAA; font-size: 13px; }
-.ad-mwho .ad-btn { min-height: 34px; padding: 0 12px; font-size: 13px; }
 
-.ad-split { display: flex; height: 8px; margin-top: 8px; border-radius: 4px; overflow: hidden; background: #1B1128; }
-.ad-split b { display: block; height: 100%; }
-.ad-split .own { background: linear-gradient(90deg, #7C3AED, #C084FC); }
-.ad-split .debt { background: linear-gradient(90deg, #B91C1C, #F87171); }
-.ad-cards .is-debt strong { color: #FCA5A5; }
+.ad-mtable { display: grid; gap: 3px; }
+.ad-mbody { display: grid; gap: 3px; min-height: 0; }
+.ad-mrow { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(5, minmax(0, 1fr)) minmax(0, 1.05fr); gap: 8px; align-items: center; padding: 5px 12px; border-radius: 9px; background: #160E22; font: 500 13.5px var(--font-text), sans-serif; }
+.ad-mrow > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ad-mrow > span:nth-child(n + 2) { text-align: right; font-variant-numeric: tabular-nums; }
+.ad-mrow b { display: block; font-weight: 700; }
+.ad-mrow small { display: block; color: #8F7EAA; font-size: 11px; font-weight: 600; }
 
-.ad-verdict { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border-radius: 14px; border: 1px solid #3B2656; background: #160E22; }
+.ad-mhead { background: none; padding: 2px 12px 3px; color: #B9A9CC; font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.ad-mhead small { color: #7E6C99; font-size: 11px; letter-spacing: 0; text-transform: none; font-weight: 600; }
+.ad-mhead .in { color: #6EE7B7; }
+.ad-mhead .out { color: #FCD34D; }
+.ad-mhead .net { color: #C084FC; }
+
+.ad-mrow.is-red { box-shadow: inset 3px 0 0 #EF4444; }
+.ad-mrow.is-focus { box-shadow: inset 0 0 0 1px #A855F7; }
+.ad-mrow.is-red.is-focus { box-shadow: inset 3px 0 0 #EF4444, inset 0 0 0 1px #A855F7; }
+.ad-mrow .net { font-weight: 800; }
+.ad-mrow .net.neg { color: #FCA5A5; }
+.ad-mrow .net.pos { color: #6EE7B7; }
+
+.ad-mtotal { margin-top: 2px; background: #241536; border: 1px solid #4A2F6B; font-weight: 800; }
+.ad-mtotal small { color: #C084FC; }
+
+.ad-verdict { display: flex; gap: 14px; align-items: center; padding: 12px 16px; border-radius: 14px; border: 1px solid #3B2656; background: #160E22; }
 .ad-verdict.ok { border-color: rgba(52, 211, 153, .55); box-shadow: inset 4px 0 0 #34D399; }
 .ad-verdict.warn { border-color: rgba(245, 158, 11, .55); box-shadow: inset 4px 0 0 #F59E0B; }
-.ad-verdict .tag { flex: none; font-style: normal; font-weight: 800; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; padding: 6px 9px; border-radius: 7px; background: rgba(52, 211, 153, .16); color: #6EE7B7; }
+.ad-verdict .tag { flex: none; font-style: normal; font-weight: 800; font-size: 11px; letter-spacing: .06em; padding: 6px 9px; border-radius: 7px; background: rgba(52, 211, 153, .16); color: #6EE7B7; }
 .ad-verdict.warn .tag { background: rgba(245, 158, 11, .16); color: #FCD34D; }
 .ad-verdict > div { min-width: 0; }
-.ad-verdict b { display: block; font: 800 19px/1.1 var(--font-display), sans-serif; letter-spacing: .03em; margin-bottom: 3px; }
-.ad-verdict p { margin: 0; color: #B9A9CC; font-size: 14px; line-height: 1.5; }
-.ad-verdict p b { display: inline; font: 700 14px var(--font-text), sans-serif; letter-spacing: 0; margin: 0; color: #F3E8FF; }
-.ad-verdict code { font: 600 13px ui-monospace, SFMono-Regular, Menlo, monospace; color: #E9D5FF; background: #221433; padding: 1px 5px; border-radius: 5px; word-break: break-word; }
+.ad-verdict b { display: block; font: 800 18px/1.15 var(--font-display), sans-serif; letter-spacing: .02em; }
+.ad-verdict p { margin: 2px 0 0; color: #B9A9CC; font-size: 13.5px; line-height: 1.45; }
+.ad-verdict p b { display: inline; font: 700 13.5px var(--font-text), sans-serif; letter-spacing: 0; color: #F3E8FF; }
 
-.ad-books { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.ad-books article { padding: 14px 16px; border-radius: 14px; border: 1px solid #3B2656; background: #160E22; }
-.ad-books h3 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 8px; color: #C084FC; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
-.ad-books h3 b { font: 800 20px/1 var(--font-display), sans-serif; color: #F3E8FF; letter-spacing: 0; }
-.ad-mline { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid #241536; font-size: 14px; }
-.ad-mline:last-child { border-bottom: 0; }
-.ad-mline span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #D8C8EE; }
-.ad-mline i { flex: none; width: 112px; height: 7px; border-radius: 4px; background: #1B1128; overflow: hidden; }
-.ad-mline i u { display: block; height: 100%; text-decoration: none; }
-.ad-mline em { flex: none; width: 44px; text-align: right; color: #8F7EAA; font-size: 12px; font-style: normal; font-variant-numeric: tabular-nums; }
-.ad-mline b { flex: none; width: 64px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
-.ad-books .in i u { background: linear-gradient(90deg, #7C3AED, #C084FC); }
-.ad-books .out i u { background: linear-gradient(90deg, #B45309, #F59E0B); }
-.ad-drawer-btns { display: flex; gap: 8px; }
-.ad-drawer-btns .ad-btn { min-height: 34px; padding: 0 12px; font-size: 13px; }
+/* a phone on its side: one line per club, the rows scroll, the totals and the verdict never move */
+@media (max-height: 430px) {
+  .ad { padding: 8px 12px 10px; }
+  .ad-top { margin-bottom: 6px; }
+  .ad-top h1 { font-size: 18px; }
+  .ad-top small { font-size: 10px; }
+  .ad-btn { min-height: 30px; padding: 0 11px; font-size: 12.5px; }
+  .ad-tabs { margin-bottom: 6px; }
+  .ad-tabs button { min-height: 30px; padding: 0 11px; font-size: 12px; }
+  .ad-money { gap: 7px; }
+  .ad-mwho { gap: 8px; }
+  .ad-mwho h2 { font-size: 17px; }
+  .ad-mwho p { font-size: 11px; }
+  .ad-mtable { gap: 2px; }
+  .ad-mbody { max-height: calc(100dvh - 220px); overflow-y: auto; gap: 2px; scrollbar-width: thin; overscroll-behavior: contain; }
+  .ad-mrow { padding: 3px 10px; font-size: 12px; border-radius: 7px; }
+  .ad-mrow > span:first-child b { display: inline; }
+  .ad-mrow > span:first-child small { display: inline; font-size: 10.5px; }
+  .ad-mrow > span:first-child small::before { content: " · "; }
+  .ad-mhead { padding: 0 10px 1px; font-size: 9.5px; letter-spacing: .04em; }
+  .ad-mhead small { display: none; }
+  .ad-mtotal { margin-top: 0; }
+  .ad-mtotal span small { display: none; }
+  .ad-note { display: none; }
+  .ad-verdict { padding: 7px 10px; gap: 9px; }
+  .ad-verdict .tag { font-size: 9.5px; padding: 4px 7px; }
+  .ad-verdict b { display: none; }
+  .ad-verdict p { font-size: 11.5px; margin: 0; }
+  .ad-verdict p b { font-size: 11.5px; }
+  .ad-note { font-size: 10.5px; margin: 2px; line-height: 1.35; }
+}
 
-@media (max-width: 760px) {
-  .ad-tabs { flex-wrap: wrap; overflow: visible; }
-  .ad-books { grid-template-columns: minmax(0, 1fr); }
-  .ad-mline { gap: 7px; }
-  .ad-mline i { width: 60px; }
-  .ad-mline em { width: 38px; }
-  .ad-verdict { flex-direction: column; gap: 8px; }
+/* a phone upright: the same table, one step smaller, still no sideways scroll */
+@media (max-width: 560px) {
+  .ad-money { gap: 9px; }
+  .ad-mrow { grid-template-columns: minmax(0, 1.5fr) repeat(5, minmax(0, 1fr)) minmax(0, 1.05fr); gap: 4px; padding: 5px 7px; font-size: 11.5px; }
+  .ad-mrow small { font-size: 9.5px; }
+  .ad-mhead { padding: 0 7px 2px; font-size: 9px; letter-spacing: 0; text-transform: none; }
+  .ad-mhead > span { overflow: visible; text-overflow: clip; }
+  .ad-mhead small { font-size: 9px; }
+  .ad-verdict { flex-direction: column; gap: 6px; align-items: flex-start; }
+  .ad-verdict b { font-size: 15px; }
 }
