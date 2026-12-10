@@ -11,6 +11,7 @@ import { FRIENDLIES_PER_ROUND, loadFriendlies, sendFriendNotice, type Friendly }
 import { myRoom } from "@/lib/football/rooms";
 import { friendlyOnServer, ownPrefs } from "@/lib/football/serverPlay";
 import { loadSim, withTimeout } from "@/lib/football/strength";
+import { pushPrefNow } from "@/lib/prefsSync";
 import { squadOf, teamRating } from "@/lib/football/squads";
 import { aiStyle, matchup } from "@/lib/football/tactics";
 import GsmMark from "@/components/GsmMark";
@@ -48,6 +49,9 @@ export default function FriendliesPage() {
   const roomRef = useRef<string | null>(null);
   const [leagueId, setLeagueId] = useState("");
   const [myName, setMyName] = useState("");
+  /** the rating and the shape he fields, from his live squad and his eleven (0 until it is read) */
+  const [myStrength, setMyStrength] = useState(0);
+  const [myXi, setMyXi] = useState("");
   /** clubs run by a friend in the same shared league: club id -> the friend */
   const [friends, setFriends] = useState<Record<string, { user_id: string; name: string }>>({});
 
@@ -103,6 +107,21 @@ export default function FriendliesPage() {
       setSeason(s);
       setSlot(open.length ? Math.min(...open) : list.length === 0 ? 1 : null);
       setOpponents(ids.length ? ids : fallback);
+      // the strength he really fields: his squad as it is today, his eleven and his tactic
+      const openSlot = open.length ? Math.min(...open) : list.length === 0 ? 1 : null;
+      try {
+        const sim = await withTimeout(
+          loadSim(supabase, { userId: user.id, clubId: contract.selected_club, roomId: contract.room_id ?? null, season: s, matchday: openSlot, leagueId, friendly: true }),
+          8000
+        );
+        const live = sim.squads?.[contract.selected_club] ?? squadOf(contract.selected_club);
+        if (!cancelled) {
+          setMyStrength(Math.round(teamRating(live) + (sim.bonus[contract.selected_club] ?? 0)));
+          setMyXi(sim.xi?.formation ?? "");
+        }
+      } catch {
+        /* the base squad rating is shown */
+      }
       await refresh(user.id, s, leagueId, contract.selected_club);
       setLoading(false);
     })();
@@ -129,6 +148,8 @@ export default function FriendliesPage() {
     setBusy(true);
     setError("");
     try {
+      // the eleven he has on this device goes up first, so the server cannot play an older one
+      await Promise.all([pushPrefNow(`gsm-lineup:${userId}:${myClub}`), pushPrefNow(`gsm-tactic:${userId}:${myClub}`)]);
       // the server plays it (venue, shine and score); the old way below is only for before it is deployed
       const served = await withTimeout(friendlyOnServer(supabase, season, slot, target, friends[target]?.name ?? null, friends[target]?.user_id ?? null, ownPrefs(userId)), 25000);
       let homeClub: string;
@@ -263,7 +284,8 @@ export default function FriendliesPage() {
       <FriendliesBoard
         clubName={name(myClub)}
         crest={logo(myClub)}
-        squadRating={myRating}
+        squadRating={myStrength || myRating}
+        xi={myXi}
         seasonText={season ? seasonLabel(season) : undefined}
         beforeMatchday={slot === null ? null : slot + 1}
         slots={slots}
