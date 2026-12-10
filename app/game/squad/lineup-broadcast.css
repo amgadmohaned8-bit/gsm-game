@@ -518,3 +518,175 @@
   .lu .lu-hint { grid-row: 5; font-size: 8px; }
   .lu .lu-picks { bottom: 78px; }
 }
+
+/* ============================================================================
+   v301: FIFA-style player cards.
+   The card is upright and the picture fills it: the face sits at the top of the
+   plate with the rating over the corner and the position under it, and the
+   name sits in its own band along the bottom on the full width, so a long name
+   wraps to two lines instead of being clipped. Everything still fits one
+   screen: four cards stacked in the deepest line of the formation.
+   ========================================================================== */
+.lu { grid-template-columns: minmax(0, 1fr) 232px; }
+
+.lu .lu-pitch .fc-card {
+  width: 130px; height: 138px;
+  --cs: 138px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(227, 178, 88, .30);
+  background: linear-gradient(180deg, #131a28, #070a11);
+  box-shadow: 0 14px 26px -12px rgba(0, 0, 0, .9), inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+/* the club colour runs along the top edge, over the picture */
+.lu .lu-pitch .fc-card::before {
+  left: 0; right: 0; top: 0; bottom: auto;
+  width: auto; height: 3px; border-radius: 0;
+  background: linear-gradient(90deg, var(--kit), var(--kit-2));
+  z-index: 6;
+}
+/* a scrim under the rating so the number reads on any picture */
+.lu .lu-pitch .fc-card::after {
+  content: "";
+  position: absolute; left: 0; right: 0; top: 0; height: 44px; z-index: 2;
+  background: radial-gradient(52px 44px at 24px 22px, rgba(5, 8, 13, .55), rgba(5, 8, 13, 0) 72%);
+  pointer-events: none;
+}
+.lu .lu-pitch .fc-photo {
+  left: 0; right: 0; top: 0; bottom: auto;
+  width: auto; height: 66%;
+  margin: 0;
+  border-radius: 0;
+  overflow: hidden;
+  background: radial-gradient(70% 80% at 50% 30%, rgba(120, 150, 200, .18), rgba(8, 12, 19, .9));
+  box-shadow: none;
+  z-index: 1;
+}
+.lu .lu-pitch .fc-photo .pp,
+.lu .lu-pitch .fc-photo .pf {
+  width: 100%; height: 100%;
+  border-radius: 0;
+  object-fit: cover;
+  object-position: 50% 8%;
+  transform: scale(1.06);
+}
+/* a vignette pulls the picture into the dark plate */
+.lu .lu-pitch .fc-photo::before {
+  content: "";
+  position: absolute; inset: 0; z-index: 1;
+  background:
+    radial-gradient(88% 80% at 50% 34%, rgba(10, 16, 26, 0) 56%, rgba(10, 16, 26, .26) 100%);
+  pointer-events: none;
+}
+/* a player with no photograph gets his drawn portrait, kept square and centred */
+.lu .lu-pitch .fc-photo .pp {
+  position: absolute; left: 50%; bottom: 0;
+  width: auto; height: 100%; aspect-ratio: 1;
+  transform: translateX(-50%);
+  object-fit: contain;
+}
+/* the picture fades into the name band */
+/* one navy veil over the whole picture, so a bright studio backdrop reads as
+   part of the plate, then it goes solid where the name band starts */
+.lu .lu-pitch .fc-photo::after {
+  content: "";
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(7, 10, 17, 0) 0%, rgba(7, 10, 17, 0) 52%, rgba(7, 10, 17, .96) 92%);
+}
+.lu .lu-pitch .fc-rate {
+  left: 7px; right: auto; top: 4px; bottom: auto;
+  min-width: 0; height: auto; padding: 0;
+  display: block;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  font: 800 23px/1 "Big Shoulders Display", sans-serif;
+  color: #f7db96;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, .9);
+  z-index: 5;
+}
+.lu .lu-pitch .fc-card.t-high .fc-rate { color: #eef3f8; }
+.lu .lu-pitch .fc-card.t-low .fc-rate { color: #e6d8bd; }
+.lu .lu-pitch .fc-top { left: 7px; right: 7px; top: 27px; text-align: left; z-index: 5; }
+.lu .lu-pitch .fc-pos {
+  font: 800 6.5px/1 "Manrope", sans-serif;
+  letter-spacing: .2em; text-transform: uppercase;
+  color: #f7db96;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .9);
+}
+.lu .lu-pitch .fc-name {
+  left: 0; right: 0; bottom: 0; top: auto;
+  height: 34%;
+  max-height: none;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0 6px;
+  text-align: center;
+  font: 700 9.5px/1.12 "Manrope", sans-serif;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  color: #f4efe6;
+  background: linear-gradient(180deg, rgba(19, 26, 40, .55), rgba(7, 10, 17, .97) 55%);
+  border-top: 1px solid rgba(227, 178, 88, .22);
+  overflow: hidden;
+  z-index: 4;
+}
+.lu .lu-pitch .fc-roles { top: 4px; right: 4px; z-index: 6; }
+.lu .lu-pitch .fc-cap, .lu .lu-pitch .fc-pk { width: 15px; height: 15px; font-size: 9px; }
+.lu .lu-pitch .fc-flags { left: auto; right: 4px; top: 23px; z-index: 6; }
+.lu .lu-pitch .fc-card.is-picked { transform: translateY(-2px); box-shadow: 0 0 0 2px rgba(247, 219, 150, .6), 0 16px 28px -12px rgba(0, 0, 0, .95); }
+
+/* the bench: same shape, one step down, with room for a real face and a full name */
+.lu .lu-bscroll { grid-auto-rows: min-content; align-content: space-between; }
+.lu .lu-bn { padding: 6px 5px; gap: 4px; border-radius: 12px; }
+.lu .lu-bn-face { width: 54px; height: 54px; }
+.lu .lu-bn i { font-size: 10px; line-height: 1.14; }
+.lu .lu-bn em { font-size: 6.5px; }
+.lu .lu-bn b { font-size: 17px; top: 6px; right: 7px; }
+.lu .lu-bn.is-more { grid-column: 1 / -1; padding: 11px 6px; font-size: 9px; }
+
+/* ============================================ a short sideways screen (phone) */
+@media (orientation: landscape) and (max-height: 400px) {
+  .lu {
+    grid-template-columns: minmax(0, 1fr) 200px;
+    gap: 5px;
+    padding: max(5px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  }
+  .lu .lu-line { gap: 2px; padding: 2px 0; }
+  .lu .lu-pitch .fc-card { width: 88px; height: 64px; --cs: 64px; border-radius: 10px; }
+  .lu .lu-pitch .fc-card::before { height: 2px; }
+  .lu .lu-pitch .fc-card::after { height: 34px; background: radial-gradient(34px 30px at 15px 14px, rgba(5, 8, 13, .55), rgba(5, 8, 13, 0) 72%); }
+  .lu .lu-pitch .fc-rate { left: 4px; top: 2px; font-size: 14px; }
+  .lu .lu-pitch .fc-top { left: 4px; right: 4px; top: 15px; }
+  .lu .lu-pitch .fc-pos { font-size: 5px; letter-spacing: .16em; }
+  .lu .lu-pitch .fc-name { font-size: 7px; line-height: 1.05; padding: 0 3px; height: 36%; }
+  .lu .lu-pitch .fc-roles { top: 2px; right: 2px; }
+  .lu .lu-pitch .fc-cap, .lu .lu-pitch .fc-pk { width: 11px; height: 11px; font-size: 6.5px; }
+  .lu .lu-pitch .fc-flags { right: 3px; top: 14px; }
+  .lu .lu-bn { padding: 4px 3px; gap: 2px; border-radius: 9px; }
+  .lu .lu-bn-face { width: 34px; height: 34px; }
+  .lu .lu-bn i { font-size: 8px; line-height: 1.1; }
+  .lu .lu-bn em { font-size: 5.5px; }
+  .lu .lu-bn b { font-size: 13px; top: 4px; right: 5px; }
+  .lu .lu-bn.is-more { font-size: 7.5px; padding: 8px 4px; }
+}
+
+/* ====================================================== upright (portrait) */
+@media (max-aspect-ratio: 1/1) {
+  .lu { grid-template-columns: 1fr; }
+  .lu .lu-pitch .fc-card { width: 82px; height: 108px; --cs: 108px; border-radius: 11px; }
+  .lu .lu-pitch .fc-card::before { height: 2px; }
+  .lu .lu-pitch .fc-card::after { height: 40px; background: radial-gradient(40px 36px at 18px 18px, rgba(5, 8, 13, .55), rgba(5, 8, 13, 0) 72%); }
+  .lu .lu-pitch .fc-rate { left: 5px; top: 3px; font-size: 17px; }
+  .lu .lu-pitch .fc-top { left: 5px; right: 5px; top: 21px; }
+  .lu .lu-pitch .fc-pos { font-size: 5.5px; letter-spacing: .16em; }
+  .lu .lu-pitch .fc-name { font-size: 8px; line-height: 1.06; padding: 0 4px; height: 32%; }
+  .lu .lu-pitch .fc-roles { top: 3px; right: 3px; }
+  .lu .lu-pitch .fc-cap, .lu .lu-pitch .fc-pk { width: 12px; height: 12px; font-size: 7px; }
+  .lu .lu-pitch .fc-flags { right: 3px; top: 17px; }
+  .lu .lu-bn { padding: 4px; gap: 2px; border-radius: 9px; }
+  .lu .lu-bn-face { width: 28px; height: 28px; }
+  .lu .lu-bn i { font-size: 7.5px; line-height: 1.08; }
+  .lu .lu-bn em { font-size: 5px; }
+  .lu .lu-bn b { font-size: 12px; top: 3px; right: 4px; }
+  .lu .lu-bn.is-more { grid-column: auto; font-size: 7px; }
+}
