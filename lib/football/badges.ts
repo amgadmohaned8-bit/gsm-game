@@ -363,7 +363,13 @@ export async function loadUnlockedOrNull(client: SupabaseClient, userId: string)
  * manager mid-session, which used to drop him to level 1 and cut the value of his training.
  */
 export function coachLevel(userId: string, ids: Iterable<string> | null): number {
-  const fresh = ids ? levelOf(xpOf(ids)) : 0;
+  return coachLevelFromXp(userId, ids ? xpOf(ids) : 0);
+}
+
+/** The same rule for a page that already holds the experience: never lower than what this device last saw. */
+export function coachLevelFromXp(userId: string, xp: number): number {
+  const fresh = levelOf(xp);
+  if (!userId) return fresh;
   let cached = 0;
   try {
     cached = Number(localStorage.getItem(`gsm-coach-level:${userId}`)) || 0;
