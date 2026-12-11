@@ -137,6 +137,7 @@ export default function DashboardPage() {
   const router = useRouter();
 
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [manager, setManager] = useState<Manager | null>(null);
   const [club, setClub] = useState<Club | null>(null);
   const [balance, setBalance] = useState<number | null>(null);
@@ -401,7 +402,7 @@ export default function DashboardPage() {
         console.error("Dashboard loading error:", error);
 
         if (!cancelled) {
-          alert("Could not load your club dashboard.");
+          setLoadError(true);
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -439,6 +440,18 @@ export default function DashboardPage() {
       <main className="gsm-dashboard-loading">
         <div className="loading-emblem"><GsmMark size={64} /></div>
         <span>Preparing your club...</span>
+      </main>
+    );
+  }
+
+  if (loadError && !manager) {
+    return (
+      <main className="gsm-dashboard-loading">
+        <div className="loading-emblem"><GsmMark size={64} /></div>
+        <span>The club could not be loaded.</span>
+        <button type="button" className="dx-retry" onClick={() => window.location.reload()}>
+          Try again
+        </button>
       </main>
     );
   }
@@ -720,4 +733,4 @@ export default function DashboardPage() {
       )}
     </main>
   );
-                                                               }
+}
