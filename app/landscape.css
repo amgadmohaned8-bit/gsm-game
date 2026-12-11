@@ -931,3 +931,9 @@ html .tn-grid { overflow: visible; min-height: 0; }
   .mt-tile { height: 100% !important; max-height: 100% !important; overflow: hidden !important; }
   .mt-tile > :first-child { font-size: 13px !important; }
 }
+
+@media (orientation: landscape) and (max-height: 430px) {
+  .mt-tile { height: 46px !important; max-height: 46px !important; }
+  .mt-tile, .mt-tile * { font-size: 8px !important; line-height: 1.05 !important; }
+  .mt-tile > :first-child { font-size: 14px !important; line-height: 1 !important; }
+}
