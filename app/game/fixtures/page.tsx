@@ -865,7 +865,9 @@ export default function FixturesPage() {
           <MatchOverlay
             homeClub={playing.mine.match.home_club}
             awayClub={playing.mine.match.away_club}
-            homeScore={playing.mine.result.home_score}
+            homeXi={playing.mine.result.homeXi}
+          awayXi={playing.mine.result.awayXi}
+          homeScore={playing.mine.result.home_score}
             awayScore={playing.mine.result.away_score}
             events={playing.mine.result.events}
             myClub={myClub}
@@ -885,6 +887,8 @@ export default function FixturesPage() {
         <MatchOverlay
           homeClub={cupPlaying.mine.match.home_club}
           awayClub={cupPlaying.mine.match.away_club}
+          homeXi={cupPlaying.mine.result.homeXi}
+          awayXi={cupPlaying.mine.result.awayXi}
           homeScore={cupPlaying.mine.result.home_score}
           awayScore={cupPlaying.mine.result.away_score}
           events={cupPlaying.mine.result.events}
