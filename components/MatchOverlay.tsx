@@ -5,7 +5,7 @@ import { allClubs as clubs, leagueOfClub } from "@/lib/football/leagueClubs";
 import type { MatchEvent } from "@/lib/football/matchSim";
 import { egyptStudioScript, pick, studioScript, type Line } from "@/lib/football/commentary";
 import { commentatorFor, voiceOf } from "@/lib/football/commentators";
-import { savedEleven, savedExtras } from "@/lib/football/strength";
+import { savedExtras } from "@/lib/football/strength";
 import PitchView, { type PitchEvent, type PitchPlayer, type VarCheck } from "@/components/PitchView";
 import Shootout from "@/components/Shootout";
 import { photoOf } from "@/lib/football/playerPhotos";
@@ -17,6 +17,7 @@ import HalftimePanel, { type HalftimeChange } from "@/components/HalftimePanel";
 import type { Revised } from "@/lib/football/halftime";
 import { bestEleven, squadOf, squads as allSquads, type FormationName, type Player } from "@/lib/football/squads";
 import { roleOf } from "@/lib/football/roles";
+import { marketPlayers } from "@/lib/football/market";
 import { supabase } from "@/lib/supabase";
 import type { Quote } from "@/lib/football/press";
 import { readSettings } from "@/lib/settings";
@@ -302,28 +303,40 @@ function bestLineup(clubId: string): Lineup {
   return { formation, players: bestEleven(squadOf(clubId), formation).map(toPitchPlayer) };
 }
 
+/** a player id means the same thing everywhere: a squad player, or one bought in from the market */
+const marketById = new Map<string, Player>(marketPlayers.map((p) => [p.id, p]));
+
+function playerOf(clubId: string, id: string): Player | undefined {
+  return squadOf(clubId).find((p) => p.id === id) ?? marketById.get(id);
+}
+
 /** the eleven the server actually played: the ids in the order it played them */
 function xiLineup(clubId: string, xi?: { formation: string; ids: string[] }): Lineup | null {
   if (!xi || !Array.isArray(xi.ids) || xi.ids.length < 11) return null;
-  const squad = squadOf(clubId);
-  if (!squad.length) return null;
-  const byId = new Map(squad.map((p) => [p.id, p]));
-  const players = xi.ids.map((id) => byId.get(id)).filter((p): p is Player => !!p).slice(0, 11).map(toPitchPlayer);
+  const players = xi.ids
+    .map((id) => playerOf(clubId, id))
+    .filter((p): p is Player => !!p)
+    .slice(0, 11)
+    .map(toPitchPlayer);
   if (players.length < 11) return null;
   const formation = (xi.formation || "4-3-3") as FormationName;
   return { formation, players };
 }
 
-/** the eleven saved on this device for that club, when there is one */
+/** the eleven saved on this device for that club, in slot order, when there is one */
 function savedLineup(clubId: string): Lineup | null {
   try {
-    const squad = squadOf(clubId);
-    if (!squad.length) return null;
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i) ?? "";
       if (!key.startsWith("gsm-lineup:") || !key.endsWith(`:${clubId}`)) continue;
-      const picked = savedEleven(JSON.parse(localStorage.getItem(key) ?? "null"), squad);
-      if (picked && picked.starters.length === 11) return { formation: picked.formation, players: picked.starters.map(toPitchPlayer) };
+      const raw = JSON.parse(localStorage.getItem(key) ?? "null") as { formation?: string; starters?: string[] } | null;
+      if (!raw || !Array.isArray(raw.starters) || raw.starters.length !== 11) continue;
+      const players = raw.starters
+        .map((id) => playerOf(clubId, id))
+        .filter((p): p is Player => !!p)
+        .slice(0, 11)
+        .map(toPitchPlayer);
+      if (players.length === 11) return { formation: (raw.formation ?? "4-3-3") as FormationName, players };
     }
   } catch {
     /* the best eleven is fine */
@@ -799,4 +812,4 @@ export function Match({
       {statsOpen && <MatchStats homeClub={homeClub} awayClub={awayClub} homeScore={data.homeScore} awayScore={data.awayScore} events={data.events} onClose={() => setStatsOpen(false)} />}
     </div>
   );
-}
+            }
