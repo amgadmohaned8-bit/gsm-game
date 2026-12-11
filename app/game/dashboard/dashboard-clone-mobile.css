@@ -1,0 +1,232 @@
+/* =========================================================
+   Phone clone pass: built against the portrait mockup
+   (728x1577 design, one 390x844 screen). Match card with the
+   big cream crest plates, the league table, the three KEY MEN
+   tiles, then the wide squad tile and the president tile.
+   The desktop bottom strip is split up: the form chips go,
+   the key men become the mockup's three tiles.
+   ========================================================= */
+
+@media (max-width: 899px) {
+  html body main.dx {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+    padding: 8px 10px 10px;
+    gap: 8px;
+    background:
+      radial-gradient(70% 34% at 50% -6%, rgba(13, 25, 39, 0.9), transparent 64%),
+      linear-gradient(180deg, #050709, #04060b 74%);
+  }
+
+  /* ---------- header ---------- */
+  main.dx .dx-top {
+    max-width: none;
+    margin: 0;
+    gap: 8px;
+    min-height: 0;
+    align-items: center;
+    flex-wrap: nowrap;
+  }
+  main.dx .dx-ico {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    flex: none;
+  }
+  main.dx .dx-id {
+    gap: 8px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  main.dx .dx-crest {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    padding: 3px;
+    background: linear-gradient(180deg, #f6f2e8, #e7e0d1);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    flex: none;
+  }
+  main.dx .dx-crest img { filter: none; transform: none; }
+  main.dx .dx-id > span {
+    min-width: 0;
+  }
+  main.dx .dx-id small {
+    display: block;
+    font-size: 7.5px;
+    letter-spacing: 0.18em;
+    color: #b9a06c;
+    line-height: 1.35;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  main.dx .dx-id strong {
+    font-size: 22px;
+    line-height: 0.95;
+    margin-top: 2px;
+    white-space: nowrap;
+  }
+  main.dx .dx-grow { display: none; }
+  main.dx .dx-pill {
+    padding: 5px 9px;
+    border-radius: 11px;
+    font-size: 10px;
+    background: linear-gradient(180deg, #0d1723, #080e16);
+    border: 1px solid rgba(240, 209, 138, 0.4);
+  }
+
+  /* ---------- body: one column, mockup order ---------- */
+  main.dx .dx-body {
+    max-width: none;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow: hidden;
+  }
+  main.dx .dx-side { display: contents; }
+  main.dx .dx-match { order: 1; flex: 0 0 auto; }
+  main.dx .dx-table { order: 2; flex: 1 1 auto; min-height: 0; }
+  main.dx .dx-strip { order: 3; flex: 0 0 auto; display: block; }
+  main.dx .dx-tiles { order: 4; flex: 0 0 auto; display: flex; flex-direction: column; gap: 8px; }
+
+  /* ---------- match card ---------- */
+  main.dx .dx-match {
+    min-height: 0;
+    padding: 10px 12px 12px;
+    border-radius: 18px;
+  }
+  main.dx .dx-match-top { font-size: 8.5px; letter-spacing: 0.14em; gap: 6px; }
+  main.dx .dx-match-top em { font-size: 8.5px; padding: 5px 9px; letter-spacing: 0.12em; }
+  main.dx .dx-match-mid {
+    margin: 8px 0 6px;
+    gap: 6px;
+    align-items: center;
+  }
+  main.dx .dx-plate {
+    width: 74px;
+    height: 74px;
+    border-radius: 18px;
+    padding: 9px;
+    background: linear-gradient(180deg, #f7f3ea, #e6dfd0);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    box-shadow: 0 12px 24px -14px rgba(0, 0, 0, 0.9);
+  }
+  main.dx .dx-plate img { filter: none; transform: none; }
+  main.dx .dx-ko { gap: 4px; }
+  main.dx .dx-ko > b,
+  main.dx .dx-ko strong { font-size: 44px; line-height: 0.9; }
+  main.dx .dx-cd { font-size: 9px; padding: 4px 8px; }
+  main.dx .dx-team span:not(.dx-plate) {
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    border-bottom: 2px solid rgba(240, 209, 138, 0.7);
+    padding-bottom: 4px;
+  }
+  main.dx .dx-match-actions { gap: 8px; }
+  main.dx .dx-cta {
+    height: 56px;
+    border-radius: 14px;
+    font-size: 15px;
+    letter-spacing: 0.12em;
+    color: #241a08;
+    background: linear-gradient(180deg, #f2d18a, #d5a447);
+    border: 1px solid #ead7ae;
+    box-shadow: inset 0 1px 0 #f4e3bd;
+  }
+  main.dx .dx-sub { gap: 8px; }
+  main.dx .dx-sub > * {
+    height: 38px;
+    border-radius: 12px;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: #efe7d6;
+    background: linear-gradient(180deg, #26261f, #1b1b16);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  /* ---------- league table ---------- */
+  main.dx .dx-table {
+    padding: 8px 8px 8px;
+    border-radius: 18px;
+    overflow: hidden;
+  }
+  main.dx .dx-thead { font-size: 8.5px; letter-spacing: 0.16em; padding: 0 6px 6px; }
+  main.dx .dx-rows { gap: 6px; }
+  main.dx .dx-rows > li { min-height: 34px; border-radius: 9px; padding: 0 8px 0 0; }
+  main.dx .dx-rk { width: 24px; height: 22px; border-radius: 6px; font-size: 11px; }
+  main.dx .dx-nm { font-size: 13px; }
+  main.dx .dx-pl { font-size: 11px; }
+  main.dx .dx-pt { font-size: 14px; color: #f0d18a; }
+
+  /* ---------- KEY MEN: the mockup's three tiles ---------- */
+  main.dx .dx-strip {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  main.dx .dx-sf { display: none; }
+  main.dx .dx-sm {
+    display: block;
+    border: 0;
+    padding: 0;
+    background: none;
+  }
+  main.dx .dx-sm > *:first-child { display: none; }
+  main.dx .dx-sm-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  main.dx .dx-pcard {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 62px;
+    padding: 6px 4px;
+    border-radius: 14px;
+    border: 1px solid rgba(240, 209, 138, 0.22);
+    background: linear-gradient(180deg, #0b1420, #070b12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    text-align: center;
+  }
+  main.dx .dx-pcard b,
+  main.dx .dx-pcard strong {
+    font-family: var(--font-display), system-ui, sans-serif;
+    font-size: 26px;
+    line-height: 1;
+    color: #eecf7e;
+  }
+  main.dx .dx-pcard span,
+  main.dx .dx-pcard small {
+    font-size: 8.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #cfd6de;
+    white-space: nowrap;
+    overflow: visible;
+  }
+
+  /* ---------- the two wide tiles ---------- */
+  main.dx .dx-tile {
+    min-height: 74px;
+    border-radius: 18px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  main.dx .dx-ring { width: 54px; height: 54px; flex: none; }
+  main.dx .dx-ring b { font-size: 20px; }
+  main.dx .dx-tile-txt { display: flex; flex-direction: column; gap: 2px; }
+  main.dx .dx-tile-txt small { font-size: 9px; letter-spacing: 0.2em; color: #9fb0c0; }
+  main.dx .dx-tile-txt b { font-size: 18px; color: #fff; }
+  main.dx .dx-face { width: 54px; height: 54px; flex: none; }
+  main.dx .dx-chev { margin-left: auto; }
+}
