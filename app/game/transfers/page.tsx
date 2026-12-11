@@ -40,6 +40,7 @@ import "./transfers.css";
 import "./tx-skin.css";
 
 import { nowMs } from "@/lib/serverTime";
+import "@/app/game/scale.css";
 type Tab = "market" | "talks" | "clubs" | "windows";
 type MView = "sale" | "world" | "mine";
 type Pos = "ALL" | Position;

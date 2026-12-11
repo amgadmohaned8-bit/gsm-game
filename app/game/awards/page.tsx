@@ -22,6 +22,7 @@ import type { Renewal } from "@/lib/football/contracts";
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
 import "./awards.css";
+import "@/app/game/scale.css";
 
 const clubOf = (id: string) => clubs.find((c) => c.id === id);
 const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 10 > 3 || [11, 12, 13].includes(n % 100) ? 0 : n % 10]}`;

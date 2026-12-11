@@ -34,6 +34,7 @@ import "../fixtures/fixtures.css";
 import "./cup.css";
 
 import { nowMs } from "@/lib/serverTime";
+import "@/app/game/scale.css";
 type ManagerData = { manager_name?: string | null; selected_club: string; selected_league: string; room_id?: string | null };
 
 const pad = (n: number) => String(n).padStart(2, "0");

@@ -11,6 +11,7 @@ import type { Player } from "@/lib/football/squads";
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
 import "./contracts.css";
+import "@/app/game/scale.css";
 
 type Filter = "ALL" | "EXPIRING" | "SAFE";
 

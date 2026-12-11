@@ -15,6 +15,7 @@ import { clubsOfLeague } from "@/lib/football/leagueClubs";
 import GameHud from "@/components/GameHud";
 import Icon from "@/components/Icon";
 import "./clubs.css";
+import "@/app/game/scale.css";
 
 type Club = {
   id: string;

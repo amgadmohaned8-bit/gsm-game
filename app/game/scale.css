@@ -1,0 +1,33 @@
+/* ---- the size treatment My Team got, on every other game screen ------------
+   A phone held sideways shows the game through a 720-tall stage, so a 15px
+   label lands on the screen as 15px: fine on a desk, small in the hand. Every
+   screen except the dashboard is drawn a quarter larger, and a screen that no
+   longer fits its stage scrolls instead of cutting the row that overflowed. */
+
+@media (min-width: 761px) {
+  html { zoom: 1.25; }
+
+  /* the desk rule was "a screen fits the window exactly". With the larger
+     type it does not always fit, so the window scrolls instead of cutting. */
+  html, html body { height: auto !important; overflow: visible !important; }
+  html .gsm-teal > main { height: auto !important; max-height: none !important; overflow: visible !important; }
+  html .gsm-teal > main .zd-card,
+  html .gsm-teal > main .bk-hero,
+  html .gsm-teal > main .lg-card { min-height: min-content !important; }
+}
+
+/* Lineups pins itself to the stage height. It scrolls now: the pitch keeps its
+   size, the page grows under it, and no card is squeezed into a shorter box. */
+html .gsm-teal > main.lu {
+  height: auto !important;
+  min-height: 100dvh;
+  max-height: none !important;
+  overflow: visible !important;
+}
+html .gsm-teal > main.lu .lu-pitch {
+  max-height: none !important;
+  height: auto;
+}
+
+/* a blurb that opens on the active league card keeps all of its lines */
+html .gsm-teal .lg-card.is-active .lg-blurb { max-height: 260px; }

@@ -11,6 +11,7 @@ import { MAX_LEVEL, coachLevelFromXp, loadBadgeData, loadUnlocked, measure, prog
 import FriendsPanel from "@/components/FriendsPanel";
 import GsmMark from "@/components/GsmMark";
 import ManagerView from "@/components/ManagerView";
+import "@/app/game/scale.css";
 
 type Manager = { manager_name: string; avatar: string | null; selected_league: string | null; selected_club: string | null; room_id: string | null; club_appointed_at: string | null };
 

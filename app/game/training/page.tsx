@@ -14,6 +14,7 @@ import GsmMark from "@/components/GsmMark";
 import TrainingBoard from "@/components/TrainingBoard";
 
 import { nowMs } from "@/lib/serverTime";
+import "@/app/game/scale.css";
 
 export default function TrainingPage() {
   const router = useRouter();

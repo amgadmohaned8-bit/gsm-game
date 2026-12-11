@@ -13,6 +13,7 @@ import { supabase } from "@/lib/supabase";
 import { loadCareers } from "@/lib/football/careers";
 import { baseLeague, freeSlot, MAX_CAREERS } from "@/lib/football/leagueIds";
 import "./leagues.css";
+import "@/app/game/scale.css";
 
 export default function LeaguesPage() {
   const router = useRouter();

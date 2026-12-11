@@ -11,6 +11,7 @@ import { evaluateBoard, jobOffers, strengthRank, type BoardMatch, type BoardRepo
 import { getTier } from "@/lib/football/finance";
 import GsmMark from "@/components/GsmMark";
 import "./sacked.css";
+import "@/app/game/scale.css";
 
 export default function SackedPage() {
   const router = useRouter();

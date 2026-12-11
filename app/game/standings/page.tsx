@@ -19,6 +19,7 @@ import type { Deal } from "@/lib/football/transfers";
 import type { TrainingRow } from "@/lib/football/development";
 import type { Renewal } from "@/lib/football/contracts";
 import "./standings.css";
+import "@/app/game/scale.css";
 
 export default function StandingsPage() {
   const router = useRouter();

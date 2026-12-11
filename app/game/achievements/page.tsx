@@ -24,6 +24,7 @@ import {
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
 import "./achievements.css";
+import "@/app/game/scale.css";
 
 const PAGE = 48;
 

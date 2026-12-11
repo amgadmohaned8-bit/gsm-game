@@ -13,6 +13,7 @@ import { useSettings } from "@/lib/settings";
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
 import "./settings.css";
+import "@/app/game/scale.css";
 
 type Contract = { manager_name: string; selected_club: string | null; selected_league: string | null; room_id: string | null };
 
