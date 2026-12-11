@@ -2,6 +2,7 @@
 
 import Flag from "@/components/Flag";
 import Link from "next/link";
+import { leagueRounds, leagueSeasonOver } from "@/lib/football/leagueGate";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -125,8 +126,9 @@ export default function ContinentalPage() {
   const groups = useMemo(() => (setup ? drawGroups(userId, setup.season, setup.comp_id, setup.egypt) : []), [setup, userId]);
   const status = useMemo(() => (setup && groups.length ? contStatus(rows, myClub, groups) : null), [rows, myClub, groups, setup]);
   const next = status?.next ?? null;
-  const unlockAt = next ? CONT_UNLOCK[next.round_no] : 0;
-  const ready = !!next && (standalone || progress >= unlockAt);
+  // the CAF rounds open once the league season is over, not on a matchday count
+  const unlockAt = leagueRounds(manager?.selected_league);
+  const ready = !!next && (standalone || leagueSeasonOver(progress, manager?.selected_league));
   const finished = !!status?.final;
   const mySquad = useMemo(() => [...(live && live.length ? live : squadOf(myClub))].sort((a, b) => b.rating - a.rating), [myClub, live]);
 
@@ -219,7 +221,7 @@ export default function ContinentalPage() {
             </h1>
             <p>
               16 clubs in four groups of four, home and away. The top two of each group go through to the quarter-finals, then the semi-finals and the final.
-              {standalone ? " Your own career: play every round when you are ready." : " It runs alongside your Egyptian league season: each round opens after a number of league matches."}
+              {standalone ? " Your own career: play every round when you are ready." : " It runs alongside your Egyptian league season: the CAF rounds open once your league season is over."}
             </p>
           </div>
 
@@ -242,7 +244,7 @@ export default function ContinentalPage() {
                   <small>{next.away_club === myClub ? "Your club" : "Away"}</small>
                 </div>
               </div>
-              {!ready && <p className="cn-lock">League matches played: {progress} of {unlockAt}. Play your league matches to open this round.</p>}
+              {!ready && <p className="cn-lock">League matches played: {progress} of {unlockAt}. Your league season has to finish before this round opens.</p>}
               <button type="button" className={`gx-btn fx-start ${ready ? "is-ready" : ""}`} disabled={!ready || saving} onClick={startMatch}>
                 {saving ? "Starting..." : ready ? "Start match" : "Locked"}
               </button>
@@ -325,7 +327,7 @@ export default function ContinentalPage() {
             <div className="cp-scroll" tabIndex={0}>
               {knockout.map((round) => (
                 <div className="cp-round" key={round.no}>
-                  <header><strong>{round.label}</strong><small>{CONT_UNLOCK[round.no] && !standalone ? `League match ${CONT_UNLOCK[round.no]}` : ""}</small></header>
+                  <header><strong>{round.label}</strong><small>{!standalone ? "After the league season" : ""}</small></header>
                   {round.matches.length > 0
                     ? round.matches.map((m) => <Tie key={m.id} match={m} myClub={myClub} />)
                     : Array.from({ length: round.ties }, (_, i) => (

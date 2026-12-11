@@ -37,6 +37,9 @@ const alone = <T,>(job: () => Promise<T>): Promise<T> => {
   return run;
 };
 
+/** every league in the catalog runs 38 matchdays */
+const LEAGUE_MATCHES = 38;
+
 async function handle(req: Request): Promise<Response> {
   const url = Deno.env.get("SUPABASE_URL")!;
   const auth = req.headers.get("Authorization") ?? "";
@@ -84,6 +87,34 @@ async function handle(req: Request): Promise<Response> {
       : kind === "euro"
         ? await fetchEuro(admin, user.id, compId, season)
         : await fetchCont(admin, user.id, compId, season);
+
+  // A continental tie opens only once the domestic league season is over:
+  // until the last matchday there is no final table to qualify from. A
+  // standalone continental career has no league to finish, so it stays open.
+  if (kind === "euro" || kind === "cont") {
+    const table = kind === "euro" ? "euro_seasons" : "continental_seasons";
+    const { data: setup } = await admin
+      .from(table)
+      .select("source, season")
+      .eq("user_id", user.id)
+      .eq("comp_id", compId)
+      .order("season", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (setup?.source !== "standalone") {
+      const { count } = await admin
+        .from("league_matches")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", user.id)
+        .eq("league_id", leagueId)
+        .eq("season", String(setup?.season ?? season))
+        .eq("status", "completed")
+        .or(`home_club.eq.${myClub},away_club.eq.${myClub}`);
+      if ((count ?? 0) < LEAGUE_MATCHES) {
+        return reply(409, { error: "Your league season has to finish before this round opens." });
+      }
+    }
+  }
 
   const round = rows.filter((m) => m.round_no === roundNo);
   if (!round.length) return reply(404, { error: "No such round." });
