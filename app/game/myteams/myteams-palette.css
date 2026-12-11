@@ -1,0 +1,172 @@
+/* ============================================================================
+   My teams · palette 2 — the club's black, green and white  (2026-12-11)
+
+   Emerald is light here, not paint: it appears as a glow behind the crest, a
+   hairline, a numeral. The ground is the club's black. Nothing is filled with
+   green except the numerals that have to be read at a glance.
+   ========================================================================== */
+
+.mt.dxp {
+  --bg: #040807; --bg-2: #07100d;
+  --panel: rgba(9, 20, 17, .82); --panel-solid: #0a1613; --panel-hi: #102420;
+  --line: rgba(72, 205, 158, .18);
+  --mint: #3ddc97; --mint-ink: #03110b;
+  --text: #f3f8f5; --dim: #8ba49b;
+  --coral: #e2b071;
+  background:
+    radial-gradient(ellipse 46% 42% at 62% 46%, rgba(61, 220, 151, 0) 0 21.6%, rgba(61, 220, 151, .085) 21.9%, rgba(61, 220, 151, 0) 22.4%),
+    radial-gradient(ellipse 80% 55% at 50% -6%, rgba(61, 220, 151, .07) 0%, transparent 62%),
+    linear-gradient(180deg, #060d0b, #030605 72%);
+}
+
+/* ---- the bar ------------------------------------------------------------- */
+.mt .mt-top {
+  background: linear-gradient(180deg, rgba(4, 8, 7, .94), rgba(4, 8, 7, .58));
+  border-bottom: 1px solid var(--line);
+}
+.mt .mt-brand { color: var(--text); letter-spacing: .18em; }
+.mt .mt-brand b { font-weight: 800; }
+.mt .mt-top-r button { background: transparent; border-color: var(--line); color: var(--text); }
+.mt .mt-top-r button:hover { border-color: rgba(61, 220, 151, .5); background: rgba(61, 220, 151, .06); }
+.mt .mt-h {
+  font: 800 9px/1 "Manrope", sans-serif; letter-spacing: .22em; text-transform: uppercase;
+  color: #6f8a80;
+}
+
+/* ---- the profile card ---------------------------------------------------- */
+.mt .mt-card {
+  background: linear-gradient(180deg, #0b1916, #060d0b 72%);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 24px 50px -34px #000;
+}
+.mt .mt-me { padding: 30px 16px 20px; }
+/* the avatar sits on a ring, not a violet halo */
+.mt .mt-avatar {
+  border: 1px solid rgba(61, 220, 151, .55);
+  box-shadow: 0 0 0 5px rgba(4, 8, 7, 1), 0 0 0 6px rgba(61, 220, 151, .30), 0 0 34px rgba(61, 220, 151, .16);
+  background: #07100d;
+}
+.mt .mt-avatar b { color: var(--mint); }
+.mt .mt-me h1 { font-weight: 800; letter-spacing: -.01em; color: var(--text); }
+.mt .mt-rank { background: transparent; border-top: 1px solid var(--line); }
+/* the level badge: an emerald hairline hexagon, the numeral in the display face */
+.mt .mt-shield {
+  background: rgba(61, 220, 151, .07);
+  border: 1px solid rgba(61, 220, 151, .55);
+  clip-path: polygon(50% 0, 100% 15%, 100% 65%, 50% 100%, 0 65%, 0 15%);
+  box-shadow: inset 0 0 0 1px rgba(61, 220, 151, .12);
+}
+.mt .mt-shield b { font-family: "Big Shoulders Display", "Manrope", sans-serif; font-size: 24px; color: var(--mint); }
+.mt .mt-xp-bar small { font-weight: 700; color: var(--text); }
+.mt .mt-xp-bar i { background: rgba(255, 255, 255, .07); height: 6px; }
+.mt .mt-xp-bar i b { background: linear-gradient(90deg, rgba(61, 220, 151, .55), #3ddc97); }
+.mt .mt-played b { color: var(--mint); font-family: "Big Shoulders Display", sans-serif; font-size: 26px; }
+.mt .mt-played small { color: var(--dim); }
+
+/* ---- the four stat tiles on one grid, hairlines that stop short ---------- */
+.mt .mt-tiles {
+  gap: 0;
+  background: linear-gradient(180deg, rgba(11, 25, 22, .9), rgba(6, 13, 11, .9));
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.mt .mt-tile {
+  border: 0; border-radius: 0; background: none;
+  min-height: 84px; padding: 14px 16px;
+  position: relative;
+}
+.mt .mt-tile:hover { background: rgba(61, 220, 151, .05); transform: none; border: 0; }
+.mt .mt-tile:nth-child(even)::before {
+  content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 1px;
+  background: var(--line);
+}
+.mt .mt-tile:nth-child(n + 3)::after {
+  content: ""; position: absolute; left: 16px; right: 16px; top: 0; height: 1px;
+  background: var(--line);
+}
+.mt .mt-tile small { color: #6f8a80; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; font-weight: 800; }
+.mt .mt-tile strong { font-family: "Big Shoulders Display", sans-serif; font-size: 30px; font-weight: 800; color: var(--text); letter-spacing: .01em; }
+.mt .mt-art { color: rgba(61, 220, 151, .10); width: 56px; height: 56px; right: -4px; bottom: -6px; }
+
+/* ---- the slots ----------------------------------------------------------- */
+.mt .mt-slot {
+  --c1: #3ddc97; --c2: #061210;
+  border-radius: 16px;
+  border: 1px solid rgba(72, 205, 158, .14);
+  background:
+    radial-gradient(ellipse 80% 62% at 50% -8%, rgba(61, 220, 151, .09), transparent 68%),
+    linear-gradient(180deg, #0a1613, #050b09);
+  box-shadow: none;
+}
+.mt .mt-slot:hover:not(:disabled) { border-color: rgba(61, 220, 151, .38); transform: translateY(-2px); }
+
+/* the live slot: two hairlines inset from a chamfered edge */
+.mt .mt-slot.is-active {
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(20px 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%, 0 20px);
+  background:
+    radial-gradient(ellipse 78% 60% at 50% -6%, rgba(61, 220, 151, .16), transparent 66%),
+    linear-gradient(180deg, #0b1a16, #040a08);
+  box-shadow:
+    inset 0 0 0 1px rgba(61, 220, 151, .55),
+    inset 0 0 0 3px rgba(4, 10, 8, 1),
+    inset 0 0 0 4px rgba(61, 220, 151, .22);
+}
+/* the crest on a pool of light, standing on a plinth line */
+.mt .mt-crest { position: relative; isolation: isolate; }
+.mt .mt-crest::before {
+  content: ""; position: absolute; left: 50%; top: 54%;
+  width: 210%; height: 190%; transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgba(61, 220, 151, .26), rgba(61, 220, 151, .06) 62%, transparent 78%);
+  z-index: -1; pointer-events: none;
+}
+.mt .mt-crest::after {
+  content: ""; position: absolute; left: 50%; bottom: -9px;
+  width: 132%; height: 1px; transform: translateX(-50%);
+  background: linear-gradient(90deg, transparent, rgba(61, 220, 151, .55) 22%, rgba(61, 220, 151, .55) 78%, transparent);
+}
+.mt .mt-crest img { filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .7)); }
+
+.mt .mt-num {
+  width: 34px; height: 34px; border-radius: 8px;
+  background: rgba(4, 10, 8, .72); border: 1px solid rgba(72, 205, 158, .22);
+  font-family: "Big Shoulders Display", sans-serif; font-size: 21px; font-weight: 800;
+  color: #6f8a80; letter-spacing: .04em;
+}
+.mt .mt-slot.is-active .mt-num { color: var(--mint); border-color: rgba(61, 220, 151, .45); }
+.mt .mt-kind {
+  background: transparent; border: 1px solid rgba(72, 205, 158, .22); color: #6f8a80;
+  font-size: 9px; letter-spacing: .18em; text-transform: uppercase; font-weight: 800;
+}
+.mt .is-active .mt-kind { color: var(--mint); border-color: rgba(61, 220, 151, .45); background: rgba(61, 220, 151, .06); }
+.mt .mt-club { color: var(--text); font-weight: 800; letter-spacing: -.01em; }
+.mt .mt-league { color: var(--dim); }
+.mt .mt-status {
+  background: transparent; border: 1px solid rgba(72, 205, 158, .18);
+  font-size: 10px; letter-spacing: .12em; text-transform: uppercase; font-weight: 800; color: var(--dim);
+}
+.mt .mt-go {
+  background: rgba(61, 220, 151, .10);
+  border: 1px solid rgba(61, 220, 151, .5);
+  color: #d9fdec;
+  font-weight: 800; letter-spacing: .04em;
+  border-radius: 9px;
+}
+.mt .mt-go:hover { background: rgba(61, 220, 151, .18); }
+
+/* the empty slots: a hairline ring, no violet wash */
+.mt .mt-add {
+  border: 1px dashed rgba(72, 205, 158, .22);
+  background: rgba(5, 12, 10, .5);
+}
+.mt .mt-plus {
+  border: 1px solid rgba(61, 220, 151, .45);
+  background: rgba(61, 220, 151, .05);
+  color: var(--mint); font-weight: 200;
+}
+.mt .mt-add:hover .mt-plus { background: rgba(61, 220, 151, .14); color: var(--mint); }
+.mt .mt-add strong { color: var(--dim); font-weight: 700; font-size: 14px; letter-spacing: .04em; }
+.mt .mt-skel { background: #08120f; }
