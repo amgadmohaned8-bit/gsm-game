@@ -916,8 +916,20 @@
     row-gap: 8px;
     align-items: center;
   }
-  .zd-id { flex: 1 1 120px; margin-left: 2px; }
-  .zd-id small { white-space: normal; letter-spacing: 0.16em; line-height: 1.35; }
+  /* the league line takes its own row so it never wraps mid-phrase */
+  .zd-id { display: contents; }
+  .zd-grow { display: none; }
+  .zd-id strong { order: 1; flex: 1 1 auto; min-width: 0; }
+  .zd-md { order: 2; margin-left: 0; padding: 0 10px; gap: 6px; }
+  .zd-md small { font-size: 8px; letter-spacing: 0.12em; }
+  .zd-id strong { font-size: 20px; }
+  .zd-id small {
+    order: 3;
+    flex: 1 0 100%;
+    font-size: 8px;
+    letter-spacing: 0.14em;
+    white-space: nowrap;
+  }
   .zd-md { margin-left: auto; padding: 0 12px; gap: 7px; border-width: 1px; height: 36px; }
   .zd-md i { width: 6px; height: 6px; }
   .zd-md small { letter-spacing: 0.16em; }
@@ -935,7 +947,7 @@
   .zd-mtop { gap: 8px; }
   .zd-mtop .zd-caps { letter-spacing: 0.16em; }
   .zd-mtop em { padding: 5px 11px; border-width: 1px; border-radius: 8px; }
-  .zd-team strong { margin-top: 10px; letter-spacing: 0.08em; }
+  .zd-team strong { margin-top: 10px; letter-spacing: 0.05em; font-size: 13px; }
   .zd-rule { width: 56px; margin-top: 6px; }
   .zd-cd { margin-top: 10px; padding: 6px 12px; gap: 6px; border-width: 1px; letter-spacing: 0.1em; }
   .zd-ko small { margin-top: 10px; }
