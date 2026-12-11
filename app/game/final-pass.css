@@ -529,11 +529,16 @@ html .gsm-teal .dx-trow .dx-rk { width: 26px; height: 26px; }
     padding-bottom: 16px;
   }
   .gsm-teal .mt-layout { flex: 1 1 auto; min-height: 0; align-items: stretch; }
-  .gsm-teal .mt-profile { grid-template-rows: auto 1fr; min-height: 0; }
-  .gsm-teal .mt-tiles { grid-auto-rows: minmax(78px, 1fr); }
-  .gsm-teal .mt-slots { display: flex; flex-direction: column; min-height: 0; }
-  .gsm-teal .mt-grid { flex: 1 1 auto; min-height: 0; grid-template-rows: repeat(2, minmax(0, 1fr)); }
-  .gsm-teal .mt-slot { min-height: 0; }
+  /* Every card is as tall as what is in it. The rows used to share the window
+     height, so a card could be handed less height than its own content and the
+     overflow was cut: the level line under the name, and the crest above the
+     club. A column that needs more room than the window has scrolls instead. */
+  .gsm-teal .mt-profile { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; }
+  .gsm-teal .mt-profile > .mt-card { flex: none; height: auto; min-height: min-content; }
+  .gsm-teal .mt-tiles { flex: none; grid-auto-rows: minmax(132px, auto); }
+  .gsm-teal .mt-slots { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
+  .gsm-teal .mt-grid { flex: none; height: auto; grid-template-rows: none; grid-auto-rows: auto; }
+  .gsm-teal .mt-slot { min-height: clamp(230px, 31vh, 310px); }
 
   /* Lineups: the field already fills the window; this keeps it from spilling */
   .gsm-teal > main.lu { height: 100dvh; min-height: 0; overflow: hidden; }
