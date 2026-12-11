@@ -35,7 +35,7 @@
 .dx-md { display: none !important; }
 
 /* layout */
-.dx-body { display: grid !important; grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr) !important; gap: 12px !important; padding: 4px 14px 0 !important; align-items: start !important; height: auto !important; min-height: 0 !important; }
+.dx-body { display: grid !important; grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr) !important; gap: 10px !important; padding: 2px 12px 0 !important; align-items: start !important; height: auto !important; min-height: 0 !important; max-height: none !important; overflow: visible !important; }
 .dx-side { display: block !important; }
 .dx-tiles, .dx-strip { display: none !important; }
 
@@ -120,6 +120,14 @@
 .dx-tab-dot { position: absolute; right: 8px; top: 7px; width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffd9d0, #e2452f); box-shadow: 0 0 8px rgba(226,69,47,.85), 0 0 0 2px rgba(8,12,18,.9); }
 
 @media (max-height: 430px), (max-width: 820px) {
+  .dx-match { height: auto !important; max-height: none !important; }
+  .dx-plate { width: 40px !important; height: 40px !important; padding: 5px !important; border-radius: 11px !important; }
+  .dx-ko b { font-size: 20px !important; }
+  .dx-ko small, .dx-cd { font-size: 7px !important; }
+  .dx-match-actions { margin-top: 6px !important; }
+  .dx-cta { height: 36px !important; font-size: 12px !important; }
+  .dx-trow { height: 20px; }
+  .dx-table { padding: 7px 8px 6px !important; }
   .dx-ko b { font-size: 24px !important; }
   .dx-match-top { font-size: 7px !important; }
   .dx-team strong { font-size: 8px !important; }
