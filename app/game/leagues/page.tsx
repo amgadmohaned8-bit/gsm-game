@@ -74,6 +74,11 @@ export default function LeaguesPage() {
     const clear = () => {
       setLoading(false);
       window.scrollTo(0, 0);
+      // the rail and the stage can be scrolled by scrollIntoView, which the window reset misses
+      document.querySelectorAll<HTMLElement>(".lg, .lg-rail, .lg-stage").forEach((el) => {
+        el.scrollLeft = 0;
+        el.scrollTop = 0;
+      });
     };
     clear();
     window.addEventListener("popstate", clear);
