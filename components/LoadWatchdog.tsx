@@ -36,11 +36,11 @@ export default function LoadWatchdog() {
     let tries = 0;
     const check = () => {
       tries += 1;
-      if (looksLikeLoadingScreen()) {
-        setStuck(true);
-        return;
-      }
-      if (tries < 400) timer = window.setTimeout(check, 500);
+      const loading = looksLikeLoadingScreen();
+      // keep the notice tied to the screen it describes: the moment the real
+      // page paints, the notice goes away on its own
+      setStuck(loading);
+      if (loading && tries < 240) timer = window.setTimeout(check, 1000);
     };
     timer = window.setTimeout(check, GRACE_MS);
     return () => window.clearTimeout(timer);
