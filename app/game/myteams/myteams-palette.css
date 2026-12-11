@@ -184,6 +184,8 @@
   .mt .mt-tile small { font-size: 9px; letter-spacing: .04em; }
   .mt .mt-tile strong { font-size: 19px; }
   .mt .mt-art { width: 34px; height: 34px; }
+  .mt .mt-rank { padding-right: 14px; }
+  .mt .mt-played { padding-left: 6px; }
 }
 
 @media (orientation: portrait) and (max-width: 640px) {
