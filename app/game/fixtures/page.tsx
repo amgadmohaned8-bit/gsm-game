@@ -48,6 +48,7 @@ import "./fixtures.css";
 
 
 import { nowMs } from "@/lib/serverTime";
+import "@/app/game/scale.css";
 type ManagerData = { manager_name?: string | null; selected_club: string; selected_league: string; room_id?: string | null; club_appointed_at?: string | null };
 type Tab = "upcoming" | "results" | "all" | "round";
 /** a match of mine in a cup, shown in the calendar next to the league matches */

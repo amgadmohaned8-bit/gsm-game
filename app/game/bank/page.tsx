@@ -21,6 +21,7 @@ import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
 import Icon from "@/components/Icon";
 import "./bank.css";
+import "@/app/game/scale.css";
 
 /** numbers roll up to their value (instant if motion is reduced) */
 function useCount(target: number, duration = 1000) {

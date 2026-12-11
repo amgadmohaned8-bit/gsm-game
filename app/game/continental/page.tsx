@@ -43,6 +43,7 @@ import MatchOverlay from "@/components/MatchOverlay";
 import "../fixtures/fixtures.css";
 import "../cup/cup.css";
 import "./continental.css";
+import "@/app/game/scale.css";
 
 type Manager = { manager_name?: string | null; selected_club: string; selected_league: string; room_id?: string | null };
 type Tab = "groups" | "knockout" | "squad";

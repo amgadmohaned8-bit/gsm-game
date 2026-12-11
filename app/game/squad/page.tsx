@@ -31,6 +31,7 @@ import "./lineup-cards.css";
 import "./lineup-premium.css";
 import "./lineup-broadcast.css";
 import "./lineup-field.css";
+import "@/app/game/scale.css";
 
 type Filter = "ALL" | Position;
 

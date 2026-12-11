@@ -16,6 +16,7 @@ import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
 import Icon from "@/components/Icon";
 import "./finances.css";
+import "@/app/game/scale.css";
 
 
 type ManagerData = {

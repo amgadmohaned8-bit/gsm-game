@@ -12,6 +12,7 @@ import { ANALYST_FEE, analyze, hireAnalyst, loadHires, type Hire } from "@/lib/f
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
 import "./analyst.css";
+import "@/app/game/scale.css";
 
 export default function AnalystPage() {
   const router = useRouter();

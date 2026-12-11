@@ -9,6 +9,7 @@ import { evaluateBoard, type BoardMatch, type BoardReport } from "@/lib/football
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
 import "./board.css";
+import "@/app/game/scale.css";
 
 const MOODS: Record<BoardReport["mood"], { title: string; quote: string }> = {
   delighted: { title: "Delighted", quote: "This is exactly what we hoped for. Keep going." },

@@ -44,6 +44,7 @@ import "../fixtures/fixtures.css";
 import "../cup/cup.css";
 import "../continental/continental.css";
 import "./europe.css";
+import "@/app/game/scale.css";
 
 type Manager = { manager_name?: string | null; selected_club: string; selected_league: string; room_id?: string | null };
 type Tab = "table" | "knockout" | "squad";

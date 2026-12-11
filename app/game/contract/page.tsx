@@ -8,6 +8,7 @@ import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
 import Icon from "@/components/Icon";
 import "./contract.css";
+import "@/app/game/scale.css";
 
 const experiences = [
   { level: "C", title: "Beginner Coach" },

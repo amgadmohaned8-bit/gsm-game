@@ -19,6 +19,7 @@ import MatchOverlay from "@/components/MatchOverlay";
 import MatchStats from "@/components/MatchStats";
 import FriendliesBoard from "@/components/FriendliesBoard";
 import type { Opponent, Slot } from "@/components/FriendliesBoard";
+import "@/app/game/scale.css";
 
 type Played = { home: string; away: string; result: SimulationResult; income: number };
 

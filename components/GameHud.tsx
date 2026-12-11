@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import GsmMark from "./GsmMark";
 import Icon from "./Icon";
 import GameMenu from "./GameMenu";
+import OrientationButton from "./OrientationButton";
 
 const steps = ["Contract", "League", "Club", "Appointment"];
 
@@ -68,6 +69,7 @@ export default function GameHud({
       )}
 
       <div className="gx-hud-right">
+        <OrientationButton />
         {right ?? (
           <span className="gx-season">
             Season <b>{season ?? "2026/27"}</b>

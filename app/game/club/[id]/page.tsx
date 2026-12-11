@@ -17,6 +17,7 @@ import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
 import "../../transfers/transfers.css";
 import "./club.css";
+import "@/app/game/scale.css";
 
 const groups: { key: Position; label: string }[] = [
   { key: "GK", label: "Goalkeepers" },

@@ -28,6 +28,7 @@ import Link from "next/link";
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
 import "./tactics.css";
+import "@/app/game/scale.css";
 
 /** Arrows on the board for each style, drawn on a 100 x 140 pitch. */
 const PLAYS: Record<StyleId, { zone?: [number, number]; paths: string[] }> = {

@@ -16,6 +16,7 @@ import PresidentChat from "@/components/president/PresidentChat";
 import type { ChatCtx, Form } from "@/lib/football/presidentChat";
 import { presidentName } from "@/lib/football/president";
 import "./management.css";
+import "@/app/game/scale.css";
 
 
 type ManagerData = {

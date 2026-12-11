@@ -11,6 +11,7 @@ import { seasonLabel } from "@/lib/football/season";
 import { transfersNet, type Deal } from "@/lib/football/transfers";
 import GsmMark from "@/components/GsmMark";
 import "./admin.css";
+import "@/app/game/scale.css";
 
 type Overview = Record<"managers" | "accounts" | "active_24h" | "active_7d" | "new_7d" | "rooms" | "room_members" | "matches_done" | "transfers_24h" | "trophies" | "suspects", number>;
 type Manager = { user_id: string; email: string | null; manager_name: string | null; league: string | null; club: string | null; room_id: string | null; last_sign_in: string | null; signed_up: string | null; played: number; won: number; trophies: number; transfers: number };

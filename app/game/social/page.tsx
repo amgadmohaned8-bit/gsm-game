@@ -17,6 +17,7 @@ import StoryViewer from "@/components/StoryViewer";
 import Icon, { type IconName } from "@/components/Icon";
 import GsmMark from "@/components/GsmMark";
 import "./social.css";
+import "@/app/game/scale.css";
 
 const toneName: Record<Tone, string> = { confident: "Confident", humble: "Humble", fiery: "Fiery", calm: "Calm", silent: "No comment" };
 const nameOf = (id: string) => clubs.find((c) => c.id === id)?.name ?? id;
