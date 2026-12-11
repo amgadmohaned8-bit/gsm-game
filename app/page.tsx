@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -12,7 +11,7 @@ import "./home.css";
 
 export default function Home() {
   const router = useRouter();
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const [mode, setMode] = useState<"login" | "register" | "forgot" | "reset">("login");
   const [showPassword, setShowPassword] = useState(false);
 
   const [name, setName] = useState("");
@@ -29,6 +28,12 @@ export default function Home() {
     let off = false;
     (async () => {
       try {
+        // the reset email lands on /reset, which forwards here once the link is read
+        if (new URLSearchParams(window.location.search).get("mode") === "reset") {
+          setMode("reset");
+          setChecking(false);
+          return;
+        }
         const { data: { session } } = await supabase.auth.getSession();
         if (session?.user && !off) {
           // the saved session can belong to an account that was deleted: ask the server before trusting it
@@ -66,7 +71,7 @@ export default function Home() {
     };
   }, []);
 
-  function changeMode(newMode: "login" | "register") {
+  function changeMode(newMode: "login" | "register" | "forgot" | "reset") {
     setMode(newMode);
     setMessage("");
     setShowPassword(false);
@@ -105,6 +110,41 @@ export default function Home() {
     setLoading(true);
 
     try {
+      if (mode === "forgot") {
+        if (!email.trim()) {
+          setMessageType("error");
+          setMessage("Please enter the email on your account.");
+          return;
+        }
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: `${window.location.origin}/reset`,
+        });
+        if (error) throw error;
+        setMessageType("success");
+        setMessage("If that email belongs to an account, a reset link is on its way. Check your inbox and your spam folder.");
+        return;
+      }
+
+      if (mode === "reset") {
+        if (password.length < 8) {
+          setMessageType("error");
+          setMessage("Password must be at least 8 characters.");
+          return;
+        }
+        if (password !== confirmPassword) {
+          setMessageType("error");
+          setMessage("Passwords do not match.");
+          return;
+        }
+        const { data, error } = await supabase.auth.updateUser({ password });
+        if (error) throw error;
+        if (!data.user) throw new Error("Could not retrieve your account.");
+        setMessageType("success");
+        setMessage("Password updated. Taking you back to the game...");
+        await navigateAfterLogin(data.user.id);
+        return;
+      }
+
       if (mode === "register") {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
@@ -248,12 +288,22 @@ await navigateAfterLogin(authData.user.id);
           <div className="lx-form-wrap" key={mode}>
             <div className="lx-heading">
               <h2>
-                {mode === "login" ? "Welcome back, Manager." : "Start your career."}
+                {mode === "login"
+                  ? "Welcome back, Manager."
+                  : mode === "register"
+                    ? "Start your career."
+                    : mode === "forgot"
+                      ? "Reset your password."
+                      : "Choose a new password."}
               </h2>
               <p>
                 {mode === "login"
                   ? "Your club is waiting for you."
-                  : "Create your manager profile and step into the dugout."}
+                  : mode === "register"
+                    ? "Create your manager profile and step into the dugout."
+                    : mode === "forgot"
+                      ? "Enter the email on your account and we will send you a link to set a new one."
+                      : "You are here from the reset link. Set a new password and you are back in."}
               </p>
             </div>
 
@@ -276,6 +326,7 @@ await navigateAfterLogin(authData.user.id);
                 </div>
               )}
 
+              {mode !== "reset" && (
               <div className="field">
                 <label htmlFor="email">Email</label>
                 <div className="field-input">
@@ -291,7 +342,9 @@ await navigateAfterLogin(authData.user.id);
                   />
                 </div>
               </div>
+              )}
 
+              {mode !== "forgot" && (
               <div className="field">
                 <label htmlFor="password">Password</label>
                 <div className="field-input">
@@ -315,8 +368,9 @@ await navigateAfterLogin(authData.user.id);
                   </button>
                 </div>
               </div>
+              )}
 
-              {mode === "register" && (
+              {(mode === "register" || mode === "reset") && (
                 <div className="field">
                   <label htmlFor="confirm-password">Confirm password</label>
                   <div className="field-input">
@@ -336,11 +390,17 @@ await navigateAfterLogin(authData.user.id);
 
               {mode === "login" && (
                 <div className="form-options">
-                  <label>
-                    <input type="checkbox" />
-                    Remember me
-                  </label>
-                  <button type="button">Forgot password?</button>
+                  <button type="button" onClick={() => changeMode("forgot")}>
+                    Forgot password?
+                  </button>
+                </div>
+              )}
+
+              {(mode === "forgot" || mode === "reset") && (
+                <div className="form-options">
+                  <button type="button" onClick={() => changeMode("login")}>
+                    Back to sign in
+                  </button>
                 </div>
               )}
 
@@ -360,7 +420,11 @@ await navigateAfterLogin(authData.user.id);
                     ? "Please wait..."
                     : mode === "login"
                       ? "Enter the game"
-                      : "Create account"}
+                      : mode === "register"
+                        ? "Create account"
+                        : mode === "forgot"
+                          ? "Send reset link"
+                          : "Save new password"}
                 </span>
                 <Icon name="arrow-right" size={22} strokeWidth={2.2} />
               </button>
