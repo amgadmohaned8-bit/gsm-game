@@ -854,6 +854,8 @@ img[src$="zed.png"] {
    is visible at once - no vertical scroll, nothing cut.
    ========================================================= */
 @media (orientation: portrait) {
+  /* the board is one screen: no page scroll and no scrollbar track down the side */
+  html:has(.dx), body:has(.dx) { height: 100%; overflow: hidden; scrollbar-gutter: auto; overscroll-behavior: none; }
   .dx { height: 100dvh; min-height: 0; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); gap: 6px; overflow: hidden; }
   .dx-top { height: 34px; }
   .dx-ico { width: 34px; height: 34px; }
