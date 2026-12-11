@@ -371,11 +371,12 @@ html, body { background: #05070a; }
   .gsm-teal .mt-h { margin-bottom: 10px; }
 
   /* -- Lineups: the pitch and the bench stack, one above the other -- */
-  .gsm-teal .lu {
+  .gsm-teal > main.lu {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto auto;
-    height: auto;
+    align-content: start;
+    height: auto !important;
     min-height: 100dvh;
     max-height: none;
     overflow: visible;
