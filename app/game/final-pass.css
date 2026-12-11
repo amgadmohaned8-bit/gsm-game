@@ -375,10 +375,12 @@ html, body { background: #05070a; }
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    height: auto !important;
-    min-height: 100dvh;
+    height: 100dvh !important;
+    min-height: 0;
     max-height: none;
-    overflow: visible;
+    overflow-y: auto !important;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
     gap: 10px;
     padding: 8px 10px 22px;
   }
