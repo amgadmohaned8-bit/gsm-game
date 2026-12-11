@@ -10,7 +10,7 @@
   /* the desk rule was "a screen fits the window exactly". With the larger
      type it does not always fit, so the window scrolls instead of cutting. */
   html, html body { height: auto !important; overflow: visible !important; }
-  html .gsm-teal > main { height: auto !important; max-height: none !important; overflow: visible !important; }
+  html .gsm-teal > main { height: auto !important; max-height: none !important; overflow-y: visible !important; overflow-x: clip !important; }
   html .gsm-teal > main .zd-card,
   html .gsm-teal > main .bk-hero,
   html .gsm-teal > main .lg-card { min-height: min-content !important; }
