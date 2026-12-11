@@ -833,3 +833,19 @@ html .gsm-teal .lu-picks {
 @media (max-width: 760px) and (max-aspect-ratio: 1/1) {
   html .gsm-teal .lu .lu-picks { top: auto !important; bottom: 200px !important; right: 8px !important; }
 }
+
+/* ============================================================
+   Part 7 - the league picker fits one screen, like everything else
+   ============================================================ */
+html .lg {
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  padding-bottom: 0 !important;
+}
+html .lg .lg-stage { max-height: 100% !important; }
+@media (min-width: 1100px) and (min-height: 640px) {
+  html .lg .lg-rail { max-height: calc(100dvh - 300px) !important; }
+  html .lg .lg-card { max-height: 100% !important; }
+}
