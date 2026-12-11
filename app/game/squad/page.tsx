@@ -30,6 +30,7 @@ import "./lineup-skin.css";
 import "./lineup-cards.css";
 import "./lineup-premium.css";
 import "./lineup-broadcast.css";
+import "./lineup-field.css";
 
 type Filter = "ALL" | Position;
 
