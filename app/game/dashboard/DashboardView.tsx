@@ -1,0 +1,217 @@
+"use client";
+
+import Icon from "@/components/Icon";
+
+/** one line of the league table */
+export type ZdRow = {
+  clubId: string;
+  name: string;
+  logo: string;
+  played: number;
+  points: number;
+};
+
+export type ZdSide = { name: string; logo?: string };
+
+export type ZdMatch = {
+  /** "Egyptian Premier League" or "League Cup" */
+  comp: string;
+  venue: string | null;
+  home: ZdSide;
+  away: ZdSide | null;
+  /** the kick-off clock in the manager's timezone, "19:00" */
+  time: string | null;
+  /** "SAT 12 DEC" */
+  day: string | null;
+  /** "20H 26M", or null once it has kicked off */
+  countdown: string | null;
+  /** a fixture is waiting: false in pre-season or after the last matchday */
+  live: boolean;
+};
+
+export type ZdViewProps = {
+  clubName: string;
+  clubLogo: string;
+  leagueName: string;
+  season: string;
+  /** "Matchday" / "League Cup" / "Season" */
+  pillLabel: string;
+  /** "16" */
+  pillValue: string;
+  match: ZdMatch;
+  /** the top of the table */
+  rows: ZdRow[];
+  /** the manager's club, so his row can be picked out of rows */
+  myClubId: string;
+  /** the manager's own row, when it is not in rows */
+  me: ZdRow | null;
+  meOutside: boolean;
+  myRank: number | null;
+  squadRating: number;
+  formWord: string;
+  president: string;
+  menuOpen: boolean;
+  onMenu: () => void;
+  onBack: () => void;
+  onPlay: () => void;
+  onTactics: () => void;
+  onSquad: () => void;
+  onPresident: () => void;
+};
+
+/** the president's line on his card: a chant about the next match */
+const CHANT = ["عايزين التلات نقاط", "من ماتش الجونة"];
+
+function Row({ r, rank, mine }: { r: ZdRow; rank: number; mine: boolean }) {
+  return (
+    <div className={`zd-row${mine ? " is-me" : ""}`}>
+      <span className="zd-bar" aria-hidden="true" />
+      <span className="zd-rk">{rank}</span>
+      <span className="zd-cr">{r.logo ? <img src={r.logo} alt="" /> : null}</span>
+      <span className="zd-nm">{r.name}</span>
+      <span className="zd-pl">{r.played}</span>
+      <span className="zd-pt">{r.points}</span>
+    </div>
+  );
+}
+
+function Team({ side }: { side: ZdSide }) {
+  return (
+    <div className="zd-team">
+      <span className="zd-tile">{side.logo ? <img src={side.logo} alt="" /> : null}</span>
+      <strong>{side.name}</strong>
+      <i className="zd-rule" aria-hidden="true" />
+    </div>
+  );
+}
+
+export default function DashboardView(p: ZdViewProps) {
+  const m = p.match;
+
+  return (
+    <>
+      <header className="zd-top">
+        <button
+          type="button"
+          className="zd-ico"
+          onClick={p.onMenu}
+          aria-label="Open game menu"
+          aria-expanded={p.menuOpen}
+          aria-controls="dx-drawer"
+        >
+          <Icon name="menu" size={22} />
+        </button>
+        <button type="button" className="zd-ico" onClick={p.onBack} aria-label="Back">
+          <Icon name="chevron-left" size={22} />
+        </button>
+        <span className="zd-crest">{p.clubLogo ? <img src={p.clubLogo} alt="" /> : null}</span>
+        <div className="zd-id">
+          <small>{p.leagueName}{p.season ? ` · ${p.season}` : ""}</small>
+          <strong>{p.clubName}</strong>
+        </div>
+        <span className="zd-grow" />
+        <span className="zd-md">
+          <i aria-hidden="true" />
+          <small>{p.pillLabel}</small>
+          <b>{p.pillValue}</b>
+        </span>
+      </header>
+
+      <div className="zd-body">
+        <section className="zd-card zd-match" aria-label="Next match">
+          <span className="zd-lights" aria-hidden="true" />
+          <span className="zd-veil" aria-hidden="true" />
+          <span className="zd-beam" aria-hidden="true" />
+
+          <div className="zd-m-in">
+            <div className="zd-mtop">
+              <span className="zd-caps">
+                {m.comp}
+                {m.venue ? <><span className="zd-dot"> • </span>{m.venue}</> : null}
+              </span>
+              <em>{m.live ? "Next up" : "Pre-season"}</em>
+            </div>
+
+            <div className={`zd-mmid${m.away ? "" : " is-single"}`}>
+              <Team side={m.home} />
+              <div className="zd-ko">
+                <b className={m.time ? undefined : "is-small"}>{m.time ?? "TBC"}</b>
+                {m.countdown ? (
+                  <span className="zd-cd">
+                    <i aria-hidden="true" />
+                    KICK-OFF IN <b>{m.countdown}</b>
+                  </span>
+                ) : null}
+                {m.day ? <small>{m.day}</small> : null}
+              </div>
+              {m.away ? <Team side={m.away} /> : null}
+            </div>
+
+            <div className="zd-actions">
+              <button type="button" className="zd-cta" onClick={p.onPlay}>
+                <span className="zd-sheen" aria-hidden="true" />
+                <span className="zd-glare" aria-hidden="true" />
+                <span className="zd-lbl">PLAY MATCH</span>
+              </button>
+              <div className="zd-sub">
+                <button type="button" onClick={p.onTactics}>TACTICS</button>
+                <button type="button" onClick={p.onSquad}>SQUAD</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div className="zd-right">
+          <section className="zd-card zd-table" aria-label="League table">
+            <div className="zd-thead">
+              <span>#</span>
+              <span />
+              <span>CLUB</span>
+              <span>P</span>
+              <span>PTS</span>
+            </div>
+            <div className="zd-rows">
+              {p.rows.map((r, i) => (
+                <Row key={r.clubId} r={r} rank={i + 1} mine={r.clubId === p.myClubId} />
+              ))}
+              {p.meOutside && p.me ? (
+                <>
+                  <span className="zd-split" aria-hidden="true" />
+                  <Row r={p.me} rank={p.myRank ?? 0} mine />
+                </>
+              ) : null}
+            </div>
+          </section>
+
+          <div className="zd-bottom">
+            <button type="button" className="zd-card zd-squad" onClick={p.onSquad} aria-label="Open the squad">
+              <span className="zd-ring">
+                <b>{p.squadRating || "—"}</b>
+              </span>
+              <span className="zd-sq-txt">
+                <small>SQUAD</small>
+                <b>{p.formWord}</b>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className="zd-card zd-pres"
+              onClick={p.onPresident}
+              aria-haspopup="dialog"
+              aria-label={`Talk to ${p.president}, the ${p.clubName} president`}
+            >
+              <span className="zd-face"><img src="/images/president-static.webp" alt="" /></span>
+              <span className="zd-pr-txt">
+                <small>PRESIDENT</small>
+                <b className="zd-ar">{CHANT[0]}</b>
+                <b className="zd-ar">{CHANT[1]}</b>
+              </span>
+              <span className="zd-chev" aria-hidden="true"><Icon name="chevron-right" size={20} /></span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

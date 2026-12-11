@@ -1,967 +1,948 @@
 /* =========================================================
-   ZED home screen, built to the reference the manager sent.
-   Near-black ground lit like a stadium, glass and metal panels
-   with real bevels, brass for the one action that matters,
-   condensed display type. Crests float on the card with no plate
-   behind them. Loaded after dashboard.css and paints over it, so
-   the old hub rules stay in the repo untouched.
+   ZED home screen, built to the screen the manager approved.
+   Near-black ground, a stadium lit behind the next match, a
+   flat league table that keeps the eye on his own row, silver
+   glass for the one action that matters.
+   Loaded after dashboard.css: it keeps the drawer, the modals
+   and the loading screens and repaints the hub itself.
    ========================================================= */
 
-.gsm-teal > main.dx {
-  background:
-    radial-gradient(72% 52% at 50% -14%, rgba(126, 118, 226, 0.34), transparent 62%),
-    radial-gradient(90% 68% at 92% -6%, rgba(96, 74, 190, 0.24), transparent 58%),
-    radial-gradient(86% 62% at 4% 106%, rgba(34, 96, 148, 0.26), transparent 64%),
-    linear-gradient(180deg, #070812, #04050a 72%);
-}
+.zd {
+  --zd-gold: #e8c57e;
+  --zd-gold-d: #d9a94e;
+  --zd-gold-hi: #f4daa0;
+  --zd-ink: #eaf1f8;
+  --zd-mut: #8e9daf;
+  --zd-dim: #6b7c90;
+  --zd-line: rgba(255, 255, 255, 0.065);
+  --zd-hair: rgba(255, 255, 255, 0.055);
 
-.dx {
-  --dz-ink: #ece9f2;
-  --dz-mut: #a7a3c0;
-  --dz-dim: #6f6b86;
-  --dz-gold: #f0c877;
-  --dz-gold-hi: #ffe6a8;
-  --dz-gold-lo: #b9852c;
-  --dz-glass: linear-gradient(180deg, rgba(32, 34, 58, 0.92), rgba(11, 12, 22, 0.95));
-  --dz-glass-soft: linear-gradient(180deg, rgba(28, 30, 50, 0.8), rgba(10, 11, 20, 0.86));
-  --dz-edge: rgba(255, 255, 255, 0.1);
-  --dz-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.11), inset 0 -1px 0 rgba(0, 0, 0, 0.55);
+  --zd-pad: 22px;
+  --zd-gap: 16px;
+  --zd-radius: 22px;
+  --zd-top-h: 74px;
 
-  height: auto;
-  min-height: 100dvh;
-  overflow: visible;
-  justify-content: center;
-  gap: 0;
-  padding: 18px clamp(14px, 2.4vw, 40px) 26px;
-  color: var(--dz-ink);
-}
+  --zd-caps: 11px;
+  --zd-club: clamp(24px, 2.55vw, 40px);
+  --zd-time: clamp(46px, 5.35vw, 84px);
+  --zd-team: clamp(14px, 1.35vw, 21px);
+  --zd-cta: clamp(14px, 1.4vw, 23px);
 
-/* the ground: two floodlights, a faint turf weave, and a vignette that
-   pulls the eye to the middle of the card */
-.dx-haze {
-  background:
-    radial-gradient(ellipse 52% 40% at 16% -8%, rgba(150, 160, 255, 0.18), transparent 66%),
-    radial-gradient(ellipse 54% 42% at 86% -4%, rgba(150, 120, 240, 0.16), transparent 68%),
-    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.014) 0 1px, transparent 1px 9px),
-    radial-gradient(ellipse 120% 90% at 50% 40%, transparent 40%, rgba(0, 0, 0, 0.55) 100%),
-    linear-gradient(180deg, #080a15, #05060b 76%);
-}
+  --zd-row-h: 56px;
+  --zd-nm: clamp(13px, 1.1vw, 17px);
+  --zd-pts: clamp(17px, 1.55vw, 25px);
+  --zd-rk: clamp(11px, 0.95vw, 15px);
 
-/* ---------- top strip ---------- */
-.dx-top {
-  width: 100%;
-  max-width: 1560px;
-  margin: 0 auto 12px;
-  gap: 10px;
-  min-height: 0;
-}
-.dx-ico {
-  width: clamp(34px, 3.2vw, 48px);
-  height: clamp(34px, 3.2vw, 48px);
-  border-radius: 14px;
-  background: linear-gradient(180deg, rgba(58, 60, 92, 0.5), rgba(14, 15, 26, 0.8));
-  border: 1px solid var(--dz-edge);
-  box-shadow: var(--dz-bevel);
-  color: var(--dz-ink);
-}
-.dx-id { gap: 12px; }
-.dx-crest {
+  --zd-tile: clamp(78px, 9.15vw, 144px);
+  --zd-crest: clamp(52px, 6.6vw, 104px);
+  --zd-ico: clamp(36px, 3.6vw, 56px);
+  --zd-crest-tile: clamp(48px, 4.7vw, 74px);
+  --zd-ring: clamp(60px, 6.4vw, 100px);
+  --zd-face: clamp(60px, 6.4vw, 100px);
+
+  --zd-c-rk: 40px;
+  --zd-c-cr: 34px;
+  --zd-c-p: 44px;
+  --zd-c-pts: 62px;
+
   position: relative;
-  width: clamp(38px, 3.6vw, 58px);
-  height: clamp(38px, 3.6vw, 58px);
-  border-radius: 0;
-  padding: 0;
-  background: none;
-  box-shadow: none;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: var(--zd-gap);
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+  padding: var(--zd-pad);
+  color: var(--zd-ink);
+  font-family: "Inter", var(--font-text), system-ui, sans-serif;
+  background:
+    radial-gradient(80% 60% at 50% -10%, rgba(60, 80, 110, 0.2), transparent 62%),
+    radial-gradient(50% 40% at 50% 0%, rgba(232, 197, 126, 0.07), transparent 70%),
+    linear-gradient(180deg, #080e16 0%, #050a10 60%, #03060a 100%);
 }
-.dx-crest img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
+
+/* ---------------- top bar ---------------- */
+
+.zd-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--zd-top-h);
+  min-height: var(--zd-top-h);
+}
+
+.zd-grow { flex: 1; }
+
+.zd-ico {
+  flex: none;
+  width: var(--zd-ico);
+  height: var(--zd-ico);
+  border-radius: calc(var(--zd-ico) * 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.035);
+  display: grid;
+  place-items: center;
+  color: #e6eef7;
+}
+
+.zd-crest {
+  flex: none;
+  width: var(--zd-crest-tile);
+  height: var(--zd-crest-tile);
+  margin-left: 24px;
+  border-radius: calc(var(--zd-crest-tile) * 0.24);
+  border: 2px solid rgba(232, 197, 126, 0.85);
+  background: linear-gradient(180deg, #f6f2e8, #e8e2d4);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 12px 26px -14px rgba(0, 0, 0, 0.9);
+}
+
+.zd-crest img {
+  width: 65%;
+  height: 65%;
   object-fit: contain;
-  object-position: center;
-  display: block;
-  transform: scale(var(--cz, 1.07));
-  filter: var(--dz-rim-sm);
 }
-.dx-id small {
-  font-size: clamp(7px, 0.72vw, 11px);
-  letter-spacing: 0.24em;
-  font-weight: 800;
-  color: var(--dz-mut);
+
+.zd-id {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin-left: 6px;
+}
+
+.zd-id small {
+  font-size: var(--zd-caps);
+  font-weight: 700;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
+  color: var(--zd-gold);
+  white-space: nowrap;
 }
-.dx-id strong {
-  font-family: var(--font-display), system-ui, sans-serif;
+
+.zd-id strong {
+  font-size: var(--zd-club);
   font-weight: 800;
-  font-size: clamp(24px, 2.6vw, 42px);
-  line-height: 0.95;
-  letter-spacing: 0.01em;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
   color: #fff;
-  margin-top: 6px;
-  text-transform: uppercase;
-  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+  overflow-wrap: anywhere;
 }
-.dx-pill {
-  background: linear-gradient(180deg, rgba(52, 54, 84, 0.5), rgba(14, 15, 26, 0.82));
-  border: 1px solid var(--dz-edge);
-  border-radius: 14px;
-  box-shadow: var(--dz-bevel);
-  color: var(--dz-ink);
+
+.zd-md {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: calc(var(--zd-top-h) * 0.78);
+  padding: 0 22px;
+  border-radius: calc(var(--zd-top-h) * 0.22);
+  border: 1.5px solid rgba(232, 197, 126, 0.75);
+  background: linear-gradient(180deg, rgba(232, 197, 126, 0.1), rgba(232, 197, 126, 0.03));
 }
-.dx-money b { color: var(--dz-ink); }
-.dx-md { display: inline-flex; align-items: center; gap: 9px; padding: 10px 16px; }
-.dx-md::before {
-  content: "";
+
+.zd-md i {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #ffe9b0, var(--dz-gold-lo));
-  box-shadow: 0 0 10px rgba(240, 200, 119, 0.85);
+  background: var(--zd-gold);
+  box-shadow: 0 0 0 4px rgba(232, 197, 126, 0.16);
 }
-.dx-md small {
-  font-size: 9px;
+
+.zd-md small {
+  font-size: calc(var(--zd-caps) + 1px);
+  font-weight: 700;
   letter-spacing: 0.22em;
-  font-weight: 800;
-  color: #cfc9e2;
   text-transform: uppercase;
+  color: #f0e2c2;
+  white-space: nowrap;
 }
-.dx-md b {
-  font-family: var(--font-display), system-ui, sans-serif;
-  font-weight: 800;
-  font-size: clamp(18px, 1.7vw, 26px);
+
+.zd-md b {
+  font-family: "Barlow Condensed", var(--font-display), sans-serif;
+  font-size: calc(var(--zd-top-h) * 0.4);
+  font-weight: 700;
   line-height: 1;
-  color: #fff;
+  color: var(--zd-gold);
 }
 
-/* ---------- the body ---------- */
-.dx-body {
-  width: 100%;
-  max-width: 1560px;
-  margin: 0 auto;
-  flex: 0 0 auto;
+/* ---------------- the two columns ---------------- */
+
+.zd-body {
+  flex: 1;
   min-height: 0;
-  grid-template-columns: minmax(0, 1.95fr) minmax(0, 1fr);
-  grid-template-rows: auto;
-  align-items: stretch;
-  gap: clamp(12px, 1.4vw, 20px);
+  display: grid;
+  grid-template-columns: 49.3fr 50.7fr;
+  gap: var(--zd-gap);
 }
 
-/* the next match: a lit stage with a gold hairline along the top,
-   a faint centre circle at its foot, and the two crests floating free */
-.dx-match {
+.zd-right {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: 1.61fr 1fr;
+  gap: 12px;
+}
+
+.zd-bottom {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 296fr 457fr;
+  gap: 20px;
+}
+
+.zd-card {
   position: relative;
+  min-width: 0;
+  min-height: 0;
+  border-radius: var(--zd-radius);
+  border: 1px solid var(--zd-line);
+  background: linear-gradient(180deg, rgba(14, 21, 32, 0.92), rgba(8, 13, 20, 0.94));
+  box-shadow: 0 30px 60px -40px rgba(0, 0, 0, 1), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+  color: inherit;
+  text-align: left;
+  padding: 0;
+}
+
+.zd button.zd-card { cursor: pointer; }
+
+.zd-caps {
+  font-size: var(--zd-caps);
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--zd-gold);
+}
+
+/* ---------------- next match ---------------- */
+
+.zd-match {
   display: flex;
   flex-direction: column;
-  min-height: clamp(320px, 44vh, 560px);
-  padding: clamp(12px, 1.4vw, 20px);
-  border-radius: clamp(16px, 1.6vw, 24px);
-  border: 1px solid rgba(255, 255, 255, 0.11);
+  padding: 28px 34px 30px;
   background:
-    radial-gradient(58% 108% at 6% -34%, rgba(196, 190, 255, 0.17), transparent 62%),
-    radial-gradient(58% 108% at 94% -34%, rgba(196, 190, 255, 0.12), transparent 62%),
-    radial-gradient(140% 110% at 50% 108%, rgba(0, 0, 0, 0.5), transparent 58%),
-    radial-gradient(130% 96% at 50% -18%, rgba(104, 98, 200, 0.26), transparent 68%),
-    linear-gradient(180deg, rgba(34, 36, 62, 0.94), rgba(9, 10, 19, 0.96));
-  box-shadow:
-    0 34px 74px -36px rgba(0, 0, 0, 0.95),
-    inset 0 1px 0 rgba(255, 255, 255, 0.13),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.6);
+    radial-gradient(38% 40% at 12% 6%, rgba(205, 232, 255, 0.38), rgba(150, 190, 235, 0.1) 45%, transparent 72%),
+    radial-gradient(26% 30% at 26% 2%, rgba(232, 242, 255, 0.22), transparent 70%),
+    radial-gradient(64% 46% at 10% 98%, rgba(26, 78, 52, 0.5), rgba(10, 28, 20, 0.16) 52%, transparent 78%),
+    radial-gradient(40% 26% at 40% 96%, rgba(232, 197, 126, 0.05), transparent 70%),
+    linear-gradient(180deg, rgba(12, 19, 29, 0.9), rgba(8, 13, 20, 0.95));
 }
-.dx-match::before {
-  content: "";
+
+/* the stadium behind the card: the game's own night shot, floodlights and a green-black haze */
+.zd-lights,
+.zd-veil,
+.zd-beam {
   position: absolute;
-  inset: 0 0 auto;
-  height: 2px;
-  border-radius: inherit;
-  background: linear-gradient(90deg, transparent, rgba(240, 200, 119, 0.85), transparent);
-  z-index: 2;
-}
-.dx-match::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: -46%;
-  width: min(66%, 520px);
-  aspect-ratio: 1;
-  transform: translateX(-50%);
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.04);
-  box-shadow: inset 0 0 70px rgba(120, 112, 220, 0.05);
+  inset: 0;
   pointer-events: none;
-  z-index: 0;
 }
-.dx-match > * { position: relative; z-index: 1; }
-.dx-match-top {
+
+.zd-lights {
+  background-image: url("/images/stadium-night.jpg");
+  background-size: 135% auto;
+  background-position: 0% 18%;
+  opacity: 0.34;
+  mix-blend-mode: screen;
+  filter: blur(0.5px);
+}
+
+.zd-veil {
+  background: linear-gradient(180deg, rgba(8, 13, 20, 0.55) 0%, rgba(8, 13, 20, 0.86) 46%, rgba(7, 11, 17, 0.97) 100%);
+}
+
+.zd-beam {
+  left: -6%;
+  top: -18%;
+  width: 62%;
+  height: 120%;
+  inset: auto;
+  background:
+    linear-gradient(112deg, transparent 34%, rgba(200, 228, 255, 0.1) 44%, rgba(255, 255, 255, 0.03) 50%, transparent 60%),
+    linear-gradient(104deg, transparent 46%, rgba(190, 220, 255, 0.07) 54%, transparent 64%);
+}
+
+.zd-m-in {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.zd-mtop {
+  flex: none;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: clamp(8px, 0.78vw, 11px);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  font-weight: 800;
-  color: var(--dz-mut);
+  gap: 12px;
 }
-.dx-match-top em {
+
+.zd-mtop .zd-caps { min-width: 0; }
+
+.zd-dot { color: #5d6b7c; }
+
+.zd-mtop em {
+  margin-left: auto;
   flex: none;
   font-style: normal;
-  font-size: clamp(7.5px, 0.68vw, 10px);
-  letter-spacing: 0.18em;
-  color: var(--dz-gold);
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgba(240, 200, 119, 0.16), rgba(240, 200, 119, 0.05));
-  border: 1px solid rgba(240, 200, 119, 0.5);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 6px 16px -10px rgba(240, 200, 119, 0.8);
-}
-.dx-match-mid {
-  flex: 1;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: clamp(10px, 2vw, 30px);
-  margin: clamp(14px, 2vw, 26px) 0;
-}
-.dx-team { gap: 8px; }
-.dx-plate {
-  position: relative;
-  width: clamp(64px, 7.4vw, 112px);
-  height: clamp(64px, 7.4vw, 112px);
-  border-radius: 0;
-  padding: 0;
-  background: none;
-  box-shadow: none;
-}
-.dx-plate::before {
-  content: "";
-  position: absolute;
-  inset: -34%;
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 48%, rgba(160, 150, 255, 0.2), rgba(120, 110, 220, 0.09) 46%, transparent 66%);
-  filter: blur(9px);
-  z-index: 0;
-}
-.dx-plate img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  object-fit: contain;
-  object-position: center;
-  display: block;
-  transform: scale(var(--cz, 1.07));
-  filter: var(--dz-rim);
-  z-index: 1;
-}
-.dx-plate.is-blank {
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
-  background: none;
-}
-.dx-team strong {
-  font-family: var(--font-text), system-ui, sans-serif;
+  font-size: var(--zd-caps);
   font-weight: 700;
-  font-size: clamp(11px, 1.15vw, 17px);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #fff;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
-}
-.dx-ko { gap: 6px; }
-.dx-ko > b {
-  font-family: var(--font-display), system-ui, sans-serif;
-  font-weight: 400;
-  font-size: clamp(38px, 5.4vw, 84px);
-  line-height: 0.9;
-  color: #fff;
-  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.45), 0 0 34px rgba(150, 140, 255, 0.22);
-}
-.dx-cd {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgba(240, 200, 119, 0.16), rgba(240, 200, 119, 0.05));
-  border: 1px solid rgba(240, 200, 119, 0.45);
-  color: var(--dz-gold);
-  font-size: clamp(7.5px, 0.7vw, 10px);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  font-weight: 800;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 6px 16px -10px rgba(240, 200, 119, 0.8);
-}
-.dx-cd i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #ffe9b0, var(--dz-gold-lo));
-  box-shadow: 0 0 8px rgba(240, 200, 119, 0.85);
-}
-.dx-cd b { color: #fff; font-size: inherit; }
-.dx-ko small {
-  font-size: clamp(7.5px, 0.7vw, 10px);
-  letter-spacing: 0.16em;
-  font-weight: 700;
-  color: var(--dz-dim);
-}
-/* the reference card carries no form strip: the table and the tiles say how the run is going */
-.dx-form { display: none; }
-.dx-match-actions { gap: clamp(8px, 1vw, 14px); }
-.dx .dx-cta {
-  position: relative;
-  overflow: hidden;
-  height: clamp(48px, 5vw, 68px);
-  border-radius: 16px;
-  border: 0;
-  background: linear-gradient(180deg, #ffe6a8 0%, #f2cc7e 36%, #dfae53 74%, #c9973f 100%);
-  color: #241705;
-  font-family: var(--font-text), system-ui, sans-serif;
-  font-weight: 800;
-  font-size: clamp(13px, 1.3vw, 19px);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
-  box-shadow:
-    0 20px 38px -18px rgba(240, 200, 119, 0.75),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    inset 0 -3px 0 rgba(120, 80, 20, 0.5);
-}
-.dx .dx-cta::after {
-  content: "";
-  position: absolute;
-  inset: 1px 1px auto;
-  height: 44%;
-  border-radius: inherit;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
-  pointer-events: none;
-}
-.dx-sub { gap: clamp(8px, 1vw, 14px); }
-.dx-sub button {
-  height: clamp(40px, 4vw, 56px);
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: linear-gradient(180deg, rgba(64, 66, 98, 0.62), rgba(16, 17, 29, 0.88));
-  color: #d5d1e6;
-  font-weight: 700;
-  font-size: clamp(10px, 1vw, 14px);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.55),
-    0 10px 22px -16px rgba(0, 0, 0, 0.9);
-}
-
-/* ---------- the side column ---------- */
-.dx-side {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(10px, 1.2vw, 16px);
-  grid-template-rows: none;
-  min-height: 0;
-}
-.dx-card {
-  border-radius: clamp(16px, 1.6vw, 24px);
-  border: 1px solid var(--dz-edge);
-  background: var(--dz-glass);
-  box-shadow: 0 24px 52px -30px rgba(0, 0, 0, 0.95), var(--dz-bevel);
-  text-align: left;
-}
-.dx-table { padding: clamp(10px, 1.1vw, 16px); }
-.dx-thead {
-  display: grid;
-  grid-template-columns: 26px minmax(0, 1fr) 40px 52px;
-  gap: 10px;
-  padding: 0 12px 6px;
-  font-size: clamp(8px, 0.7vw, 10px);
-  letter-spacing: 0.18em;
-  color: var(--dz-dim);
-}
-.dx-rows { gap: clamp(6px, 0.7vw, 11px); justify-content: flex-start; overflow: visible; }
-.dx-trow {
-  position: relative;
-  overflow: hidden;
-  display: grid;
-  grid-template-columns: 26px minmax(0, 1fr) 40px 52px;
-  gap: 10px;
-  align-items: center;
-  padding: clamp(6px, 0.7vw, 11px) 12px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.018));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 6px 14px -12px rgba(0, 0, 0, 0.9);
-}
-.dx-trow::before { content: none; }
-/* the club's own colour, run down the left edge of its row */
-.dx-rail {
-  display: block;
-  position: absolute;
-  left: 0;
-  top: 5px;
-  bottom: 5px;
-  width: 3px;
-  border-radius: 3px;
-  opacity: 0.95;
-  box-shadow: 0 0 10px rgba(255, 255, 255, 0.12);
-}
-.dx-rk {
-  width: clamp(20px, 1.9vw, 28px);
-  height: clamp(20px, 1.9vw, 28px);
-  border-radius: 7px;
-  display: grid;
-  place-items: center;
-  font-family: var(--font-display), system-ui, sans-serif;
-  font-weight: 800;
-  font-size: clamp(11px, 1vw, 15px);
-  color: #201506;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.75),
-    inset 0 -2px 3px rgba(0, 0, 0, 0.3),
-    0 3px 8px -4px rgba(0, 0, 0, 0.8);
-}
-.dx-trow.r1 .dx-rk { background: linear-gradient(180deg, #ffe6a8, #d9a94b 55%, #a9752a); }
-.dx-trow.r2 .dx-rk { background: linear-gradient(180deg, #eef1f8, #b9c1d4 55%, #8a93a8); }
-.dx-trow.r3 .dx-rk { background: linear-gradient(180deg, #f0c39a, #c0824a 55%, #8f5a2b); }
-.dx-trow.r4 .dx-rk { background: linear-gradient(180deg, #cdb6f0, #8a6cc0 55%, #5f478c); color: #170f26; }
-.dx-trow.r5 .dx-rk { background: linear-gradient(180deg, #ffe6a8, #d9a94b 55%, #a9752a); }
-.dx-lg {
-  position: relative;
-  width: clamp(20px, 1.8vw, 27px);
-  height: clamp(20px, 1.8vw, 27px);
-  border-radius: 0;
-  background: none;
-  padding: 0;
-}
-.dx-lg img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  object-fit: contain;
-  object-position: center;
-  display: block;
-  transform: scale(var(--cz, 1.07));
-  filter: var(--dz-rim-xs);
-}
-.dx-nm { font-size: clamp(10.5px, 0.95vw, 14px); font-weight: 600; color: #e6e2ee; }
-.dx-pl {
-  font-family: var(--font-text), system-ui, sans-serif;
-  font-weight: 600;
-  font-size: clamp(10px, 0.85vw, 13px);
-  color: var(--dz-mut);
-}
-.dx-pt {
-  font-family: var(--font-display), system-ui, sans-serif;
-  font-weight: 800;
-  font-size: clamp(15px, 1.4vw, 21px);
-  color: #fff;
-}
-.dx-trow.is-me {
-  border-color: rgba(240, 200, 119, 0.6);
-  background:
-    linear-gradient(90deg, rgba(120, 64, 150, 0.5), rgba(58, 40, 108, 0.34) 62%, rgba(240, 200, 119, 0.14)),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
-  box-shadow:
-    inset 0 0 0 1px rgba(240, 200, 119, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 10px 26px -14px rgba(240, 200, 119, 0.55);
-}
-.dx-trow.is-me::after { content: none; }
-.dx-trow.is-me .dx-nm { color: #fff; }
-.dx-trow.is-me .dx-pt { color: #fff; text-shadow: 0 0 16px rgba(240, 200, 119, 0.55); }
-.dx-trow.is-me .dx-pl { color: rgba(255, 255, 255, 0.72); }
-.dx-split { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.22) 0 4px, transparent 4px 8px); }
-
-.dx-tiles {
-  flex: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: clamp(10px, 1.2vw, 16px);
-  min-height: 0;
-}
-.dx-tile {
-  position: relative;
-  border-radius: clamp(16px, 1.6vw, 24px);
-  border: 1px solid var(--dz-edge);
-  background:
-    radial-gradient(120% 90% at 50% -10%, rgba(104, 98, 200, 0.22), transparent 64%),
-    var(--dz-glass-soft);
-  box-shadow: 0 22px 46px -30px rgba(0, 0, 0, 0.95), var(--dz-bevel);
-  padding: clamp(10px, 1.1vw, 16px);
-  gap: clamp(8px, 1vw, 14px);
-}
-.dx-tile::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 1px;
-  border-radius: inherit;
-  background: linear-gradient(90deg, transparent, rgba(240, 200, 119, 0.5), transparent);
-}
-.dx-ring {
-  width: clamp(54px, 5.4vw, 78px);
-  height: clamp(54px, 5.4vw, 78px);
-  background:
-    conic-gradient(from -90deg, #ffe6a8 0 8%, var(--dz-gold) 8% 58%, var(--dz-gold-lo) 58% 72%, rgba(255, 255, 255, 0.1) 72% 100%);
-  filter: drop-shadow(0 0 12px rgba(240, 200, 119, 0.35));
-}
-.dx-ring::after {
-  inset: 6px;
-  background: radial-gradient(120% 120% at 50% 0%, #1a1c2e, #0a0b14 70%);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 6px 12px rgba(0, 0, 0, 0.6);
-}
-.dx-ring b {
-  font-family: var(--font-display), system-ui, sans-serif;
-  font-weight: 800;
-  font-size: clamp(18px, 1.9vw, 26px);
-  color: #fff;
-  text-shadow: 0 0 14px rgba(240, 200, 119, 0.5), 0 2px 0 rgba(0, 0, 0, 0.5);
-}
-.dx-tile-txt small {
-  font-size: clamp(7px, 0.65vw, 10px);
-  letter-spacing: 0.22em;
-  color: var(--dz-mut);
-}
-.dx-tile-txt b {
-  font-family: var(--font-text), system-ui, sans-serif;
-  font-weight: 800;
-  font-size: clamp(11px, 1.1vw, 16px);
-  letter-spacing: 0;
-  text-transform: none;
-  color: #fff;
-  margin-top: 4px;
-}
-.dx-face {
-  width: clamp(44px, 4.4vw, 64px);
-  height: clamp(44px, 4.4vw, 64px);
-  box-shadow: 0 0 0 1.5px rgba(240, 200, 119, 0.55), 0 8px 18px -10px rgba(0, 0, 0, 0.9);
-}
-.dx-tile-txt.is-ar b {
-  font-family: var(--font-ar), system-ui, sans-serif;
-  font-weight: 700;
-  font-size: clamp(10px, 0.95vw, 13px);
-  line-height: 1.45;
-  color: #fff;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.dx-chev { display: none; }
-
-/* ---------- crests carry their own margins in the artwork ---------- */
-/* every league crest is drawn inside its own padding; this lifts them all to
-   the same visible height, so no crest reads smaller than its neighbour */
-.dx-crest img, .dx-plate img, .dx-lg img { transform-origin: 50% 50%; }
-img[src$="ghazl-el-mahalla.png"] { --cz: 0.97; }
-
-/* ZED is drawn in black ink on a transparent field, so on a dark card its shield
-   and lettering disappear. The same artwork is rendered light here: the filter
-   only flips the ink, shape, proportions and the green are the file's own. */
-img[src$="zed.png"] {
-  filter: invert(1) hue-rotate(180deg) drop-shadow(0 5px 11px rgba(0, 0, 0, 0.55));
-}
-
-/* every crest keeps its own artwork on the card, no plate behind it: a hairline
-   rim light plus a drop shadow, so nothing sits on a background. */
-:root {
-  --dz-rim: drop-shadow(0 0 1.2px rgba(255, 255, 255, 0.8)) drop-shadow(0 0 0.8px rgba(255, 255, 255, 0.75)) drop-shadow(0 7px 13px rgba(0, 0, 0, 0.62));
-  --dz-rim-sm: drop-shadow(0 0 1px rgba(255, 255, 255, 0.72)) drop-shadow(0 0 0.7px rgba(255, 255, 255, 0.7)) drop-shadow(0 4px 9px rgba(0, 0, 0, 0.6));
-  --dz-rim-xs: drop-shadow(0 0 0.8px rgba(255, 255, 255, 0.65)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.6));
-}
-
-/* ---------- the widths between a phone and a laptop ---------- */
-@media (min-width: 761px) and (max-width: 1150px) {
-  .dx-thead,
-  .dx-trow { grid-template-columns: 20px minmax(0, 1fr) 26px 34px; gap: 7px; padding-left: 8px; padding-right: 8px; }
-  .dx-nm { font-size: 12px; }
-  .dx-rk { width: 20px; height: 20px; font-size: 11px; border-radius: 6px; }
-  .dx-lg { width: 19px; height: 19px; }
-  .dx-thead { font-size: 9px; letter-spacing: 0.1em; }
-  .dx-match-mid { gap: 10px; }
-}
-
-/* ---------- a phone held sideways: everything above the fold ---------- */
-@media (max-height: 520px) and (min-width: 761px) {
-  .dx { padding: 7px 10px; justify-content: flex-start; min-height: 0; }
-  .dx-top { margin-bottom: 7px; gap: 8px; }
-  .dx-ico { width: 28px; height: 28px; border-radius: 9px; }
-  .dx-ico svg { width: 15px; height: 15px; }
-  .dx-crest { width: 32px; height: 32px; border-radius: 0; padding: 0; }
-  .dx-id { gap: 8px; }
-  .dx-id small { font-size: 7.5px; letter-spacing: 0.12em; }
-  .dx-id strong { font-size: 20px; margin-top: 3px; }
-  .dx-pill { padding: 5px 10px; border-radius: 9px; }
-  .dx-money b { font-size: 12px; }
-  .dx-md { padding: 5px 10px; gap: 6px; }
-  .dx-md small { font-size: 7px; letter-spacing: 0.12em; }
-  .dx-md b { font-size: 14px; }
-  .dx-match { min-height: 0; padding: 9px 11px; border-radius: 14px; }
-  .dx-match-top { font-size: 8px; letter-spacing: 0.1em; }
-  .dx-match-top em { font-size: 7.5px; padding: 3px 7px; }
-  .dx-match-mid { margin: 4px 0; gap: 8px; }
-  .dx-plate { width: 54px; height: 54px; border-radius: 0; padding: 0; }
-  .dx-team strong { font-size: 10.5px; }
-  .dx-ko { gap: 3px; }
-  .dx-ko > b { font-size: 30px; }
-  .dx-cd { font-size: 7.5px; padding: 2px 7px; gap: 4px; }
-  .dx-cd i { width: 5px; height: 5px; }
-  .dx-ko small { font-size: 8px; }
-  .dx-form { display: none; }
-  .dx-match-actions { gap: 5px; }
-  .dx .dx-cta { height: 38px; font-size: 14px; border-radius: 11px; }
-  .dx-sub { gap: 7px; }
-  .dx-sub button { height: 30px; font-size: 10px; border-radius: 10px; }
-  .dx-side { gap: 7px; }
-  .dx-table { padding: 8px 10px; border-radius: 14px; }
-  .dx-thead { padding: 0 6px 2px; font-size: 8px; }
-  .dx-rows { gap: 4px; }
-  .dx-trow { padding: 3px 6px; border-radius: 9px; }
-  .dx-rk { width: 17px; height: 17px; font-size: 10px; border-radius: 5px; }
-  .dx-lg { width: 18px; height: 18px; padding: 0; }
-  .dx-nm { font-size: 11px; }
-  .dx-pl { font-size: 10px; }
-  .dx-pt { font-size: 14px; }
-  .dx-tiles { gap: 7px; }
-  .dx-tile { padding: 8px 10px; border-radius: 13px; gap: 7px; }
-  .dx-ring { width: 42px; height: 42px; }
-  .dx-ring::after { inset: 5px; }
-  .dx-ring b { font-size: 14px; }
-  .dx-tile-txt small { font-size: 6.5px; letter-spacing: 0.16em; }
-  .dx-tile-txt b { font-size: 10px; margin-top: 3px; }
-  .dx-face { width: 30px; height: 30px; }
-  .dx-tile-txt.is-ar b { font-size: 9px; line-height: 1.4; padding-inline-end: 2px; }
-}
-
-/* ---------- phone upright: one column ---------- */
-@media (max-width: 760px) {
-  .dx { padding: 12px 12px 20px; justify-content: flex-start; }
-  .dx-body { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .dx-match { min-height: 0; }
-  .dx-side { gap: 10px; }
-}
-@media (max-width: 620px) {
-  .dx-match-mid { gap: 8px; }
-  .dx-tiles { grid-template-columns: minmax(0, 1fr); }
-  .dx-thead,
-  .dx-trow { grid-template-columns: 22px minmax(0, 1fr) 28px 40px; gap: 8px; }
-  .dx-plate { width: 74px; height: 74px; border-radius: 0; }
-  .dx-team strong { white-space: normal; line-height: 1.15; font-size: 11px; }
-  .dx-ko > b { font-size: 40px; }
-  .dx-team strong { font-size: 12px; }
-  .dx .dx-cta { height: 56px; font-size: 16px; }
-  .dx-sub button { height: 44px; font-size: 12px; }
-  .dx-md small { font-size: 7px; letter-spacing: 0.12em; }
-  .dx-md { padding: 6px 9px; gap: 6px; }
-  .dx-ring { width: 62px; height: 62px; }
-  .dx-ring b { font-size: 22px; }
-  .dx-face { width: 52px; height: 52px; }
-  .dx-tile-txt b { font-size: 14px; }
-  .dx-tile-txt.is-ar b { font-size: 13px; }
-}
-
-/* =========================================================
-   v2 — the screen fills the window.
-   The ground drops the violet floodlights for brass and copper.
-   Row two is a real band: the run of form and the men carrying
-   the side, so the lower half has a job instead of being dead
-   black. One action that matters, a brass bar rather than a
-   cream slab. The side column spreads its rows to the foot.
-   ========================================================= */
-
-.gsm-teal > main.dx {
-  background:
-    radial-gradient(72% 50% at 50% -14%, rgba(198, 154, 74, 0.18), transparent 62%),
-    radial-gradient(90% 66% at 94% -6%, rgba(150, 104, 44, 0.14), transparent 58%),
-    linear-gradient(180deg, #0b0a07, #05050a 74%);
-}
-.dx-haze {
-  background:
-    radial-gradient(ellipse 50% 38% at 14% -8%, rgba(214, 172, 96, 0.15), transparent 66%),
-    radial-gradient(ellipse 52% 40% at 88% -4%, rgba(168, 120, 56, 0.13), transparent 68%),
-    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 10px),
-    radial-gradient(ellipse 120% 90% at 50% 42%, transparent 38%, rgba(0, 0, 0, 0.6) 100%),
-    linear-gradient(180deg, #0a0a0c, #06060a 76%);
-}
-/* the hero card loses the violet wash */
-.dx-match {
-  background:
-    radial-gradient(58% 108% at 6% -34%, rgba(226, 186, 108, 0.16), transparent 62%),
-    radial-gradient(58% 108% at 94% -34%, rgba(226, 186, 108, 0.11), transparent 62%),
-    radial-gradient(140% 110% at 50% 108%, rgba(0, 0, 0, 0.55), transparent 58%),
-    radial-gradient(130% 96% at 50% -18%, rgba(150, 108, 44, 0.24), transparent 68%),
-    linear-gradient(180deg, rgba(30, 28, 24, 0.95), rgba(8, 8, 10, 0.96));
-}
-
-/* the body takes what is left of the window, row two pinned to the foot */
-.dx-body {
-  flex: 1 1 auto;
-  grid-template-rows: minmax(0, 1fr) auto;
-  min-height: 0;
-}
-.dx-match { min-height: clamp(300px, 36vh, 460px); }
-
-/* one action that matters */
-.dx .dx-cta {
-  letter-spacing: 0.12em;
-  border-radius: 12px;
-  background: linear-gradient(180deg, #e8bd6d 0%, #d2a049 44%, #b3802e 80%, #9a6c25 100%);
-  color: #1a1204;
-  text-shadow: 0 1px 0 rgba(255, 236, 190, 0.35);
-  box-shadow:
-    0 18px 34px -22px rgba(214, 166, 86, 0.55),
-    inset 0 1px 0 rgba(255, 240, 200, 0.42),
-    inset 0 -3px 0 rgba(74, 48, 10, 0.6);
-}
-.dx .dx-cta::after {
-  height: 38%;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0));
-}
-.dx-sub button { border-radius: 12px; }
-
-/* the side column: the table takes the height, the tiles sit on the floor */
-.dx-side { justify-content: space-between; }
-.dx-table { flex: 1 1 auto; display: flex; flex-direction: column; }
-.dx-rows { flex: 1 1 auto; justify-content: space-evenly; }
-.dx-tiles { margin-top: 0; }
-
-/* ---------- row two: the band ---------- */
-.dx-strip {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-  gap: clamp(10px, 1.2vw, 18px);
-  align-items: stretch;
-  padding: clamp(12px, 1.1vw, 18px) clamp(14px, 1.4vw, 22px);
-  border-radius: clamp(14px, 1.4vw, 20px);
-  border: 1px solid rgba(227, 178, 88, 0.16);
-  background: linear-gradient(180deg, rgba(30, 26, 20, 0.86), rgba(10, 9, 8, 0.92));
-  box-shadow: 0 24px 52px -34px #000, inset 0 1px 0 rgba(255, 255, 255, 0.05);
-}
-.dx-strip small {
-  display: block;
-  font-size: clamp(8px, 0.66vw, 10px);
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: #8a8272;
-  font-weight: 700;
+  color: #f2e4c4;
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(232, 197, 126, 0.55);
+  background: rgba(232, 197, 126, 0.06);
 }
-.dx-sf { display: flex; flex-direction: column; justify-content: center; gap: 10px; }
-.dx-sf > b {
-  font-family: var(--font-display), system-ui, sans-serif;
-  font-size: clamp(15px, 1.5vw, 22px);
-  letter-spacing: 0.04em;
-  color: var(--brass-hi);
-  text-transform: uppercase;
+
+.zd-mmid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  align-items: center;
+  gap: 0;
 }
-.dx-sf-row { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
-.dx-sf-row li {
+
+.zd-mmid.is-single { grid-template-columns: 1fr 2fr; }
+
+.zd-team {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.zd-tile {
+  width: var(--zd-tile);
+  height: var(--zd-tile);
+  border-radius: calc(var(--zd-tile) * 0.125);
+  border: 2px solid rgba(232, 197, 126, 0.85);
+  background: linear-gradient(180deg, #f6f2e8, #e8e2d4);
   display: grid;
   place-items: center;
-  width: clamp(22px, 2vw, 28px);
-  height: clamp(22px, 2vw, 28px);
-  border-radius: 6px;
-  font-size: clamp(10px, 0.85vw, 12px);
+  box-shadow: 0 12px 26px -14px rgba(0, 0, 0, 0.9);
+}
+
+.zd-tile img {
+  width: 72%;
+  height: 72%;
+  object-fit: contain;
+}
+
+.zd-team strong {
+  font-size: var(--zd-team);
   font-weight: 800;
-  background: rgba(255, 255, 255, 0.05);
-  color: #b9b3a4;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1.15;
+  color: #fff;
+  margin-top: 14px;
+  overflow-wrap: anywhere;
 }
-.dx-sf-row li.is-W { background: rgba(63, 215, 154, 0.14); color: #7ff0bf; box-shadow: inset 0 0 0 1px rgba(63, 215, 154, 0.34); }
-.dx-sf-row li.is-D { background: rgba(227, 178, 88, 0.14); color: var(--brass-hi); box-shadow: inset 0 0 0 1px rgba(227, 178, 88, 0.32); }
-.dx-sf-row li.is-L { background: rgba(238, 106, 96, 0.14); color: #ff9c93; box-shadow: inset 0 0 0 1px rgba(238, 106, 96, 0.3); }
-.dx-sf-none { margin: 0; font-size: 12px; color: #8a8272; }
-.dx-sm { display: flex; flex-direction: column; gap: 10px; border-left: 1px solid rgba(227, 178, 88, 0.14); padding-left: clamp(12px, 1.4vw, 22px); }
-.dx-sm-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 0.9vw, 12px); }
-.dx-strip .dx-pcard {
-  display: flex;
-  flex-direction: row;
-  align-items: baseline;
-  justify-content: flex-start;
-  gap: 10px;
+
+.zd-rule {
+  width: 92px;
+  height: 3px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: var(--zd-gold-d);
+}
+
+.zd-ko {
   min-width: 0;
-  padding: 8px 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.03);
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.16s ease, background 0.16s ease;
+  text-align: center;
+  padding: 0 6px;
 }
-.dx-strip .dx-pcard:hover { border-color: rgba(227, 178, 88, 0.45); background: rgba(227, 178, 88, 0.07); }
-.dx-strip .dx-pcard b {
-  font-family: var(--font-display), system-ui, sans-serif;
-  font-size: clamp(16px, 1.4vw, 21px);
-  line-height: 1;
-  color: var(--brass-hi);
-}
-.dx-strip .dx-pcard span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: clamp(10px, 0.85vw, 12px);
+
+.zd-ko > b {
+  display: block;
+  font-family: "Barlow Condensed", var(--font-display), sans-serif;
+  font-size: var(--zd-time);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  color: #cfc8b8;
+  line-height: 0.9;
+  letter-spacing: 0.01em;
+  color: #fff;
+  text-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
 }
 
-@media (max-width: 900px) {
-  .dx-body { grid-template-rows: auto auto; }
-  .dx-strip { grid-template-columns: minmax(0, 1fr); }
-  .dx-sm { border-left: 0; padding-left: 0; border-top: 1px solid rgba(227, 178, 88, 0.14); padding-top: 10px; }
+.zd-ko > b.is-small { font-size: calc(var(--zd-time) * 0.45); }
+
+.zd-cd {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(232, 197, 126, 0.65);
+  background: rgba(232, 197, 126, 0.07);
+  font-size: calc(var(--zd-caps) + 1px);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #f4e7c6;
+  white-space: nowrap;
 }
 
-/* the glass panels go warm: copper-edged graphite, not violet */
-.dx {
-  --dz-glass: linear-gradient(180deg, rgba(34, 30, 24, 0.92), rgba(10, 10, 12, 0.95));
-  --dz-glass-soft: linear-gradient(180deg, rgba(30, 27, 22, 0.8), rgba(10, 10, 12, 0.86));
-  --dz-edge: rgba(227, 178, 88, 0.14);
-  --dz-mut: #b4ab99;
-  --dz-dim: #847b6b;
+.zd-cd i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--zd-gold);
 }
-.dx-sub button {
-  border-color: rgba(227, 178, 88, 0.16);
-  background: linear-gradient(180deg, rgba(52, 46, 36, 0.66), rgba(14, 13, 12, 0.9));
-  color: #d8cfbc;
+
+.zd-cd b { font-weight: 800; }
+
+.zd-ko small {
+  display: block;
+  margin-top: 14px;
+  font-size: calc(var(--zd-caps) + 2px);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: #9fadbc;
 }
-.dx-trow.is-me {
-  border-color: rgba(227, 178, 88, 0.55);
-  background:
-    linear-gradient(90deg, rgba(168, 116, 46, 0.42), rgba(92, 62, 24, 0.3) 62%, rgba(227, 178, 88, 0.14)),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+
+/* ---------------- the two actions ---------------- */
+
+.zd-actions {
+  flex: none;
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+/* silver glass: a translucent fill, a rim light, a sheen across the top third */
+.zd-cta {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: clamp(48px, 5.1vw, 80px);
+  border-radius: calc(var(--zd-radius) - 4px);
+  overflow: hidden;
+  border: 1px solid rgba(232, 242, 250, 0.42);
+  border-top-color: rgba(255, 255, 255, 0.92);
+  border-bottom-color: rgba(190, 204, 216, 0.32);
+  background: linear-gradient(180deg, rgba(242, 248, 253, 0.265) 0%, rgba(208, 220, 230, 0.165) 46%, rgba(174, 188, 200, 0.125) 100%);
+  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+  backdrop-filter: blur(18px) saturate(1.15);
   box-shadow:
-    inset 0 0 0 1px rgba(227, 178, 88, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 10px 26px -16px rgba(227, 178, 88, 0.5);
-}
-.dx-trow.r4 .dx-rk { background: linear-gradient(180deg, #e8dcc6, #b9a68a 55%, #8a7659); color: #171310; }
-
-/* =========================================================
-   Phone upright, one screen: the same design as the reference,
-   stacked in one column, sized to the phone so the whole board
-   is visible at once - no vertical scroll, nothing cut.
-   ========================================================= */
-@media (orientation: portrait) {
-  /* the board is one screen: no page scroll and no scrollbar track down the side */
-  html:has(.dx), body:has(.dx) { height: 100%; overflow: hidden; scrollbar-gutter: auto; overscroll-behavior: none; }
-  .dx { height: 100dvh; min-height: 0; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); gap: 6px; overflow: hidden; }
-  .dx .dx-top { height: 34px; }
-  .dx .dx-ico { width: 34px; height: 34px; }
-  .dx .dx-crest { width: 30px; height: 30px; border-radius: 8px; }
-  .dx .dx-id { min-width: 0; flex: 1 1 auto; }
-  .dx .dx-id small { font-size: 7px; letter-spacing: 0.05em; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.1; }
-  .dx .dx-id strong { font-size: 17px; }
-  .dx .dx-pill { height: 27px; padding: 0 8px; }
-  .dx .dx-pill small { font-size: 7px; }
-  .dx .dx-pill b { font-size: 14px; }
-  .dx .dx-money b { font-size: 12px; }
-
-  .dx .dx-body { gap: 6px; }
-  .dx .dx-match { padding: 6px 8px 7px; gap: 4px; min-height: 0; }
-  .dx .dx-table { min-height: 0; }
-  .dx .dx-trow { height: 34px; }
-  .dx .dx-rows { gap: 3px; }
-  .dx .dx-match-top { font-size: 7.5px; }
-  .dx .dx-match-top em { font-size: 7px; padding: 3px 7px; }
-  .dx .dx-match-mid { gap: 6px; }
-  .dx .dx-plate { width: 48px; height: 48px; border-radius: 12px; }
-  .dx .dx-plate img { width: 34px; height: 34px; }
-  .dx .dx-team strong { font-size: 11.5px; line-height: 1.1; }
-  .dx .dx-ko > b { font-size: 32px; }
-  .dx .dx-cd { font-size: 7.5px; padding: 3px 6px; gap: 4px; }
-  .dx .dx-cd b { font-size: 10px; }
-  .dx .dx-ko small { font-size: 7px; }
-  .dx .dx-cta { height: 38px; font-size: 13px; letter-spacing: 0.12em; }
-  .dx .dx-sub { gap: 6px; }
-  .dx .dx-sub button { height: 27px; font-size: 10px; }
-
-  .dx .dx-table { padding: 6px 7px 7px; }
-  .dx .dx-thead { font-size: 7.5px; padding: 0 3px 2px; }
-  .dx .dx-rows { gap: 3px; }
-  .dx .dx-trow { padding: 2px 6px; border-radius: 8px; gap: 6px; grid-template-columns: 21px minmax(0, 1fr) 24px 34px; }
-  .dx .dx-rail { display: none; }
-  .dx .dx-rk { width: 21px; height: 21px; font-size: 10.5px; border-radius: 7px; }
-  .dx .dx-lg { width: 18px; height: 18px; }
-  .dx .dx-nm { font-size: 11.5px; }
-  .dx .dx-pl { font-size: 10px; }
-  .dx .dx-pt { font-size: 13px; }
-
-  .dx .dx-tiles { gap: 6px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .dx .dx-side { min-height: 0; }
-  .dx .dx-strip { display: flex; align-items: center; gap: 6px; }
-  .dx .dx-strip .dx-sm { display: none; }
-  .dx .dx-tile { padding: 5px 9px; border-radius: 11px; }
-  .dx .dx-ring, .dx .dx-face { width: 42px; height: 42px; }
-  .dx .dx-ring b { font-size: 15px; }
-  .dx .dx-tile-txt small { font-size: 6.5px; }
-  .dx .dx-tile-txt b { font-size: 11px; }
-  .dx .dx-tile-txt.is-ar b { font-size: 10px; }
-
-  .dx .dx-strip { padding: 4px 6px; gap: 5px; }
-  .dx .dx-strip small { font-size: 6.5px; }
-  .dx .dx-sf-row li { width: 15px; height: 15px; font-size: 8px; }
-  .dx .dx-sf b { font-size: 10px; }
-  .dx .dx-pcard { padding: 3px 5px; }
-  .dx .dx-pcard b { font-size: 11px; }
-  .dx .dx-pcard span { font-size: 9.5px; }
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.09),
+    0 30px 56px -26px rgba(222, 238, 250, 0.7),
+    0 16px 34px -18px rgba(0, 0, 0, 0.8);
+  transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 
-/* =========================================================
-   The reference palette, measured off his image:
-   a cool blue-black ground with a navy glow top-left, cool
-   near-black cards, and a brighter, cleaner gold.
-   ========================================================= */
-.gsm-teal > main.dx {
+.zd-cta:hover {
+  background: linear-gradient(180deg, rgba(248, 252, 255, 0.34) 0%, rgba(220, 232, 242, 0.22) 46%, rgba(188, 202, 214, 0.17) 100%);
+  border-color: rgba(240, 248, 255, 0.52);
+  border-top-color: #fff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.12),
+    0 32px 56px -28px rgba(232, 244, 252, 0.7),
+    0 16px 34px -18px rgba(0, 0, 0, 0.8);
+}
+
+.zd-sheen {
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  top: 1px;
+  height: 38%;
+  border-radius: 14px 14px 40% 40%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.07) 62%, rgba(255, 255, 255, 0));
+}
+
+.zd-glare {
+  position: absolute;
+  inset: 0;
   background:
-    radial-gradient(120% 88% at 6% 0%, #0d1927 0%, rgba(13, 25, 39, 0.75) 26%, rgba(6, 9, 14, 0) 58%),
-    radial-gradient(90% 70% at 96% 4%, rgba(14, 24, 36, 0.55), rgba(5, 7, 9, 0) 62%),
-    linear-gradient(180deg, #060a10 0%, #050709 46%, #04060b 100%);
+    linear-gradient(104deg, transparent 18%, rgba(255, 255, 255, 0.1) 34%, transparent 50%),
+    linear-gradient(76deg, transparent 58%, rgba(255, 255, 255, 0.06) 70%, transparent 84%);
 }
-.dx {
-  --dz-gold: #d5a447;
-  --dz-gold-hi: #ead7ae;
-  --dz-gold-lo: #ab9161;
-  --dz-ink: #f2f4f7;
-  --dz-mut: #a8b0bb;
-  --dz-dim: #6d7681;
-  --dz-glass: linear-gradient(180deg, rgba(10, 14, 21, 0.96), rgba(7, 10, 17, 0.98));
-  --dz-glass-soft: linear-gradient(180deg, rgba(10, 14, 21, 0.9), rgba(7, 10, 17, 0.94));
-  --dz-edge: rgba(255, 255, 255, 0.08);
+
+.zd-lbl {
+  position: relative;
+  color: #fff;
+  font-size: var(--zd-cta);
+  font-weight: 800;
+  letter-spacing: 0.21em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
 }
-.dx .dx-match {
-  background:
-    radial-gradient(78% 116% at 50% 42%, #352e20 0%, rgba(53, 46, 32, 0.5) 40%, rgba(12, 16, 24, 0.94) 78%),
-    linear-gradient(180deg, #0a0e15, #070a11);
-  border-color: rgba(255, 255, 255, 0.08);
+
+.zd-sub {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 16px;
 }
-.dx .dx-table,
-.dx .dx-tile { background: #070a11; border-color: rgba(255, 255, 255, 0.07); }
-.dx .dx-sub button { background: #22221e; border-color: rgba(255, 255, 255, 0.06); color: #d8d3c6; }
-.dx .dx-cta {
-  background: linear-gradient(180deg, #f2d18a 0%, #e6c072 46%, #d5a447 100%);
-  color: #1a1204;
-  box-shadow: inset 0 1px 0 #ead7ae, 0 10px 24px -14px rgba(213, 164, 71, 0.85);
+
+.zd-sub button {
+  height: clamp(34px, 3.55vw, 56px);
+  border-radius: calc(var(--zd-radius) - 8px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
+  color: #dfe8f2;
+  font-size: var(--zd-cta);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  display: grid;
+  place-items: center;
 }
-.dx .dx-trow.r1 { background: #2f1b2c; }
-.dx .dx-trow.r2 { background: #2d2e32; }
-.dx .dx-trow.r3 { background: #1c151f; }
-.dx .dx-trow.r4 { background: #1d1e18; }
-.dx .dx-trow.r5 { background: #0a141d; }
-.dx .dx-trow.is-me { border-color: rgba(213, 164, 71, 0.75); }
-.dx .dx-trow.r1 .dx-rk { background: #eecf7e; color: #1a1204; }
-.dx .dx-trow.r2 .dx-rk { background: #58585d; color: #f1f2f4; }
-.dx .dx-trow.r3 .dx-rk { background: #5a3d3e; color: #f6e9e9; }
-.dx .dx-trow.r4 .dx-rk { background: #504d37; color: #f3efe0; }
-.dx .dx-trow.r5 .dx-rk { background: #2e3c4a; color: #e6eef6; }
+
+.zd-sub button:hover { background: rgba(255, 255, 255, 0.08); }
+
+/* ---------------- the league table ---------------- */
+
+.zd-table {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px 14px;
+}
+
+.zd-thead,
+.zd-row {
+  display: grid;
+  grid-template-columns: var(--zd-c-rk) var(--zd-c-cr) minmax(0, 1fr) var(--zd-c-p) var(--zd-c-pts);
+  align-items: center;
+}
+
+.zd-thead {
+  flex: none;
+  height: 38px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.zd-thead span {
+  font-size: calc(var(--zd-caps) - 1px);
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--zd-dim);
+}
+
+.zd-thead span:first-child { text-align: center; }
+.zd-thead span:nth-child(3) { padding-left: 10px; }
+.zd-thead span:nth-child(4) { text-align: right; }
+.zd-thead span:nth-child(5) { text-align: right; padding-right: 14px; }
+
+.zd-rows {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+}
+
+.zd-row {
+  position: relative;
+  flex: none;
+  min-height: var(--zd-row-h);
+  border-bottom: 1px solid var(--zd-hair);
+}
+
+.zd-rows .zd-row:last-child { border-bottom: none; }
+
+.zd-bar {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 40%;
+  border-radius: 2px;
+  background: rgba(150, 170, 195, 0.42);
+}
+
+.zd-rk {
+  text-align: center;
+  font-size: var(--zd-rk);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #8595a8;
+}
+
+.zd-cr {
+  display: grid;
+  place-items: center;
+}
+
+.zd-cr img {
+  width: calc(var(--zd-nm) * 1.6);
+  height: calc(var(--zd-nm) * 1.6);
+  max-width: 30px;
+  max-height: 30px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
+}
+
+.zd-nm {
+  padding-left: 10px;
+  font-size: var(--zd-nm);
+  font-weight: 500;
+  letter-spacing: 0.055em;
+  line-height: 1.15;
+  color: var(--zd-ink);
+  overflow-wrap: anywhere;
+}
+
+.zd-pl {
+  text-align: right;
+  font-size: calc(var(--zd-nm) * 0.82);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: #8494a6;
+}
+
+.zd-pt {
+  text-align: right;
+  padding-right: 14px;
+  font-family: "Barlow Condensed", var(--font-display), sans-serif;
+  font-size: var(--zd-pts);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: #e9f0f8;
+}
+
+.zd-row.is-me {
+  border-bottom: none;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(232, 197, 126, 0.13) 0%, rgba(232, 197, 126, 0.055) 46%, rgba(232, 197, 126, 0.015) 100%);
+  box-shadow: inset 0 0 0 1px rgba(232, 197, 126, 0.34);
+}
+
+.zd-row.is-me .zd-bar {
+  width: 4px;
+  height: 56%;
+  background: linear-gradient(180deg, var(--zd-gold-hi), var(--zd-gold-d));
+}
+
+.zd-row.is-me .zd-rk { color: #f3e6c6; font-weight: 700; }
+
+.zd-row.is-me .zd-nm { color: #fff; font-weight: 600; letter-spacing: 0.06em; }
+
+.zd-row.is-me .zd-cr img {
+  filter: brightness(1.18) drop-shadow(0 0 7px rgba(255, 255, 255, 0.3)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
+}
+
+.zd-row.is-me .zd-pl { color: #d8c9a4; }
+
+.zd-row.is-me .zd-pt {
+  color: #fbe7b4;
+  font-size: calc(var(--zd-pts) * 1.04);
+}
+
+.zd-split {
+  flex: none;
+  height: 1px;
+  margin: 4px 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.12), transparent);
+}
+
+/* ---------------- squad and president ---------------- */
+
+.zd-squad {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 24px;
+}
+
+.zd-ring {
+  flex: none;
+  position: relative;
+  width: var(--zd-ring);
+  height: var(--zd-ring);
+  border-radius: 50%;
+  background: conic-gradient(var(--zd-gold) 0turn 0.82turn, rgba(255, 255, 255, 0.1) 0.82turn 1turn);
+  display: grid;
+  place-items: center;
+}
+
+.zd-ring::before {
+  content: "";
+  position: absolute;
+  inset: 7%;
+  border-radius: 50%;
+  background: #0a1018;
+}
+
+.zd-ring b {
+  position: relative;
+  font-family: "Barlow Condensed", var(--font-display), sans-serif;
+  font-size: calc(var(--zd-ring) * 0.38);
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+}
+
+.zd-sq-txt {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.zd-sq-txt small,
+.zd-pr-txt small {
+  font-size: calc(var(--zd-caps) + 1px);
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--zd-gold);
+}
+
+.zd-sq-txt b {
+  font-size: clamp(15px, 1.5vw, 24px);
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.1;
+}
+
+.zd-pres {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 24px;
+}
+
+.zd-face {
+  flex: none;
+  position: relative;
+  width: var(--zd-face);
+  height: var(--zd-face);
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid rgba(232, 197, 126, 0.55);
+}
+
+/* /images/president-static.webp is the game's president at his desk:
+   these numbers cut to his head, centred, at any size */
+.zd .zd-face img {
+  position: absolute;
+  width: 207.6%;
+  max-width: none;
+  height: auto;
+  left: -62.2%;
+  top: -108.1%;
+}
+
+.zd-pr-txt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.zd-pr-txt small { margin-bottom: 6px; }
+
+.zd-ar {
+  font-family: var(--font-ar), "Cairo", sans-serif;
+  direction: rtl;
+  unicode-bidi: isolate;
+  font-size: clamp(14px, 1.35vw, 21px);
+  font-weight: 700;
+  line-height: 1.35;
+  color: #fff;
+}
+
+.zd-chev {
+  flex: none;
+  width: clamp(30px, 3vw, 48px);
+  height: clamp(30px, 3vw, 48px);
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  display: grid;
+  place-items: center;
+  color: #dfe8f2;
+}
+
+/* ---------------- tablets and small windows ---------------- */
+
+@media (max-width: 1240px), (max-height: 700px) {
+  .zd {
+    --zd-pad: 16px;
+    --zd-gap: 12px;
+    --zd-top-h: 58px;
+    --zd-caps: 10px;
+    --zd-club: clamp(20px, 2.2vw, 32px);
+    --zd-time: clamp(38px, 4.6vw, 64px);
+    --zd-team: clamp(12px, 1.1vw, 17px);
+    --zd-cta: clamp(12px, 1.2vw, 18px);
+    --zd-row-h: 44px;
+    --zd-nm: clamp(12px, 0.95vw, 15px);
+    --zd-pts: clamp(16px, 1.35vw, 21px);
+    --zd-rk: clamp(10px, 0.85vw, 13px);
+    --zd-tile: clamp(62px, 7.6vw, 110px);
+    --zd-crest: clamp(42px, 5.4vw, 80px);
+    --zd-ico: clamp(32px, 2.9vw, 46px);
+    --zd-crest-tile: clamp(40px, 3.9vw, 58px);
+    --zd-ring: clamp(54px, 5.4vw, 84px);
+    --zd-face: clamp(54px, 5.4vw, 84px);
+    --zd-c-rk: 30px;
+    --zd-c-cr: 28px;
+    --zd-c-p: 34px;
+    --zd-c-pts: 48px;
+  }
+  .zd-match { padding: 18px 22px 20px; }
+  .zd-table { padding: 12px 14px 10px; }
+  .zd-thead { height: 28px; }
+  .zd-squad, .zd-pres { padding: 16px; gap: 14px; }
+  .zd-crest { margin-left: 12px; }
+  .zd-actions { padding-top: 8px; }
+  .zd-sub { gap: 10px; margin-top: 10px; }
+  .zd-team strong { margin-top: 10px; }
+  .zd-rule { width: 64px; height: 2px; margin-top: 6px; }
+  .zd-cd { margin-top: 8px; padding: 6px 12px; }
+  .zd-ko small { margin-top: 8px; }
+  .zd-md { padding: 0 14px; gap: 8px; }
+  .zd-bottom { gap: 12px; }
+}
+
+/* ---------------- phone, landscape ---------------- */
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .zd {
+    --zd-pad: 10px;
+    --zd-gap: 10px;
+    --zd-radius: 14px;
+    --zd-top-h: 40px;
+    --zd-caps: 7.5px;
+    --zd-club: 20px;
+    --zd-time: 46px;
+    --zd-team: 12px;
+    --zd-cta: 12px;
+    --zd-row-h: 30px;
+    --zd-nm: 11.5px;
+    --zd-pts: 15px;
+    --zd-rk: 10px;
+    --zd-tile: 66px;
+    --zd-crest: 44px;
+    --zd-ico: 34px;
+    --zd-crest-tile: 42px;
+    --zd-ring: 48px;
+    --zd-face: 48px;
+    --zd-c-rk: 24px;
+    --zd-c-cr: 22px;
+    --zd-c-p: 26px;
+    --zd-c-pts: 36px;
+  }
+  .zd-top { gap: 8px; }
+  .zd-crest { margin-left: 8px; border-width: 1.5px; }
+  .zd-id { margin-left: 2px; }
+  .zd-id small { letter-spacing: 0.18em; }
+  .zd-md { padding: 0 12px; gap: 6px; border-width: 1px; }
+  .zd-md i { width: 6px; height: 6px; box-shadow: 0 0 0 2px rgba(232, 197, 126, 0.16); }
+  .zd-match { padding: 10px 12px; }
+  .zd-mtop { gap: 8px; }
+  .zd-mtop .zd-caps { letter-spacing: 0.15em; }
+  .zd-mtop em { padding: 3px 9px; border-width: 1px; border-radius: 6px; }
+  .zd-team strong { margin-top: 6px; letter-spacing: 0.08em; }
+  .zd-rule { width: 44px; height: 2px; margin-top: 4px; }
+  .zd-cd { margin-top: 5px; padding: 3px 9px; gap: 5px; border-width: 1px; letter-spacing: 0.1em; }
+  .zd-cd i { width: 5px; height: 5px; }
+  .zd-ko small { margin-top: 5px; letter-spacing: 0.12em; }
+  .zd-actions { padding-top: 6px; }
+  .zd-cta { height: 40px; border-radius: 10px; }
+  .zd-sheen { border-radius: 9px 9px 40% 40%; }
+  .zd-lbl { font-size: 12px; letter-spacing: 0.18em; }
+  .zd-sub { gap: 10px; margin-top: 7px; }
+  .zd-sub button { height: 28px; border-radius: 9px; font-size: 11px; }
+  .zd-table { padding: 8px 10px 6px; }
+  .zd-thead { height: 20px; }
+  .zd-thead span { letter-spacing: 0.16em; }
+  .zd-rows { margin-top: 2px; }
+  .zd-nm { padding-left: 7px; letter-spacing: 0.04em; }
+  .zd-pt { padding-right: 8px; }
+  .zd-row.is-me { border-radius: 8px; }
+  .zd-squad, .zd-pres { padding: 8px 10px; gap: 8px; }
+  .zd-sq-txt b { font-size: 13px; }
+  .zd-pr-txt small { margin-bottom: 2px; }
+  .zd-ar { font-size: 11.5px; line-height: 1.25; }
+  .zd-chev { width: 26px; height: 26px; }
+  .zd-bottom { gap: 10px; }
+  .zd-right { gap: 10px; }
+}
+
+/* ---------------- phone, portrait ---------------- */
+
+@media (orientation: portrait) and (max-width: 640px) {
+  .zd {
+    --zd-pad: 12px;
+    --zd-gap: 10px;
+    --zd-radius: 16px;
+    --zd-top-h: 46px;
+    --zd-caps: 9px;
+    --zd-club: 22px;
+    --zd-time: 62px;
+    --zd-team: 15px;
+    --zd-cta: 14px;
+    --zd-row-h: 44px;
+    --zd-nm: 14px;
+    --zd-pts: 19px;
+    --zd-rk: 12px;
+    --zd-tile: 88px;
+    --zd-crest: 62px;
+    --zd-ico: 38px;
+    --zd-crest-tile: 46px;
+    --zd-ring: 70px;
+    --zd-face: 70px;
+    --zd-c-rk: 30px;
+    --zd-c-cr: 30px;
+    --zd-c-p: 34px;
+    --zd-c-pts: 46px;
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+    overflow-x: hidden;
+    padding-bottom: 20px;
+  }
+  .zd-top {
+    height: auto;
+    min-height: var(--zd-top-h);
+    flex-wrap: wrap;
+    row-gap: 8px;
+    align-items: center;
+  }
+  .zd-id { flex: 1 1 120px; margin-left: 2px; }
+  .zd-id small { white-space: normal; letter-spacing: 0.16em; line-height: 1.35; }
+  .zd-md { margin-left: auto; padding: 0 12px; gap: 7px; border-width: 1px; height: 36px; }
+  .zd-md i { width: 6px; height: 6px; }
+  .zd-md small { letter-spacing: 0.16em; }
+  .zd-body {
+    grid-template-columns: 1fr;
+    grid-auto-rows: min-content;
+    align-content: start;
+  }
+  .zd-right { grid-template-rows: auto auto; gap: 10px; }
+  .zd-bottom { grid-template-columns: 1fr; gap: 10px; }
+  .zd-match { padding: 16px; min-height: 296px; }
+  .zd-table { padding: 12px 14px; }
+  .zd-thead { height: 30px; }
+  .zd-crest { margin-left: 4px; border-width: 1.5px; }
+  .zd-mtop { gap: 8px; }
+  .zd-mtop .zd-caps { letter-spacing: 0.16em; }
+  .zd-mtop em { padding: 5px 11px; border-width: 1px; border-radius: 8px; }
+  .zd-team strong { margin-top: 10px; letter-spacing: 0.08em; }
+  .zd-rule { width: 56px; margin-top: 6px; }
+  .zd-cd { margin-top: 10px; padding: 6px 12px; gap: 6px; border-width: 1px; letter-spacing: 0.1em; }
+  .zd-ko small { margin-top: 10px; }
+  .zd-actions { padding-top: 14px; }
+  .zd-cta { height: 52px; }
+  .zd-sub { margin-top: 10px; gap: 10px; }
+  .zd-sub button { height: 42px; }
+  .zd-squad, .zd-pres { padding: 14px; gap: 14px; }
+  .zd-pres .zd-pr-txt small { margin-bottom: 4px; }
+}

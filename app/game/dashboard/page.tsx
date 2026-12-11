@@ -10,12 +10,11 @@ import GsmMark from "@/components/GsmMark";
 import TrophyCelebration from "@/components/TrophyCelebration";
 import { nowMs } from "@/lib/serverTime";
 import Icon from "@/components/Icon";
-import { buildFinance, formatMoney } from "@/lib/football/finance";
+import { buildFinance } from "@/lib/football/finance";
 import { evaluateBoard } from "@/lib/football/board";
 import { presidentName } from "@/lib/football/president";
 import { calculateStandings } from "@/lib/football/table";
 import { teamRating, type Player } from "@/lib/football/squads";
-import { kitOf } from "@/lib/football/kits";
 import { loadTransferState } from "@/lib/football/transfers";
 import { settleOnServer } from "@/lib/football/serverPlay";
 import { currentMatchday } from "@/lib/football/useTransfers";
@@ -36,6 +35,7 @@ const CUP_SHORT: Record<number, string> = { 0: "Qualifying", 1: "R16", 2: "QF", 
 type TrophyCounts = { league: number; league_cup: number; objective: number };
 import { summarizeSeason, recordSeasonTrophies, type SeasonSummary } from "@/lib/football/achievements";
 import { activeSeason, seasonLabel } from "@/lib/football/season";
+import DashboardView from "./DashboardView";
 import "./dashboard.css";
 import "./dashboard-zed.css";
 
@@ -90,15 +90,6 @@ function useCountUp(target: number | null, ms = 1100) {
   return value;
 }
 
-
-/** "#a50044" -> "rgba(165,0,68,.17)", so a club colour can tint a row */
-function hexA(hex: string, a: number) {
-  const h = (hex || "").replace("#", "");
-  const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
-  const n = parseInt(full, 16);
-  if (!Number.isFinite(n)) return `rgba(227,178,88,${a})`;
-  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
-}
 
 /** the kick-off pill: "2D 04H 18M", or null once the match has started */
 function kickoffIn(iso: string | null, _tick: number): string | null {
@@ -432,7 +423,6 @@ export default function DashboardPage() {
     const id = setInterval(() => setTick((t) => t + 1), 1000);
     return () => clearInterval(id);
   }, []);
-  const shownBalance = useCountUp(balance);
   const shownRating = useCountUp(mySquad.length ? teamRating(mySquad) : null, 900);
 
   if (loading) {
@@ -475,7 +465,6 @@ export default function DashboardPage() {
   const clockTime = kickoffTime(nextMatch?.kickoff ?? null);
   const clockDay = kickoffDay(nextMatch?.kickoff ?? null);
   const venue = nextMatch ? (nextMatch.home ? club.stadium : opp?.stadium ?? leagueName) : null;
-  const best = [...mySquad].sort((a, b) => b.rating - a.rating).slice(0, 3);
   const wins = form.filter((f) => f === "W").length;
   const formWord = !form.length ? "Pre-season" : wins >= 4 ? "On fire" : wins === 3 ? "On form" : wins === 2 ? "Steady" : wins === 1 ? "Wobbling" : "Off colour";
 
@@ -497,155 +486,46 @@ export default function DashboardPage() {
       })
     : null;
 
-  const row = (r: Row, rank: number, mine: boolean) => {
-    const [c1, c2] = kitOf(r.clubId);
-    return (
-      <li
-        key={r.clubId}
-        className={`dx-trow r${rank <= 5 ? rank : 5}${mine ? " is-me" : ""}`}
-      >
-        <span className="dx-rail" style={{ background: `linear-gradient(180deg,${c1},${c2})` }} aria-hidden="true" />
-        <span className="dx-rk">{rank}</span>
-        <span className="dx-cl">
-          <span className="dx-lg" style={{ boxShadow: `0 0 0 1.2px ${hexA(c1, 0.62)}, 0 3px 7px rgba(0,0,0,.42)` }}>
-            <img src={r.logo} alt="" />
-          </span>
-          <span className="dx-nm">{r.name}</span>
-        </span>
-        <span className="dx-pl">{r.played}</span>
-        <span className="dx-pt">{r.points}</span>
-      </li>
-    );
-  };
-
   return (
-    <main className="dx">
-      <div className="dx-haze" aria-hidden="true" />
+    <main className="dx zd">
       <TrophyCelebration />
 
-      <header className="dx-top">
-        <button type="button" className="dx-ico" onClick={() => setMenuOpen(true)} aria-label="Open game menu" aria-expanded={menuOpen} aria-controls="dx-drawer">
-          <Icon name="menu" size={22} />
-        </button>
-        <div className="dx-id">
-          <span className="dx-crest"><img src={club.logo} alt="" /></span>
-          <div>
-            <small>{leagueName}{season ? ` · ${seasonLabel(season)}` : ""}</small>
-            <strong>{club.name}</strong>
-          </div>
-        </div>
-        <span className="dx-grow" />
-        <button type="button" className="dx-pill dx-money" onClick={() => router.push("/game/finances")} aria-label="Open the finances">
-          <Icon name="wallet" size={15} />
-          <b>{balance !== null ? formatMoney(shownBalance) : "—"}</b>
-        </button>
-        {(nextMatch || seasonDone) && (
-          <span className="dx-pill dx-md">
-            <small>{nextMatch ? (nextMatch.cup ? "League Cup" : "Matchday") : "Season"}</small>
-            <b>{nextMatch ? (nextMatch.cup ? CUP_SHORT[nextMatch.cup.round] ?? "Cup" : nextMatch.matchday) : "Done"}</b>
-          </span>
-        )}
-      </header>
-
-      <div className="dx-body">
-        <section className="dx-match" aria-label="Next match">
-          <div className="dx-match-top">
-            <span>{nextMatch?.cup ? "League Cup" : leagueName}{venue ? ` · ${venue}` : ""}</span>
-            <em>{nextMatch ? "Next up" : seasonDone ? "Season finished" : "Pre-season"}</em>
-          </div>
-
-          <div className={`dx-match-mid${nextMatch ? "" : " is-single"}`}>
-            <div className="dx-team">
-              <span className="dx-plate"><img src={homeClub?.logo} alt="" /></span>
-              <strong>{homeClub?.name ?? club.name}</strong>
-            </div>
-            <div className="dx-ko">
-              <b className={clockTime ? undefined : "is-small"}>{clockTime ?? (seasonDone ? "Done" : "TBC")}</b>
-              {timeLeft && <span className="dx-cd"><i aria-hidden="true" />Kick-off in <b>{timeLeft}</b></span>}
-              <small>{clockDay ?? (nextMatch ? "Kick-off time to be set" : seasonDone ? "The season is over" : "Waiting for the calendar")}</small>
-            </div>
-            {nextMatch && (
-              <div className="dx-team">
-                {awayClub ? <span className="dx-plate"><img src={awayClub.logo} alt="" /></span> : <span className="dx-plate is-blank" />}
-                <strong>{awayClub?.name ?? "—"}</strong>
-              </div>
-            )}
-          </div>
-
-          {form.length > 0 && (
-            <ul className="dx-form" aria-label={`Last ${form.length} results, newest first`}>
-              {form.map((r, i) => <li key={i} className={`is-${r}`}>{r}</li>)}
-            </ul>
-          )}
-
-          <div className="dx-match-actions">
-            {/* with a fixture waiting, this goes straight into the match; with none, the match centre */}
-            <button type="button" className="dx-cta" onClick={() => router.push(nextMatch ? (nextMatch.cup ? "/game/cup" : "/game/fixtures?play=1") : "/game/fixtures")}>
-              {seasonDone && !nextMatch ? "See the season" : "Play match"}
-            </button>
-            <div className="dx-sub">
-              <button type="button" onClick={() => router.push("/game/tactics")}>Tactics</button>
-              <button type="button" onClick={() => router.push("/game/squad")}>Squad</button>
-            </div>
-          </div>
-        </section>
-
-        <aside className="dx-side">
-          <button type="button" className="dx-card dx-table" onClick={() => router.push("/game/standings")} aria-label="Open the league table">
-            <span className="dx-thead"><span>#</span><span>Club</span><span>P</span><span>Pts</span></span>
-            {top.length > 0 ? (
-              <ul className="dx-rows">
-                {top.map((r, i) => row(r, i + 1, r.clubId === club.id))}
-                {meOutside && myRow && <li className="dx-split" aria-hidden="true" />}
-                {meOutside && myRow && row(myRow, myIndex + 1, true)}
-              </ul>
-            ) : (
-              <span className="dx-empty">The table appears once your calendar is ready.</span>
-            )}
-          </button>
-
-          <div className="dx-tiles">
-            <button type="button" className="dx-tile" onClick={() => router.push("/game/squad")}>
-              <span className="dx-ring" aria-hidden="true"><b>{strength || "—"}</b></span>
-              <span className="dx-tile-txt"><small>Squad</small><b>{formWord}</b></span>
-            </button>
-            <button type="button" className="dx-tile" onClick={() => setTalkOpen(true)} aria-haspopup="dialog" aria-label={`كلم ${president}، رئيس ${club.name}`}>
-              <img className="dx-face" src="/images/president-static.webp" alt="" />
-              <span className="dx-tile-txt is-ar"><small>President</small><b>مستنيك في المكتب</b></span>
-              <span className="dx-chev" aria-hidden="true">›</span>
-            </button>
-          </div>
-        </aside>
-
-        {(form.length > 0 || best.length > 0) && (
-          <section className="dx-strip" aria-label="The run of form and the men carrying the side">
-            <div className="dx-sf">
-              <small>The run</small>
-              {form.length > 0 ? (
-                <ul className="dx-sf-row" aria-label={`Last ${form.length} results, newest first`}>
-                  {form.map((r, i) => <li key={i} className={`is-${r}`}>{r}</li>)}
-                </ul>
-              ) : (
-                <p className="dx-sf-none">No results yet this season.</p>
-              )}
-              <b>{formWord}</b>
-            </div>
-            {best.length > 0 && (
-              <div className="dx-sm">
-                <small>Key men</small>
-                <div className="dx-sm-row">
-                  {best.map((p) => (
-                    <button key={p.id} type="button" className="dx-pcard" onClick={() => router.push("/game/squad")}>
-                      <b>{p.rating}</b>
-                      <span>{p.name}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </section>
-        )}
-      </div>
+      <DashboardView
+        clubName={club.name}
+        clubLogo={club.logo}
+        leagueName={leagueName}
+        season={season ? seasonLabel(season) : ""}
+        pillLabel={nextMatch ? (nextMatch.cup ? "League Cup" : "Matchday") : seasonDone ? "Season" : "Matchday"}
+        pillValue={nextMatch ? (nextMatch.cup ? CUP_SHORT[nextMatch.cup.round] ?? "Cup" : String(nextMatch.matchday)) : seasonDone ? "Done" : "—"}
+        myClubId={club.id}
+        match={{
+          comp: nextMatch?.cup ? "League Cup" : leagueName,
+          venue,
+          home: { name: homeClub?.name ?? club.name, logo: homeClub?.logo },
+          away: nextMatch ? { name: awayClub?.name ?? "—", logo: awayClub?.logo } : null,
+          time: clockTime,
+          day: clockDay,
+          countdown: timeLeft,
+          live: Boolean(nextMatch),
+        }}
+        rows={top}
+        me={myRow}
+        meOutside={meOutside}
+        myRank={myIndex >= 0 ? myIndex + 1 : null}
+        squadRating={strength}
+        formWord={formWord}
+        president={president}
+        menuOpen={menuOpen}
+        onMenu={() => setMenuOpen(true)}
+        onBack={() => {
+          if (window.history.length > 1) router.back();
+          else router.push("/game/myteams");
+        }}
+        onPlay={() => router.push(nextMatch ? (nextMatch.cup ? "/game/cup" : "/game/fixtures?play=1") : "/game/fixtures")}
+        onTactics={() => router.push("/game/tactics")}
+        onSquad={() => router.push("/game/squad")}
+        onPresident={() => setTalkOpen(true)}
+      />
 
       {menuOpen && <div className="dx-scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
       <aside id="dx-drawer" className={`dx-drawer ${menuOpen ? "is-open" : ""}`} aria-label="Game menu" aria-hidden={!menuOpen} inert={!menuOpen}>
