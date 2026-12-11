@@ -263,6 +263,48 @@ export function presidentReply(text: string, f: PresFacts, turn: number): PresRe
   return answer(reading.intent, f, { text: reading.named, turn });
 }
 
+/**
+ * One turn, with the model when the project has a key and from the save when it does not.
+ * The route answers "local" the moment there is no key, so this costs one quick round trip.
+ */
+export async function presidentReplyAsync(
+  text: string,
+  f: PresFacts,
+  turn: number,
+  history: PresMsg[]
+): Promise<PresReply> {
+  const local = presidentReply(text, f, turn);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 9000);
+  try {
+    const res = await fetch("/api/president", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      signal: controller.signal,
+      body: JSON.stringify({
+        message: text,
+        facts: { ...f, squad: { ...f.squad, best: f.squad.best.slice(0, 12) } },
+        history: history.slice(-10).map((m) => ({ from: m.from, text: m.text })),
+      }),
+    });
+    if (!res.ok) return local;
+    const data = (await res.json()) as { source?: string; lines?: unknown; mood?: unknown };
+    if (data?.source === "model" && Array.isArray(data.lines)) {
+      const lines = data.lines.filter((l): l is string => typeof l === "string" && l.trim().length > 0).slice(0, 3);
+      if (lines.length) {
+        const moods: PresReply["mood"][] = ["warm", "calm", "serious", "angry"];
+        const mood = moods.includes(data.mood as PresReply["mood"]) ? (data.mood as PresReply["mood"]) : local.mood;
+        return { lines, mood, intent: local.intent };
+      }
+    }
+  } catch {
+    /* no route, no network, or too slow: he answers from the save */
+  } finally {
+    clearTimeout(timer);
+  }
+  return local;
+}
+
 export function openingLines(f: PresFacts, returning: boolean): string[] {
   return greeting(f, returning);
 }
@@ -340,4 +382,4 @@ export async function loadChatRemote(key: string): Promise<PresMsg[] | null> {
   } catch {
     return null;
   }
-   }
+}
