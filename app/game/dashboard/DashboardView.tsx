@@ -11,7 +11,7 @@ export type ZdRow = {
   points: number;
 };
 
-export type ZdSide = { name: string; logo?: string };
+export type ZdSide = { name: string; logo?: string; id?: string };
 
 export type ZdMatch = {
   /** "Egyptian Premier League" or "League Cup" */
@@ -56,6 +56,8 @@ export type ZdViewProps = {
   onPlay: () => void;
   onTactics: () => void;
   onSquad: () => void;
+  onLeague: () => void;
+  onClub: (id: string) => void;
   onPresident: () => void;
 };
 
@@ -75,14 +77,22 @@ function Row({ r, rank, mine }: { r: ZdRow; rank: number; mine: boolean }) {
   );
 }
 
-function Team({ side }: { side: ZdSide }) {
-  return (
-    <div className="zd-team">
+function Team({ side, onClub }: { side: ZdSide; onClub?: (id: string) => void }) {
+  const inner = (
+    <>
       <span className="zd-tile">{side.logo ? <img src={side.logo} alt="" /> : null}</span>
       <strong>{side.name}</strong>
       <i className="zd-rule" aria-hidden="true" />
-    </div>
+    </>
   );
+  if (side.id && onClub) {
+    return (
+      <button type="button" className="zd-team zd-team-btn" onClick={() => onClub(side.id as string)} aria-label={`Open ${side.name}`}>
+        {inner}
+      </button>
+    );
+  }
+  return <div className="zd-team">{inner}</div>;
 }
 
 export default function DashboardView(p: ZdViewProps) {
@@ -133,7 +143,7 @@ export default function DashboardView(p: ZdViewProps) {
             </div>
 
             <div className={`zd-mmid${m.away ? "" : " is-single"}`}>
-              <Team side={m.home} />
+              <Team side={m.home} onClub={p.onClub} />
               <div className="zd-ko">
                 <b className={m.time ? undefined : "is-small"}>{m.time ?? "TBC"}</b>
                 {m.countdown ? (
@@ -144,7 +154,7 @@ export default function DashboardView(p: ZdViewProps) {
                 ) : null}
                 {m.day ? <small>{m.day}</small> : null}
               </div>
-              {m.away ? <Team side={m.away} /> : null}
+              {m.away ? <Team side={m.away} onClub={p.onClub} /> : null}
             </div>
 
             <div className="zd-actions">
@@ -162,7 +172,7 @@ export default function DashboardView(p: ZdViewProps) {
         </section>
 
         <div className="zd-right">
-          <section className="zd-card zd-table" aria-label="League table">
+          <button type="button" className="zd-card zd-table" onClick={p.onLeague} aria-label="Open the league table">
             <div className="zd-thead">
               <span>#</span>
               <span />
@@ -181,7 +191,7 @@ export default function DashboardView(p: ZdViewProps) {
                 </>
               ) : null}
             </div>
-          </section>
+          </button>
 
           <div className="zd-bottom">
             <button type="button" className="zd-card zd-squad" onClick={p.onSquad} aria-label="Open the squad">
