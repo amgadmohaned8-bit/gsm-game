@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import SettingsApplier from "@/components/SettingsApplier";
+import LoadWatchdog from "@/components/LoadWatchdog";
 import StageFrame from "./StageFrame";
 import KickoffNotifier from "@/components/KickoffNotifier";
 import FriendNotices from "@/components/FriendNotices";
@@ -26,6 +27,7 @@ export default function GameLayout({ children }: { children: ReactNode }) {
       <PushRegister />
       <PrefsSync />
       <SettingsApplier />
+      <LoadWatchdog />
     </StageFrame>
   );
 }
