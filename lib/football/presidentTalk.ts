@@ -17,7 +17,7 @@ import { presidentName } from "@/lib/football/president";
 import { getTier, tierProfiles } from "@/lib/football/finance";
 import { teamRating, type Player } from "@/lib/football/squads";
 import { pushPref } from "@/lib/prefsSync";
-import { answer, greeting, chipsFor, moodOf, type Form, type PresFacts, type PresReply } from "@/lib/football/presidentLines";
+import { answer, greeting, chipsFor, moodOf, whenWords, type Form, type PresFacts, type PresReply } from "@/lib/football/presidentLines";
 
 export type PresMsg = { id: number; from: "pres" | "me"; text: string; at: number };
 
@@ -284,7 +284,12 @@ export async function presidentReplyAsync(
       signal: controller.signal,
       body: JSON.stringify({
         message: text,
-        facts: { ...f, squad: { ...f.squad, best: f.squad.best.slice(0, 12) } },
+        facts: {
+          ...f,
+          // the kick-off goes over as words the model can say, not as a raw ISO stamp
+          next: f.next ? { ...f.next, when: whenWords(f.next.kickoff) } : null,
+          squad: { ...f.squad, best: f.squad.best.slice(0, 12) },
+        },
         history: history.slice(-10).map((m) => ({ from: m.from, text: m.text })),
       }),
     });
