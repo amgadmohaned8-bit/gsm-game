@@ -617,4 +617,29 @@ html, body { background: #05070a; }
   .gsm-teal .lu .lu-pitch > .lu-line > .fc-card .fc-name { font-size: max(9px, 1.45cqh); right: 30%; }
   .gsm-teal .lu .lu-pitch > .lu-line > .fc-card .fc-pos { font-size: max(7px, 1.2cqh); letter-spacing: .1em; }
   .gsm-teal .lu .lu-pitch > .lu-line > .fc-card .fc-rate { font-size: max(10px, 2cqh); }
-                           }
+}
+
+/* ============================================================================
+   Part 3 · the desk: a screen fits the window exactly. No scrollbar on a
+   desktop, no empty band under the content, nothing clipped to make it fit.
+   A phone scrolls, which is expected; this block never applies there.
+   ========================================================================== */
+@media (min-width: 761px) {
+  /* My Team: the two columns reach the floor, the four slots take the slack */
+  .gsm-teal > main.mt { height: 100dvh; min-height: 0; overflow: hidden; }
+  .gsm-teal .mt { height: 100dvh; overflow: hidden; }
+  .gsm-teal .mt-stage {
+    flex: 1 1 auto; min-height: 0;
+    display: flex; flex-direction: column;
+    padding-bottom: 16px;
+  }
+  .gsm-teal .mt-layout { flex: 1 1 auto; min-height: 0; align-items: stretch; }
+  .gsm-teal .mt-profile { grid-template-rows: auto 1fr; min-height: 0; }
+  .gsm-teal .mt-tiles { grid-auto-rows: minmax(78px, 1fr); }
+  .gsm-teal .mt-slots { display: flex; flex-direction: column; min-height: 0; }
+  .gsm-teal .mt-grid { flex: 1 1 auto; min-height: 0; grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  .gsm-teal .mt-slot { min-height: 0; }
+
+  /* Lineups: the field already fills the window; this keeps it from spilling */
+  .gsm-teal > main.lu { height: 100dvh; min-height: 0; overflow: hidden; }
+}
