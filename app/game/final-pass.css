@@ -858,3 +858,27 @@ html .lg .lg-aura.is-on {
   background-image: none !important;
   background: none !important;
 }
+
+/* ============================================================
+   Part 9 - hotfix: the no-scroll lock stays only on the screens that fit
+   ============================================================ */
+@media (max-width: 760px), (orientation: landscape) and (max-height: 430px) {
+  html:not(:has(main.lu)):not(:has(.lg)),
+  body:not(:has(main.lu)):not(:has(.lg)) {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    overflow-y: auto !important;
+  }
+  html:not(:has(main.lu)):not(:has(.lg)) .gsm-teal {
+    height: auto !important;
+    min-height: 100dvh !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  html:not(:has(main.lu)):not(:has(.lg)) main {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}
