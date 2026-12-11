@@ -127,3 +127,16 @@
   .mt-plus { width: 40px; font-size: 28px; }
   .mt-add strong { font-size: 14px; }
 }
+
+/* landscape phone: the manager screen fits one screen, tiles never collide */
+@media (orientation: landscape) and (max-height: 430px) {
+  .mt-tiles { grid-auto-rows: minmax(0, 1fr) !important; gap: 6px !important; }
+  .mt-tile { height: auto !important; min-height: 0 !important; max-height: 100% !important; overflow: hidden !important; padding: 3px 6px !important; }
+  .mt-tile, .mt-tile * { font-size: 8px !important; line-height: 1.06 !important; }
+  .mt-tile > :first-child { font-size: 13px !important; line-height: 1 !important; }
+  .mt-crest { width: 34px !important; height: 34px !important; margin: 0 0 2px !important; }
+  .mt-club { font-size: 13px !important; line-height: 1.05 !important; }
+  .mt-league { font-size: 9px !important; }
+  .mt-status { font-size: 9px !important; padding: 1px 7px !important; margin: 1px 0 0 !important; }
+  .mt-go { min-height: 24px !important; margin-top: 2px !important; font-size: 10px !important; padding: 0 10px !important; }
+}
