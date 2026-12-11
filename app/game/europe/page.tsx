@@ -2,6 +2,7 @@
 
 import Flag from "@/components/Flag";
 import Link from "next/link";
+import { leagueRounds, leagueSeasonOver } from "@/lib/football/leagueGate";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -121,9 +122,10 @@ export default function EuropePage() {
   const entrants = useMemo(() => (setup ? entrantsOf(setup.comp_id, setup.english) : []), [setup]);
   const status = useMemo(() => (setup ? euroStatus(rows, myClub, entrants) : null), [rows, myClub, entrants, setup]);
   const next = status?.next ?? null;
-  const unlockAt = next ? EURO_UNLOCK[next.round_no] : 0;
+  // a European round opens once the league season is over, not on a matchday count
+  const unlockAt = leagueRounds(manager?.selected_league);
   const standalone = setup?.source === "standalone";
-  const ready = !!next && (standalone || progress >= unlockAt);
+  const ready = !!next && (standalone || leagueSeasonOver(progress, manager?.selected_league));
   const finished = !!status?.final;
   const mySquad = useMemo(() => [...(live && live.length ? live : squadOf(myClub))].sort((a, b) => b.rating - a.rating), [myClub, live]);
 
@@ -215,7 +217,7 @@ export default function EuropePage() {
               <span className="gx-slant">League</span>
             </h1>
             <p>
-              36 clubs in one table, 8 matches each against 8 different opponents. The top 8 go straight to the round of 16, 9th to 24th play off over two legs, and the rest are out. {standalone ? " Your own career: play every round when you are ready." : " It runs alongside your Premier League season: each round opens after a number of league matches."}
+              36 clubs in one table, 8 matches each against 8 different opponents. The top 8 go straight to the round of 16, 9th to 24th play off over two legs, and the rest are out. {standalone ? " Your own career: play every round when you are ready." : " It runs alongside your Premier League season: the European rounds open once your league season is over."}
             </p>
           </div>
 
@@ -223,7 +225,7 @@ export default function EuropePage() {
             <article className="fx-next gx-cut" aria-label="Your next match">
               <header>
                 <span>{euroRoundLabel(next.round_no)}</span>
-                <time>{ready ? "Ready" : `After league match ${unlockAt}`}</time>
+                <time>{ready ? "Ready" : "After the league season ends"}</time>
               </header>
               <div className="fx-versus">
                 <div className="fx-team">
@@ -239,7 +241,7 @@ export default function EuropePage() {
                 </div>
               </div>
               {leg1 && leg1.home_score !== null && <p className="cn-lock">First leg: {clubOf(leg1.home_club)?.name} {leg1.home_score}-{leg1.away_score} {clubOf(leg1.away_club)?.name}</p>}
-              {!ready && <p className="cn-lock">League matches played: {progress} of {unlockAt}. Play your league matches to open this round.</p>}
+              {!ready && <p className="cn-lock">League matches played: {progress} of {unlockAt}. Your league season has to finish before this round opens.</p>}
               <button type="button" className={`gx-btn fx-start ${ready ? "is-ready" : ""}`} disabled={!ready || saving} onClick={startMatch}>
                 {saving ? "Starting..." : ready ? "Start match" : "Locked"}
               </button>
