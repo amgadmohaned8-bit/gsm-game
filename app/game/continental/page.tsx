@@ -362,6 +362,8 @@ export default function ContinentalPage() {
         <MatchOverlay
           homeClub={playing.mine.match.home_club}
           awayClub={playing.mine.match.away_club}
+          homeXi={playing.mine.result.homeXi}
+          awayXi={playing.mine.result.awayXi}
           homeScore={playing.mine.result.home_score}
           awayScore={playing.mine.result.away_score}
           events={playing.mine.result.events}
