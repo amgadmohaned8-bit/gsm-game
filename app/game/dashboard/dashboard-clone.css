@@ -211,3 +211,59 @@
   /* the mockup has no bottom strip: retire it on desktop */
   main.dx .dx-strip { display: none; }
 }
+
+/* fine pass: match the mockup's proportions inside the right column */
+@media (min-width: 900px) {
+  main.dx .dx-tiles {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1.3fr);
+    gap: 18px;
+  }
+  main.dx .dx-tiles > .dx-tile { width: 100%; }
+  main.dx .dx-rows > li { min-height: 52px; }
+  main.dx .dx-match-top em { padding: 10px 20px; font-size: 11.5px; }
+  main.dx .dx-cd { font-size: 12px; padding: 8px 16px; }
+  main.dx .dx-tile-txt b { font-size: 24px; line-height: 1.08; white-space: nowrap; }
+  main.dx .dx-tile-txt { min-width: 0; }
+  main.dx .dx-face { width: 92px; height: 92px; }
+}
+
+/* crests must sit inside their cream plates: the old rim glow and the
+   oversized plate image are what spilled past the tile edge */
+@media (min-width: 900px) {
+  main.dx .dx-plate::before,
+  main.dx .dx-plate::after,
+  main.dx .dx-crest::before,
+  main.dx .dx-crest::after { display: none; }
+  main.dx .dx-plate,
+  main.dx .dx-crest { overflow: hidden; }
+  main.dx .dx-plate img,
+  main.dx .dx-crest img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    transform: none;
+    filter: none;
+  }
+}
+
+/* the president tile: photo, text and chevron in a row, text wrapping
+   inside its own column instead of running over the photo */
+@media (min-width: 900px) {
+  main.dx .dx-tiles > .dx-tile {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  main.dx .dx-tiles > .dx-tile > .dx-face {
+    position: static;
+    flex: 0 0 auto;
+  }
+  main.dx .dx-tile-txt { flex: 1 1 auto; min-width: 0; }
+  main.dx .dx-tile-txt b { white-space: normal; font-size: 23px; line-height: 1.12; }
+  main.dx .dx-chev { margin-left: auto; flex: 0 0 auto; }
+}
