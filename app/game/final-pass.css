@@ -1,3 +1,854 @@
+/* final pass · 2026-12-11 · loaded last in app/game/layout.tsx. Part 1: every declaration in the app that still carried a violet or purple colour, re-stated in the approved brass-on-graphite palette (colour declarations only, so no rule is restated and no layout changes). Part 2: the band kill, the ground that fills the window, the narrow-width layout, the crest on a transparent ground, and a horizontal bench header. Part 3: the desktop fits the window, no scrollbar, no empty band. */
+.gsm-teal .ac { --hard: #c9a15c }
+.gsm-teal .ac-bg { background:
+  radial-gradient(circle at 20% 10%, rgba(255,194,51,.22), transparent 38%), radial-gradient(circle at 85% 30%, rgba(201, 161, 92,.25), transparent 42%),
+  radial-gradient(circle at 50% 100%, rgba(63,169,255,.22), transparent 45%), #121a33 }
+.gsm-teal .ad, .gsm-teal .ad-center { color: #efe7d8 }
+.gsm-teal .ad-center p { color: #e8d09b }
+.gsm-teal .ad-btn { border: 1px solid #a97a35; background: #14181c; color: #efe7d8 }
+.gsm-teal .ad-btn:hover { background: #1d232a; border-color: #c9a15c }
+.gsm-teal .ad button:focus-visible, .gsm-teal .ad input:focus-visible { outline: 3px solid #e8d09b }
+.gsm-teal .ad-top small { color: #e8d09b }
+.gsm-teal .ad-tabs button { border: 1px solid #a97a35; background: #14181c; color: #efe7d8 }
+.gsm-teal .ad-tabs button[aria-selected="true"] { background: #c9a15c; border-color: #efe7d8; color: #14181c }
+.gsm-teal .ad-cards article { border: 1px solid #1d232a; background: linear-gradient(160deg, #14181c, #14181c) }
+.gsm-teal .ad-cards small { color: #e8d09b }
+.gsm-teal .ad-cards span { color: #c9a15c }
+.gsm-teal .ad-search { border: 1px solid #a97a35; background: #0b0e12; color: #efe7d8 }
+.gsm-teal .ad-row { background: #14181c }
+.gsm-teal button.ad-row:hover { background: #14181c; border-color: #a97a35 }
+.gsm-teal .ad-row.is-open { border-color: #c9a15c; background: #14181c }
+.gsm-teal .ad-head { color: #c9a15c }
+.gsm-teal .ad-row small { color: #c9a15c }
+.gsm-teal .ad-empty, .gsm-teal .ad-note { color: #e8d09b }
+.gsm-teal .ad-rooms article { border: 1px solid #1d232a; background: #14181c }
+.gsm-teal .ad-rooms small { color: #c9a15c }
+.gsm-teal .ad-md { color: #e8d09b }
+.gsm-teal .ad-md b { color: #efe7d8 }
+.gsm-teal .ad-rooms li button { background: #14181c; color: #efe7d8 }
+.gsm-teal .ad-rooms li button:hover { background: #1d232a }
+.gsm-teal .ad-flag { border: 1px solid #1d232a; background: #14181c }
+.gsm-teal .ad-flag:hover { background: #14181c }
+.gsm-teal .ad-flag em { background: #a97a35 }
+.gsm-teal .ad-flag small { color: #c9a15c }
+.gsm-teal .ad-drawer { background: #0b0e12; border-left: 2px solid #a97a35 }
+.gsm-teal .ad-drawer small { color: #c9a15c }
+.gsm-teal .ad-body h3 { color: #e8d09b }
+.gsm-teal .ad-body p { color: #efe7d8 }
+.gsm-teal .ad-line { border-bottom: 1px solid #14181c }
+.gsm-teal .ad-line b { color: #efe7d8 }
+.gsm-teal .ad-line small { color: #c9a15c }
+.gsm-teal .ad-chip { background: #14181c }
+.gsm-teal .ad-mwho p { color: #c9a15c }
+.gsm-teal .ad-mrow { background: #14181c }
+.gsm-teal .ad-mrow small { color: #c9a15c }
+.gsm-teal .ad-mhead { color: #e8d09b }
+.gsm-teal .ad-mhead small { color: #c9a15c }
+.gsm-teal .ad-mhead .net { color: #e8d09b }
+.gsm-teal .ad-mrow.is-focus { box-shadow: inset 0 0 0 1px #c9a15c }
+.gsm-teal .ad-mrow.is-red.is-focus { box-shadow: inset 3px 0 0 #EF4444, inset 0 0 0 1px #c9a15c }
+.gsm-teal .ad-mtotal { background: #14181c; border: 1px solid #a97a35 }
+.gsm-teal .ad-mtotal small { color: #e8d09b }
+.gsm-teal .ad-verdict { border: 1px solid #1d232a; background: #14181c }
+.gsm-teal .ad-verdict p { color: #e8d09b }
+.gsm-teal .ad-verdict p b { color: #efe7d8 }
+.gsm-teal .an { --gold: #c9a15c; --gold-hi: #e8d09b; --gold-lo: #a97a35; --edge: #a97a35 }
+.gsm-teal .an-btn { color: #14181c }
+.gsm-teal .aw { --gold: #c9a15c; --gold-hi: #e8d09b; --gold-lo: #a97a35; --edge: #a97a35 }
+.gsm-teal .aw-bg { background: radial-gradient(ellipse 60% 45% at 50% 0%, rgba(201, 161, 92, .22), transparent 70%), linear-gradient(180deg, #0d0c09, #060606 60%) }
+.gsm-teal .aw-seasons button.is-on { color: #14181c }
+.gsm-teal .aw-btn { color: #14181c }
+.gsm-teal .aw-pl.is-mine { background: rgba(201, 161, 92, .14) }
+.gsm-teal .bk-shade { background: radial-gradient(ellipse 50% 40% at 85% 8%, rgba(201, 161, 92, 0.2), transparent 70%), linear-gradient(180deg, rgba(4, 6, 10, 0.45), var(--ink-0) 92%) }
+.gsm-teal .bd-shade { background: radial-gradient(ellipse 50% 40% at 15% 0%, rgba(201, 161, 92,.18), transparent 70%), linear-gradient(180deg, rgba(4,6,10,.5), var(--ink-0) 92%) }
+.gsm-teal .cn-tools a { border: 1px solid rgba(232, 208, 155, 0.4); color: #e8d09b }
+html .gsm-teal > main.dx { background:
+    radial-gradient(72% 52% at 50% -14%, rgba(201, 161, 92, 0.34), transparent 62%),
+    radial-gradient(90% 68% at 92% -6%, rgba(169, 122, 53, 0.24), transparent 58%),
+    radial-gradient(86% 62% at 4% 106%, rgba(34, 96, 148, 0.26), transparent 64%),
+    linear-gradient(180deg, #070812, #04050a 72%) }
+.gsm-teal .dx { --dz-ink: #efe7d8; --dz-mut: #e8d09b; --dz-dim: #c9a15c }
+.gsm-teal .dx-haze { background:
+    radial-gradient(ellipse 52% 40% at 16% -8%, rgba(150, 160, 255, 0.18), transparent 66%),
+    radial-gradient(ellipse 54% 42% at 86% -4%, rgba(201, 161, 92, 0.16), transparent 68%),
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.014) 0 1px, transparent 1px 9px),
+    radial-gradient(ellipse 120% 90% at 50% 40%, transparent 40%, rgba(0, 0, 0, 0.55) 100%),
+    linear-gradient(180deg, #080a15, #05060b 76%) }
+.gsm-teal .dx-md small { color: #efe7d8 }
+.gsm-teal .dx-match { background:
+    radial-gradient(58% 108% at 6% -34%, rgba(232, 208, 155, 0.17), transparent 62%),
+    radial-gradient(58% 108% at 94% -34%, rgba(232, 208, 155, 0.12), transparent 62%),
+    radial-gradient(140% 110% at 50% 108%, rgba(0, 0, 0, 0.5), transparent 58%),
+    radial-gradient(130% 96% at 50% -18%, rgba(201, 161, 92, 0.26), transparent 68%),
+    linear-gradient(180deg, rgba(34, 36, 62, 0.94), rgba(9, 10, 19, 0.96)) }
+.gsm-teal .dx-match::after { box-shadow: inset 0 0 70px rgba(201, 161, 92, 0.05) }
+.gsm-teal .dx-plate::before { background: radial-gradient(circle at 50% 48%, rgba(232, 208, 155, 0.2), rgba(201, 161, 92, 0.09) 46%, transparent 66%) }
+.gsm-teal .dx-ko > b { text-shadow: 0 3px 0 rgba(0, 0, 0, 0.45), 0 0 34px rgba(201, 161, 92, 0.22) }
+.gsm-teal .dx-sub button { color: #efe7d8 }
+.gsm-teal .dx-trow.r4 .dx-rk { background: linear-gradient(180deg, #e8d09b, #c9a15c 55%, #a97a35); color: #14181c }
+.gsm-teal .dx-nm { color: #efe7d8 }
+.gsm-teal .dx-trow.is-me { background:
+    linear-gradient(90deg, rgba(169, 122, 53, 0.5), rgba(29, 35, 42, 0.34) 62%, rgba(240, 200, 119, 0.14)),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02)) }
+.gsm-teal .dx-tile { background:
+    radial-gradient(120% 90% at 50% -10%, rgba(201, 161, 92, 0.22), transparent 64%),
+    var(--dz-glass-soft) }
+.gsm-teal .appointment-page .club-appointment-card { background:
+    radial-gradient(80% 50% at 50% 22%, rgba(201, 161, 92, 0.14), transparent 70%),
+    linear-gradient(155deg, var(--ink-3), var(--ink-1) 80%) }
+.gsm-teal .appointment-page .club-logo-frame { border: 1px solid rgba(232, 208, 155, 0.4) }
+.gsm-teal .appointment-page .appointment-confirm-button { box-shadow: 0 10px 30px rgba(201, 161, 92, 0.2) }
+.gsm-teal .appointment-page .appointment-confirm-button:hover:not(:disabled) { box-shadow: 0 16px 38px rgba(201, 161, 92, 0.3) }
+.gsm-teal .fn-shade { background: radial-gradient(ellipse 60% 45% at 80% 10%, rgba(201, 161, 92, 0.16), transparent 70%), linear-gradient(180deg, rgba(4, 6, 10, 0.5), var(--ink-0) 88%) }
+.gsm-teal .fx-shade { background: radial-gradient(ellipse 55% 50% at 78% 20%, rgba(201, 161, 92, 0.18), transparent 70%), linear-gradient(180deg, rgba(4, 6, 10, 0.5), var(--ink-0) 90%) }
+@keyframes fx-glow { .gsm-teal 50% { filter: brightness(1.2) drop-shadow(0 0 18px rgba(232, 208, 155, 0.7)) } }
+.gsm-teal .fx-rows li.is-next { background: linear-gradient(90deg, rgba(201, 161, 92, 0.2), transparent) }
+.gsm-teal .fx-match-bg { background: radial-gradient(ellipse 70% 60% at 50% 0%, rgba(63, 215, 154, 0.2), transparent 70%), radial-gradient(ellipse 50% 40% at 50% 100%, rgba(201, 161, 92, 0.14), transparent 70%) }
+.gsm-teal .fx-feed li[data-type="goal"] { background: linear-gradient(90deg, rgba(201, 161, 92, 0.28), rgba(201, 161, 92, 0.06)) }
+.gsm-teal .fx-round-list li.is-mine { background: rgba(201, 161, 92, 0.1) }
+.gsm-teal button.fx-state.is-play { background: #c9a15c }
+.gsm-teal button.fx-state.is-play:focus-visible { outline: 3px solid #efe7d8 }
+.gsm-teal .lg { --lc: #a97a35; --lc2: #c9a15c }
+.gsm-teal .mgr-next li.t-hard { background: #efe7d8 }
+.gsm-teal .mgr-medals li.t-hard { background: #c9a15c }
+.gsm-teal .mgr-cab { background: linear-gradient(180deg, #14181c, #0b0e12) }
+.gsm-teal .mgr-trophy { background: radial-gradient(ellipse 70% 90% at 50% 0%, rgba(255,236,170,.2), rgba(20, 24, 28,.2) 70%, transparent), linear-gradient(180deg, #15204A, #0A1030) }
+.gsm-teal .mt-card { background: linear-gradient(180deg, #14181c, var(--panel-solid) 70%) }
+.gsm-teal .mt-avatar { box-shadow: 0 0 0 6px rgba(201, 161, 92, .14), 0 0 30px rgba(201, 161, 92, .25) }
+.gsm-teal .mt-shield { background: linear-gradient(180deg, #e8d09b, var(--mint)) }
+.gsm-teal .mt-xp-bar i b { background: linear-gradient(90deg, #a97a35, var(--mint)) }
+.gsm-teal .mt-art { color: rgba(201, 161, 92, .18) }
+.gsm-teal .mt-slot { --c1: #c9a15c; --c2: #14181c; background: radial-gradient(ellipse 90% 70% at 50% 0%, color-mix(in srgb, var(--c1) 34%, transparent), transparent 70%), linear-gradient(180deg, #14181c, var(--panel-solid)) }
+.gsm-teal .mt-slot.is-active { box-shadow: 0 0 0 1px var(--mint), 0 0 28px rgba(201, 161, 92, .2) }
+.gsm-teal .is-active .mt-kind { border-color: rgba(201, 161, 92, .5) }
+.gsm-teal .mt-go { background: linear-gradient(135deg, var(--mint), #a97a35) }
+.gsm-teal .mt-add { border-color: rgba(201, 161, 92, .35); background: rgba(20, 24, 28, .45) }
+.gsm-teal .mt-plus { background: rgba(201, 161, 92, .08) }
+html .gsm-teal { accent-color: #c9a15c }
+html .gsm-teal ::selection { background: rgba(201, 161, 92, 0.45) }
+html .gsm-teal :focus-visible { outline: 2px solid #e8d09b }
+html .gsm-teal input:focus, html .gsm-teal select:focus, html .gsm-teal textarea:focus { border-color: #c9a15c; box-shadow: 0 0 0 3px rgba(201, 161, 92, 0.28) }
+html .gsm-teal * { scrollbar-color: rgba(201, 161, 92, 0.5) transparent }
+html .gsm-teal *::-webkit-scrollbar-thumb { background: rgba(201, 161, 92, 0.5) }
+.gsm-teal .st-switch[aria-checked="true"] i { background: rgba(201, 161, 92, 0.3) }
+.gsm-teal .sc-story em { background: #c9a15c }
+.gsm-teal .sc-ring { background: conic-gradient(from 210deg, #ffe08a, #c9a15c, #ff7a45, #c9a15c, #ffe08a) }
+.gsm-teal .sc-ava.is-you, .gsm-teal .sc-ava.is-manager { background: conic-gradient(#ffe08a, #c9a15c, #ff7a45, #c9a15c, #ffe08a) }
+.gsm-teal .sc-tone.is-fiery { background: rgba(201, 161, 92, 0.4) }
+.gsm-teal .sc-tone.is-confident { background: rgba(201, 161, 92, 0.4) }
+.gsm-teal .sc-actions .is-liked { color: #c9a15c }
+.gsm-teal .lu { --gold: #c9a15c; --gold-hi: #e8d09b; --gold-lo: #a97a35; --edge: #a97a35; --panel: #14181c }
+.gsm-teal .lu-bg { background: radial-gradient(1000px 520px at 50% 0, #1d232a 0, transparent 68%), #09060F }
+.gsm-teal .lu-top { background: rgba(20, 24, 28, .92); border-bottom: 2px solid #a97a35 }
+.gsm-teal .lu-title small { color: #e8d09b }
+.gsm-teal .lu-title strong, .gsm-teal .lu-bhead strong, .gsm-teal .lu-sheet > header strong, .gsm-teal .lu-col h3 { color: #efe7d8 }
+.gsm-teal .lu-kpis div { background: #0b0e12; border-color: #a97a35 }
+.gsm-teal .lu-kpis dt { color: #e8d09b }
+.gsm-teal .lu-kpis dd { color: #e8d09b }
+.gsm-teal .lu-icon, .gsm-teal .lu-btn, .gsm-teal .lu-toggle { color: #efe7d8; border-color: #a97a35; background: #14181c; box-shadow: 0 4px 0 #0b0e12 }
+.gsm-teal .lu-icon:hover, .gsm-teal .lu-btn:hover, .gsm-teal .lu-toggle:hover { background: #1d232a; border-color: #c9a15c; box-shadow: 0 2px 0 #0b0e12 }
+.gsm-teal .lu-btn b { background: #e8d09b; color: #14181c }
+.gsm-teal .lu-btn.is-gold { color: #14181c; background: linear-gradient(180deg, #e8d09b, #c9a15c); border-color: #e8d09b; box-shadow: 0 4px 0 #a97a35 }
+.gsm-teal .lu-btn.is-gold:hover { background: linear-gradient(180deg, #efe7d8, #c9a15c); box-shadow: 0 2px 0 #a97a35 }
+.gsm-teal .lu-btn.is-gold b { background: #14181c; color: #e8d09b }
+.gsm-teal .lu-forms { background: #14181c; border-color: #a97a35 }
+.gsm-teal .lu-forms button { background: #14181c; border-color: #a97a35 }
+.gsm-teal .lu-forms .is-on { background: #c9a15c; border-color: #efe7d8; color: #14181c }
+.gsm-teal .lu-hint { color: #e8d09b }
+.gsm-teal .lu-pitch { border: 1px solid #a97a35 }
+.gsm-teal .fc-card { --edge-c: #c9a15c; background: linear-gradient(165deg, #1d232a 0%, #14181c 100%) }
+.gsm-teal .fc-card.t-elite { --edge-c: #efe7d8; --num: #efe7d8 }
+.gsm-teal .fc-card.t-high { --edge-c: #e8d09b }
+.gsm-teal .fc-card.t-low { --edge-c: #a97a35 }
+.gsm-teal .fc-pos { color: #efe7d8 }
+.gsm-teal .fc-card.is-off .fc-pos { color: #14181c }
+.gsm-teal .fc-name { background: linear-gradient(180deg, #efe7d8, #e8d09b); color: #14181c }
+.gsm-teal .fc-pk { color: #a97a35 }
+.gsm-teal .fc-card.is-picked { box-shadow: 0 0 0 3px rgba(232, 208, 155, .55), 0 0 22px rgba(232, 208, 155, .9), 0 10px 16px rgba(0, 0, 0, .5) }
+.gsm-teal .lu-picks button { border: 1px solid #a97a35; background: #14181c; color: #efe7d8 }
+.gsm-teal .lu-sheet { background: linear-gradient(180deg, #1d232a, #09060F 75%); border-color: #a97a35 }
+.gsm-teal .lu-empty { border-color: #a97a35; color: #e8d09b }
+.gsm-teal .lu-tabs button { background: #14181c; border-color: #a97a35; color: #efe7d8; box-shadow: 0 3px 0 #0b0e12 }
+.gsm-teal .lu-tabs .is-on { background: #c9a15c; border-color: #efe7d8; color: #14181c; box-shadow: 0 3px 0 #a97a35 }
+.gsm-teal .fc-photo { background: radial-gradient(ellipse at 50% 85%, rgba(232, 208, 155, .45), transparent 70%) }
+.gsm-teal .lu { --kit: #c9a15c; --kit-2: #e8d09b }
+.gsm-teal .lu-icon, .gsm-teal .lu-btn, .gsm-teal .lu-toggle { color: #efe7d8 }
+.gsm-teal .lu-forms { background: #14181c }
+.gsm-teal .fc-card { background:
+    radial-gradient(ellipse 70% 46% at 50% 14%, color-mix(in srgb, var(--kit) 46%, transparent), transparent 76%),
+    radial-gradient(ellipse 90% 42% at 50% 104%, color-mix(in srgb, var(--kit) 34%, transparent), transparent 72%),
+    linear-gradient(180deg, #14181c 0%, #0a0b12 62%) }
+.gsm-teal .lu-picks button { color: #efe7d8 }
+.gsm-teal .lu-sheet { background: linear-gradient(180deg, #14181c, #0a0b12 64%) }
+.gsm-teal .lu-toggle { color: #efe7d8 }
+.gsm-teal .lu-card[data-pos="FW"] .lu-pos, .gsm-teal .lu-bn[data-pos="FW"] em { background: #e8d09b }
+.gsm-teal .lu-bg { background: radial-gradient(ellipse 60% 50% at 85% 0%, rgba(201, 161, 92, .16), transparent 70%), linear-gradient(180deg, #0b0e12, #09060F 70%) }
+.gsm-teal .lu-top { background: linear-gradient(180deg, #1d232a, #09060F) }
+.gsm-teal .lu-kpis dt { color: #c9a15c }
+.gsm-teal .lu-btn b { color: #14181c }
+.gsm-teal .lu-btn.is-gold { color: #14181c }
+.gsm-teal .lu-btn.is-gold b { background: #14181c }
+.gsm-teal .lu-forms { background: #0b0e12 }
+.gsm-teal .lu-forms .is-on { color: #14181c }
+.gsm-teal .lu-marks i { border: 2px solid rgba(232, 208, 155, .24) }
+.gsm-teal .lu-marks::after { border-top: 2px solid rgba(232, 208, 155, .2) }
+.gsm-teal .lu-card { background: linear-gradient(160deg, #1d232a, #0b0e12) }
+.gsm-teal .lu-name { color: #14181c }
+.gsm-teal .lu-card.is-picked { box-shadow: 0 0 0 6px rgba(232, 208, 155, .2), 0 8px 14px rgba(0, 0, 0, .45) }
+.gsm-teal .lu-sheet { background: linear-gradient(180deg, #1d232a, #09060F) }
+.gsm-teal .lu-sheet > header span { color: #e8d09b }
+.gsm-teal .lu-empty { color: #c9a15c }
+.gsm-teal .lu-tabs .is-on { color: #14181c }
+.gsm-teal .lu-none { color: #c9a15c }
+.gsm-teal .lu-pitch .lu-card .pf, .gsm-teal .lu-pitch .lu-card .lu-ph { background-color: #14181c }
+.gsm-teal .lu-pitch .lu-card.t-mid .pf, .gsm-teal .lu-pitch .lu-card.t-mid .lu-ph, .gsm-teal .lu-pitch .lu-card.t-low .pf, .gsm-teal .lu-pitch .lu-card.t-low .lu-ph { border-color: #e8d09b; box-shadow: 0 0 14px rgba(232, 208, 155,.35), 0 6px 10px rgba(0,0,0,.5) }
+.gsm-teal .lu-pitch .lu-card .lu-rate { color: #14181c }
+.gsm-teal .lu-pitch .lu-card .lu-pos { color: #14181c }
+.gsm-teal .lu-pitch .lu-card.is-off .pf, .gsm-teal .lu-pitch .lu-card.is-off .lu-ph { border-color: #c9a15c }
+.gsm-teal .lu-benchbar { background: linear-gradient(180deg, rgba(20, 24, 28,.9), rgba(9,6,15,.95)) }
+.gsm-teal .lu-bhead small { color: #e8d09b }
+.gsm-teal .lu-bn { background: #0b0e12 }
+.gsm-teal .lu-bn .pf, .gsm-teal .lu-bn .lu-ph { border: 2px solid #e8d09b; background-color: #14181c }
+.gsm-teal .lu-bn i { color: #efe7d8 }
+.gsm-teal .lu-bn em { color: #14181c }
+.gsm-teal .sq-shade { background: radial-gradient(ellipse 55% 45% at 20% 10%, rgba(201, 161, 92, 0.16), transparent 70%), linear-gradient(180deg, rgba(4, 6, 10, 0.5), var(--ink-0) 92%) }
+.gsm-teal .sq-swap-head { background: rgba(201, 161, 92,.08) }
+.gsm-teal .sq-tactics { background: rgba(201, 161, 92, 0.08) }
+.gsm-teal .manager-club-row { background: linear-gradient(90deg, rgba(201, 161, 92, 0.2), rgba(201, 161, 92, 0.05)) }
+.gsm-teal .ld-pod.is-1 { box-shadow: 0 0 44px rgba(201, 161, 92,.28) }
+.gsm-teal .ld-pod.is-1 .ld-big { text-shadow: 0 0 30px rgba(201, 161, 92,.6) }
+.gsm-teal .ld-list li.is-mine { background: linear-gradient(90deg, rgba(201, 161, 92,.2), rgba(14,20,38,.4)) }
+.gsm-teal .tk { --gold: #c9a15c; --gold-hi: #e8d09b; --gold-lo: #a97a35; --edge: #a97a35 }
+.gsm-teal .tk-bg { background: radial-gradient(ellipse 60% 50% at 85% 0%, rgba(201, 161, 92, .2), transparent 70%), radial-gradient(ellipse 50% 60% at 5% 100%, rgba(201, 161, 92, .1), transparent 70%), linear-gradient(180deg, #0d0c09, #060606 60%, #050505) }
+.gsm-teal .tk-chip.is-on strong, .gsm-teal .tk-chip.is-on b { color: #14181c }
+.gsm-teal .tk-range input::-webkit-slider-thumb { border: 3px solid #14181c }
+.gsm-teal .tk-range input::-moz-range-thumb { border: 3px solid #14181c }
+.gsm-teal .tk-save { color: #14181c }
+.gsm-teal .tc-zone { fill: rgba(232, 208, 155, .12); stroke: rgba(232, 208, 155, .5) }
+@keyframes tc-zone { .gsm-teal 50% { fill: rgba(232, 208, 155, .22) } }
+.gsm-teal .tc-arrow { stroke: #e8d09b }
+html .gsm-teal { --ink-1: #0b0e12; --ink-2: #14181c; --ink-3: #1d232a; --ink-4: #1d232a; --line: rgba(201, 161, 92, 0.14); --line-2: rgba(201, 161, 92, 0.24); --chalk: #efe7d8; --chalk-2: #e8d09b; --chalk-3: #c9a15c; --brass: #c9a15c; --brass-hi: #e8d09b; --brass-lo: #a97a35; --brass-ink: #14181c; --card-red: #c9a15c }
+html .gsm-teal > main { background: radial-gradient(ellipse 80% 60% at 50% 0%, #1d232a 0%, #0b0e12 45%, #09060F 100%) }
+html .gsm-teal .gx-hud { border-bottom: 1px solid rgba(201, 161, 92, 0.2) }
+html .gsm-teal .gx-hud-back { background: #14181c; border: 1px solid rgba(201, 161, 92, 0.2) }
+html .gsm-teal .gx-hud-back:hover { background: #1d232a; border-color: #c9a15c }
+.gsm-teal .cl { --cc: #a97a35 }
+.gsm-teal .tr-shade { background: radial-gradient(ellipse 50% 45% at 85% 8%, rgba(201, 161, 92, 0.2), transparent 70%), linear-gradient(180deg, rgba(4, 6, 10, 0.5), var(--ink-0) 92%) }
+.gsm-teal .tr-star .tr-shine { background: linear-gradient(100deg, transparent, rgba(232, 208, 155, 0.14), transparent) }
+@media (min-width: 1100px) { .gsm-teal .tx-panel { background: linear-gradient(180deg, rgba(20, 24, 28,.92), rgba(9,6,15,.95)) } }
+@media (min-width: 1100px) { .gsm-teal .tx-pp .tx-pface, .gsm-teal .tx-pp .pf { background: #14181c } }
+.gsm-teal .tc-clubs button { border: 1px solid #a97a35; background: #14181c; color: #efe7d8 }
+.gsm-teal .tc-clubs button[aria-selected="true"] { background: #c9a15c; border-color: #efe7d8; color: #14181c }
+.gsm-teal .tc-glass { background: linear-gradient(180deg, #14181c 0%, #0b0e12 100%) }
+.gsm-teal .tc-shelf h3 { color: #e8d09b }
+.gsm-teal .tc-item.is-locked .tc-plate { background: #1d232a; color: #c9a15c; box-shadow: inset 0 0 0 1px #a97a35 }
+.gsm-teal .tc-sub { color: #e8d09b }
+.gsm-teal .tc-item.is-locked .tc-sub { color: #c9a15c }
+.gsm-teal .bc-live { background: #a97a35 }
+.gsm-teal .bc-bubble.is-goal { background: linear-gradient(135deg, #ffe08a, #c9a15c) }
+.gsm-teal .bc-goal-word { color: #a97a35 }
+.gsm-teal .bc-match.is-goal .fx-board { box-shadow: 0 0 0 2px var(--brass), 0 0 40px rgba(201, 161, 92, 0.6) }
+.gsm-teal .tl-card.is-red .tl-pip { background: #a97a35; box-shadow: 0 0 8px rgba(169, 122, 53, .7) }
+.gsm-teal .cb { --c1: #a97a35; --c2: #c9a15c }
+.gsm-teal .cb-intro { --c1: #a97a35; --c2: #c9a15c }
+.gsm-teal .cb-intro p { color: var(--brass-hi, #e8d09b) }
+.gsm-teal .dxp { --bg-2: #0b0e12; --panel: rgba(20, 24, 28, 0.82); --panel-solid: #14181c; --panel-hi: #1d232a; --line: rgba(201, 161, 92, 0.2); --mint: #c9a15c; --mint-ink: #14181c; --text: #efe7d8; --dim: #e8d09b; background: radial-gradient(ellipse 80% 60% at 50% 0%, #1d232a 0%, var(--bg-2) 45%, var(--bg) 100%) }
+.gsm-teal .dxp::before { background:
+  linear-gradient(180deg, rgba(201, 161, 92, 0.12), transparent 55%) left -10% top -20% / 38% 120% no-repeat,
+  linear-gradient(180deg, rgba(201, 161, 92, 0.12), transparent 55%) right -10% top -20% / 38% 120% no-repeat }
+.gsm-teal .dxp { --ink-1: #0b0e12; --ink-2: #14181c; --ink-3: #1d232a; --ink-4: #1d232a; --line: rgba(201, 161, 92, 0.14); --line-2: rgba(201, 161, 92, 0.24); --chalk: #efe7d8; --chalk-2: #e8d09b; --chalk-3: #c9a15c; --brass: #c9a15c; --brass-hi: #e8d09b; --brass-lo: #a97a35; --brass-ink: #14181c; --card-red: #c9a15c }
+.gsm-teal .dxp.tr, .gsm-teal .dxp.sq { background: radial-gradient(ellipse 80% 60% at 50% 0%, #1d232a 0%, #0b0e12 45%, #09060F 100%) }
+.gsm-teal .gm-burger { background: #14181c; border: 1px solid rgba(201, 161, 92, 0.2); color: #efe7d8 }
+.gsm-teal .gm-burger:hover { background: #1d232a; border-color: #c9a15c }
+.gsm-teal .gm-burger:focus-visible, .gsm-teal .gm-drawer button:focus-visible { outline: 3px solid #c9a15c }
+.gsm-teal .gm-drawer { background: linear-gradient(180deg, #14181c, #14181c); border-left: 1px solid rgba(201, 161, 92, 0.2); color: #efe7d8 }
+.gsm-teal .gm-drawer header button { border: 1px solid rgba(201, 161, 92, 0.2) }
+.gsm-teal .gm-drawer nav button > svg:first-child { color: #c9a15c }
+.gsm-teal .mpf-next li.t-hard { border-left-color: #e8d09b }
+.gsm-teal .mpf-medals li.t-hard { border-color: rgba(232, 208, 155, 0.6); background: rgba(232, 208, 155, 0.12) }
+.gsm-teal .mscr .fx-rail-state { color: #c9a15c }
+.gsm-teal .mscr .bc-goal-word { color: #a97a35 }
+.gsm-teal .ms { color: #efe7d8; border: 1px solid rgba(232, 208, 155, .4); background: linear-gradient(180deg, #14181c, #0b0e12) }
+.gsm-teal .ms-score small { color: #e8d09b }
+.gsm-teal .ms-goals span { color: #e8d09b }
+.gsm-teal .ms-goals small { color: #e8d09b }
+.gsm-teal .ms-goals li.is-away b::before { background: #c9a15c }
+.gsm-teal .ms-goals li:not(.is-away) b::before { background: #e8d09b }
+.gsm-teal .ms-line > b { color: #efe7d8 }
+.gsm-teal .ms-line em { color: #e8d09b }
+.gsm-teal .ms-line s { background: linear-gradient(90deg, #a97a35, #e8d09b) }
+.gsm-teal .ms-line s.is-away { background: #c9a15c }
+.gsm-teal .ms-close { color: #14181c; background: linear-gradient(180deg, #efe7d8, #c9a15c) }
+.gsm-teal .ms-best i { background: #c9a15c }
+.gsm-teal .ms-rate li.is-best { background: rgba(201, 161, 92, .3); box-shadow: inset 0 0 0 1px #e8d09b }
+.gsm-teal .ms-rate small.is-red { color: #a97a35 }
+.gsm-teal .og-phone { color: var(--brass, #c9a15c) }
+.gsm-teal .og-go { background: var(--brass, #c9a15c) }
+.gsm-teal .pv-var-ok.is-no { background: #c9a15c }
+.gsm-teal .pc-live { background: #c9a15c; box-shadow: 0 0 0 0 rgba(201, 161, 92, 0.7) }
+.gsm-teal .pc-line.is-react { background: linear-gradient(135deg, rgba(201, 161, 92, 0.5), rgba(201, 161, 92, 0.24)) }
+.gsm-teal .pc-hints button:hover:not(:disabled) { background: rgba(201, 161, 92, 0.3) }
+@keyframes pc-ping { .gsm-teal to { box-shadow: 0 0 0 10px rgba(201, 161, 92, 0) } }
+.gsm-teal .so-tag { color: #efe7d8 }
+.gsm-teal .so-skip { border: 1px solid #a97a35; color: #efe7d8 }
+.gsm-teal .so-skip:focus-visible { outline: 3px solid #c9a15c }
+.gsm-teal .so-board { background: #14181c; border: 1px solid #a97a35 }
+.gsm-teal .so-dot { border: 2px solid #a97a35 }
+.gsm-teal .sx-ava { background: conic-gradient(#ffe08a, #c9a15c, #ff7a45, #c9a15c, #ffe08a) }
+.gsm-teal .sx-bell b { background: #c9a15c }
+.gsm-teal .ts-stat { background: rgba(201, 161, 92,.08) }
+/* ============================================================================
+   final pass · 2026-12-11
+   Loaded last in app/game/layout.tsx, so it is the last word on every game
+   screen. Three jobs:
+
+     1. no violet anywhere: every rule in the app that still carried a violet
+        or purple value is re-stated here in the approved brass-on-graphite
+        palette, at one class more specificity than the rule it replaces, so
+        the sweep reaches screens nobody has opened yet;
+     2. the ground fills the window, so a short page does not end in a void;
+     3. a real narrow-width layout for the shell and both screens, one column,
+        the pitch and the bench stacked, the pitch and its cards scaled as one.
+   ========================================================================== */
+
+/* ---- 1a. the painted band: a violet gradient on a pseudo-element --------- */
+.gsm-teal .dxp::before,
+.gsm-teal .mt.dxp::before,
+.gsm-teal .dxp.sq::before,
+.gsm-teal .dxp.tr::before,
+.gsm-teal .dxp.lu::before {
+  content: none !important;
+  background: none !important;
+  display: none !important;
+}
+
+/* ---- 1b. the shared accent and focus colours, in brass ------------------- */
+.gsm-teal { accent-color: #c9a15c; color-scheme: dark; }
+.gsm-teal ::selection { background: rgba(201, 161, 92, .42); color: #fff; }
+.gsm-teal :focus-visible { outline: 2px solid #e8d09b; outline-offset: 2px; border-radius: 8px; }
+.gsm-teal input:focus, .gsm-teal select:focus, .gsm-teal textarea:focus {
+  border-color: #c9a15c; box-shadow: 0 0 0 3px rgba(201, 161, 92, .26);
+}
+.gsm-teal * { scrollbar-color: rgba(201, 161, 92, .45) transparent; }
+.gsm-teal *::-webkit-scrollbar-thumb { background: rgba(201, 161, 92, .45); }
+
+/* ---- 2. the ground fills the window ------------------------------------- */
+html, body { background: #05070a; }
+.gsm-teal { min-height: 100dvh; background: #05070a; }
+.gsm-teal > main {
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse 78% 52% at 50% -10%, rgba(201, 161, 92, .075) 0%, rgba(0, 0, 0, 0) 62%),
+    linear-gradient(180deg, #11151a 0%, #0c1013 50%, #0a0d10 100%);
+}
+.gsm-teal > main.lu {
+  background:
+    radial-gradient(ellipse 78% 52% at 50% -10%, rgba(201, 161, 92, .07) 0%, rgba(0, 0, 0, 0) 62%),
+    linear-gradient(180deg, #0f1317 0%, #0a0e11 60%, #090c0f 100%);
+}
+
+/* ---- 3a. a club crest is one asset on a transparent ground, every screen --
+   The pre-match screen floats the crest on the page; the lineup header put it
+   on a cream plate, which is the "different colour and different shape" he saw.
+   Same asset, same treatment, at every width. */
+.gsm-teal .lu .lu-crest {
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+.gsm-teal .lu .lu-crest img {
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .55));
+}
+
+/* ---- 3b. the bench header reads across the panel, not up its edge ------- */
+.gsm-teal .lu .lu-benchbar { display: flex; flex-direction: column; }
+.gsm-teal .lu .lu-bhead {
+  flex: none;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 0 1px;
+  white-space: normal;
+}
+.gsm-teal .lu .lu-bhead strong { font-size: 13px; letter-spacing: .12em; }
+.gsm-teal .lu .lu-bhead small { margin-left: 0; font-size: 8px; letter-spacing: .12em; }
+
+/* ---- 3. the phone: one column, nothing overflows ------------------------ */
+.og, .gsm-teal .og { display: none !important; }
+
+@media (max-width: 760px) {
+  html, body { overflow-x: hidden; }
+
+  /* -- My Team -- */
+  .gsm-teal .mt-stage { padding: 12px 12px 30px; }
+  .gsm-teal .mt-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .gsm-teal .mt-card { border-radius: 16px; }
+  .gsm-teal .mt-me { padding: 22px 14px 16px; }
+  .gsm-teal .mt-me h1 { font-size: clamp(20px, 6.4vw, 28px); }
+  .gsm-teal .mt-rank { flex-wrap: wrap; row-gap: 10px; padding: 12px 14px; }
+  .gsm-teal .mt-played b { font-size: 20px; }
+  .gsm-teal .mt-tiles { grid-auto-rows: minmax(78px, auto); }
+  .gsm-teal .mt-tile { min-height: 0; padding: 12px 14px; overflow: visible; }
+  .gsm-teal .mt-tile small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gsm-teal .mt-tile strong { font-size: clamp(20px, 6.8vw, 28px); white-space: nowrap; }
+  .gsm-teal .mt-grid { grid-template-columns: minmax(0, 1fr); }
+  .gsm-teal .mt-slot { min-height: 186px; }
+  .gsm-teal .mt-h { margin-bottom: 10px; }
+
+  /* -- Lineups: the pitch and the bench stack, one above the other -- */
+  .gsm-teal > main.lu {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    height: 100dvh !important;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto !important;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    gap: 10px;
+    padding: 8px 10px 22px;
+  }
+  .gsm-teal .lu .lu-top { flex: none; flex-wrap: wrap; row-gap: 8px; }
+  .gsm-teal .lu .lu-pitch {
+    flex: none;
+    align-self: stretch;
+    width: 100%; height: auto;
+    max-height: none;
+    aspect-ratio: 68 / 120;
+    margin: 0;
+  }
+  .gsm-teal .lu .lu-benchbar {
+    flex: none;
+    width: 100%;
+    max-height: none;
+  }
+  .gsm-teal .lu .lu-bscroll {
+    grid-auto-rows: minmax(0, 62px);
+    align-content: start;
+    max-height: none;
+    overflow: visible;
+  }
+  .gsm-teal .lu .lu-hint { flex: none; order: 9; }
+}
+
+/* the upright pitch: rows spaced by the card, never by the old 13% step */
+@media (max-width: 760px) and (max-aspect-ratio: 1/1) {
+  .gsm-teal .lu .lu-pitch > .lu-line { gap: 1cqw; padding: 0 1.5cqw; }
+  .gsm-teal .lu .lu-pitch > .lu-line:nth-last-of-type(4) { top: 90%; }
+  .gsm-teal .lu .lu-pitch > .lu-line:nth-last-of-type(3) { top: 63%; }
+  .gsm-teal .lu .lu-pitch > .lu-line:nth-last-of-type(2) { top: 36%; }
+  .gsm-teal .lu .lu-pitch > .lu-line:nth-last-of-type(1) { top: 10%; }
+  .gsm-teal .lu .lu-pitch > .lu-line > .fc-card { height: 14cqh; --cs: 14cqh; border-radius: 1.4cqh; }
+  .gsm-teal .lu .lu-pitch > .lu-line:has(> .fc-card:nth-child(4)) > .fc-card { height: 12.4cqh; --cs: 12.4cqh; }
+  /* the whole name, wrapped, never cut down to initials or an ellipsis */
+  .gsm-teal .lu .lu-pitch > .lu-line > .fc-card .fc-name {
+    left: 6%; right: 6%; bottom: 3%;
+    font-size: max(8.5px, 1.45cqh);
+    line-height: 1.06;
+    max-height: 47%;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+  }
+  .gsm-teal .lu .lu-pitch > .lu-line > .fc-card .fc-pos { font-size: max(7px, 1.2cqh); letter-spacing: .1em; }
+  .gsm-teal .lu .lu-pitch > .lu-line > .fc-card .fc-rate { font-size: max(10px, 2cqh); }
+}
+/* ============================================================================
+   Part 2b · the pre-match screen (/game/dashboard)
+   ========================================================================== */
+/* no violet wash on any of the surfaces behind the crest block */
+html .gsm-teal .dx-haze {
+  background:
+    radial-gradient(ellipse 52% 40% at 16% -8%, rgba(201, 161, 92, .09), transparent 66%),
+    radial-gradient(ellipse 54% 42% at 86% -4%, rgba(201, 161, 92, .07), transparent 68%);
+}
+html .gsm-teal .dx-match {
+  background:
+    radial-gradient(58% 108% at 6% -34%, rgba(201, 161, 92, .09), transparent 62%),
+    radial-gradient(58% 108% at 94% -34%, rgba(201, 161, 92, .06), transparent 62%),
+    radial-gradient(140% 110% at 50% 108%, rgba(0, 0, 0, .5), transparent 58%),
+    radial-gradient(130% 96% at 50% -18%, rgba(201, 161, 92, .10), transparent 68%),
+    linear-gradient(180deg, #171b21, #0a0d11);
+}
+html .gsm-teal .dx-match::after { box-shadow: inset 0 0 70px rgba(201, 161, 92, .05); }
+
+/* the one action on the screen: copper and gold, not a cream slab */
+html .gsm-teal .dx .dx-cta {
+  background: linear-gradient(180deg, #dcb877 0%, #c9a15c 36%, #ab7f3c 74%, #8d6428 100%);
+  color: #17110a;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .18);
+  box-shadow:
+    0 18px 36px -18px rgba(201, 161, 92, .5),
+    inset 0 1px 0 rgba(255, 255, 255, .38),
+    inset 0 -3px 0 rgba(74, 48, 14, .6);
+}
+html .gsm-teal .dx .dx-cta::after {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, 0));
+}
+
+/* the league table: sized by its rows, every number inside the card */
+html .gsm-teal .dx-card.dx-table {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+html .gsm-teal .dx-table .dx-rows { overflow: visible !important; }
+html .gsm-teal .dx-table .dx-rows {
+  display: flex; flex-direction: column;
+  height: auto !important; max-height: none !important;
+}
+html .gsm-teal .dx-trow {
+  flex: none;
+  height: auto !important;
+  min-height: 50px;
+}
+html .gsm-teal .dx-thead,
+html .gsm-teal .dx-trow { grid-template-columns: 24px minmax(0, 1fr) 32px 42px; gap: 8px; }
+html .gsm-teal .dx-trow { padding-right: 10px; }
+html .gsm-teal .dx-trow .dx-pt { justify-self: end; }
+html .gsm-teal .dx-trow .dx-rk { width: 26px; height: 26px; }
+
+/* ============================================================================
+   Part 3 · the desk: a screen fits the window exactly. No scrollbar on a
+   desktop, no empty band under the content, nothing clipped to make it fit.
+   A phone scrolls, which is expected; this block never applies there.
+   ========================================================================== */
+@media (min-width: 761px) {
+  /* My Team: the two columns reach the floor, the four slots take the slack */
+  .gsm-teal > main.mt { height: 100dvh; min-height: 0; overflow: hidden; }
+  .gsm-teal .mt { height: 100dvh; overflow: hidden; }
+  .gsm-teal .mt-stage {
+    flex: 1 1 auto; min-height: 0;
+    display: flex; flex-direction: column;
+    padding-bottom: 16px;
+  }
+  .gsm-teal .mt-layout { flex: 1 1 auto; min-height: 0; align-items: stretch; }
+  .gsm-teal .mt-profile { grid-template-rows: auto 1fr; min-height: 0; }
+  .gsm-teal .mt-tiles { grid-auto-rows: minmax(78px, 1fr); }
+  .gsm-teal .mt-slots { display: flex; flex-direction: column; min-height: 0; }
+  .gsm-teal .mt-grid { flex: 1 1 auto; min-height: 0; grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  .gsm-teal .mt-slot { min-height: 0; }
+
+  /* Lineups: the field already fills the window; this keeps it from spilling */
+  .gsm-teal > main.lu { height: 100dvh; min-height: 0; overflow: hidden; }
+}
+
+/* ============================================================================
+   Part 4 · the card chrome carries brass, not the club colour
+   The kit gradient belongs on the pitch tokens, not on a hairline across
+   eleven cards. Every strip the club colour painted on card chrome is brass.
+   ========================================================================== */
+html .gsm-teal .lu .fc-card::before,
+html .gsm-teal .lu .lu-pitch .fc-card::before,
+html .gsm-teal .lu .lu-pitch > .lu-line > .fc-card::before {
+  background: linear-gradient(90deg, rgba(201, 161, 92, .95), rgba(232, 208, 155, .55));
+}
+html .gsm-teal .lu .lu-pitch .fc-photo::before {
+  background: linear-gradient(90deg, rgba(201, 161, 92, .75), rgba(232, 208, 155, .3));
+}
+/* ============================================================
+   Part 5 - one screen at every size, brass hairline, full names
+   ============================================================ */
+
+/* 5.1 the hairline on a player card is brass, never the club colour */
+html .gsm-teal .lu .fc-card::before,
+html .gsm-teal .lu .lu-pitch .fc-card::before,
+html .gsm-teal .lu .lu-pitch > .lu-line > .fc-card::before,
+html .gsm-teal .lu .lu-pitch > .lu-line > .fc-card > .fc-photo::before {
+  background: linear-gradient(90deg, rgba(206, 167, 96, .95), rgba(238, 214, 160, .55)) !important;
+}
+html .gsm-teal .lu .lu-pitch .fc-photo::before {
+  background: linear-gradient(180deg, rgba(206, 167, 96, .38), rgba(206, 167, 96, 0)) !important;
+}
+
+/* 5.2 a club name in a five-row table is never cut */
+html .gsm-teal .dx-nm {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  line-height: 1.06;
+}
+html .gsm-teal .dx-trow { min-height: 48px; height: auto !important; }
+
+/* 5.3 the captain / penalty popup never sits on the pitch */
+html .gsm-teal .lu-picks {
+  top: 6px !important;
+  right: 10px !important;
+  bottom: auto !important;
+  left: auto !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  justify-content: flex-end !important;
+  max-width: 62vw;
+  z-index: 40 !important;
+}
+
+/* 5.4 phone, portrait: pitch and bench on one screen, nothing scrolls */
+@media (max-width: 760px) and (max-aspect-ratio: 1/1) {
+  html, body { height: 100%; overflow: hidden !important; }
+  html .gsm-teal,
+  html .gsm-teal > main.lu {
+    height: 100dvh !important;
+    min-height: 0 !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+  }
+  html .gsm-teal > main.lu {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    padding: 6px 8px 8px !important;
+  }
+  html .gsm-teal .lu .lu-top { flex: 0 0 auto !important; }
+  html .gsm-teal .lu .lu-hint { flex: 0 0 auto !important; margin: 0 !important; }
+  html .gsm-teal .lu .lu-pitch {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    aspect-ratio: 68 / 120 !important;
+    align-self: center !important;
+    margin: 0 auto !important;
+  }
+  /* the bench panel, as a panel */
+  html .gsm-teal .lu .lu-benchbar {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: 192px !important;
+    max-height: 192px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 5px !important;
+    overflow: hidden !important;
+  }
+  html .gsm-teal .lu .lu-bhead {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: baseline !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    padding: 0 2px !important;
+  }
+  html .gsm-teal .lu .lu-bscroll {
+    flex: 1 1 auto !important;
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-auto-rows: minmax(0, 1fr) !important;
+    gap: 4px !important;
+    height: auto !important;
+    overflow: hidden !important;
+  }
+  html .gsm-teal .lu .lu-bn {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 1px !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    padding: 2px 1px !important;
+    border: 1px solid rgba(206, 167, 96, .26) !important;
+    border-radius: 8px !important;
+    background: linear-gradient(180deg, rgba(40, 36, 31, .96), rgba(24, 21, 18, .96)) !important;
+    text-align: center !important;
+  }
+  html .gsm-teal .lu .lu-bn-face { width: 26px !important; height: 26px !important; flex: 0 0 auto !important; }
+  html .gsm-teal .lu .lu-bn > span:not(.lu-bn-face):not(.lu-flags) {
+    font-size: 8.5px !important;
+    line-height: 1.02 !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    display: block !important;
+    max-width: 100%;
+  }
+  html .gsm-teal .lu .lu-flags { display: none !important; }
+  html .gsm-teal .lu .lu-picks { top: auto !important; right: 8px !important; bottom: 200px !important; max-width: 70vw; }
+  html .gsm-teal .lu .lu-picks button { padding: 2px 6px !important; font-size: 9px !important; }
+}
+
+/* 5.5 phone, landscape and short: pitch beside a bench rail, one screen */
+@media (orientation: landscape) and (max-height: 430px) {
+  html, body { height: 100%; overflow: hidden !important; }
+  html .gsm-teal,
+  html .gsm-teal > main.lu {
+    height: 100dvh !important;
+    min-height: 0 !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+  }
+  html .gsm-teal > main.lu {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 196px !important;
+    grid-template-rows: auto minmax(0, 1fr) !important;
+    column-gap: 8px !important;
+    row-gap: 2px !important;
+    padding: 4px 8px 6px !important;
+    align-items: stretch !important;
+  }
+  html .gsm-teal .lu .lu-top { grid-column: 1 / -1 !important; grid-row: 1 !important; }
+  html .gsm-teal .lu .lu-hint { display: none !important; }
+  html .gsm-teal .lu .lu-pitch {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    min-height: 0 !important;
+    aspect-ratio: 120 / 58 !important;
+    justify-self: center !important;
+    align-self: center !important;
+    margin: 0 !important;
+  }
+  /* markings back to the horizontal drawing */
+  html .gsm-teal .lu .lu-pitch::before {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 58' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='rgba(255,255,255,0.44)' stroke-width='0.45'%3E%3Crect x='1.5' y='1.5' width='117' height='55'/%3E%3Cpath d='M60 1.5v55'/%3E%3Ccircle cx='60' cy='29' r='8.2'/%3E%3Crect x='1.5' y='11.5' width='17' height='35'/%3E%3Crect x='1.5' y='21' width='6' height='16'/%3E%3Crect x='101.5' y='11.5' width='17' height='35'/%3E%3Crect x='112.5' y='21' width='6' height='16'/%3E%3Cpath d='M18.5 23.2a8.2 8.2 0 0 1 0 11.6'/%3E%3Cpath d='M101.5 23.2a8.2 8.2 0 0 0 0 11.6'/%3E%3Cpath d='M1.5 6a4.5 4.5 0 0 1 4.5 4.5M118.5 6a4.5 4.5 0 0 0-4.5 4.5M1.5 52a4.5 4.5 0 0 0 4.5-4.5M118.5 52a4.5 4.5 0 0 1-4.5-4.5'/%3E%3C/g%3E%3Cg fill='rgba(255,255,255,0.44)'%3E%3Ccircle cx='60' cy='29' r='.55'/%3E%3Ccircle cx='12' cy='29' r='.5'/%3E%3Ccircle cx='108' cy='29' r='.5'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat !important;
+  }
+  /* lines back to columns */
+  html .gsm-teal .lu .lu-pitch > .lu-line {
+    left: auto !important;
+    right: auto !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    width: 15cqw !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    gap: 2cqh !important;
+    padding: 2cqh 0 !important;
+    transform: translateX(-50%) !important;
+  }
+  html .gsm-teal .lu .lu-pitch > .lu-line:nth-last-of-type(1) { left: 9% !important; }
+  html .gsm-teal .lu .lu-pitch > .lu-line:nth-last-of-type(2) { left: 24% !important; }
+  html .gsm-teal .lu .lu-pitch > .lu-line:nth-last-of-type(3) { left: 50% !important; }
+  html .gsm-teal .lu .lu-pitch > .lu-line:nth-last-of-type(4) { left: 87% !important; }
+  html .gsm-teal .lu .lu-pitch > .lu-line > .fc-card {
+    width: 100% !important;
+    height: 21.5cqh !important;
+    max-height: 21.5cqh !important;
+    min-height: 0 !important;
+  }
+  html .gsm-teal .lu .lu-pitch > .lu-line > .fc-card .fc-photo { height: 58% !important; }
+  html .gsm-teal .lu .lu-pitch > .lu-line > .fc-card .fc-name {
+    font-size: max(6.6px, 1.5cqh) !important;
+    line-height: 1.0 !important;
+    left: 2% !important;
+    right: 2% !important;
+    -webkit-line-clamp: 3 !important;
+  }
+  html .gsm-teal .lu .lu-pitch > .lu-line > .fc-card .fc-rate { font-size: max(8px, 2.2cqh) !important; }
+  html .gsm-teal .lu .lu-pitch > .lu-line > .fc-card .fc-pos { font-size: max(5.5px, 1.2cqh) !important; }
+  /* bench rail */
+  html .gsm-teal .lu .lu-benchbar {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 3px !important;
+    overflow: hidden !important;
+  }
+  html .gsm-teal .lu .lu-bhead {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: baseline !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+  }
+  html .gsm-teal .lu .lu-bscroll {
+    flex: 1 1 auto !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-rows: minmax(0, 1fr) !important;
+    gap: 2px !important;
+    overflow: hidden !important;
+  }
+  html .gsm-teal .lu .lu-bn {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 4px !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    padding: 0 4px !important;
+    border: 1px solid rgba(206, 167, 96, .22) !important;
+    border-radius: 6px !important;
+    background: rgba(30, 27, 23, .92) !important;
+    text-align: left !important;
+  }
+  html .gsm-teal .lu .lu-bn-face { width: 18px !important; height: 18px !important; flex: 0 0 auto !important; }
+  html .gsm-teal .lu .lu-bn > span:not(.lu-bn-face):not(.lu-flags) {
+    font-size: 8px !important;
+    line-height: 1.02 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: clip !important;
+  }
+  html .gsm-teal .lu .lu-flags { display: none !important; }
+  html .gsm-teal .lu-picks { top: 4px !important; right: 8px !important; bottom: auto !important; max-width: 46vw; }
+  html .gsm-teal .lu-picks button { padding: 1px 5px !important; font-size: 8px !important; }
+}
+
+/* ============================================================
+   Part 6 - corrections to Part 5 from the 800x360 capture
+   ============================================================ */
+
+/* the captain / penalty popup only moves for phones; desktop keeps its place */
+@media (max-width: 900px) {
+  html .gsm-teal .lu-picks {
+    top: 6px !important;
+    right: 10px !important;
+    bottom: auto !important;
+    left: auto !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-end !important;
+    max-width: 62vw;
+    z-index: 40 !important;
+  }
+  html .gsm-teal .lu-picks button { padding: 2px 6px !important; font-size: 9px !important; }
+}
+
+@media (orientation: landscape) and (max-height: 430px) {
+  /* the keeper column was half outside the pitch */
+  html .gsm-teal .lu .lu-pitch > .lu-line:nth-last-of-type(1) { left: 15% !important; }
+  html .gsm-teal .lu .lu-pitch > .lu-line:nth-last-of-type(2) { left: 32% !important; }
+  html .gsm-teal .lu .lu-pitch > .lu-line:nth-last-of-type(4) { left: 86% !important; }
+  html .gsm-teal .lu-picks { bottom: auto !important; top: 4px !important; max-width: 46vw; }
+  html .gsm-teal .lu-picks button { padding: 1px 5px !important; font-size: 8px !important; }
+}
+
+@media (max-width: 760px) and (max-aspect-ratio: 1/1) {
+  html .gsm-teal .lu .lu-picks { top: auto !important; bottom: 200px !important; right: 8px !important; }
+}
+
+/* ============================================================
+   Part 7 - the league picker fits one screen, like everything else
+   ============================================================ */
+html .lg {
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  padding-bottom: 0 !important;
+}
+html .lg .lg-stage { max-height: 100% !important; }
+@media (min-width: 1100px) and (min-height: 640px) {
+  html .lg .lg-rail { max-height: calc(100dvh - 300px) !important; }
+  html .lg .lg-card { max-height: 100% !important; }
+}
 
 /* ============================================================
    Part 8 - no violet glow on the league picker
@@ -6,4 +857,4 @@ html .lg .lg-aura,
 html .lg .lg-aura.is-on {
   background-image: none !important;
   background: none !important;
-}
+   }
