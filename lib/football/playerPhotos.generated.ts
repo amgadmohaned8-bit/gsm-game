@@ -1117,6 +1117,7 @@ export const PHOTO_FILES: string[] = [
  "honest-ahanor-unbranded-studio-kit-2026-27-portrait-footylogos.png",
  "hornicek-newcastle-united.webp",
  "hossam-ashraf-zamalek.webp",
+ "hossam-hassan-al-ahly.webp",
  "hossam-hassan-al-ittihad-alexandria.webp",
  "hossam-hassan-al-ittihad.webp",
  "houcine-benayada-cr-belouizdad.webp",
