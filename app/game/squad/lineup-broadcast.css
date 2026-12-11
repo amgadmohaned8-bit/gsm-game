@@ -692,3 +692,323 @@
   .lu .lu-bn b { font-size: 12px; top: 3px; right: 4px; }
   .lu .lu-bn.is-more { grid-column: auto; font-size: 7px; }
 }
+
+
+/* ==========================================================================
+   collector cards on the upright pitch (the card redesign)
+   ========================================================================== */
+/* ============================================================================
+   v303: the club folio card, on an upright pitch.
+   The card is an object: leather stock with a grain, brass stitching round the
+   edge, four corner screws, a dark mat for the picture with the club colour
+   across its top, a brass nameplate, and the rating in a dark disc with a gold
+   rim. The mat is square and the photographs are square, so no face is cropped
+   at any size, and the rim pulls whatever sits behind the head to the same navy
+   so a white studio shot, a black one and a cut-out all land on one plate.
+
+   The pitch is upright: goals at the top and the bottom, the keeper in his own
+   goal at the foot of the screen, the forwards up in the opponent's box. That is
+   the shape this page has in portrait, now used on the phone in both
+   orientations, with the cards standing up on it.
+   ========================================================================== */
+
+/* --- the stock: leather, rings, screws ------------------------------------ */
+.lu .lu-pitch .fc-card {
+  overflow: hidden;
+  border: 0;
+  border-radius: 11px;
+  background:
+    radial-gradient(circle at 6px 6px, #f6e3b2 0 .8px, #a97a35 1px 1.7px, rgba(0, 0, 0, .55) 2.2px, transparent 2.6px),
+    radial-gradient(circle at calc(100% - 6px) 6px, #f6e3b2 0 .8px, #a97a35 1px 1.7px, rgba(0, 0, 0, .55) 2.2px, transparent 2.6px),
+    radial-gradient(circle at 6px calc(100% - 6px), #f6e3b2 0 .8px, #a97a35 1px 1.7px, rgba(0, 0, 0, .55) 2.2px, transparent 2.6px),
+    radial-gradient(circle at calc(100% - 6px) calc(100% - 6px), #f6e3b2 0 .8px, #a97a35 1px 1.7px, rgba(0, 0, 0, .55) 2.2px, transparent 2.6px),
+    radial-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px) 0 0 / 4px 4px,
+    radial-gradient(rgba(0, 0, 0, .34) 1px, transparent 1px) 2px 2px / 6px 6px,
+    radial-gradient(130% 100% at 50% -10%, #1c283d, #0a0f18 72%);
+  box-shadow:
+    0 0 0 1px #2e3d57,
+    0 0 0 3px #0b1220,
+    0 0 0 4px rgba(227, 178, 88, .6),
+    0 20px 30px -14px rgba(0, 0, 0, .95),
+    inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+/* the stitching */
+.lu .lu-pitch .fc-card::before {
+  content: "";
+  position: absolute;
+  left: 5px; right: 5px; top: 5px; bottom: 5px;
+  width: auto; height: auto;
+  border: 1px dashed rgba(227, 178, 88, .42);
+  border-radius: 7px;
+  background: none;
+  z-index: 6;
+  pointer-events: none;
+}
+.lu .lu-pitch .fc-card::after { content: none; }
+
+/* --- the mat -------------------------------------------------------------- */
+.lu .lu-pitch .fc-photo {
+  left: 7px; right: 7px; top: 7px; bottom: 45px;
+  width: auto; height: auto;
+  margin: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  z-index: 1;
+  background: radial-gradient(74% 84% at 50% 22%, #26364f, #0a0f18 80%);
+  box-shadow:
+    inset 0 0 0 1px rgba(227, 178, 88, .42),
+    inset 0 14px 22px -14px rgba(0, 0, 0, .95);
+}
+.lu .lu-pitch .fc-photo .pf {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  border-radius: 0;
+  object-fit: cover;
+  object-position: 50% 0%;
+  filter: saturate(.95) contrast(1.05) brightness(1.08);
+  -webkit-mask-image: radial-gradient(ellipse 92% 104% at 50% 24%, #000 40%, rgba(0, 0, 0, .94) 62%, rgba(0, 0, 0, .45) 82%, rgba(0, 0, 0, 0) 97%);
+  mask-image: radial-gradient(ellipse 92% 104% at 50% 24%, #000 40%, rgba(0, 0, 0, .94) 62%, rgba(0, 0, 0, .45) 82%, rgba(0, 0, 0, 0) 97%);
+}
+.lu .lu-pitch .fc-photo::before {
+  content: "";
+  position: absolute; left: 0; right: 0; top: 0; height: 2px; z-index: 3;
+  background: linear-gradient(90deg, var(--kit), var(--kit-2));
+}
+.lu .lu-pitch .fc-photo::after {
+  content: "";
+  position: absolute; inset: 0; z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(ellipse 84% 98% at 50% 24%, rgba(255, 255, 255, 0) 24%, rgba(16, 26, 44, .78) 52%, #0b1220 86%);
+  mix-blend-mode: multiply;
+}
+.lu .lu-pitch .fc-photo .pp {
+  position: absolute; left: 50%; bottom: 6%;
+  width: auto; height: 74%; aspect-ratio: 1;
+  transform: translateX(-50%);
+  object-fit: contain;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(247, 219, 150, .3), 0 10px 22px -10px rgba(0, 0, 0, .9);
+}
+
+/* --- the brass nameplate -------------------------------------------------- */
+.lu .lu-pitch .fc-name {
+  left: 7px; right: 7px; bottom: 7px; top: auto;
+  height: 34px; max-height: 34px;
+  display: block;
+  padding: 6px 30px 4px 7px;
+  text-align: left;
+  font: 800 7.5px/1.08 "Manrope", sans-serif;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: #22160a;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .45);
+  background: linear-gradient(180deg, #f0d9a4, #c99f4e 48%, #a97a35 52%, #e8cd92);
+  border-radius: 5px;
+  z-index: 4;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .6),
+    inset 0 -2px 3px rgba(0, 0, 0, .3),
+    0 5px 10px -6px rgba(0, 0, 0, .95);
+}
+.lu .lu-pitch .fc-name > :first-child { display: none; }
+
+/* --- the rating disc ------------------------------------------------------ */
+.lu .lu-pitch .fc-rate {
+  left: auto; right: 6px; top: auto; bottom: 25px;
+  width: 32px; height: 32px; min-width: 0;
+  padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #1e2b45, #0a0f18 78%);
+  font: 800 17px/1 "Big Shoulders Display", sans-serif;
+  color: #f6e3b2;
+  text-shadow: none;
+  z-index: 5;
+  box-shadow:
+    0 0 0 1.5px rgba(240, 217, 164, .85),
+    0 0 0 4px rgba(11, 18, 32, .92),
+    0 6px 12px -5px rgba(0, 0, 0, .95),
+    inset 0 1px 0 rgba(255, 255, 255, .15);
+}
+.lu .lu-pitch .fc-card.t-high .fc-rate,
+.lu .lu-pitch .fc-card.t-low .fc-rate,
+.lu .lu-pitch .fc-card.t-mid .fc-rate {
+  background: radial-gradient(circle at 50% 30%, #1e2b45, #0a0f18 78%);
+  color: #f6e3b2;
+}
+
+/* --- position chip, roles, cards ------------------------------------------ */
+.lu .lu-pitch .fc-top { left: 11px; right: auto; top: 11px; bottom: auto; text-align: left; z-index: 5; }
+.lu .lu-pitch .fc-pos {
+  font: 800 5.5px/1 "Manrope", sans-serif;
+  letter-spacing: .18em;
+  color: #22160a;
+  background: linear-gradient(180deg, #f0d9a4, #c99f4e);
+  padding: 2px 4px;
+  border-radius: 3px;
+  text-shadow: none;
+}
+.lu .lu-pitch .fc-roles { top: 10px; right: 10px; z-index: 7; }
+.lu .lu-pitch .fc-cap, .lu .lu-pitch .fc-pk { width: 14px; height: 14px; font-size: 8.5px; }
+.lu .lu-pitch .fc-flags { left: 11px; right: auto; top: auto; bottom: 46px; z-index: 7; }
+.lu .lu-pitch .fc-yc { width: 14px; height: 18px; border-radius: 3px; font-size: 9px; }
+.lu .lu-pitch .fc-out { font-size: 7px; padding: 2px 4px; border-radius: 4px; }
+.lu .lu-pitch .fc-card.is-picked {
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 1px #2e3d57, 0 0 0 3px #0b1220, 0 0 0 5px rgba(247, 219, 150, .85), 0 20px 30px -14px rgba(0, 0, 0, .95);
+}
+
+/* --- desktop: the pitch stays as it was, the cards stand up --------------- */
+.lu .lu-pitch .fc-card { width: 124px; height: 160px; --cs: 160px; }
+
+/* the same flip as the phone: the front line sits on the bench side (right),
+   the keeper in his own goal at the far end (left) */
+.lu .lu-pitch > .lu-line:nth-last-of-type(1) { left: 87%; }
+.lu .lu-pitch > .lu-line:nth-last-of-type(2) { left: 66%; }
+.lu .lu-pitch > .lu-line:nth-last-of-type(3) { left: 41%; }
+.lu .lu-pitch > .lu-line:nth-last-of-type(4) { left: 14%; }
+
+/* ==========================================================================
+   the phone, both ways up: an upright pitch, goals top and bottom
+   ========================================================================== */
+@media (orientation: landscape) and (max-height: 400px) {
+  .lu { grid-template-columns: minmax(0, 1fr) 152px; }
+
+  .lu .lu-pitch {
+    justify-self: stretch;
+    width: auto; height: 100%;
+    padding: 0;
+    border-radius: 11px;
+    background:
+      repeating-linear-gradient(0deg, rgba(255, 255, 255, .05) 0 22px, rgba(255, 255, 255, 0) 22px 44px),
+      radial-gradient(120% 70% at 50% -10%, rgba(255, 255, 255, .15), transparent 58%),
+      radial-gradient(70% 50% at 50% 45%, rgba(255, 255, 255, .05), transparent 70%),
+      linear-gradient(180deg, #175734, #0e4126 52%, #08301b);
+  }
+  .lu .lu-pitch::before {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='68' height='120' viewBox='0 0 68 120' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='rgba(255,255,255,0.5)' stroke-width='0.5'%3E%3Crect x='1.5' y='1.5' width='65' height='117'/%3E%3Cpath d='M1.5 60h65'/%3E%3Ccircle cx='34' cy='60' r='8.2'/%3E%3Crect x='15' y='1.5' width='38' height='17'/%3E%3Crect x='24' y='1.5' width='20' height='6'/%3E%3Crect x='15' y='101.5' width='38' height='17'/%3E%3Crect x='24' y='112.5' width='20' height='6'/%3E%3Cpath d='M28.2 18.5a8.2 8.2 0 0 1 11.6 0'/%3E%3Cpath d='M28.2 101.5a8.2 8.2 0 0 0 11.6 0'/%3E%3Cpath d='M6 1.5A4.5 4.5 0 0 1 1.5 6M62 1.5A4.5 4.5 0 0 0 66.5 6M6 118.5A4.5 4.5 0 0 0 1.5 114M62 118.5a4.5 4.5 0 0 1 4.5-4.5'/%3E%3C/g%3E%3Cg fill='rgba(255,255,255,0.5)'%3E%3Ccircle cx='34' cy='60' r='.55'/%3E%3Ccircle cx='34' cy='12' r='.5'/%3E%3Ccircle cx='34' cy='108' r='.5'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  }
+  .lu .lu-pitch > .lu-line {
+    left: 0; right: 0; top: auto; bottom: auto;
+    flex-direction: row;
+    justify-content: space-evenly; align-items: center;
+    gap: 3px;
+    padding: 0 3px;
+    transform: translateY(-50%);
+    width: auto;
+  }
+  .lu .lu-pitch > .lu-line:nth-last-of-type(1) { left: 0; right: 0; top: 13%; }
+  .lu .lu-pitch > .lu-line:nth-last-of-type(2) { left: 0; right: 0; top: 37%; }
+  .lu .lu-pitch > .lu-line:nth-last-of-type(3) { left: 0; right: 0; top: 61%; }
+  .lu .lu-pitch > .lu-line:nth-last-of-type(4) { left: 0; right: 0; top: 86%; }
+
+  .lu .lu-pitch .fc-card {
+    width: 50px; height: 64px; --cs: 64px;
+    border-radius: 6px;
+    box-shadow:
+      0 0 0 1px #2e3d57,
+      0 0 0 1.5px #0b1220,
+      0 0 0 2.5px rgba(227, 178, 88, .6),
+      0 8px 14px -8px rgba(0, 0, 0, .95);
+  }
+  .lu .lu-pitch .fc-card::before { left: 3px; right: 3px; top: 3px; bottom: 3px; border-radius: 4px; border-width: 1px; }
+  .lu .lu-pitch .fc-photo { left: 4px; right: 4px; top: 4px; bottom: 17px; border-radius: 3px; }
+  .lu .lu-pitch .fc-photo::before { height: 1px; }
+  .lu .lu-pitch .fc-name {
+    left: 4px; right: 4px; bottom: 4px;
+    height: 12px; max-height: 12px;
+    padding: 2.5px 3px 2px 3px;
+    font-size: 4.6px; line-height: 1.02;
+    letter-spacing: .01em;
+    text-align: center;
+    border-radius: 3px;
+  }
+  .lu .lu-pitch .fc-rate {
+    right: 3px; top: 3px; bottom: auto;
+    width: 14px; height: 14px;
+    font-size: 8.5px;
+    box-shadow: 0 0 0 1px rgba(240, 217, 164, .85), 0 0 0 2px rgba(11, 18, 32, .92), 0 3px 6px -3px rgba(0, 0, 0, .95);
+  }
+  .lu .lu-pitch .fc-top { left: 4px; top: 4px; }
+  .lu .lu-pitch .fc-pos { font-size: 3.8px; letter-spacing: .08em; padding: 1px 2px; border-radius: 2px; }
+  .lu .lu-pitch .fc-roles { top: 3px; right: 19px; }
+  .lu .lu-pitch .fc-cap, .lu .lu-pitch .fc-pk { width: 8px; height: 8px; font-size: 5.5px; }
+  .lu .lu-pitch .fc-flags { left: 4px; bottom: 18px; }
+  .lu .lu-pitch .fc-yc { width: 8px; height: 10px; font-size: 5.5px; border-radius: 2px; }
+  .lu .lu-pitch .fc-out { font-size: 4.6px; padding: 1px 2px; }
+}
+
+/* --- upright phone: the same pitch, taller, so the cards can grow ---------- */
+@media (max-aspect-ratio: 1/1) {
+  .lu .lu-pitch > .lu-line {
+    left: 0; right: 0; top: auto; bottom: auto;
+    flex-direction: row;
+    justify-content: space-evenly; align-items: center;
+    gap: 5px;
+    padding: 0 5px;
+    transform: translateY(-50%);
+    width: auto;
+  }
+  .lu .lu-pitch > .lu-line:nth-last-of-type(1) { left: 0; right: 0; top: 12%; }
+  .lu .lu-pitch > .lu-line:nth-last-of-type(2) { left: 0; right: 0; top: 37%; }
+  .lu .lu-pitch > .lu-line:nth-last-of-type(3) { left: 0; right: 0; top: 62%; }
+  .lu .lu-pitch > .lu-line:nth-last-of-type(4) { left: 0; right: 0; top: 88%; }
+  /* the bench comes up to the front line, so the front three sit beside it */
+  .lu .lu-benchbar { grid-row: 2; grid-column: 1; padding: 6px 8px; gap: 6px; }
+  .lu .lu-bhead { flex-direction: column; align-items: flex-start; gap: 0; white-space: nowrap; }
+  .lu .lu-bhead strong { font-size: 11px; }
+  .lu .lu-bhead small { margin-left: 0; font-size: 5px; }
+  .lu .lu-bscroll {
+    grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: auto; grid-auto-rows: auto;
+    align-content: start; gap: 4px; flex: 1 1 auto; min-width: 0;
+  }
+  .lu .lu-bn { padding: 2px 3px; gap: 1px; border-radius: 8px; }
+  .lu .lu-bn-face { width: 22px; height: 22px; }
+  .lu .lu-bn i { font-size: 6px; line-height: 1.04; -webkit-line-clamp: 1; }
+  .lu .lu-bn em { font-size: 4.5px; }
+  .lu .lu-bn b { font-size: 9px; top: 1px; right: 3px; }
+  .lu .lu-bn.is-more { font-size: 6px; }
+  .lu .lu-pitch { grid-row: 3; }
+
+  /* the header gets a second row instead of squeezing the form chip */
+  .lu .lu-top { row-gap: 6px; }
+  .lu .lu-kpis { order: 3; flex: 1 1 100%; }
+  .lu .lu-actions { order: 4; flex: 1 1 100%; justify-content: space-between; }
+  .lu .lu-formwrap + .lu-btn { flex: 0 1 auto; white-space: nowrap; }
+  .lu .lu-btn span { white-space: nowrap; }
+
+  .lu .lu-pitch .fc-card {
+    width: 76px; height: 98px; --cs: 98px;
+    border-radius: 8px;
+    box-shadow:
+      0 0 0 1px #2e3d57,
+      0 0 0 2px #0b1220,
+      0 0 0 3px rgba(227, 178, 88, .6),
+      0 12px 18px -10px rgba(0, 0, 0, .95);
+  }
+  .lu .lu-pitch .fc-card::before { left: 4px; right: 4px; top: 4px; bottom: 4px; border-radius: 5px; }
+  .lu .lu-pitch .fc-photo { left: 5px; right: 5px; top: 5px; bottom: 26px; border-radius: 4px; }
+  .lu .lu-pitch .fc-photo::before { height: 1.5px; }
+  .lu .lu-pitch .fc-name {
+    left: 5px; right: 5px; bottom: 5px;
+    height: 19px; max-height: 19px;
+    padding: 4px 4px 3px 4px;
+    font-size: 6px; line-height: 1.05;
+    letter-spacing: .02em;
+    text-align: center;
+    border-radius: 4px;
+  }
+  .lu .lu-pitch .fc-rate {
+    right: 4px; top: 4px; bottom: auto;
+    width: 19px; height: 19px;
+    font-size: 11px;
+    box-shadow: 0 0 0 1px rgba(240, 217, 164, .85), 0 0 0 2.5px rgba(11, 18, 32, .92), 0 4px 8px -4px rgba(0, 0, 0, .95);
+  }
+  .lu .lu-pitch .fc-top { left: 5px; top: 5px; }
+  .lu .lu-pitch .fc-pos { font-size: 4.4px; letter-spacing: .1em; padding: 1.5px 3px; }
+  .lu .lu-pitch .fc-roles { top: 4px; right: 26px; }
+  .lu .lu-pitch .fc-cap, .lu .lu-pitch .fc-pk { width: 10px; height: 10px; font-size: 6.5px; }
+  .lu .lu-pitch .fc-flags { left: 5px; bottom: 27px; }
+  .lu .lu-pitch .fc-yc { width: 10px; height: 13px; font-size: 6.5px; }
+  .lu .lu-pitch .fc-out { font-size: 5.5px; padding: 1px 3px; }
+}
