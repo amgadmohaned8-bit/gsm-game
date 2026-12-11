@@ -2,11 +2,11 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 
-// The game is designed as a 720-tall stage. On a phone it must fill the screen exactly,
-// so the stage takes the device's own aspect ratio in landscape (720 tall, width = 720 x vw/vh)
-// and is scaled by vh/720. In portrait, where a wide layout cannot fill sensibly, it fits
-// 1280x720 across the width instead. Either way the frame's viewport is at least 1280x720,
-// so every media query still evaluates as desktop and every device shows one composition.
+// The game is designed as a 720-tall stage. A phone held sideways gets that stage at the
+// device's own aspect ratio (720 tall, width = 720 x vw/vh), scaled to fit, so it fills the
+// screen with the desktop composition. A phone held upright is not a wide screen shrunk: it
+// gets the real page, laid out in one column for its own width, so nothing is a postage stamp
+// in the middle of two black bars.
 const STAGE_H = 720;
 const STAGE_MIN_W = 1280;
 
@@ -17,6 +17,7 @@ export default function StageFrame({ children }: { children: ReactNode }) {
   const [active, setActive] = useState(false);
   const [frame, setFrame] = useState<Frame>({ w: STAGE_MIN_W, h: STAGE_H, scale: 1 });
   const [src, setSrc] = useState("");
+  const [portrait, setPortrait] = useState(false);
 
   useEffect(() => {
     if (window.self !== window.top) {
@@ -29,6 +30,7 @@ export default function StageFrame({ children }: { children: ReactNode }) {
       const vh = window.innerHeight;
       if (!vw || !vh) return;
       const wide = vw >= vh;
+      setPortrait(!wide);
       const w = wide ? Math.max(STAGE_MIN_W, (STAGE_H * vw) / vh) : STAGE_MIN_W;
       setFrame({ w, h: STAGE_H, scale: Math.min(vw / w, vh / STAGE_H) });
     };
@@ -43,6 +45,7 @@ export default function StageFrame({ children }: { children: ReactNode }) {
   }, []);
 
   if (inFrame || !active) return <>{children}</>;
+  if (portrait) return <>{children}</>;
 
   return (
     <div
