@@ -847,3 +847,64 @@ img[src$="zed.png"] {
     0 10px 26px -16px rgba(227, 178, 88, 0.5);
 }
 .dx-trow.r4 .dx-rk { background: linear-gradient(180deg, #e8dcc6, #b9a68a 55%, #8a7659); color: #171310; }
+
+/* =========================================================
+   Phone upright, one screen: the same design as the reference,
+   stacked in one column, sized to the phone so the whole board
+   is visible at once - no vertical scroll, nothing cut.
+   ========================================================= */
+@media (orientation: portrait) {
+  .dx { height: 100dvh; min-height: 0; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); gap: 6px; overflow: hidden; }
+  .dx-top { height: 34px; }
+  .dx-ico { width: 34px; height: 34px; }
+  .dx-crest { width: 30px; height: 30px; border-radius: 8px; }
+  .dx-id small { font-size: 7px; letter-spacing: 0.05em; white-space: nowrap; overflow: visible; text-overflow: clip; }
+  .dx-id strong { font-size: 17px; }
+  .dx-pill { height: 27px; padding: 0 8px; }
+  .dx-pill small { font-size: 7px; }
+  .dx-pill b { font-size: 14px; }
+  .dx-money b { font-size: 12px; }
+
+  .dx-body { gap: 6px; }
+  .dx-match { padding: 7px 9px 9px; gap: 5px; }
+  .dx-match-top { font-size: 7.5px; }
+  .dx-match-top em { font-size: 7px; padding: 3px 7px; }
+  .dx-match-mid { gap: 6px; }
+  .dx-plate { width: 56px; height: 56px; border-radius: 13px; }
+  .dx-plate img { width: 40px; height: 40px; }
+  .dx-team strong { font-size: 11.5px; line-height: 1.1; }
+  .dx-ko > b { font-size: 36px; }
+  .dx-cd { font-size: 7.5px; padding: 3px 6px; gap: 4px; }
+  .dx-cd b { font-size: 10px; }
+  .dx-ko small { font-size: 7px; }
+  .dx-cta { height: 42px; font-size: 14px; letter-spacing: 0.14em; }
+  .dx-sub { gap: 6px; }
+  .dx-sub button { height: 30px; font-size: 10.5px; }
+
+  .dx-table { padding: 6px 7px 7px; }
+  .dx-thead { font-size: 7.5px; padding: 0 3px 2px; }
+  .dx-rows { gap: 3px; }
+  .dx-trow { padding: 3px 7px; border-radius: 9px; gap: 7px; grid-template-columns: 22px minmax(0, 1fr) 26px 36px; }
+  .dx-rail { display: none; }
+  .dx-rk { width: 21px; height: 21px; font-size: 10.5px; border-radius: 7px; }
+  .dx-lg { width: 18px; height: 18px; }
+  .dx-nm { font-size: 11.5px; }
+  .dx-pl { font-size: 10px; }
+  .dx-pt { font-size: 13px; }
+
+  .dx-tiles { gap: 6px; }
+  .dx-tile { padding: 5px 9px; border-radius: 11px; }
+  .dx-ring, .dx-face { width: 42px; height: 42px; }
+  .dx-ring b { font-size: 15px; }
+  .dx-tile-txt small { font-size: 6.5px; }
+  .dx-tile-txt b { font-size: 11px; }
+  .dx-tile-txt.is-ar b { font-size: 10px; }
+
+  .dx-strip { padding: 5px 7px; gap: 6px; }
+  .dx-strip small { font-size: 6.5px; }
+  .dx-sf-row li { width: 15px; height: 15px; font-size: 8px; }
+  .dx-sf b { font-size: 10px; }
+  .dx-pcard { padding: 3px 5px; }
+  .dx-pcard b { font-size: 11px; }
+  .dx-pcard span { font-size: 9.5px; }
+}
