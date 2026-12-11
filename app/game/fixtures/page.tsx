@@ -606,7 +606,7 @@ export default function FixturesPage() {
               <span className="gx-slant">centre</span>
             </h1>
             <p>
-              Every matchday kicks off at 8:00 pm Cairo time. A match is only played when you
+              Every matchday kicks off at 7:00 pm Cairo time. A match is only played when you
               press start.
             </p>
             <p className="fx-progress">
@@ -826,7 +826,7 @@ export default function FixturesPage() {
                     <span className="fx-md">{m.matchday}</span>
                     <span className="fx-date">
                       {m.kickoff_at ? formatKickoffDay(m.kickoff_at) : "-"}
-                      <small>8:00 pm</small>
+                      <small>7:00 pm</small>
                     </span>
                     <span className="fx-ha">{isHome ? "Home" : "Away"}</span>
                     <span className="fx-opp">
