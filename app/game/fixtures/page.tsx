@@ -53,7 +53,7 @@ import "@/app/game/scale.css";
 type ManagerData = { manager_name?: string | null; selected_club: string; selected_league: string; room_id?: string | null; club_appointed_at?: string | null };
 type Tab = "upcoming" | "results" | "all" | "round";
 /** a match of mine in a cup, shown in the calendar next to the league matches */
-type CupRow = { id: string; code: string; label: string; href: string; round?: number; gate?: number; home_club: string; away_club: string; home_score: number | null; away_score: number | null; pens_home: number | null; pens_away: number | null; status: "scheduled" | "completed"; at: number | null };
+type CupRow = { id: string; code: string; label: string; href: string; round?: number; gate?: number; season?: string; home_club: string; away_club: string; home_score: number | null; away_score: number | null; pens_home: number | null; pens_away: number | null; status: "scheduled" | "completed"; at: number | null };
 
 function clubOf(id: string) {
   return clubs.find((club) => club.id === id);
@@ -79,6 +79,7 @@ export default function FixturesPage() {
   const [cut, setCut] = useState(0);
   const [season, setSeason] = useState("");
   const [cupRows, setCupRows] = useState<CupRow[]>([]);
+  const [seasonPlayed, setSeasonPlayed] = useState<Record<string, number>>({});
   const [confirmRestart, setConfirmRestart] = useState(false);
   const [restarting, setRestarting] = useState(false);
   const [error, setError] = useState("");
@@ -257,17 +258,37 @@ export default function FixturesPage() {
           const setup = await fetchContSetup(supabase, userId, comp);
           if (!setup) continue;
           for (const c of await fetchCont(supabase, userId, comp, setup.season)) {
-            if (mineIn(c.home_club, c.away_club)) out.push({ id: `cont-${c.id}`, code: "CAF", label: `${cafCup(comp)?.name ?? "CAF"} · ${contRoundLabel(c.round_no)}`, href: "/game/continental", home_club: c.home_club, away_club: c.away_club, home_score: c.home_score, away_score: c.away_score, pens_home: c.pens_home, pens_away: c.pens_away, status: c.status, round: c.round_no, gate: setup.source === "standalone" ? 0 : leagueRounds(manager?.selected_league), at: c.played_at ? new Date(c.played_at).getTime() : null });
+            if (mineIn(c.home_club, c.away_club)) out.push({ id: `cont-${c.id}`, code: "CAF", label: `${cafCup(comp)?.name ?? "CAF"} · ${contRoundLabel(c.round_no)}`, href: "/game/continental", home_club: c.home_club, away_club: c.away_club, home_score: c.home_score, away_score: c.away_score, pens_home: c.pens_home, pens_away: c.pens_away, status: c.status, round: c.round_no, season: setup.season, gate: setup.source === "standalone" ? 0 : leagueRounds(manager?.selected_league), at: c.played_at ? new Date(c.played_at).getTime() : null });
           }
         }
       } catch { /* no CAF cup */ }
       try {
         for (const setup of await fetchEuroSetups(supabase, userId)) {
           for (const c of await fetchEuro(supabase, userId, setup.comp_id, setup.season)) {
-            if (mineIn(c.home_club, c.away_club)) out.push({ id: `euro-${c.id}`, code: setup.comp_id.toUpperCase(), label: `${setup.comp_id === "ucl" ? "Champions League" : "Europa League"} · ${euroRoundLabel(c.round_no)}`, href: "/game/europe", home_club: c.home_club, away_club: c.away_club, home_score: c.home_score, away_score: c.away_score, pens_home: c.pens_home, pens_away: c.pens_away, status: c.status, round: c.round_no, gate: setup.source === "standalone" ? 0 : leagueRounds(manager?.selected_league), at: c.played_at ? new Date(c.played_at).getTime() : null });
+            if (mineIn(c.home_club, c.away_club)) out.push({ id: `euro-${c.id}`, code: setup.comp_id.toUpperCase(), label: `${setup.comp_id === "ucl" ? "Champions League" : "Europa League"} · ${euroRoundLabel(c.round_no)}`, href: "/game/europe", home_club: c.home_club, away_club: c.away_club, home_score: c.home_score, away_score: c.away_score, pens_home: c.pens_home, pens_away: c.pens_away, status: c.status, round: c.round_no, season: setup.season, gate: setup.source === "standalone" ? 0 : leagueRounds(manager?.selected_league), at: c.played_at ? new Date(c.played_at).getTime() : null });
           }
         }
       } catch { /* no European cup */ }
+      // a continental campaign belongs to the season it was drawn in: the gate
+      // reads that season's league, not whichever season the player is in now
+      const seasons = [...new Set(out.map((r) => r.season).filter(Boolean))] as string[];
+      if (seasons.length && manager?.selected_league) {
+        try {
+          const { data } = await supabase
+            .from("league_matches")
+            .select("season, home_club, away_club, status")
+            .eq("user_id", userId)
+            .eq("league_id", manager.selected_league)
+            .eq("status", "completed")
+            .in("season", seasons);
+          const bySeason: Record<string, number> = {};
+          for (const m of (data ?? []) as { season: string; home_club: string; away_club: string }[]) {
+            if (m.home_club !== manager.selected_club && m.away_club !== manager.selected_club) continue;
+            bySeason[m.season] = (bySeason[m.season] ?? 0) + 1;
+          }
+          if (!off) setSeasonPlayed(bySeason);
+        } catch { /* the gate falls back to this season's count */ }
+      }
       if (!off) setCupRows(out);
     })();
     return () => { off = true; };
@@ -796,7 +817,8 @@ export default function FixturesPage() {
                   const res = c.status === "completed" ? (mineGoals > theirGoals ? "win" : mineGoals < theirGoals ? "loss" : (c.pens_home ?? 0) !== (c.pens_away ?? 0) ? ((isHome ? (c.pens_home ?? 0) > (c.pens_away ?? 0) : (c.pens_away ?? 0) > (c.pens_home ?? 0)) ? "win" : "loss") : "draw") : null;
                   // a continental round opens after a set number of league matches, not on a date
                   const opensAfter = c.gate ?? 0;
-                  const gateLeft = Math.max(0, opensAfter - played);
+                  const done = c.season && seasonPlayed[c.season] !== undefined ? seasonPlayed[c.season] : played;
+                  const gateLeft = Math.max(0, opensAfter - done);
                   return (
                     <li key={c.id} className="fx-cuprow">
                       <span className="fx-md">{c.code}</span>
