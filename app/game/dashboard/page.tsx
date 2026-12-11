@@ -437,6 +437,11 @@ export default function DashboardPage() {
   const shownBalance = useCountUp(balance);
   const shownRating = useCountUp(mySquad.length ? teamRating(mySquad) : null, 900);
 
+  useEffect(() => {
+    if (!officeOpen || !userId || !club) return;
+    setHasThread(loadChat(chatKey(userId, club.id)).length > 0);
+  }, [officeOpen, userId, club]);
+
   if (loading) {
     return (
       <main className="gsm-dashboard-loading">
@@ -468,11 +473,6 @@ export default function DashboardPage() {
   const best = [...mySquad].sort((a, b) => b.rating - a.rating).slice(0, 3);
   const wins = form.filter((f) => f === "W").length;
   const formWord = !form.length ? "Pre-season" : wins >= 4 ? "On fire" : wins === 3 ? "On form" : wins === 2 ? "Steady" : wins === 1 ? "Wobbling" : "Off colour";
-
-  useEffect(() => {
-    if (!officeOpen || !userId || !club) return;
-    setHasThread(loadChat(chatKey(userId, club.id)).length > 0);
-  }, [officeOpen, userId, club]);
 
   // what the president can see when the manager talks to him: this save, nothing else
   const president = presidentName(club.id);
