@@ -153,14 +153,14 @@
 
 /* the name, paper white, two lines, never over the rating */
 .lu .lu-pitch > .lu-line > .fc-card .fc-name {
-  left: 6%; right: 33%; top: auto; bottom: 4.5%;
-  height: auto; max-height: 33%;
+  left: 6%; right: 6%; top: auto; bottom: 4.5%;
+  height: auto; max-height: 34%;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
   padding: 0;
   background: none;
   box-shadow: none;
   border: 0; border-radius: 0;
-  font: 800 1.55cqh/1.1 "Manrope", sans-serif;
+  font: 800 1.62cqh/1.12 "Manrope", sans-serif;
   letter-spacing: .04em; text-transform: uppercase;
   color: #efe7d8;
   text-align: left;
@@ -172,7 +172,7 @@
 
 /* the rating: a brass chip, the only metal on the card */
 .lu .lu-pitch > .lu-line > .fc-card .fc-rate {
-  left: auto; right: 5%; top: auto; bottom: 5%;
+  left: auto; right: 5%; top: 6.5%; bottom: auto;
   width: auto; height: auto; min-width: 0;
   padding: .4cqh .65cqh;
   display: block;
@@ -182,21 +182,21 @@
   font: 800 2.35cqh/1 "Big Shoulders Display", sans-serif;
   letter-spacing: .02em;
   text-shadow: none;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, .35) inset;
-  z-index: 5;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .35) inset, 0 0 0 1px rgba(6, 9, 13, .45);
+  z-index: 6;
 }
 .lu .lu-pitch > .lu-line > .fc-card.t-high .fc-rate { background: linear-gradient(180deg, #eef3f8, #b9c3ce); color: #14181d; }
 .lu .lu-pitch > .lu-line > .fc-card.t-low .fc-rate { background: linear-gradient(180deg, #e0d3b8, #bfa87c); color: #1a1408; }
 
 /* captain, penalty, and the availability marks */
-.lu .lu-pitch > .lu-line > .fc-card .fc-roles { top: 6%; right: 6%; z-index: 7; }
+.lu .lu-pitch > .lu-line > .fc-card .fc-roles { top: 6.5%; right: 27%; z-index: 7; }
 .lu .lu-pitch > .lu-line > .fc-card .fc-cap,
 .lu .lu-pitch > .lu-line > .fc-card .fc-pk {
   width: 3.6cqh; height: 3.6cqh;
   border-radius: 1cqh;
   font: 800 2cqh/1 "Big Shoulders Display", sans-serif;
 }
-.lu .lu-pitch > .lu-line > .fc-card .fc-flags { left: 6%; right: auto; top: auto; bottom: 40%; z-index: 7; }
+.lu .lu-pitch > .lu-line > .fc-card .fc-flags { left: 6%; right: auto; top: auto; bottom: 36%; z-index: 7; }
 .lu .lu-pitch > .lu-line > .fc-card .fc-yc {
   width: 2.8cqh; height: 3.4cqh; border-radius: .7cqh;
   font: 800 1.8cqh/1.4 "Manrope", sans-serif;
