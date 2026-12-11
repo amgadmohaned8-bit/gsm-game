@@ -35,6 +35,7 @@ type TrophyCounts = { league: number; league_cup: number; objective: number };
 import { summarizeSeason, recordSeasonTrophies, type SeasonSummary } from "@/lib/football/achievements";
 import { activeSeason, seasonLabel } from "@/lib/football/season";
 import "./dashboard.css";
+import "./dashboard-zed.css";
 
 type Manager = {
   manager_name: string;
@@ -462,11 +463,6 @@ export default function DashboardPage() {
       <li
         key={r.clubId}
         className={`dx-trow r${rank <= 5 ? rank : 5}${mine ? " is-me" : ""}`}
-        style={{
-          background: mine
-            ? `linear-gradient(90deg, ${hexA(c1, 0.34)}, ${hexA(c1, 0.1)} 44%, rgba(227,178,88,.10) 100%)`
-            : `linear-gradient(90deg, ${hexA(c1, 0.17)}, ${hexA(c1, 0.045)} 44%, rgba(255,255,255,.012) 100%)`,
-        }}
       >
         <span className="dx-rail" style={{ background: `linear-gradient(180deg,${c1},${c2})` }} aria-hidden="true" />
         <span className="dx-rk">{rank}</span>
