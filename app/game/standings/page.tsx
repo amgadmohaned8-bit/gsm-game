@@ -111,14 +111,17 @@ export default function StandingsPage() {
           setLeagueId(league);
           setSeasonName(season);
           setManagerClub(contract.selected_club);
-          // in a shared league every manager reads the same record: the scores and the scorers come from it
+          // in a shared league the scorers come from the shared record, but the scores
+          // stay exactly as this manager's own match rows hold them: the table has to
+          // agree with the results he can see in the match centre, and it cannot drift
+          // when the two records ever disagree
           let rows = (data || []) as Match[];
           if (contract.room_id) {
             try {
               const shared = await sharedSeason(supabase, contract.room_id, season);
               rows = rows.map((m) => {
                 const s = shared.get(`${m.matchday}|${m.home_club}|${m.away_club}`);
-                return s && m.status === "completed" ? { ...m, home_score: s.home, away_score: s.away, events: s.events ?? (m as unknown as { events?: unknown }).events } : m;
+                return s && m.status === "completed" ? { ...m, events: s.events ?? (m as unknown as { events?: unknown }).events } : m;
               }) as Match[];
             } catch { /* the saved rows are the fallback */ }
           }
