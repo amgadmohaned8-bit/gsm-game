@@ -354,6 +354,8 @@ export function Match({
   events,
   penalties,
   myClub,
+  homeXi,
+  awayXi,
   othersTitle,
   others,
   closeLabel,
@@ -812,4 +814,4 @@ export function Match({
       {statsOpen && <MatchStats homeClub={homeClub} awayClub={awayClub} homeScore={data.homeScore} awayScore={data.awayScore} events={data.events} onClose={() => setStatsOpen(false)} />}
     </div>
   );
-            }
+}
