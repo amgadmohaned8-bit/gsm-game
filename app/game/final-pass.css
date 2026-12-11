@@ -800,3 +800,36 @@ html .gsm-teal .lu-picks {
   html .gsm-teal .lu-picks { top: 4px !important; right: 8px !important; bottom: auto !important; max-width: 46vw; }
   html .gsm-teal .lu-picks button { padding: 1px 5px !important; font-size: 8px !important; }
 }
+
+/* ============================================================
+   Part 6 - corrections to Part 5 from the 800x360 capture
+   ============================================================ */
+
+/* the captain / penalty popup only moves for phones; desktop keeps its place */
+@media (max-width: 900px) {
+  html .gsm-teal .lu-picks {
+    top: 6px !important;
+    right: 10px !important;
+    bottom: auto !important;
+    left: auto !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-end !important;
+    max-width: 62vw;
+    z-index: 40 !important;
+  }
+  html .gsm-teal .lu-picks button { padding: 2px 6px !important; font-size: 9px !important; }
+}
+
+@media (orientation: landscape) and (max-height: 430px) {
+  /* the keeper column was half outside the pitch */
+  html .gsm-teal .lu .lu-pitch > .lu-line:nth-last-of-type(1) { left: 15% !important; }
+  html .gsm-teal .lu .lu-pitch > .lu-line:nth-last-of-type(2) { left: 32% !important; }
+  html .gsm-teal .lu .lu-pitch > .lu-line:nth-last-of-type(4) { left: 86% !important; }
+  html .gsm-teal .lu-picks { bottom: auto !important; top: 4px !important; max-width: 46vw; }
+  html .gsm-teal .lu-picks button { padding: 1px 5px !important; font-size: 8px !important; }
+}
+
+@media (max-width: 760px) and (max-aspect-ratio: 1/1) {
+  html .gsm-teal .lu .lu-picks { top: auto !important; bottom: 200px !important; right: 8px !important; }
+}
