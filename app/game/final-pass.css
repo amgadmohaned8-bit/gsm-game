@@ -552,3 +552,251 @@ html .gsm-teal .lu .lu-pitch > .lu-line > .fc-card::before {
 html .gsm-teal .lu .lu-pitch .fc-photo::before {
   background: linear-gradient(90deg, rgba(201, 161, 92, .75), rgba(232, 208, 155, .3));
 }
+/* ============================================================
+   Part 5 - one screen at every size, brass hairline, full names
+   ============================================================ */
+
+/* 5.1 the hairline on a player card is brass, never the club colour */
+html .gsm-teal .lu .fc-card::before,
+html .gsm-teal .lu .lu-pitch .fc-card::before,
+html .gsm-teal .lu .lu-pitch > .lu-line > .fc-card::before,
+html .gsm-teal .lu .lu-pitch > .lu-line > .fc-card > .fc-photo::before {
+  background: linear-gradient(90deg, rgba(206, 167, 96, .95), rgba(238, 214, 160, .55)) !important;
+}
+html .gsm-teal .lu .lu-pitch .fc-photo::before {
+  background: linear-gradient(180deg, rgba(206, 167, 96, .38), rgba(206, 167, 96, 0)) !important;
+}
+
+/* 5.2 a club name in a five-row table is never cut */
+html .gsm-teal .dx-nm {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  line-height: 1.06;
+}
+html .gsm-teal .dx-trow { min-height: 48px; height: auto !important; }
+
+/* 5.3 the captain / penalty popup never sits on the pitch */
+html .gsm-teal .lu-picks {
+  top: 6px !important;
+  right: 10px !important;
+  bottom: auto !important;
+  left: auto !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  justify-content: flex-end !important;
+  max-width: 62vw;
+  z-index: 40 !important;
+}
+
+/* 5.4 phone, portrait: pitch and bench on one screen, nothing scrolls */
+@media (max-width: 760px) and (max-aspect-ratio: 1/1) {
+  html, body { height: 100%; overflow: hidden !important; }
+  html .gsm-teal,
+  html .gsm-teal > main.lu {
+    height: 100dvh !important;
+    min-height: 0 !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+  }
+  html .gsm-teal > main.lu {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    padding: 6px 8px 8px !important;
+  }
+  html .gsm-teal .lu .lu-top { flex: 0 0 auto !important; }
+  html .gsm-teal .lu .lu-hint { flex: 0 0 auto !important; margin: 0 !important; }
+  html .gsm-teal .lu .lu-pitch {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    aspect-ratio: 68 / 120 !important;
+    align-self: center !important;
+    margin: 0 auto !important;
+  }
+  /* the bench panel, as a panel */
+  html .gsm-teal .lu .lu-benchbar {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: 192px !important;
+    max-height: 192px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 5px !important;
+    overflow: hidden !important;
+  }
+  html .gsm-teal .lu .lu-bhead {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: baseline !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    padding: 0 2px !important;
+  }
+  html .gsm-teal .lu .lu-bscroll {
+    flex: 1 1 auto !important;
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-auto-rows: minmax(0, 1fr) !important;
+    gap: 4px !important;
+    height: auto !important;
+    overflow: hidden !important;
+  }
+  html .gsm-teal .lu .lu-bn {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 1px !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    padding: 2px 1px !important;
+    border: 1px solid rgba(206, 167, 96, .26) !important;
+    border-radius: 8px !important;
+    background: linear-gradient(180deg, rgba(40, 36, 31, .96), rgba(24, 21, 18, .96)) !important;
+    text-align: center !important;
+  }
+  html .gsm-teal .lu .lu-bn-face { width: 26px !important; height: 26px !important; flex: 0 0 auto !important; }
+  html .gsm-teal .lu .lu-bn > span:not(.lu-bn-face):not(.lu-flags) {
+    font-size: 8.5px !important;
+    line-height: 1.02 !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    display: block !important;
+    max-width: 100%;
+  }
+  html .gsm-teal .lu .lu-flags { display: none !important; }
+  html .gsm-teal .lu .lu-picks { top: auto !important; right: 8px !important; bottom: 200px !important; max-width: 70vw; }
+  html .gsm-teal .lu .lu-picks button { padding: 2px 6px !important; font-size: 9px !important; }
+}
+
+/* 5.5 phone, landscape and short: pitch beside a bench rail, one screen */
+@media (orientation: landscape) and (max-height: 430px) {
+  html, body { height: 100%; overflow: hidden !important; }
+  html .gsm-teal,
+  html .gsm-teal > main.lu {
+    height: 100dvh !important;
+    min-height: 0 !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+  }
+  html .gsm-teal > main.lu {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 196px !important;
+    grid-template-rows: auto minmax(0, 1fr) !important;
+    column-gap: 8px !important;
+    row-gap: 2px !important;
+    padding: 4px 8px 6px !important;
+    align-items: stretch !important;
+  }
+  html .gsm-teal .lu .lu-top { grid-column: 1 / -1 !important; grid-row: 1 !important; }
+  html .gsm-teal .lu .lu-hint { display: none !important; }
+  html .gsm-teal .lu .lu-pitch {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    min-height: 0 !important;
+    aspect-ratio: 120 / 58 !important;
+    justify-self: center !important;
+    align-self: center !important;
+    margin: 0 !important;
+  }
+  /* markings back to the horizontal drawing */
+  html .gsm-teal .lu .lu-pitch::before {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 58' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='rgba(255,255,255,0.44)' stroke-width='0.45'%3E%3Crect x='1.5' y='1.5' width='117' height='55'/%3E%3Cpath d='M60 1.5v55'/%3E%3Ccircle cx='60' cy='29' r='8.2'/%3E%3Crect x='1.5' y='11.5' width='17' height='35'/%3E%3Crect x='1.5' y='21' width='6' height='16'/%3E%3Crect x='101.5' y='11.5' width='17' height='35'/%3E%3Crect x='112.5' y='21' width='6' height='16'/%3E%3Cpath d='M18.5 23.2a8.2 8.2 0 0 1 0 11.6'/%3E%3Cpath d='M101.5 23.2a8.2 8.2 0 0 0 0 11.6'/%3E%3Cpath d='M1.5 6a4.5 4.5 0 0 1 4.5 4.5M118.5 6a4.5 4.5 0 0 0-4.5 4.5M1.5 52a4.5 4.5 0 0 0 4.5-4.5M118.5 52a4.5 4.5 0 0 1-4.5-4.5'/%3E%3C/g%3E%3Cg fill='rgba(255,255,255,0.44)'%3E%3Ccircle cx='60' cy='29' r='.55'/%3E%3Ccircle cx='12' cy='29' r='.5'/%3E%3Ccircle cx='108' cy='29' r='.5'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat !important;
+  }
+  /* lines back to columns */
+  html .gsm-teal .lu .lu-pitch > .lu-line {
+    left: auto !important;
+    right: auto !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    width: 15cqw !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    gap: 2cqh !important;
+    padding: 2cqh 0 !important;
+    transform: translateX(-50%) !important;
+  }
+  html .gsm-teal .lu .lu-pitch > .lu-line:nth-last-of-type(1) { left: 9% !important; }
+  html .gsm-teal .lu .lu-pitch > .lu-line:nth-last-of-type(2) { left: 24% !important; }
+  html .gsm-teal .lu .lu-pitch > .lu-line:nth-last-of-type(3) { left: 50% !important; }
+  html .gsm-teal .lu .lu-pitch > .lu-line:nth-last-of-type(4) { left: 87% !important; }
+  html .gsm-teal .lu .lu-pitch > .lu-line > .fc-card {
+    width: 100% !important;
+    height: 21.5cqh !important;
+    max-height: 21.5cqh !important;
+    min-height: 0 !important;
+  }
+  html .gsm-teal .lu .lu-pitch > .lu-line > .fc-card .fc-photo { height: 58% !important; }
+  html .gsm-teal .lu .lu-pitch > .lu-line > .fc-card .fc-name {
+    font-size: max(6.6px, 1.5cqh) !important;
+    line-height: 1.0 !important;
+    left: 2% !important;
+    right: 2% !important;
+    -webkit-line-clamp: 3 !important;
+  }
+  html .gsm-teal .lu .lu-pitch > .lu-line > .fc-card .fc-rate { font-size: max(8px, 2.2cqh) !important; }
+  html .gsm-teal .lu .lu-pitch > .lu-line > .fc-card .fc-pos { font-size: max(5.5px, 1.2cqh) !important; }
+  /* bench rail */
+  html .gsm-teal .lu .lu-benchbar {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 3px !important;
+    overflow: hidden !important;
+  }
+  html .gsm-teal .lu .lu-bhead {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: baseline !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+  }
+  html .gsm-teal .lu .lu-bscroll {
+    flex: 1 1 auto !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-rows: minmax(0, 1fr) !important;
+    gap: 2px !important;
+    overflow: hidden !important;
+  }
+  html .gsm-teal .lu .lu-bn {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 4px !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    padding: 0 4px !important;
+    border: 1px solid rgba(206, 167, 96, .22) !important;
+    border-radius: 6px !important;
+    background: rgba(30, 27, 23, .92) !important;
+    text-align: left !important;
+  }
+  html .gsm-teal .lu .lu-bn-face { width: 18px !important; height: 18px !important; flex: 0 0 auto !important; }
+  html .gsm-teal .lu .lu-bn > span:not(.lu-bn-face):not(.lu-flags) {
+    font-size: 8px !important;
+    line-height: 1.02 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: clip !important;
+  }
+  html .gsm-teal .lu .lu-flags { display: none !important; }
+  html .gsm-teal .lu-picks { top: 4px !important; right: 8px !important; bottom: auto !important; max-width: 46vw; }
+  html .gsm-teal .lu-picks button { padding: 1px 5px !important; font-size: 8px !important; }
+}
