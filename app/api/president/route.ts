@@ -25,7 +25,8 @@ type Body = {
 type Provider = { name: "gemini" | "openai" | "anthropic"; key: string; model: string };
 
 const DEFAULT_MODEL = {
-  gemini: "gemini-3.8-flash",
+  // Flash-Lite answers in about a second; the bigger Flash models spend tens of seconds thinking
+  gemini: "gemini-3.5-flash-lite",
   openai: "gpt-6.1-terra",
   anthropic: "claude-haiku-4-5",
 };
@@ -193,7 +194,7 @@ export async function POST(req: Request) {
 
   const prompt = userPrompt(message, body.facts, body.history);
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 12_000);
+  const timer = setTimeout(() => controller.abort(), 25_000);
 
   try {
     const raw =
