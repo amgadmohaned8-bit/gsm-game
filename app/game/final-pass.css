@@ -538,3 +538,17 @@ html .gsm-teal .dx-trow .dx-rk { width: 26px; height: 26px; }
   /* Lineups: the field already fills the window; this keeps it from spilling */
   .gsm-teal > main.lu { height: 100dvh; min-height: 0; overflow: hidden; }
 }
+
+/* ============================================================================
+   Part 4 · the card chrome carries brass, not the club colour
+   The kit gradient belongs on the pitch tokens, not on a hairline across
+   eleven cards. Every strip the club colour painted on card chrome is brass.
+   ========================================================================== */
+html .gsm-teal .lu .fc-card::before,
+html .gsm-teal .lu .lu-pitch .fc-card::before,
+html .gsm-teal .lu .lu-pitch > .lu-line > .fc-card::before {
+  background: linear-gradient(90deg, rgba(201, 161, 92, .95), rgba(232, 208, 155, .55));
+}
+html .gsm-teal .lu .lu-pitch .fc-photo::before {
+  background: linear-gradient(90deg, rgba(201, 161, 92, .75), rgba(232, 208, 155, .3));
+}
