@@ -62,7 +62,7 @@
 .gsm-teal .bk-shade { background: radial-gradient(ellipse 50% 40% at 85% 8%, rgba(201, 161, 92, 0.2), transparent 70%), linear-gradient(180deg, rgba(4, 6, 10, 0.45), var(--ink-0) 92%) }
 .gsm-teal .bd-shade { background: radial-gradient(ellipse 50% 40% at 15% 0%, rgba(201, 161, 92,.18), transparent 70%), linear-gradient(180deg, rgba(4,6,10,.5), var(--ink-0) 92%) }
 .gsm-teal .cn-tools a { border: 1px solid rgba(232, 208, 155, 0.4); color: #e8d09b }
-.gsm-teal > main.dx { background:
+html .gsm-teal > main.dx { background:
     radial-gradient(72% 52% at 50% -14%, rgba(201, 161, 92, 0.34), transparent 62%),
     radial-gradient(90% 68% at 92% -6%, rgba(169, 122, 53, 0.24), transparent 58%),
     radial-gradient(86% 62% at 4% 106%, rgba(34, 96, 148, 0.26), transparent 64%),
@@ -124,12 +124,12 @@
 .gsm-teal .mt-go { background: linear-gradient(135deg, var(--mint), #a97a35) }
 .gsm-teal .mt-add { border-color: rgba(201, 161, 92, .35); background: rgba(20, 24, 28, .45) }
 .gsm-teal .mt-plus { background: rgba(201, 161, 92, .08) }
-.gsm-teal { accent-color: #c9a15c }
-.gsm-teal ::selection { background: rgba(201, 161, 92, 0.45) }
-.gsm-teal :focus-visible { outline: 2px solid #e8d09b }
-.gsm-teal input:focus, .gsm-teal select:focus, .gsm-teal textarea:focus { border-color: #c9a15c; box-shadow: 0 0 0 3px rgba(201, 161, 92, 0.28) }
-.gsm-teal * { scrollbar-color: rgba(201, 161, 92, 0.5) transparent }
-.gsm-teal *::-webkit-scrollbar-thumb { background: rgba(201, 161, 92, 0.5) }
+html .gsm-teal { accent-color: #c9a15c }
+html .gsm-teal ::selection { background: rgba(201, 161, 92, 0.45) }
+html .gsm-teal :focus-visible { outline: 2px solid #e8d09b }
+html .gsm-teal input:focus, html .gsm-teal select:focus, html .gsm-teal textarea:focus { border-color: #c9a15c; box-shadow: 0 0 0 3px rgba(201, 161, 92, 0.28) }
+html .gsm-teal * { scrollbar-color: rgba(201, 161, 92, 0.5) transparent }
+html .gsm-teal *::-webkit-scrollbar-thumb { background: rgba(201, 161, 92, 0.5) }
 .gsm-teal .st-switch[aria-checked="true"] i { background: rgba(201, 161, 92, 0.3) }
 .gsm-teal .sc-story em { background: #c9a15c }
 .gsm-teal .sc-ring { background: conic-gradient(from 210deg, #ffe08a, #c9a15c, #ff7a45, #c9a15c, #ffe08a) }
@@ -227,11 +227,11 @@
 .gsm-teal .tc-zone { fill: rgba(232, 208, 155, .12); stroke: rgba(232, 208, 155, .5) }
 @keyframes tc-zone { .gsm-teal 50% { fill: rgba(232, 208, 155, .22) } }
 .gsm-teal .tc-arrow { stroke: #e8d09b }
-.gsm-teal { --ink-1: #0b0e12; --ink-2: #14181c; --ink-3: #1d232a; --ink-4: #1d232a; --line: rgba(201, 161, 92, 0.14); --line-2: rgba(201, 161, 92, 0.24); --chalk: #efe7d8; --chalk-2: #e8d09b; --chalk-3: #c9a15c; --brass: #c9a15c; --brass-hi: #e8d09b; --brass-lo: #a97a35; --brass-ink: #14181c; --card-red: #c9a15c }
-.gsm-teal > main { background: radial-gradient(ellipse 80% 60% at 50% 0%, #1d232a 0%, #0b0e12 45%, #09060F 100%) }
-.gsm-teal .gx-hud { border-bottom: 1px solid rgba(201, 161, 92, 0.2) }
-.gsm-teal .gx-hud-back { background: #14181c; border: 1px solid rgba(201, 161, 92, 0.2) }
-.gsm-teal .gx-hud-back:hover { background: #1d232a; border-color: #c9a15c }
+html .gsm-teal { --ink-1: #0b0e12; --ink-2: #14181c; --ink-3: #1d232a; --ink-4: #1d232a; --line: rgba(201, 161, 92, 0.14); --line-2: rgba(201, 161, 92, 0.24); --chalk: #efe7d8; --chalk-2: #e8d09b; --chalk-3: #c9a15c; --brass: #c9a15c; --brass-hi: #e8d09b; --brass-lo: #a97a35; --brass-ink: #14181c; --card-red: #c9a15c }
+html .gsm-teal > main { background: radial-gradient(ellipse 80% 60% at 50% 0%, #1d232a 0%, #0b0e12 45%, #09060F 100%) }
+html .gsm-teal .gx-hud { border-bottom: 1px solid rgba(201, 161, 92, 0.2) }
+html .gsm-teal .gx-hud-back { background: #14181c; border: 1px solid rgba(201, 161, 92, 0.2) }
+html .gsm-teal .gx-hud-back:hover { background: #1d232a; border-color: #c9a15c }
 .gsm-teal .cl { --cc: #a97a35 }
 .gsm-teal .tr-shade { background: radial-gradient(ellipse 50% 45% at 85% 8%, rgba(201, 161, 92, 0.2), transparent 70%), linear-gradient(180deg, rgba(4, 6, 10, 0.5), var(--ink-0) 92%) }
 .gsm-teal .tr-star .tr-shine { background: linear-gradient(100deg, transparent, rgba(232, 208, 155, 0.14), transparent) }
@@ -459,6 +459,50 @@ html, body { background: #05070a; }
   .gsm-teal .lu .lu-pitch > .lu-line > .fc-card .fc-pos { font-size: max(7px, 1.2cqh); letter-spacing: .1em; }
   .gsm-teal .lu .lu-pitch > .lu-line > .fc-card .fc-rate { font-size: max(10px, 2cqh); }
 }
+/* ============================================================================
+   Part 2b · the pre-match screen (/game/dashboard)
+   ========================================================================== */
+/* no violet wash on any of the surfaces behind the crest block */
+html .gsm-teal .dx-haze {
+  background:
+    radial-gradient(ellipse 52% 40% at 16% -8%, rgba(201, 161, 92, .09), transparent 66%),
+    radial-gradient(ellipse 54% 42% at 86% -4%, rgba(201, 161, 92, .07), transparent 68%);
+}
+html .gsm-teal .dx-match {
+  background:
+    radial-gradient(58% 108% at 6% -34%, rgba(201, 161, 92, .09), transparent 62%),
+    radial-gradient(58% 108% at 94% -34%, rgba(201, 161, 92, .06), transparent 62%),
+    radial-gradient(140% 110% at 50% 108%, rgba(0, 0, 0, .5), transparent 58%),
+    radial-gradient(130% 96% at 50% -18%, rgba(201, 161, 92, .10), transparent 68%),
+    linear-gradient(180deg, #171b21, #0a0d11);
+}
+html .gsm-teal .dx-match::after { box-shadow: inset 0 0 70px rgba(201, 161, 92, .05); }
+
+/* the one action on the screen: copper and gold, not a cream slab */
+html .gsm-teal .dx .dx-cta {
+  background: linear-gradient(180deg, #e8d09b 0%, #d5ad66 34%, #bd8f47 72%, #a2742f 100%);
+  color: #17110a;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .22);
+  box-shadow:
+    0 18px 36px -18px rgba(201, 161, 92, .5),
+    inset 0 1px 0 rgba(255, 255, 255, .5),
+    inset 0 -3px 0 rgba(90, 60, 18, .55);
+}
+html .gsm-teal .dx .dx-cta::after {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .24), rgba(255, 255, 255, 0));
+}
+
+/* the league table: sized by its rows, every number inside the card */
+html .gsm-teal .dx-card.dx-table {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+html .gsm-teal .dx-table .dx-rows { overflow: visible !important; }
+html .gsm-teal .dx-thead,
+html .gsm-teal .dx-trow { grid-template-columns: 24px minmax(0, 1fr) 32px 42px; gap: 8px; }
+html .gsm-teal .dx-trow { padding-right: 10px; }
+html .gsm-teal .dx-trow .dx-pt { justify-self: end; }
 
 /* ============================================================================
    Part 3 · the desk: a screen fits the window exactly. No scrollbar on a
@@ -483,4 +527,4 @@ html, body { background: #05070a; }
 
   /* Lineups: the field already fills the window; this keeps it from spilling */
   .gsm-teal > main.lu { height: 100dvh; min-height: 0; overflow: hidden; }
-    }
+}
