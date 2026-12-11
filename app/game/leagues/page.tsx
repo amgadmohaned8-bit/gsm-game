@@ -69,6 +69,21 @@ export default function LeaguesPage() {
     if (el && window.matchMedia("(max-width: 860px)").matches) el.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
   }, [centerIndex]);
 
+  // coming back from a league must not leave this screen on "Loading..." or half scrolled
+  useEffect(() => {
+    const clear = () => {
+      setLoading(false);
+      window.scrollTo(0, 0);
+    };
+    clear();
+    window.addEventListener("popstate", clear);
+    window.addEventListener("pageshow", clear);
+    return () => {
+      window.removeEventListener("popstate", clear);
+      window.removeEventListener("pageshow", clear);
+    };
+  }, []);
+
   function handleContinue() {
     if (!currentLeague.available || taken || loading) return;
 
