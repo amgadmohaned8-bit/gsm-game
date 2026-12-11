@@ -76,8 +76,26 @@ function build() {
   return out;
 }
 
+/**
+ * Records the name match gets wrong, pinned by player id.
+ *
+ * Two men can carry the same name, and the Egyptian league alone has three called
+ * Hossam Hassan: the legend, the Al Ittihad forward and the Modern Sport forward. A file
+ * named for one of them was being handed to the others by name, so those records are
+ * pinned here. A null means the card keeps its drawn portrait rather than wearing a
+ * stranger's face.
+ */
+const PINNED: Record<string, string | null> = {
+  // the Modern Sport forward: the Al Ittihad forward's photograph was landing on him
+  "modern-sport-26": null,
+};
+
 /** the picture of a player, or null when there is none */
 export function photoOf(p: Pick<Player, "id">): string | null {
+  if (p.id in PINNED) {
+    const file = PINNED[p.id];
+    return file ? PHOTO_DIR + file : null;
+  }
   if (!PHOTO_FILES.length) return null;
   if (!index) index = build();
   return index.get(p.id) ?? null;
