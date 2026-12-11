@@ -35,6 +35,7 @@ type TrophyCounts = { league: number; league_cup: number; objective: number };
 import { summarizeSeason, recordSeasonTrophies, type SeasonSummary } from "@/lib/football/achievements";
 import { activeSeason, seasonLabel } from "@/lib/football/season";
 import "./dashboard.css";
+import "./dashboard-zed.css";
 
 type Manager = {
   manager_name: string;
@@ -161,6 +162,7 @@ export default function DashboardPage() {
   const [summary, setSummary] = useState<SeasonSummary | null>(null);
   const [, setCounts] = useState<TrophyCounts>({ league: 0, league_cup: 0, objective: 0 });
   const [nextMatch, setNextMatch] = useState<{ matchday: number; opponent: string; home: boolean; kickoff: string | null; cup?: { round: number } } | null>(null);
+  const [upNext, setUpNext] = useState<{ md: number; name: string; home: boolean }[]>([]);
 
   useEffect(() => {
     if (!wanted || !club || !manager) return;
@@ -316,6 +318,25 @@ export default function DashboardPage() {
             };
           }
 
+          // the three fixtures after this one, for the quiet strip under the card
+          const nextThree = (matchData ?? [])
+            .filter(
+              (m) =>
+                m.status === "scheduled" &&
+                (m.home_club === data.selected_club || m.away_club === data.selected_club)
+            )
+            .sort((a, b) => a.matchday - b.matchday)
+            .slice(0, 3)
+            .map((m) => {
+              const home = m.home_club === data.selected_club;
+              return {
+                md: m.matchday,
+                name: clubs[home ? m.away_club : m.home_club]?.name ?? (home ? m.away_club : m.home_club),
+                home,
+              };
+            });
+          setUpNext(nextThree);
+
           // the League Cup is a match too: when the tie comes before the next league game, the card shows the cup
           try {
           const { data: cupData } = await supabase
@@ -446,8 +467,14 @@ export default function DashboardPage() {
   const awayClub = nextMatch ? (nextMatch.home ? opp : club) : undefined;
   const strength = mySquad.length ? Math.round(shownRating) : 0;
 
-  const top = table.slice(0, 5);
-  const meOutside = myIndex >= 5;
+  const around = (() => {
+    if (!table.length) return [] as { r: Row; rank: number }[];
+    if (myIndex < 0) return table.slice(0, 6).map((r, i) => ({ r, rank: i + 1 }));
+    const start = Math.max(0, Math.min(myIndex - 2, table.length - 6));
+    return table.slice(start, start + 6).map((r, i) => ({ r, rank: start + i + 1 }));
+  })();
+  const levelOn = myRow ? table.filter((r) => r.points === myRow.points) : [];
+  const lastOfLevel = myRow ? levelOn.length > 1 && levelOn.every((r) => r.clubId === myRow.clubId || r.gd >= myRow.gd) : false;
   const timeLeft = kickoffIn(nextMatch?.kickoff ?? null, tick);
   const clockTime = kickoffTime(nextMatch?.kickoff ?? null);
   const clockDay = kickoffDay(nextMatch?.kickoff ?? null);
@@ -557,14 +584,18 @@ export default function DashboardPage() {
         <aside className="dx-side">
           <button type="button" className="dx-card dx-table" onClick={() => router.push("/game/standings")} aria-label="Open the league table">
             <span className="dx-thead"><span>#</span><span>Club</span><span>P</span><span>Pts</span></span>
-            {top.length > 0 ? (
+            {around.length > 0 ? (
               <ul className="dx-rows">
-                {top.map((r, i) => row(r, i + 1, r.clubId === club.id))}
-                {meOutside && myRow && <li className="dx-split" aria-hidden="true" />}
-                {meOutside && myRow && row(myRow, myIndex + 1, true)}
+                {around.map(({ r, rank }) => row(r, rank, r.clubId === club.id))}
               </ul>
             ) : (
               <span className="dx-empty">The table appears once your calendar is ready.</span>
+            )}
+            {myRow && levelOn.length > 1 && (
+              <p className="dx-note">
+                Level on {myRow.points} <b>·</b> {myRow.gd >= 0 ? "+" : ""}{myRow.gd}
+                {lastOfLevel ? <> <b>·</b> last of the {levelOn.length} on goal difference</> : <> <b>·</b> {levelOn.length} clubs level</>}
+              </p>
             )}
           </button>
 
@@ -592,6 +623,42 @@ export default function DashboardPage() {
           </section>
         )}
       </div>
+
+      {upNext.length > 0 && (
+        <div className="dx-nextfix" aria-label="Next fixtures">
+          <span>Next</span>
+          {upNext.map((f) => (
+            <span key={f.md} className="dx-nf">
+              <i>{f.md}</i>
+              <b>{f.name}</b>
+              <em>{f.home ? "home" : "away"}</em>
+            </span>
+          ))}
+          <span className="dx-nf-grow" />
+          {timeLeft && (
+            <span className="dx-nf-ko">
+              <i>Kick-off in</i>
+              <b>{timeLeft}</b>
+            </span>
+          )}
+        </div>
+      )}
+
+      <nav className="dx-tabs" aria-label="Main">
+        <button type="button" className="dx-tab is-on" aria-current="page" onClick={() => router.push(nextMatch ? (nextMatch.cup ? "/game/cup" : "/game/fixtures?play=1") : "/game/fixtures")} aria-label="Play">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="2" y="4" width="20" height="16" rx="2" /><path d="M12 4v16M2 9h4v6H2M22 9h-4v6h4" /></svg>
+          {nextMatch && <span className="dx-tab-dot" aria-hidden="true" />}
+        </button>
+        <button type="button" className="dx-tab" onClick={() => router.push("/game/squad")} aria-label="Squad">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="7" y="3" width="10" height="14" rx="2" /><path d="M4 7v12a2 2 0 0 0 2 2h9" /></svg>
+        </button>
+        <button type="button" className="dx-tab" onClick={() => router.push("/game/cup")} aria-label="Cups">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M7 4h10v4a5 5 0 0 1-10 0V4z" /><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3M9 20h6M12 13v7" /></svg>
+        </button>
+        <button type="button" className="dx-tab" onClick={() => router.push(`/game/club/${club.id}`)} aria-label="Club">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9" /><path d="M12 7v10M9.5 9.5h4a1.8 1.8 0 0 1 0 3.6h-3a1.8 1.8 0 0 0 0 3.6h4" /></svg>
+        </button>
+      </nav>
 
       {menuOpen && <div className="dx-scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
       <aside id="dx-drawer" className={`dx-drawer ${menuOpen ? "is-open" : ""}`} aria-label="Game menu" aria-hidden={!menuOpen} inert={!menuOpen}>
