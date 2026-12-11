@@ -38,6 +38,7 @@ import { summarizeSeason, recordSeasonTrophies, type SeasonSummary } from "@/lib
 import { activeSeason, seasonLabel } from "@/lib/football/season";
 import "./dashboard.css";
 import "./dashboard-zed.css";
+import "./dashboard-clone.css";
 
 type Manager = {
   manager_name: string;
