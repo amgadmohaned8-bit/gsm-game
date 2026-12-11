@@ -128,7 +128,21 @@
   .mt-add strong { font-size: 14px; }
 }
 
-@media (orientation: landscape) and (max-height: 430px) {
-  .mt-tile small { font-size: 6.5px !important; line-height: 1 !important; letter-spacing: .02em !important; }
-  .mt-tile > *:not(small) { font-size: 13px !important; line-height: 1 !important; font-weight: 800 !important; }
+/* the save card: the crest and the club name are stacked in normal flow, never on top of each other */
+.mt-slot .mt-crest {
+  position: static !important;
+  flex: 0 0 auto !important;
+  overflow: hidden !important;
+  max-width: 100% !important;
+}
+.mt-slot .mt-crest img {
+  display: block !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain !important;
+}
+.mt-slot .mt-club {
+  position: static !important;
+  z-index: auto !important;
+  margin-top: 2px !important;
 }
