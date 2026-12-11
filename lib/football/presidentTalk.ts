@@ -275,7 +275,8 @@ export async function presidentReplyAsync(
 ): Promise<PresReply> {
   const local = presidentReply(text, f, turn);
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 9000);
+  // the route gives up at 25s; the panel waits a little longer so a slow model still lands
+  const timer = setTimeout(() => controller.abort(), 30_000);
   try {
     const res = await fetch("/api/president", {
       method: "POST",
