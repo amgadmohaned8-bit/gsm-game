@@ -1,0 +1,326 @@
+/* ============================================================================
+   v310 · one field, one coordinate space  (2026-12-11)
+
+   The bug was two coordinate systems: the markings were painted to fill the box
+   whatever its shape (preserveAspectRatio="none"), while the four lines sat at
+   fixed percentages of that box. At any window shape the box did not share with
+   the drawing, the two drifted apart.
+
+   Now the box itself is locked to the drawing's own 120 x 58 ratio, and the
+   lines stand on the percentages the drawing already uses: the keeper inside
+   his own box, the back four on the edge of it, the midfield on the halfway
+   line, the front three in the opponent's box. Nothing can disagree with
+   anything, at any width. Card sizes are measured against the pitch in cq
+   units, so a narrow window shrinks the whole diagram instead of pushing cards
+   onto the lines or off the field.
+   ========================================================================== */
+
+/* ---- the ground: graphite and brass, no blue cast ------------------------ */
+.lu {
+  grid-template-columns: minmax(0, 1fr) 232px;
+  background:
+    radial-gradient(120% 80% at 50% -20%, rgba(201, 161, 92, .06), transparent 62%),
+    linear-gradient(180deg, #0f1216, #08090c 62%);
+}
+
+/* ---- the pitch: locked to the markings' own ratio ------------------------ */
+.lu .lu-pitch {
+  grid-column: 1; grid-row: 2;
+  justify-self: center; align-self: center;
+  width: 100%; height: auto;
+  aspect-ratio: 120 / 58;
+  max-height: 100%;
+  margin: 0; padding: 0;
+  border-radius: 12px;
+  border: 1px solid rgba(201, 161, 92, .26);
+  overflow: hidden;
+  container-type: size;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .04) 0 3.2%, rgba(255, 255, 255, 0) 3.2% 6.4%),
+    radial-gradient(115% 80% at 50% -20%, rgba(255, 255, 255, .09), transparent 58%),
+    linear-gradient(180deg, #14432a, #0d3520 55%, #07220f);
+  box-shadow: 0 22px 46px -24px rgba(0, 0, 0, .95), inset 0 0 60px rgba(0, 0, 0, .32);
+}
+/* the markings, drawn in the box's own proportions so they never stretch */
+.lu .lu-pitch::before {
+  content: "";
+  display: block;
+  position: absolute; inset: 0; z-index: 1;
+  clip-path: none;
+  filter: none;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 58' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='rgba(255,255,255,0.44)' stroke-width='0.45'%3E%3Crect x='1.5' y='1.5' width='117' height='55'/%3E%3Cpath d='M60 1.5v55'/%3E%3Ccircle cx='60' cy='29' r='8.2'/%3E%3Crect x='1.5' y='11.5' width='17' height='35'/%3E%3Crect x='1.5' y='21' width='6' height='16'/%3E%3Crect x='101.5' y='11.5' width='17' height='35'/%3E%3Crect x='112.5' y='21' width='6' height='16'/%3E%3Cpath d='M18.5 23.2a8.2 8.2 0 0 1 0 11.6'/%3E%3Cpath d='M101.5 23.2a8.2 8.2 0 0 0 0 11.6'/%3E%3Cpath d='M1.5 6a4.5 4.5 0 0 1 4.5 4.5M118.5 6a4.5 4.5 0 0 0-4.5 4.5M1.5 52a4.5 4.5 0 0 0 4.5-4.5M118.5 52a4.5 4.5 0 0 1-4.5-4.5'/%3E%3C/g%3E%3Cg fill='rgba(255,255,255,0.44)'%3E%3Ccircle cx='60' cy='29' r='.55'/%3E%3Ccircle cx='12' cy='29' r='.5'/%3E%3Ccircle cx='108' cy='29' r='.5'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+.lu .lu-pitch::after { display: none; }
+
+/* ---- the four lines, on the drawing's own percentages -------------------- */
+.lu .lu-pitch > .lu-line {
+  position: absolute;
+  top: 0; bottom: 0;
+  left: auto; right: auto;
+  display: flex; flex-direction: column;
+  justify-content: space-evenly; align-items: center;
+  gap: 1.6cqh;
+  width: auto;
+  margin: 0;
+  padding: 3.2cqh 0;
+  transform: translateX(-50%);
+  z-index: 2;
+}
+.lu .lu-pitch > .lu-line:nth-last-of-type(4) { left: 8%; }   /* keeper, in his own box */
+.lu .lu-pitch > .lu-line:nth-last-of-type(3) { left: 23%; }  /* back four, on the edge of it */
+.lu .lu-pitch > .lu-line:nth-last-of-type(2) { left: 50%; }  /* midfield, on the halfway line */
+.lu .lu-pitch > .lu-line:nth-last-of-type(1) { left: 87%; }  /* front three, in their box */
+
+/* ---- the card: a graphite plate, brass hairlines, paper type ------------- */
+.lu .lu-pitch > .lu-line > .fc-card {
+  position: relative;
+  width: auto;
+  height: 19.6cqh;
+  aspect-ratio: 86 / 100;
+  --cs: 19.6cqh;
+  flex: none;
+  padding: 0;
+  margin: 0;
+  border: 1px solid rgba(201, 161, 92, .34);
+  border-radius: 2.1cqh;
+  background: linear-gradient(180deg, #171b21, #0b0e12);
+  box-shadow: 0 10px 20px -13px rgba(0, 0, 0, .95), inset 0 1px 0 rgba(255, 255, 255, .05);
+  overflow: hidden;
+}
+/* the club colour across the top edge: the only colour the card carries */
+.lu .lu-pitch > .lu-line > .fc-card::before {
+  content: "";
+  position: absolute; left: 0; right: 0; top: 0; bottom: auto;
+  width: auto; height: 1.4cqh;
+  border: 0; border-radius: 0;
+  background: linear-gradient(90deg, var(--kit), var(--kit-2));
+  z-index: 6;
+  pointer-events: none;
+}
+.lu .lu-pitch > .lu-line > .fc-card::after { content: none; }
+
+/* the picture: a square mat under the club stripe, nothing over the face */
+.lu .lu-pitch > .lu-line > .fc-card .fc-photo {
+  left: 5%; right: 5%; top: 4.6%; bottom: 41%;
+  width: auto; height: auto;
+  margin: 0;
+  border-radius: 1.3cqh;
+  overflow: hidden;
+  background: radial-gradient(72% 84% at 50% 24%, #222a35, #0b0f14 80%);
+  box-shadow: inset 0 0 0 1px rgba(201, 161, 92, .18);
+  z-index: 1;
+}
+.lu .lu-pitch > .lu-line > .fc-card .fc-photo::before { content: none; }
+.lu .lu-pitch > .lu-line > .fc-card .fc-photo::after { content: none; }
+.lu .lu-pitch > .lu-line > .fc-card .fc-photo .pf {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  border-radius: 0;
+  object-fit: cover;
+  object-position: 50% 8%;
+  filter: saturate(.94) contrast(1.04) brightness(1.02);
+  -webkit-mask-image: none; mask-image: none;
+}
+.lu .lu-pitch > .lu-line > .fc-card .fc-photo .pp {
+  position: absolute; left: 50%; bottom: 4%;
+  width: auto; height: 88%; aspect-ratio: 1;
+  transform: translateX(-50%);
+  object-fit: contain;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(201, 161, 92, .30);
+}
+
+/* the position, micro caps over the mat */
+.lu .lu-pitch > .lu-line > .fc-card .fc-top {
+  left: 6%; right: auto; top: 6.5%; bottom: auto;
+  text-align: left;
+  z-index: 5;
+}
+.lu .lu-pitch > .lu-line > .fc-card .fc-pos {
+  display: inline-block;
+  padding: .5cqh .8cqh;
+  border-radius: .7cqh;
+  background: rgba(8, 11, 15, .74);
+  color: #d9bb7f;
+  font: 800 1.5cqh/1 "Manrope", sans-serif;
+  letter-spacing: .16em; text-transform: uppercase;
+  text-shadow: none;
+  box-shadow: none;
+}
+
+/* the name, paper white, two lines, never over the rating */
+.lu .lu-pitch > .lu-line > .fc-card .fc-name {
+  left: 6%; right: 24%; top: auto; bottom: 4.5%;
+  height: auto; max-height: 33%;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border: 0; border-radius: 0;
+  font: 800 1.55cqh/1.1 "Manrope", sans-serif;
+  letter-spacing: .04em; text-transform: uppercase;
+  color: #efe7d8;
+  text-align: left;
+  text-shadow: none;
+  white-space: normal; overflow: hidden; overflow-wrap: break-word;
+  z-index: 4;
+}
+.lu .lu-pitch > .lu-line > .fc-card .fc-name > :first-child { display: none; }
+
+/* the rating: a brass chip, the only metal on the card */
+.lu .lu-pitch > .lu-line > .fc-card .fc-rate {
+  left: auto; right: 5%; top: auto; bottom: 5%;
+  width: auto; height: auto; min-width: 0;
+  padding: .45cqh 1cqh;
+  display: block;
+  border-radius: .9cqh;
+  background: linear-gradient(180deg, #e8d09b, #c1984c);
+  color: #17110a;
+  font: 800 3cqh/1 "Big Shoulders Display", sans-serif;
+  letter-spacing: .02em;
+  text-shadow: none;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .35) inset;
+  z-index: 5;
+}
+.lu .lu-pitch > .lu-line > .fc-card.t-high .fc-rate { background: linear-gradient(180deg, #eef3f8, #b9c3ce); color: #14181d; }
+.lu .lu-pitch > .lu-line > .fc-card.t-low .fc-rate { background: linear-gradient(180deg, #e0d3b8, #bfa87c); color: #1a1408; }
+
+/* captain, penalty, and the availability marks */
+.lu .lu-pitch > .lu-line > .fc-card .fc-roles { top: 6%; right: 6%; z-index: 7; }
+.lu .lu-pitch > .lu-line > .fc-card .fc-cap,
+.lu .lu-pitch > .lu-line > .fc-card .fc-pk {
+  width: 3.6cqh; height: 3.6cqh;
+  border-radius: 1cqh;
+  font: 800 2cqh/1 "Big Shoulders Display", sans-serif;
+}
+.lu .lu-pitch > .lu-line > .fc-card .fc-flags { left: 6%; right: auto; top: auto; bottom: 40%; z-index: 7; }
+.lu .lu-pitch > .lu-line > .fc-card .fc-yc {
+  width: 2.8cqh; height: 3.4cqh; border-radius: .7cqh;
+  font: 800 1.8cqh/1.4 "Manrope", sans-serif;
+}
+.lu .lu-pitch > .lu-line > .fc-card .fc-out {
+  padding: .3cqh .6cqh; border-radius: .7cqh;
+  font: 800 1.5cqh/1.3 "Manrope", sans-serif;
+}
+.lu .lu-pitch > .lu-line > .fc-card.is-picked {
+  border-color: #e8d09b;
+  box-shadow: 0 0 0 2px rgba(232, 208, 155, .55), 0 12px 22px -12px rgba(0, 0, 0, .95);
+  transform: translateY(-1px);
+}
+
+/* ---- the bench: one row per man, the panel filled to the floor ---------- */
+.lu .lu-benchbar {
+  grid-column: 2; grid-row: 2;
+  padding: 9px 8px;
+  gap: 7px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #12161c, #090c10);
+  border: 1px solid rgba(255, 255, 255, .07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+.lu .lu-bhead strong { color: #d9bb7f; }
+.lu .lu-bscroll {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 5px;
+  overflow: hidden;
+}
+.lu .lu-bn {
+  position: relative;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 30px 4px 6px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, .06);
+  background: rgba(255, 255, 255, .028);
+  overflow: hidden;
+}
+.lu .lu-bn-face { width: 26px; height: 26px; }
+.lu .lu-bn > span:nth-of-type(2) {
+  align-items: flex-start;
+  gap: 2px;
+  width: auto; flex: 1 1 auto; min-width: 0;
+}
+.lu .lu-bn i {
+  text-align: left;
+  -webkit-line-clamp: 1;
+  font: 700 8.5px/1.1 "Manrope", sans-serif;
+  letter-spacing: .01em;
+  color: #efe7d8;
+}
+.lu .lu-bn em {
+  text-align: left;
+  font: 800 5.5px/1.2 "Manrope", sans-serif;
+  letter-spacing: .16em; text-transform: uppercase;
+  color: #8b8f99;
+}
+.lu .lu-bn b {
+  top: 50%; right: 8px;
+  transform: translateY(-50%);
+  font: 800 14px/1 "Big Shoulders Display", sans-serif;
+  color: #e8d09b;
+}
+.lu .lu-bn.t-high b { color: #efe7d8; }
+.lu .lu-bn.is-picked { border-color: #e8d09b; box-shadow: none; }
+.lu .lu-bn.is-more {
+  grid-column: 1 / -1;
+  justify-content: center;
+  padding: 4px 6px;
+  font: 800 7px/1.2 "Manrope", sans-serif;
+  letter-spacing: .18em; text-transform: uppercase;
+  color: #d9bb7f;
+}
+
+/* ==========================================================================
+   upright screens (a phone held tall, or a short sideways one):
+   the same drawing turned to stand on its goal line, and the same rules
+   ========================================================================== */
+@media (max-aspect-ratio: 1/1), (orientation: landscape) and (max-height: 400px) {
+  .lu .lu-pitch {
+    justify-self: center; align-self: center;
+    width: auto; height: 100%;
+    aspect-ratio: 68 / 120;
+    max-width: 100%;
+    container-type: size;
+    background:
+      repeating-linear-gradient(0deg, rgba(255, 255, 255, .04) 0 2.6%, rgba(255, 255, 255, 0) 2.6% 5.2%),
+      radial-gradient(120% 70% at 50% -10%, rgba(255, 255, 255, .09), transparent 58%),
+      linear-gradient(180deg, #14432a, #0d3520 55%, #07220f);
+  }
+  .lu .lu-pitch::before {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 68 120' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='rgba(255,255,255,0.44)' stroke-width='0.45'%3E%3Crect x='1.5' y='1.5' width='65' height='117'/%3E%3Cpath d='M1.5 60h65'/%3E%3Ccircle cx='34' cy='60' r='8.2'/%3E%3Crect x='15' y='1.5' width='38' height='17'/%3E%3Crect x='24' y='1.5' width='20' height='6'/%3E%3Crect x='15' y='101.5' width='38' height='17'/%3E%3Crect x='24' y='112.5' width='20' height='6'/%3E%3Cpath d='M28.2 18.5a8.2 8.2 0 0 1 11.6 0'/%3E%3Cpath d='M28.2 101.5a8.2 8.2 0 0 0 11.6 0'/%3E%3Cpath d='M6 1.5A4.5 4.5 0 0 1 1.5 6M62 1.5A4.5 4.5 0 0 0 66.5 6M6 118.5A4.5 4.5 0 0 0 1.5 114M62 118.5a4.5 4.5 0 0 1 4.5-4.5'/%3E%3C/g%3E%3Cg fill='rgba(255,255,255,0.44)'%3E%3Ccircle cx='34' cy='60' r='.55'/%3E%3Ccircle cx='34' cy='12' r='.5'/%3E%3Ccircle cx='34' cy='108' r='.5'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  }
+  /* the lines become rows, on the drawing's own bands */
+  .lu .lu-pitch > .lu-line {
+    left: 0; right: 0; top: auto; bottom: auto;
+    flex-direction: row;
+    justify-content: space-evenly;
+    align-items: center;
+    gap: 1.2cqw;
+    padding: 0 2.5cqw;
+    transform: translateY(-50%);
+  }
+  .lu .lu-pitch > .lu-line:nth-last-of-type(4) { left: 0; right: 0; top: 92%; }
+  .lu .lu-pitch > .lu-line:nth-last-of-type(3) { left: 0; right: 0; top: 79%; }
+  .lu .lu-pitch > .lu-line:nth-last-of-type(2) { left: 0; right: 0; top: 50%; }
+  .lu .lu-pitch > .lu-line:nth-last-of-type(1) { left: 0; right: 0; top: 12%; }
+  .lu .lu-pitch > .lu-line > .fc-card {
+    height: 13.6cqh;
+    aspect-ratio: 86 / 100;
+    --cs: 13.6cqh;
+    border-radius: 1.6cqh;
+  }
+  .lu .lu-pitch > .lu-line > .fc-card .fc-pos { font-size: 1.35cqh; letter-spacing: .1em; }
+  .lu .lu-pitch > .lu-line > .fc-card .fc-name { font-size: 1.45cqh; right: 26%; }
+  .lu .lu-pitch > .lu-line > .fc-card .fc-rate { font-size: 2.6cqh; padding: .35cqh .7cqh; }
+  .lu .lu-pitch > .lu-line > .fc-card .fc-cap,
+  .lu .lu-pitch > .lu-line > .fc-card .fc-pk { width: 3.2cqh; height: 3.2cqh; font-size: 1.8cqh; }
+}
+/* the tall phone keeps the pitch in the middle row of the stack */
+@media (max-aspect-ratio: 1/1) {
+  .lu .lu-pitch { grid-column: 1; grid-row: 3; }
+}
