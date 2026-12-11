@@ -868,7 +868,10 @@ img[src$="zed.png"] {
   .dx .dx-money b { font-size: 12px; }
 
   .dx .dx-body { gap: 6px; }
-  .dx .dx-match { padding: 6px 8px 7px; gap: 4px; }
+  .dx .dx-match { padding: 6px 8px 7px; gap: 4px; min-height: 0; }
+  .dx .dx-table { min-height: 0; }
+  .dx .dx-trow { height: 34px; }
+  .dx .dx-rows { gap: 3px; }
   .dx .dx-match-top { font-size: 7.5px; }
   .dx .dx-match-top em { font-size: 7px; padding: 3px 7px; }
   .dx .dx-match-mid { gap: 6px; }
