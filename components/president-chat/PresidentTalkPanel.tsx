@@ -8,7 +8,7 @@ import {
   openingLines,
   presidentChips,
   presidentMood,
-  presidentReply,
+  presidentReplyAsync,
   saveChat,
   type PresMsg,
 } from "@/lib/football/presidentTalk";
@@ -38,6 +38,8 @@ export default function PresidentTalkPanel({ facts, userId, clubId, onClose }: P
   const input = useRef<HTMLInputElement>(null);
   const factsRef = useRef(facts);
   factsRef.current = facts;
+  const msgsRef = useRef(msgs);
+  msgsRef.current = msgs;
   const closed = useRef(false);
 
   const push = useCallback((from: PresMsg["from"], text: string) => {
@@ -118,14 +120,19 @@ export default function PresidentTalkPanel({ facts, userId, clubId, onClose }: P
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  function send(text: string) {
+  async function send(text: string) {
     const said = text.trim();
     if (!said || typing) return;
     const mine = factsRef.current;
+    const turn = msgs.filter((m) => m.from === "me").length + 1;
+    // the server answers when the project has a model key, and says so at once when it has none
+    const history = [...msgsRef.current, { id: -1, from: "me" as const, text: said, at: Date.now() }];
     push("me", said);
     setDraft("");
-    const turn = msgs.filter((m) => m.from === "me").length + 1;
-    const reply = presidentReply(said, mine, turn);
+    setTyping(true);
+    setChips([]);
+    const reply = await presidentReplyAsync(said, mine, turn, history);
+    if (closed.current) return;
     setMood(reply.mood);
     say(reply.lines, presidentChips(mine, reply.intent));
   }
@@ -177,7 +184,7 @@ export default function PresidentTalkPanel({ facts, userId, clubId, onClose }: P
         {chips.length > 0 && !typing && (
           <div className="ptx-chips">
             {chips.map((c) => (
-              <button key={c} type="button" onClick={() => send(c)}>
+              <button key={c} type="button" onClick={() => void send(c)}>
                 {c}
               </button>
             ))}
@@ -188,7 +195,7 @@ export default function PresidentTalkPanel({ facts, userId, clubId, onClose }: P
           className="ptx-form"
           onSubmit={(e) => {
             e.preventDefault();
-            send(draft);
+            void send(draft);
           }}
         >
           <input
