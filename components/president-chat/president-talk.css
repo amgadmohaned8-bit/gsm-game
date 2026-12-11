@@ -1,0 +1,428 @@
+/* =========================================================
+   The president's conversation on the hub.
+   Copper and gold on the same near-black ground as the rest of
+   the club screens: no violet, no purple. The panel owns its
+   palette so it reads the same wherever it is opened.
+   ========================================================= */
+
+.ptx-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 0%, rgba(201, 161, 92, 0.1), transparent 68%),
+    rgba(4, 5, 7, 0.74);
+  backdrop-filter: blur(7px) saturate(0.9);
+  -webkit-backdrop-filter: blur(7px) saturate(0.9);
+}
+
+.ptx {
+  --px-brass: #c9a15c;
+  --px-brass-hi: #e8d09b;
+  --px-brass-lo: #a97a35;
+  --px-ink: #17110a;
+  --px-chalk: #efe7d8;
+  --px-dim: #a6adb4;
+  --px-faint: #767f88;
+  --px-line: rgba(201, 161, 92, 0.24);
+  --px-line-soft: rgba(239, 231, 216, 0.08);
+
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  width: min(680px, 100%);
+  height: min(720px, calc(100dvh - 32px));
+  overflow: hidden;
+  border: 1px solid var(--px-line);
+  border-radius: 18px;
+  color: var(--px-chalk);
+  background:
+    radial-gradient(120% 70% at 100% 0%, rgba(201, 161, 92, 0.09), transparent 60%),
+    linear-gradient(180deg, #10141a, #0a0d11 68%);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.6),
+    0 26px 70px rgba(0, 0, 0, 0.66),
+    inset 0 1px 0 rgba(232, 208, 155, 0.14);
+  font-family: var(--font-ar, "Cairo", "Manrope", system-ui, sans-serif);
+}
+
+/* a hairline of brass along the top edge, like the club's letterhead */
+.ptx::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--px-brass), transparent);
+  opacity: 0.75;
+  z-index: 2;
+}
+
+/* ---------- who is sitting there ---------- */
+.ptx-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--px-line-soft);
+  background: linear-gradient(180deg, rgba(28, 24, 18, 0.72), rgba(10, 13, 17, 0.4));
+}
+
+.ptx-face {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #1d232a;
+  box-shadow:
+    0 0 0 1.5px rgba(201, 161, 92, 0.72),
+    0 0 0 4px rgba(201, 161, 92, 0.1),
+    0 6px 14px rgba(0, 0, 0, 0.5);
+}
+
+.ptx-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 18%;
+  display: block;
+}
+
+.ptx-who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ptx-who b {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--px-chalk);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ptx-who small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--px-faint);
+  font-weight: 600;
+}
+
+.ptx-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.6;
+}
+
+.ptx-mood {
+  font-style: normal;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  border: 1px solid var(--px-line);
+  color: var(--px-brass-hi);
+  background: rgba(201, 161, 92, 0.08);
+}
+
+.ptx-mood.is-angry {
+  color: #e9a97a;
+  border-color: rgba(233, 169, 122, 0.36);
+  background: rgba(233, 169, 122, 0.08);
+}
+
+.ptx-mood.is-serious {
+  color: #d8c9a6;
+  border-color: rgba(216, 201, 166, 0.3);
+}
+
+.ptx-mood.is-warm {
+  color: #f0d79c;
+  border-color: rgba(240, 215, 156, 0.44);
+  background: rgba(201, 161, 92, 0.14);
+}
+
+.ptx-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid var(--px-line-soft);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--px-dim);
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+
+.ptx-close:hover {
+  color: var(--px-chalk);
+  border-color: var(--px-line);
+  background: rgba(201, 161, 92, 0.1);
+}
+
+.ptx-close:focus-visible,
+.ptx-send:focus-visible,
+.ptx-chips button:focus-visible {
+  outline: 2px solid var(--px-brass-hi);
+  outline-offset: 2px;
+}
+
+/* ---------- the conversation ---------- */
+.ptx-log {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 14px 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(201, 161, 92, 0.4) transparent;
+}
+
+.ptx-log::-webkit-scrollbar {
+  width: 8px;
+}
+
+.ptx-log::-webkit-scrollbar-thumb {
+  background: rgba(201, 161, 92, 0.34);
+  border-radius: 8px;
+}
+
+.ptx-msg {
+  max-width: 84%;
+  margin: 0;
+  padding: 9px 12px;
+  font-size: 13.5px;
+  line-height: 1.7;
+  border-radius: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  animation: ptx-in 0.22s ease-out both;
+}
+
+@keyframes ptx-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* his words: glass with a brass hairline, on the right of an RTL panel */
+.ptx-pres {
+  align-self: flex-start;
+  border-end-start-radius: 5px;
+  color: var(--px-chalk);
+  border: 1px solid var(--px-line);
+  background: linear-gradient(180deg, rgba(42, 35, 24, 0.86), rgba(19, 17, 13, 0.9));
+  box-shadow: inset 0 1px 0 rgba(232, 208, 155, 0.07);
+}
+
+/* the manager's: brass, dark ink, on the other side */
+.ptx-me {
+  align-self: flex-end;
+  border-end-end-radius: 5px;
+  color: var(--px-ink);
+  font-weight: 600;
+  background: linear-gradient(180deg, var(--px-brass-hi), var(--px-brass));
+  box-shadow: 0 3px 12px rgba(201, 161, 92, 0.18);
+}
+
+.ptx-typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 14px;
+}
+
+.ptx-typing i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--px-brass);
+  opacity: 0.55;
+  animation: ptx-typing 1s infinite ease-in-out;
+}
+
+.ptx-typing i:nth-child(2) { animation-delay: 0.16s; }
+.ptx-typing i:nth-child(3) { animation-delay: 0.32s; }
+
+@keyframes ptx-typing {
+  0%, 100% { opacity: 0.28; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(-2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ptx-msg { animation: none; }
+  .ptx-typing i { animation: none; opacity: 0.7; }
+}
+
+/* ---------- what he can be asked next ---------- */
+.ptx-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 14px 10px;
+}
+
+.ptx-chips button {
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--px-line);
+  background: rgba(201, 161, 92, 0.06);
+  color: #ddcfb2;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.ptx-chips button:hover {
+  background: rgba(201, 161, 92, 0.16);
+  border-color: rgba(201, 161, 92, 0.5);
+  color: var(--px-brass-hi);
+}
+
+/* ---------- the composer ---------- */
+.ptx-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--px-line-soft);
+  background: linear-gradient(180deg, rgba(10, 13, 17, 0.5), rgba(6, 8, 11, 0.86));
+}
+
+.ptx-input {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid rgba(239, 231, 216, 0.14);
+  background: rgba(6, 8, 11, 0.72);
+  color: var(--px-chalk);
+  font: inherit;
+  font-size: 13.5px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.ptx-input::placeholder {
+  color: var(--px-faint);
+}
+
+.ptx-input:focus {
+  outline: none;
+  border-color: rgba(201, 161, 92, 0.62);
+  box-shadow: 0 0 0 3px rgba(201, 161, 92, 0.14);
+}
+
+.ptx-send {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  border: 1px solid rgba(232, 208, 155, 0.5);
+  background: linear-gradient(180deg, var(--px-brass-hi), var(--px-brass));
+  color: var(--px-ink);
+  cursor: pointer;
+  transition: filter 0.15s, opacity 0.15s;
+}
+
+.ptx-send:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.ptx-send:disabled {
+  opacity: 0.34;
+  cursor: default;
+}
+
+/* ---------- a phone ---------- */
+@media (max-width: 640px) {
+  .ptx-backdrop {
+    padding: 0;
+    background: #05070b;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .ptx {
+    width: 100%;
+    height: 100dvh;
+    max-height: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .ptx-head {
+    padding: 10px 12px;
+  }
+
+  .ptx-who b {
+    font-size: 14px;
+  }
+
+  .ptx-log {
+    padding: 12px 11px 8px;
+  }
+
+  .ptx-msg {
+    max-width: 90%;
+    font-size: 13px;
+  }
+
+  .ptx-chips {
+    padding: 0 11px 9px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .ptx-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ptx-chips button {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .ptx-form {
+    padding: 9px 10px 10px;
+  }
+
+  .ptx-input {
+    font-size: 16px; /* keeps the phone from zooming the field */
+  }
+}
+
+/* ---------- a short window, landscape phone or a laptop with no room ---------- */
+@media (max-height: 560px) and (min-width: 641px) {
+  .ptx {
+    height: calc(100dvh - 16px);
+  }
+
+  .ptx-face {
+    width: 34px;
+    height: 34px;
+  }
+
+  .ptx-head {
+    padding: 8px 12px;
+  }
+}
