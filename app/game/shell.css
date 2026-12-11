@@ -1,0 +1,49 @@
+/* ============================================================================
+   The shell · graphite and brass  (2026-12-11)
+
+   One shared layer for every game screen: the wrapper's ground, the app bar
+   above the header, and the drawn portrait used when a player has no photo.
+   Loaded after teal.css and polish.css, so it is the last word.
+   ========================================================================== */
+
+.gsm-teal {
+  --brass: #c9a15c;
+  --brass-hi: #e8d09b;
+  --brass-lo: #a97a35;
+  --brass-ink: #17110a;
+  --chalk: #efe7d8;
+  --chalk-2: #a6adb4;
+  --chalk-3: #767f88;
+  --line-2: rgba(201, 161, 92, .22);
+  background: #05070a;
+}
+
+/* the page ground: no violet cast anywhere behind the content */
+.gsm-teal > main {
+  background:
+    radial-gradient(ellipse 70% 46% at 50% 0%, rgba(201, 161, 92, .05) 0%, transparent 62%),
+    linear-gradient(180deg, #0b0e11 0%, #07090b 46%, #050607 100%);
+}
+.gsm-teal > main.lu { background: #07090a; }
+
+/* the bar above the header */
+.gsm-teal .gx-hud {
+  background: linear-gradient(180deg, rgba(8, 10, 13, .94), rgba(8, 10, 13, .58));
+  border-bottom: 1px solid rgba(201, 161, 92, .20);
+}
+.gsm-teal .gx-hud-back {
+  background: #12161b;
+  border: 1px solid rgba(201, 161, 92, .20);
+  color: var(--chalk);
+}
+.gsm-teal .gx-hud-back:hover { background: #1a1f26; border-color: rgba(201, 161, 92, .5); }
+.gsm-teal .gx-hud-brand span { color: var(--chalk); letter-spacing: .16em; }
+
+/* the drawn portrait: a graphite plate with a brass rim, the club colour kept
+   only as a whisper of trim, so a squad with missing photos still reads as one
+   set of objects rather than a wall of violet discs */
+.gsm-teal .pp { --kit: #1c2731; --kit-2: #0e1418; }
+.gsm-teal .pp > rect:first-child { fill: #0b0e12; }
+.gsm-teal .pp > circle:first-of-type { fill: rgba(201, 161, 92, .16); }
+
+html, body { background: #05070a; }
