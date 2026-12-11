@@ -10,12 +10,27 @@ import { useEffect, useState, type ReactNode } from "react";
 const STAGE_H = 720;
 const STAGE_MIN_W = 1280;
 
-type Frame = { w: number; h: number; scale: number };
+type Insets = { t: number; r: number; b: number; l: number };
+type Frame = { w: number; h: number; scale: number; pad: Insets };
+
+/** The notch and the status bar: the stage is scaled into what is left of the screen. */
+function safeInsets(): Insets {
+  const probe = document.createElement("div");
+  probe.style.cssText =
+    "position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;" +
+    "padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
+  document.body.appendChild(probe);
+  const cs = getComputedStyle(probe);
+  const read = (v: string) => Math.round(parseFloat(v) || 0);
+  const out = { t: read(cs.paddingTop), r: read(cs.paddingRight), b: read(cs.paddingBottom), l: read(cs.paddingLeft) };
+  probe.remove();
+  return out;
+}
 
 export default function StageFrame({ children }: { children: ReactNode }) {
   const [inFrame, setInFrame] = useState(false);
   const [active, setActive] = useState(false);
-  const [frame, setFrame] = useState<Frame>({ w: STAGE_MIN_W, h: STAGE_H, scale: 1 });
+  const [frame, setFrame] = useState<Frame>({ w: STAGE_MIN_W, h: STAGE_H, scale: 1, pad: { t: 0, r: 0, b: 0, l: 0 } });
   const [src, setSrc] = useState("");
   const [portrait, setPortrait] = useState(false);
 
@@ -26,13 +41,14 @@ export default function StageFrame({ children }: { children: ReactNode }) {
     }
     setSrc(window.location.pathname + window.location.search);
     const measure = () => {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
+      const pad = safeInsets();
+      const vw = window.innerWidth - pad.l - pad.r;
+      const vh = window.innerHeight - pad.t - pad.b;
       if (!vw || !vh) return;
       const wide = vw >= vh;
       setPortrait(!wide);
       const w = wide ? Math.max(STAGE_MIN_W, (STAGE_H * vw) / vh) : STAGE_MIN_W;
-      setFrame({ w, h: STAGE_H, scale: Math.min(vw / w, vh / STAGE_H) });
+      setFrame({ w, h: STAGE_H, scale: Math.min(vw / w, vh / STAGE_H), pad });
     };
     measure();
     setActive(true);
@@ -57,6 +73,11 @@ export default function StageFrame({ children }: { children: ReactNode }) {
         justifyContent: "center",
         overflow: "hidden",
         background: "#09060f",
+        paddingTop: frame.pad.t,
+        paddingRight: frame.pad.r,
+        paddingBottom: frame.pad.b,
+        paddingLeft: frame.pad.l,
+        boxSizing: "border-box",
       }}
     >
       <div

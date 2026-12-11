@@ -265,3 +265,11 @@
   .mt .mt-plus { width: 64px; height: 64px; font-size: 34px; }
   .mt .mt-add strong { font-size: 18px; }
 }
+
+/* the header clears the notch and the status bar when the page is laid out
+   for the phone itself (the framed landscape stage does this on its wrapper) */
+.mt-top {
+  padding-top: max(10px, env(safe-area-inset-top));
+  padding-left: max(clamp(12px, 3vw, 28px), env(safe-area-inset-left));
+  padding-right: max(clamp(12px, 3vw, 28px), env(safe-area-inset-right));
+}
