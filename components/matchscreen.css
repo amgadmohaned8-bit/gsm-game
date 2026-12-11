@@ -373,8 +373,9 @@
    ========================================================= */
 @media (max-width: 820px) and (orientation: portrait) {
   .mscr.fx-match { overflow-y: auto; overflow-x: hidden; }
-  .mscr .msc-frame { height: auto; min-height: 100dvh; grid-template-rows: auto auto; align-content: start; padding-bottom: max(14px, env(safe-area-inset-bottom)); }
-  .msc-body { grid-template-columns: minmax(0, 1fr); }
+  .mscr .msc-frame { height: auto; min-height: 100dvh; grid-template-rows: auto minmax(0, 1fr); align-content: stretch; padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+  /* the feed takes whatever height is left, so the page ends at the bottom edge */
+  .msc-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .msc-stage { container-type: normal; }
   .msc-stage > .pv { width: 100%; height: auto; }
   .msb-main { gap: 8px; }
@@ -382,8 +383,7 @@
   .msb-id strong { font-size: 15px; }
   .msb-score b { font-size: 30px; }
   .msb-min i { width: 42px; }
-  .msf { max-height: none; }
-  .msf-scroll { max-height: 48vh; }
+  .msf { max-height: none; min-height: 180px; }
   .msc-man figcaption { display: none; }
   .msc-line { font-size: 11.5px; }
 }
