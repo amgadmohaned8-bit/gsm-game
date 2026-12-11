@@ -1,3 +1,4 @@
+
 /* ============================================================================
    v310 · one field, one coordinate space  (2026-12-11)
 
@@ -67,10 +68,10 @@
   transform: translateX(-50%);
   z-index: 2;
 }
-.lu .lu-pitch > .lu-line:nth-last-of-type(4) { left: 8%; }   /* keeper, in his own box */
-.lu .lu-pitch > .lu-line:nth-last-of-type(3) { left: 23%; }  /* back four, on the edge of it */
-.lu .lu-pitch > .lu-line:nth-last-of-type(2) { left: 50%; }  /* midfield, on the halfway line */
-.lu .lu-pitch > .lu-line:nth-last-of-type(1) { left: 87%; }  /* front three, in their box */
+.lu .lu-pitch > .lu-line:nth-last-of-type(1) { left: 8%; }   /* keeper, in his own box */
+.lu .lu-pitch > .lu-line:nth-last-of-type(2) { left: 23%; }  /* back four, on the edge of it */
+.lu .lu-pitch > .lu-line:nth-last-of-type(3) { left: 50%; }  /* midfield, on the halfway line */
+.lu .lu-pitch > .lu-line:nth-last-of-type(4) { left: 87%; }  /* front three, in their box */
 
 /* ---- the card: a graphite plate, brass hairlines, paper type ------------- */
 .lu .lu-pitch > .lu-line > .fc-card {
@@ -92,9 +93,10 @@
 .lu .lu-pitch > .lu-line > .fc-card::before {
   content: "";
   position: absolute; left: 0; right: 0; top: 0; bottom: auto;
-  width: auto; height: 1.4cqh;
+  width: auto; height: .95cqh;
   border: 0; border-radius: 0;
   background: linear-gradient(90deg, var(--kit), var(--kit-2));
+  opacity: .92;
   z-index: 6;
   pointer-events: none;
 }
@@ -151,7 +153,7 @@
 
 /* the name, paper white, two lines, never over the rating */
 .lu .lu-pitch > .lu-line > .fc-card .fc-name {
-  left: 6%; right: 24%; top: auto; bottom: 4.5%;
+  left: 6%; right: 33%; top: auto; bottom: 4.5%;
   height: auto; max-height: 33%;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
   padding: 0;
@@ -172,12 +174,12 @@
 .lu .lu-pitch > .lu-line > .fc-card .fc-rate {
   left: auto; right: 5%; top: auto; bottom: 5%;
   width: auto; height: auto; min-width: 0;
-  padding: .45cqh 1cqh;
+  padding: .4cqh .65cqh;
   display: block;
-  border-radius: .9cqh;
+  border-radius: .7cqh;
   background: linear-gradient(180deg, #e8d09b, #c1984c);
   color: #17110a;
-  font: 800 3cqh/1 "Big Shoulders Display", sans-serif;
+  font: 800 2.35cqh/1 "Big Shoulders Display", sans-serif;
   letter-spacing: .02em;
   text-shadow: none;
   box-shadow: 0 1px 0 rgba(255, 255, 255, .35) inset;
@@ -223,7 +225,8 @@
 .lu .lu-bscroll {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-auto-rows: minmax(0, 1fr);
+  grid-auto-rows: minmax(0, 74px);
+  align-content: space-between;
   gap: 5px;
   overflow: hidden;
 }
@@ -315,8 +318,8 @@
     border-radius: 1.6cqh;
   }
   .lu .lu-pitch > .lu-line > .fc-card .fc-pos { font-size: 1.35cqh; letter-spacing: .1em; }
-  .lu .lu-pitch > .lu-line > .fc-card .fc-name { font-size: 1.45cqh; right: 26%; }
-  .lu .lu-pitch > .lu-line > .fc-card .fc-rate { font-size: 2.6cqh; padding: .35cqh .7cqh; }
+  .lu .lu-pitch > .lu-line > .fc-card .fc-name { font-size: 1.45cqh; right: 33%; }
+  .lu .lu-pitch > .lu-line > .fc-card .fc-rate { font-size: 2.2cqh; padding: .3cqh .55cqh; }
   .lu .lu-pitch > .lu-line > .fc-card .fc-cap,
   .lu .lu-pitch > .lu-line > .fc-card .fc-pk { width: 3.2cqh; height: 3.2cqh; font-size: 1.8cqh; }
 }
