@@ -15,6 +15,7 @@ import GsmMark from "@/components/GsmMark";
 import Icon from "@/components/Icon";
 import "@/components/dx-theme.css";
 import "./myteams.css";
+import "./myteams-palette.css";
 
 type Manager = { manager_name?: string | null; avatar?: string | null; selected_club: string | null; selected_league: string | null; room_id?: string | null; club_appointed_at?: string | null };
 type Slot = { key: string; comp: string; club: string; kind: "league" | "cup" | "qualified"; status: string; career: Career; ended?: boolean };
