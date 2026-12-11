@@ -863,10 +863,10 @@
 
 /* the same flip as the phone: the front line sits on the bench side (right),
    the keeper in his own goal at the far end (left) */
-.lu .lu-pitch > .lu-line:nth-last-of-type(1) { left: 87%; }
-.lu .lu-pitch > .lu-line:nth-last-of-type(2) { left: 66%; }
-.lu .lu-pitch > .lu-line:nth-last-of-type(3) { left: 41%; }
-.lu .lu-pitch > .lu-line:nth-last-of-type(4) { left: 14%; }
+.lu .lu-pitch > .lu-line:nth-last-of-type(4) { left: 87%; }
+.lu .lu-pitch > .lu-line:nth-last-of-type(3) { left: 66%; }
+.lu .lu-pitch > .lu-line:nth-last-of-type(2) { left: 41%; }
+.lu .lu-pitch > .lu-line:nth-last-of-type(1) { left: 14%; }
 
 /* ==========================================================================
    the phone, both ways up: an upright pitch, goals top and bottom
@@ -897,10 +897,10 @@
     transform: translateY(-50%);
     width: auto;
   }
-  .lu .lu-pitch > .lu-line:nth-last-of-type(1) { left: 0; right: 0; top: 13%; }
-  .lu .lu-pitch > .lu-line:nth-last-of-type(2) { left: 0; right: 0; top: 37%; }
-  .lu .lu-pitch > .lu-line:nth-last-of-type(3) { left: 0; right: 0; top: 61%; }
-  .lu .lu-pitch > .lu-line:nth-last-of-type(4) { left: 0; right: 0; top: 86%; }
+  .lu .lu-pitch > .lu-line:nth-last-of-type(4) { left: 0; right: 0; top: 13%; }
+  .lu .lu-pitch > .lu-line:nth-last-of-type(3) { left: 0; right: 0; top: 37%; }
+  .lu .lu-pitch > .lu-line:nth-last-of-type(2) { left: 0; right: 0; top: 61%; }
+  .lu .lu-pitch > .lu-line:nth-last-of-type(1) { left: 0; right: 0; top: 86%; }
 
   .lu .lu-pitch .fc-card {
     width: 50px; height: 64px; --cs: 64px;
@@ -949,10 +949,10 @@
     transform: translateY(-50%);
     width: auto;
   }
-  .lu .lu-pitch > .lu-line:nth-last-of-type(1) { left: 0; right: 0; top: 12%; }
-  .lu .lu-pitch > .lu-line:nth-last-of-type(2) { left: 0; right: 0; top: 37%; }
-  .lu .lu-pitch > .lu-line:nth-last-of-type(3) { left: 0; right: 0; top: 62%; }
-  .lu .lu-pitch > .lu-line:nth-last-of-type(4) { left: 0; right: 0; top: 88%; }
+  .lu .lu-pitch > .lu-line:nth-last-of-type(4) { left: 0; right: 0; top: 12%; }
+  .lu .lu-pitch > .lu-line:nth-last-of-type(3) { left: 0; right: 0; top: 37%; }
+  .lu .lu-pitch > .lu-line:nth-last-of-type(2) { left: 0; right: 0; top: 62%; }
+  .lu .lu-pitch > .lu-line:nth-last-of-type(1) { left: 0; right: 0; top: 88%; }
   /* the bench comes up to the front line, so the front three sit beside it */
   .lu .lu-benchbar { grid-row: 2; grid-column: 1; padding: 6px 8px; gap: 6px; }
   .lu .lu-bhead { flex-direction: column; align-items: flex-start; gap: 0; white-space: nowrap; }
