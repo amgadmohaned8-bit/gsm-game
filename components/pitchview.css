@@ -147,13 +147,6 @@
 .pv-tag.is-goal { background: #c9a15c; border-color: #e8d09b; color: #17110a; font-size: 13px; }
 @keyframes pv-tag { from { opacity: 0; transform: translateY(-6px) scale(0.9); } }
 
-/* a phone draws the pitch small: the names have to grow with it */
-@media (max-width: 820px) {
-  .pv { --pv-name: 2.5px; }
-  /* a phone keeps the name, and lets the number and the shirt colour carry the position */
-  .pv-role { display: none; }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .pv-p, .pv-glow, .pv-ball.is-idle, .pv-var-scan, .pv-hot { animation: none !important; }
   .pv-ball, .pv-team, .pv-p.is-dive { transition: none; }
