@@ -138,3 +138,34 @@
   .lg-card.is-cup .lg-tc { width: 19px; height: 21px; }
   .lg-card.is-cup .lg-seat { padding: 2px 5px; font-size: 12px; }
 }
+
+/* the card watermark is painted by CSS, keyed off the data-league every card carries,
+   so a navigation that cancels the request can never leave the art unpainted */
+.lg-mark { display: none !important; }
+.lg-art::before {
+  content: "";
+  position: absolute;
+  right: -16%;
+  top: -6%;
+  width: 86%;
+  height: 86%;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  opacity: 0.1;
+  filter: grayscale(1) brightness(3);
+  transform: rotate(-12deg);
+  transition: transform 1s var(--ease-out), opacity 0.6s;
+  pointer-events: none;
+}
+.lg-card.is-active .lg-art::before { transform: rotate(-4deg) scale(1.08); opacity: 0.16; }
+[data-league="premier-league"] .lg-art::before { background-image: url("/league-logos/premier-league.png"); }
+[data-league="egyptian-premier-league"] .lg-art::before { background-image: url("/league-logos/egyptian-premier-league.png"); }
+[data-league="la-liga"] .lg-art::before { background-image: url("/league-logos/la-liga.png"); }
+[data-league="serie-a"] .lg-art::before { background-image: url("/league-logos/serie-a.png"); }
+[data-league="bundesliga"] .lg-art::before { background-image: url("/league-logos/bundesliga.png"); }
+[data-league="caf-champions-league"] .lg-art::before { background-image: url("/league-logos/caf-champions-league.png"); }
+[data-league="caf-confederation-cup"] .lg-art::before { background-image: url("/league-logos/caf-confederation-cup.png"); }
+[data-league="ucl"] .lg-art::before { background-image: url("/club-logos/europe/ucl.png"); }
+[data-league="uel"] .lg-art::before { background-image: url("/club-logos/europe/uel.png"); }
+@media (prefers-reduced-motion: reduce) { .lg-art::before { transition: none; } }
