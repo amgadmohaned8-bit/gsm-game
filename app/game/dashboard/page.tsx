@@ -1,4 +1,3 @@
-
 "use client";
 
 import { baseLeague } from "@/lib/football/leagueIds";
@@ -577,14 +576,32 @@ export default function DashboardPage() {
           </div>
         </aside>
 
-        {best.length > 0 && (
-          <section className="dx-strip" aria-label="Your best players">
-            {best.map((p) => (
-              <button key={p.id} type="button" className="dx-pcard" onClick={() => router.push("/game/squad")}>
-                <b>{p.rating}</b>
-                <span>{p.name}</span>
-              </button>
-            ))}
+        {(form.length > 0 || best.length > 0) && (
+          <section className="dx-strip" aria-label="The run of form and the men carrying the side">
+            <div className="dx-sf">
+              <small>The run</small>
+              {form.length > 0 ? (
+                <ul className="dx-sf-row" aria-label={`Last ${form.length} results, newest first`}>
+                  {form.map((r, i) => <li key={i} className={`is-${r}`}>{r}</li>)}
+                </ul>
+              ) : (
+                <p className="dx-sf-none">No results yet this season.</p>
+              )}
+              <b>{formWord}</b>
+            </div>
+            {best.length > 0 && (
+              <div className="dx-sm">
+                <small>Key men</small>
+                <div className="dx-sm-row">
+                  {best.map((p) => (
+                    <button key={p.id} type="button" className="dx-pcard" onClick={() => router.push("/game/squad")}>
+                      <b>{p.rating}</b>
+                      <span>{p.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </section>
         )}
       </div>
