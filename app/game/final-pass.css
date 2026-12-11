@@ -876,7 +876,7 @@ html .lg .lg-aura.is-on {
     max-height: none !important;
     overflow: visible !important;
   }
-  html:not(:has(main.lu)):not(:has(.lg)) main {
+  html:not(:has(main.lu)):not(:has(.lg)) main:not(.mt) {
     height: auto !important;
     max-height: none !important;
     overflow: visible !important;
@@ -901,4 +901,61 @@ html .mt-slot .mt-comp {
   max-width: 40px !important;
   max-height: 40px !important;
   object-fit: contain !important;
+}
+/* ===== Part 11: landscape-phone dashboard - match card hero, table below ===== */
+@media (orientation: landscape) and (max-height: 430px) {
+  html .dx .dx-body {
+    display: flex !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    height: auto !important;
+    max-height: none !important;
+    padding: 8px 10px 18px !important;
+    overflow: visible !important;
+  }
+  html .dx .dx-match {
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    padding: 8px 12px 10px !important;
+    order: 1 !important;
+  }
+  html .dx .dx-match-mid { height: auto !important; min-height: 148px !important; }
+  html .dx .dx-match-actions { width: 100% !important; height: auto !important; margin-top: 8px !important; gap: 6px !important; }
+  html .dx .dx-match-actions > * { flex: 0 0 auto !important; min-height: 36px !important; }
+  html .dx .dx-side {
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    order: 2 !important;
+  }
+  html .dx .dx-trow { min-height: 36px !important; height: auto !important; }
+  html .dx .dx-nm { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+  html .dx .dx-strip { width: 100% !important; height: auto !important; order: 3 !important; }
+}
+
+/* ============================================================
+   Part 12 - the saves screen keeps its one-screen lock on a landscape phone
+   (Part 9 frees the shell for long pages; the saves screen is built to fit,
+   so it is excluded there and pinned to the viewport here)
+   ============================================================ */
+@media (orientation: landscape) and (max-height: 430px) {
+  html .gsm-teal > main.mt,
+  html main.mt {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+  }
+  html main.mt .mt-layout { height: 100% !important; }
+  html main.mt .mt-grid { height: 100% !important; grid-template-rows: repeat(2, minmax(0, 1fr)) !important; }
+  html main.mt .mt-slot { min-height: 0 !important; }
+  html main.mt .mt-tiles { grid-template-rows: repeat(2, minmax(0, 1fr)) !important; gap: 6px !important; min-height: 0 !important; }
+  html main.mt .mt-tile { min-height: 0 !important; padding: 4px 8px !important; gap: 0 !important; }
+  html main.mt .mt-tile small { font-size: 9px !important; line-height: 1.15 !important; }
+  html main.mt .mt-tile strong { font-size: 16px !important; line-height: 1.1 !important; white-space: nowrap !important; }
+  html main.mt .mt-art { display: none !important; }
 }
