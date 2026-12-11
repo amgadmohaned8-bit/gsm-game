@@ -314,6 +314,8 @@ export default function FriendliesPage() {
         <MatchOverlay
           homeClub={played.home}
           awayClub={played.away}
+          homeXi={played.result.homeXi}
+          awayXi={played.result.awayXi}
           homeScore={played.result.home_score}
           awayScore={played.result.away_score}
           events={played.result.events}
