@@ -860,7 +860,8 @@ img[src$="zed.png"] {
   .dx .dx-top { height: 34px; }
   .dx .dx-ico { width: 34px; height: 34px; }
   .dx .dx-crest { width: 30px; height: 30px; border-radius: 8px; }
-  .dx .dx-id small { font-size: 7px; letter-spacing: 0.05em; white-space: nowrap; overflow: visible; text-overflow: clip; }
+  .dx .dx-id { min-width: 0; flex: 1 1 auto; }
+  .dx .dx-id small { font-size: 7px; letter-spacing: 0.05em; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.1; }
   .dx .dx-id strong { font-size: 17px; }
   .dx .dx-pill { height: 27px; padding: 0 8px; }
   .dx .dx-pill small { font-size: 7px; }
@@ -897,7 +898,10 @@ img[src$="zed.png"] {
   .dx .dx-pl { font-size: 10px; }
   .dx .dx-pt { font-size: 13px; }
 
-  .dx .dx-tiles { gap: 6px; }
+  .dx .dx-tiles { gap: 6px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .dx .dx-side { min-height: 0; }
+  .dx .dx-strip { display: flex; align-items: center; gap: 6px; }
+  .dx .dx-strip .dx-sm { display: none; }
   .dx .dx-tile { padding: 5px 9px; border-radius: 11px; }
   .dx .dx-ring, .dx .dx-face { width: 42px; height: 42px; }
   .dx .dx-ring b { font-size: 15px; }
