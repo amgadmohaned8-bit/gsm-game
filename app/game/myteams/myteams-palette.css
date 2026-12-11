@@ -170,3 +170,25 @@
 .mt .mt-add:hover .mt-plus { background: rgba(61, 220, 151, .14); color: var(--mint); }
 .mt .mt-add strong { color: var(--dim); font-weight: 700; font-size: 14px; letter-spacing: .04em; }
 .mt .mt-skel { background: #08120f; }
+
+/* ---- the four stat tiles hold their contents at every size ---------------
+   The count stays on one line with its "/ 500", and no row is allowed to
+   collapse under its own content (that is what cut MATCHES and TROPHIES off). */
+.mt .mt-tile { min-height: 84px; }
+.mt .mt-tile strong { white-space: nowrap; }
+.mt .mt-tiles { grid-auto-rows: minmax(84px, auto); }
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .mt .mt-tiles { grid-template-rows: repeat(2, auto); grid-auto-rows: auto; align-content: stretch; }
+  .mt .mt-tile { min-height: 0; padding: 5px 9px; }
+  .mt .mt-tile small { font-size: 9px; letter-spacing: .04em; }
+  .mt .mt-tile strong { font-size: 19px; }
+  .mt .mt-art { width: 34px; height: 34px; }
+  .mt .mt-rank { padding-right: 14px; }
+  .mt .mt-played { padding-left: 6px; }
+}
+
+@media (orientation: portrait) and (max-width: 640px) {
+  .mt .mt-tile strong { font-size: 24px; }
+  .mt .mt-tile small { font-size: 10px; }
+}
