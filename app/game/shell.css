@@ -47,3 +47,57 @@
 .gsm-teal .pp > circle:first-of-type { fill: rgba(201, 161, 92, .16); }
 
 html, body { background: #05070a; }
+
+/* ============================================================================
+   The violet sweep — 2026-12-11, on his instruction: anything violet, gone.
+   The tokens every screen reads, re-pointed at copper and gold on the dark
+   surface. One place, so a screen nobody has opened yet cannot still be violet.
+   ========================================================================== */
+
+.gsm-teal,
+.gsm-teal .dxp,
+.gsm-teal .mt.dxp {
+  --bg: #07090b;
+  --bg-2: #0d1114;
+  --panel: rgba(20, 24, 28, .84);
+  --panel-solid: #14181c;
+  --panel-hi: #1d232a;
+  --line: rgba(201, 161, 92, .20);
+  --mint: #c9a15c;
+  --mint-ink: #17110a;
+  --ink-0: #07090b; --ink-1: #0d1114; --ink-2: #14181c; --ink-3: #1d232a; --ink-4: #262e36;
+  --line-2: rgba(201, 161, 92, .26);
+  --chalk: #efe7d8; --chalk-2: #a6adb4; --chalk-3: #767f88;
+  --brass: #c9a15c; --brass-hi: #e8d09b; --brass-lo: #a97a35; --brass-ink: #17110a;
+  --text: #efe7d8;
+  --dim: #a6adb4;
+}
+
+/* the shared ground of every screen */
+.gsm-teal .dxp,
+.gsm-teal > main.dxp {
+  background:
+    radial-gradient(ellipse 70% 46% at 50% -6%, rgba(201, 161, 92, .06) 0%, transparent 62%),
+    linear-gradient(180deg, #0b0e11 0%, #080a0c 48%, #050607 100%);
+}
+
+/* the bar and the drawer controls */
+.gsm-teal .dxbar,
+.gsm-teal .gx-hud {
+  background: linear-gradient(180deg, rgba(8, 10, 13, .94), rgba(8, 10, 13, .58));
+  border-bottom: 1px solid rgba(201, 161, 92, .20);
+}
+.gsm-teal .dxbar-back,
+.gsm-teal .dxbar-pill,
+.gsm-teal .gx-hud-back,
+.gsm-teal .gm-burger {
+  background: #14181c;
+  border: 1px solid rgba(201, 161, 92, .20);
+  color: #efe7d8;
+}
+.gsm-teal .dxbar-back:hover,
+.gsm-teal .dxbar-pill:hover,
+.gsm-teal .gm-burger:hover {
+  background: #1d232a;
+  border-color: rgba(201, 161, 92, .5);
+}
