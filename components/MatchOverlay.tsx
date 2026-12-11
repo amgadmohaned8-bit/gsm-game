@@ -5,8 +5,8 @@ import { allClubs as clubs, leagueOfClub } from "@/lib/football/leagueClubs";
 import type { MatchEvent } from "@/lib/football/matchSim";
 import { egyptStudioScript, pick, studioScript, type Line } from "@/lib/football/commentary";
 import { commentatorFor, voiceOf } from "@/lib/football/commentators";
-import { savedExtras } from "@/lib/football/strength";
-import PitchView, { type VarCheck } from "@/components/PitchView";
+import { savedEleven, savedExtras } from "@/lib/football/strength";
+import PitchView, { type PitchEvent, type PitchPlayer, type VarCheck } from "@/components/PitchView";
 import Shootout from "@/components/Shootout";
 import { photoOf } from "@/lib/football/playerPhotos";
 import { matchKits } from "@/lib/football/kits";
@@ -15,7 +15,8 @@ import MatchStats from "@/components/MatchStats";
 import PressConference from "@/components/PressConference";
 import HalftimePanel, { type HalftimeChange } from "@/components/HalftimePanel";
 import type { Revised } from "@/lib/football/halftime";
-import { squads as allSquads, type Player } from "@/lib/football/squads";
+import { bestEleven, squadOf, squads as allSquads, type FormationName, type Player } from "@/lib/football/squads";
+import { roleOf } from "@/lib/football/roles";
 import { supabase } from "@/lib/supabase";
 import type { Quote } from "@/lib/football/press";
 import { readSettings } from "@/lib/settings";
@@ -214,76 +215,97 @@ function ratingOf(id?: string): number | undefined {
   return ratings.get(id);
 }
 
-function TlFace({ pid, name, color }: { pid?: string; name?: string; color: string }) {
+function Face({ pid, name, color }: { pid?: string; name?: string; color: string }) {
   const rate = ratingOf(pid);
   const src = pid ? photoOf({ id: pid }) : null;
   const [bad, setBad] = useState(false);
   const initials = (name ?? "?").split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   return (
-    <span className="tl-face" style={{ "--k": color } as React.CSSProperties}>
+    <span className="msf-face" style={{ "--k": color } as React.CSSProperties}>
       {src && !bad ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={src} alt="" loading="lazy" onError={() => setBad(true)} /> : <b>{initials}</b>}
-      {rate !== undefined && <em className="tl-rate">{rate}</em>}
+      {rate !== undefined && <em className="msf-rate">{rate}</em>}
     </span>
   );
 }
 
-/** What has happened so far, newest on top: goals, cards and the chances that went begging. */
-function Timeline({ moments, homeName, awayName, homeColor, awayColor }: { moments: Moment[]; homeName: string; awayName: string; homeColor: string; awayColor: string }) {
+/** What has happened so far, newest on top: goals, cards, the chances that went begging, the changes. */
+function Feed({ moments, homeName, awayName, homeColor, awayColor }: { moments: Moment[]; homeName: string; awayName: string; homeColor: string; awayColor: string }) {
   const rows = moments.filter((m) => m.kind === "goal" || m.kind === "chance" || m.kind === "save" || m.kind === "sub" || (m.kind === "foul" && m.card)).slice().reverse();
-  if (!rows.length) return null;
+  if (!rows.length) return <p className="msf-empty">Kick-off. The feed fills as the match runs.</p>;
   return (
-    <section className="tl" aria-label="Match events">
-      <ol>
-        {rows.map((m, i) => {
-          const home = m.team === "home";
-          const color = home ? homeColor : awayColor;
-          const club = home ? homeName : awayName;
-          const minute = `${Math.floor(m.minute)}'`;
-          let body;
-          if (m.kind === "goal") {
-            body = (
-              <div className="tl-card is-goal">
-                <span className="tl-word" aria-hidden="true">{m.pen ? "PEN" : "GOAL"}</span>
-                <TlFace pid={m.pid} name={m.player} color={color} />
-                <span className="tl-who"><strong>{m.player ?? club}</strong>{m.assist ? <small>Assist: {m.assist}</small> : <small>{m.pen ? "Penalty" : club}</small>}</span>
-              </div>
-            );
-          } else if (m.kind === "sub") {
-            body = (
-              <div className="tl-card is-sub">
-                <TlFace pid={m.pid} name={m.player} color={color} />
-                <span className="tl-who">
-                  <strong className="tl-in">IN: {m.player}</strong>
-                  <small className="tl-out">OUT: {m.out}</small>
-                </span>
-              </div>
-            );
-          } else if (m.kind === "foul") {
-            body = (
-              <div className={`tl-card is-card is-${m.card}`}>
-                <i className="tl-pip" aria-hidden="true" />
-                <TlFace pid={m.pid} name={m.by} color={color} />
-                <span className="tl-who"><strong>{m.by ?? club}</strong><small>{m.card === "red" ? "Red card" : "Yellow card"}</small></span>
-              </div>
-            );
-          } else {
-            body = (
-              <div className="tl-card is-miss">
-                <span className="tl-who"><strong>{m.kind === "save" ? "Great save" : "Missed chance"}</strong><small>{club}</small></span>
-                <b className="tl-x" aria-hidden="true">{m.kind === "save" ? "\u2713" : "\u2715"}</b>
-              </div>
-            );
-          }
-          return (
-            <li key={`${m.minute}-${m.kind}-${m.team}-${i}`} className={`tl-row ${home ? "is-home" : "is-away"}`} style={{ "--k": color } as React.CSSProperties}>
-              <span className="tl-min">{minute}</span>
-              <div className="tl-body">{body}</div>
-            </li>
-          );
-        })}
-      </ol>
-    </section>
+    <ol className="msf-list">
+      {rows.map((m, i) => {
+        const home = m.team === "home";
+        const color = home ? homeColor : awayColor;
+        const club = home ? homeName : awayName;
+        const minute = `${Math.floor(m.minute)}'`;
+        let tag = "";
+        let title = "";
+        let sub = club;
+        let face: React.ReactNode = null;
+        if (m.kind === "goal") {
+          tag = m.pen ? "Penalty" : "Goal";
+          title = m.player ?? club;
+          sub = m.assist ? `Assist · ${m.assist}` : club;
+          face = <Face pid={m.pid} name={m.player} color={color} />;
+        } else if (m.kind === "sub") {
+          tag = "Change";
+          title = `In: ${m.player}`;
+          sub = `Out: ${m.out}`;
+          face = <Face pid={m.pid} name={m.player} color={color} />;
+        } else if (m.kind === "foul") {
+          tag = m.card === "red" ? "Red card" : "Yellow card";
+          title = m.by ?? club;
+          sub = m.card === "red" ? "Sent off" : "Booked";
+          face = <Face pid={m.pid} name={m.by} color={color} />;
+        } else {
+          tag = m.kind === "save" ? "Save" : "Chance";
+          title = m.kind === "save" ? "Great save" : "Missed chance";
+          sub = club;
+        }
+        return (
+          <li key={`${m.minute}-${m.kind}-${m.team}-${i}`} className={`msf-row${home ? " is-home" : " is-away"}${m.kind === "goal" ? " is-goal" : ""}`} style={{ "--k": color } as React.CSSProperties}>
+            <span className="msf-min">{minute}</span>
+            <span className="msf-body">
+              <span className="msf-tag">{tag}</span>
+              <strong>{title}</strong>
+              <small>{sub}</small>
+            </span>
+            {face}
+          </li>
+        );
+      })}
+    </ol>
   );
+}
+
+/* ---------- the eleven on the pitch ---------- */
+
+type Lineup = { formation: FormationName; players: PitchPlayer[] };
+
+const toPitchPlayer = (p: Player): PitchPlayer => ({ id: p.id, name: p.name, number: p.number, role: roleOf(p), rating: p.rating });
+
+/** the club's best eleven, the same on the server and in the browser */
+function bestLineup(clubId: string): Lineup {
+  const formation: FormationName = "4-3-3";
+  return { formation, players: bestEleven(squadOf(clubId), formation).map(toPitchPlayer) };
+}
+
+/** the eleven saved on this device for that club, when there is one */
+function savedLineup(clubId: string): Lineup | null {
+  try {
+    const squad = squadOf(clubId);
+    if (!squad.length) return null;
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i) ?? "";
+      if (!key.startsWith("gsm-lineup:") || !key.endsWith(`:${clubId}`)) continue;
+      const picked = savedEleven(JSON.parse(localStorage.getItem(key) ?? "null"), squad);
+      if (picked && picked.starters.length === 11) return { formation: picked.formation, players: picked.starters.map(toPitchPlayer) };
+    }
+  } catch {
+    /* the best eleven is fine */
+  }
+  return null;
 }
 
 /* ---------- the match ---------- */
@@ -317,6 +339,12 @@ export function Match({
   const com = useMemo(() => commentatorFor(homeClub, awayClub, seedBase), [homeClub, awayClub, seedBase]);
   const said = useMemo(() => voiceOf(com.id), [com.id]);
   const kits = useMemo(() => matchKits(homeClub, awayClub), [homeClub, awayClub]);
+
+  // the two elevens: the best eleven to start with, the saved one once the browser can say
+  const [lineups, setLineups] = useState<{ home: Lineup; away: Lineup }>(() => ({ home: bestLineup(homeClub), away: bestLineup(awayClub) }));
+  useEffect(() => {
+    setLineups({ home: savedLineup(homeClub) ?? bestLineup(homeClub), away: savedLineup(awayClub) ?? bestLineup(awayClub) });
+  }, [homeClub, awayClub]);
 
   // the moments of the match, from the saved data.events
   const moments = useMemo<Moment[]>(() => {
@@ -377,7 +405,7 @@ export function Match({
   const takerName = useMemo(() => {
     try {
       const id = savedExtras(press?.userId ?? "", myClub).penalty;
-      return (allSquads[myClub] ?? []).find((q) => q.id === id)?.name ?? null;
+      return (squadOf(myClub) ?? []).find((q) => q.id === id)?.name ?? null;
     } catch { return null; }
   }, [press?.userId, myClub]);
   const mineInvolved = homeClub === myClub || awayClub === myClub;
@@ -561,6 +589,28 @@ export function Match({
   const onBreak = !done && stage === "break" && !!halftime;
   const goalNow = !done && stage === "result" && current?.kind === "goal";
 
+  // the moment on the pitch, with the man on the ball
+  const pitchEvent = useMemo<PitchEvent | null>(() => {
+    if (done || !current) return null;
+    if (current.kind === "half" || current.kind === "sub") return null;
+    if (stage !== "build" && stage !== "result") return null;
+    return {
+      id: cursor,
+      kind: current.kind === "disallowed" ? "goal" : current.kind,
+      cancel: current.kind === "disallowed" && voided,
+      team: current.kind === "foul" ? (current.team === "home" ? "away" : "home") : current.team,
+      stage: stage === "build" ? "build" : "result",
+      pen: current.pen,
+      card: current.card,
+      pid: current.pid ?? current.outPid,
+    };
+  }, [done, current, stage, cursor, voided]);
+
+  const feedMoments = useMemo(
+    () => [...moments.slice(0, revealed), ...(revealed > moments.findIndex((m) => m.kind === "half") ? subs : [])].sort((a, b) => a.minute - b.minute),
+    [moments, revealed, subs]
+  );
+
   return (
     <div className={`fx-match bc-match mscr ${goalNow ? "is-goal" : ""} ${done ? "is-done" : ""}`} role="dialog" aria-modal="true" aria-label="Match">
       <div className="fx-match-bg" aria-hidden="true" />
@@ -576,137 +626,145 @@ export function Match({
         />
       )}
 
-      <div className="fx-match-inner">
-        <aside className="fx-rail">
-          <div className="fx-rail-card">
-            <div className="fx-rail-head">
-              <span className="fx-rail-comp">{label ?? "Match"}</span>
-              <span className={`fx-rail-state${done ? " is-ft" : ""}`}><i />{done ? "Full time" : "Live"}</span>
+      <div className="msc-frame">
+        {/* the scoreboard: both crests, both names, the score, the minute */}
+        <header className="msb">
+          <div className="msb-meta">
+            <span className="msb-comp">{label ?? "Match"}</span>
+            <span className={`msb-state${done ? " is-ft" : ""}`}><i aria-hidden="true" />{done ? "Full time" : "Live"}</span>
+          </div>
+
+          <div className="msb-main">
+            <div className="msb-side is-home">
+              <span className="msb-crest">{home ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={home.logo} alt="" /> : <b>{homeName.slice(0, 2).toUpperCase()}</b>}</span>
+              <span className="msb-id">
+                <strong>{homeName}</strong>
+                <i className="msb-kit" style={{ background: kits.home }} aria-hidden="true" />
+              </span>
             </div>
 
-            <header className="fx-board" key={goalCount}>
-              <div className="fx-board-team">
-                {home && <img src={home.logo} alt="" />}
-                <strong style={{ borderBottom: `3px solid ${kits.home}`, paddingBottom: 2 }}>{home?.name}</strong>
-              </div>
-
-              <div className="fx-board-score">
+            <div className="msb-mid">
+              <div className="msb-score" key={`s${goalCount}`}>
                 <b>{homeGoals}</b>
-                <i>-</i>
+                <i aria-hidden="true">-</i>
                 <b>{awayGoals}</b>
               </div>
-
-              <div className="fx-board-team is-away">
-                {away && <img src={away.logo} alt="" />}
-                <strong style={{ borderBottom: `3px solid ${kits.away}`, paddingBottom: 2 }}>{away?.name}</strong>
+              <div className="msb-min">
+                <span>{done ? "FT" : `${Math.floor(minute)}'`}</span>
+                <i aria-hidden="true"><b style={{ width: `${Math.min(100, (minute / 90) * 100)}%` }} /></i>
               </div>
-            </header>
+            </div>
 
-            <div className="fx-clock">
-              <span>{done ? "FT" : `${Math.floor(minute)}'`}</span>
-              <i>
-                <b style={{ width: `${(minute / 90) * 100}%` }} />
-              </i>
-              <button type="button" className="bc-voice" aria-pressed={voice} onClick={() => setVoice((v) => !v)} title="Read the commentary aloud">
+            <div className="msb-side is-away">
+              <span className="msb-id">
+                <strong>{awayName}</strong>
+                <i className="msb-kit" style={{ background: kits.away }} aria-hidden="true" />
+              </span>
+              <span className="msb-crest">{away ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={away.logo} alt="" /> : <b>{awayName.slice(0, 2).toUpperCase()}</b>}</span>
+            </div>
+          </div>
+
+          {done && <p className={`msb-verdict is-${verdict.toLowerCase()}`} role="status">{line}</p>}
+        </header>
+
+        <div className="msc-body">
+          <div className="msc-left">
+            <div className="msc-stage">
+              {!done && stage === "shoot" && penalties && (
+                <Shootout
+                  homeClub={homeClub}
+                  awayClub={awayClub}
+                  homeName={homeName}
+                  awayName={awayName}
+                  homeColor={kits.home}
+                  awayColor={kits.away}
+                  seed={seedBase}
+                  penalties={penalties}
+                  fast={fast}
+                  myClub={myClub}
+                  myTaker={takerName}
+                  lines={{
+                    build: (t, s) => said.penBuild(t, s),
+                    goal: (t, h, a, m, s, w) => said.penGoal(t, h, a, m, s, { player: w }),
+                    miss: (t, sv, s) => said.penMiss(t, sv, s),
+                  }}
+                  say={say}
+                  onDone={() => setStage("end")}
+                />
+              )}
+
+              {stage !== "shoot" && (
+                <PitchView
+                  check={!done ? varCheck : null}
+                  home={{ color: kits.home, formation: lineups.home.formation, players: lineups.home.players }}
+                  away={{ color: kits.away, formation: lineups.away.formation, players: lineups.away.players }}
+                  seed={seedBase}
+                  ev={pitchEvent}
+                />
+              )}
+            </div>
+
+            {/* the commentator, as a lower third under the pitch */}
+            <div className="msc-caption">
+              <figure className="msc-man">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className={`${now ? "is-talking" : ""} ${now?.tone === "goal" ? "is-goal" : ""}`} src={com.photo} alt="" />
+                <figcaption lang="ar" dir="rtl">{com.name}</figcaption>
+              </figure>
+              <div className={`msc-line is-${now?.tone ?? "plain"}`} key={now?.id ?? 0} dir="rtl" lang="ar" role="status">
+                {goalNow && <b className="msc-goal" aria-hidden="true">GOAL!</b>}
+                <p>{now?.text ?? "الماتش بيبدأ دلوقتي…"}</p>
+              </div>
+              <button type="button" className="msc-voice" aria-pressed={voice} onClick={() => setVoice((v) => !v)} title="Read the commentary aloud">
                 {voice ? "Voice on" : "Voice off"}
               </button>
             </div>
-
-            {done && (
-              <p className={`fx-verdict is-${verdict.toLowerCase()}`} role="status">
-                {line}
-              </p>
-            )}
           </div>
 
-          <section className="bc-booth" aria-label="Commentary">
-            <figure className="bc-who">
-              <img className={`bc-man ${now ? "is-talking" : ""} ${now?.tone === "goal" ? "is-goal" : ""}`} src={com.photo} alt="" />
-              <figcaption lang="ar" dir="rtl">{com.name}</figcaption>
-            </figure>
-            {now && (
-              <div className={`bc-bubble is-${now.tone}`} key={now.id} dir="rtl" lang="ar" role="status">
-                {goalNow && <b className="bc-goal-word" aria-hidden="true">GOAL!</b>}
-                <p>{now.text}</p>
-              </div>
-            )}
-          </section>
+          {/* what is happening, minute by minute */}
+          <aside className="msf" aria-label="Match feed">
+            <header className="msf-head">
+              <span className="msf-title">Match feed</span>
+              <span className={`msf-state${done ? " is-ft" : ""}`}><i aria-hidden="true" />{done ? "FT" : "Live"}</span>
+            </header>
 
-          <Timeline moments={[...moments.slice(0, revealed), ...(revealed > moments.findIndex((m) => m.kind === "half") ? subs : [])].sort((a, b) => a.minute - b.minute)} homeName={homeName} awayName={awayName} homeColor={kits.home} awayColor={kits.away} />
+            <div className="msf-scroll">
+              <Feed moments={feedMoments} homeName={homeName} awayName={awayName} homeColor={kits.home} awayColor={kits.away} />
 
-          <ul className="fx-feed bc-log" aria-label="Commentary log" dir="rtl" lang="ar">
-            {log.slice(1).map((l) => (
-              <li key={l.id} data-type={l.tone === "goal" ? "goal" : "chance"}>
-                <span>{l.text}</span>
-              </li>
-            ))}
-          </ul>
+              {done && others.length > 0 && (
+                <section className="msf-others" aria-label="Other results">
+                  <h3>{othersTitle || "Other results"}</h3>
+                  <ul>
+                    {others.map((o) => (
+                      <li key={o.id}>
+                        <span>{clubOf(o.home_club)?.name}</span>
+                        <b>
+                          {o.home_score} - {o.away_score}
+                          {o.pens ? ` (${o.pens})` : ""}
+                        </b>
+                        <span>{clubOf(o.away_club)?.name}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
 
-          {done && others.length > 0 && (
-            <section className="fx-others" aria-label="Other results">
-              <h3>{othersTitle}</h3>
-              <ul>
-                {others.map((o) => (
-                  <li key={o.id}>
-                    <span>{clubOf(o.home_club)?.name}</span>
-                    <b>
-                      {o.home_score} - {o.away_score}
-                      {o.pens ? ` (${o.pens})` : ""}
-                    </b>
-                    <span>{clubOf(o.away_club)?.name}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          <div className="fx-match-actions">
-            {!done ? (
-              <button type="button" ref={button} className="fx-skip gx-cut gx-cut-s" onClick={skip}>
-                Skip to full time
-              </button>
-            ) : (
-              <>
-                <button type="button" className="gx-btn is-ghost" onClick={() => setStatsOpen(true)}>Statistics</button>
-                <button type="button" ref={button} className="gx-btn" onClick={onClose}>
-                  {closeLabel}
+            <div className="msc-actions">
+              {!done ? (
+                <button type="button" ref={button} className="msc-skip" onClick={skip}>
+                  Skip to full time
                 </button>
-              </>
-            )}
-          </div>
-        </aside>
-
-        <div className="fx-stage">
-          {!done && stage === "shoot" && penalties && (
-            <Shootout
-              homeClub={homeClub}
-              awayClub={awayClub}
-              homeName={homeName}
-              awayName={awayName}
-              homeColor={kits.home}
-              awayColor={kits.away}
-              seed={seedBase}
-              penalties={penalties}
-              fast={fast}
-              myClub={myClub}
-              myTaker={takerName}
-              lines={{
-                build: (t, s) => said.penBuild(t, s),
-                goal: (t, h, a, m, s, w) => said.penGoal(t, h, a, m, s, { player: w }),
-                miss: (t, sv, s) => said.penMiss(t, sv, s),
-              }}
-              say={say}
-              onDone={() => setStage("end")}
-            />
-          )}
-
-          {stage !== "shoot" && <PitchView
-            check={!done ? varCheck : null}
-            homeColor={kits.home}
-            awayColor={kits.away}
-            seed={seedBase}
-            ev={!done && current && current.kind !== "half" && current.kind !== "sub" && (stage === "build" || stage === "result") ? { id: cursor, kind: current.kind === "disallowed" ? "goal" : current.kind, cancel: current.kind === "disallowed" && voided, team: current.kind === "foul" ? (current.team === "home" ? "away" : "home") : current.team, stage: stage === "build" ? "build" : "result", pen: current.pen, card: current.card } : null}
-          />}
+              ) : (
+                <>
+                  <button type="button" className="gx-btn is-ghost" onClick={() => setStatsOpen(true)}>Statistics</button>
+                  <button type="button" ref={button} className="gx-btn" onClick={onClose}>
+                    {closeLabel}
+                  </button>
+                </>
+              )}
+            </div>
+          </aside>
         </div>
       </div>
       {statsOpen && <MatchStats homeClub={homeClub} awayClub={awayClub} homeScore={data.homeScore} awayScore={data.awayScore} events={data.events} onClose={() => setStatsOpen(false)} />}
