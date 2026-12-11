@@ -39,3 +39,112 @@
   .tx .tx-pstats div { background: rgba(0, 0, 0, .3); border: 0; }
   .tx .tx-pstats dd { color: var(--tx-gold); }
 }
+
+/* =========================================================
+   ORA pass on the clubs grid: one grid, no truncation, the
+   rating as a figure you can read, graphite and brass in
+   place of the navy skin, and a line under the grid that says
+   what the number measures.
+   ========================================================= */
+
+/* the page keeps the app's palette tokens, so ORA sets its own here */
+.tx {
+  --brass: #e3b258;
+  --brass-hi: #f7db96;
+  --brass-lo: #a47a2c;
+  --brass-ink: #1a1204;
+  --tx-gold: #e3b258;
+  --chalk: #f2ede0;
+  --chalk-2: #b4ab99;
+  --chalk-3: #8a8272;
+  --ink-1: #14120e;
+  --ink-2: #1b1814;
+  --line-2: rgba(227, 178, 88, 0.16);
+}
+main.tr.tx {
+  background:
+    radial-gradient(72% 50% at 50% -10%, rgba(198, 154, 74, 0.16), transparent 62%),
+    radial-gradient(90% 66% at 96% -8%, rgba(150, 104, 44, 0.1), transparent 60%),
+    linear-gradient(180deg, #0b0a08, #06060a 74%);
+}
+.tx .tx-top {
+  background: linear-gradient(90deg, rgba(26, 22, 17, 0.92), rgba(10, 10, 12, 0.9));
+  border: 1px solid rgba(227, 178, 88, 0.16);
+  border-radius: 16px;
+  padding: 14px 18px;
+}
+.tx .tx-bal {
+  border: 1px solid rgba(227, 178, 88, 0.3);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(34, 30, 24, 0.92), rgba(12, 12, 14, 0.95));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.tx .tx-bal strong { color: var(--brass-hi); }
+.tx .tx-bal small { color: #a89e8b; }
+.tx .tx-tabs { border-bottom: 1px solid rgba(227, 178, 88, 0.16); }
+.tx .tx-tabs button { color: #a89e8b; }
+.tx .tx-tabs .is-on { color: var(--brass-hi); border-bottom-color: var(--brass); }
+.tx .tx-pane { gap: 14px; }
+.tx .tx-hint { color: #a89e8b; }
+
+.tx .tx-clubs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 272px), 1fr));
+  gap: clamp(10px, 0.9vw, 14px);
+  align-content: start;
+}
+.tx .tx-club {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 88px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(227, 178, 88, 0.16);
+  background: linear-gradient(180deg, rgba(30, 27, 22, 0.92), rgba(10, 10, 12, 0.95));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  text-align: left;
+}
+.tx .tx-club:hover {
+  border-color: rgba(227, 178, 88, 0.48);
+  background: linear-gradient(180deg, rgba(42, 36, 26, 0.95), rgba(12, 12, 14, 0.96));
+}
+.tx .tx-club img { width: 42px; height: 42px; }
+.tx .tx-club .tx-clubid { display: grid; gap: 3px; flex: 1 1 auto; min-width: 0; }
+.tx .tx-club .tx-clubid strong {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  font-size: 15px;
+  line-height: 1.22;
+  color: #f2ede0;
+}
+.tx .tx-club .tx-clubid small {
+  white-space: normal;
+  font-size: 12px;
+  line-height: 1.25;
+  color: #a89e8b;
+}
+.tx .tx-club .tx-clubrate {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  flex: none;
+  min-width: 46px;
+  padding-left: 12px;
+  border-left: 1px solid rgba(227, 178, 88, 0.16);
+}
+.tx .tx-club .tx-clubrate b {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--brass-hi);
+}
+.tx .tx-club .tx-clubrate u {
+  text-decoration: none;
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  font-weight: 700;
+  color: #8a8272;
+}
+.tx .tx-clubnote { margin: 0; color: #8a8272; font-size: 12px; line-height: 1.5; }
