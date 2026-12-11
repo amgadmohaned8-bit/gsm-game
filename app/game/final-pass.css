@@ -372,10 +372,9 @@ html, body { background: #05070a; }
 
   /* -- Lineups: the pitch and the bench stack, one above the other -- */
   .gsm-teal > main.lu {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto;
-    align-content: start;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
     height: auto !important;
     min-height: 100dvh;
     max-height: none;
@@ -383,17 +382,17 @@ html, body { background: #05070a; }
     gap: 10px;
     padding: 8px 10px 22px;
   }
-  .gsm-teal .lu .lu-top { flex-wrap: wrap; row-gap: 8px; }
+  .gsm-teal .lu .lu-top { flex: none; flex-wrap: wrap; row-gap: 8px; }
   .gsm-teal .lu .lu-pitch {
-    grid-column: 1; grid-row: 2;
-    justify-self: stretch; align-self: start;
+    flex: none;
+    align-self: stretch;
     width: 100%; height: auto;
     max-height: none;
     aspect-ratio: 68 / 120;
     margin: 0;
   }
   .gsm-teal .lu .lu-benchbar {
-    grid-column: 1; grid-row: 3;
+    flex: none;
     width: 100%;
     max-height: none;
   }
@@ -403,7 +402,7 @@ html, body { background: #05070a; }
     max-height: none;
     overflow: visible;
   }
-  .gsm-teal .lu .lu-hint { order: 9; }
+  .gsm-teal .lu .lu-hint { flex: none; order: 9; }
 }
 
 /* the upright pitch: rows spaced by the card, never by the old 13% step */
