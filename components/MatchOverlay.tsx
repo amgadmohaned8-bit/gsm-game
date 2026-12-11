@@ -70,6 +70,14 @@ function clubOf(id: string) {
 type Moment = { minute: number; kind: "goal" | "chance" | "save" | "half" | "foul" | "sub" | "disallowed"; out?: string; outPid?: string; team: "home" | "away"; player?: string; pid?: string; assist?: string; /** a penalty (shown on the pitch only) */ pen?: boolean; card?: "yellow" | "red"; by?: string };
 type Said = { id: number; text: string; tone: "plain" | "goal" | "miss" };
 
+/**
+ * An Arabic line with a Latin name, a number or a scoreline inside it needs each of
+ * those wrapped in a left-to-right isolate, or the words come out in the wrong order.
+ */
+function bidi(text: string) {
+  return text.replace(/[A-Za-z][A-Za-z0-9'’.&-]*(?:\s+[A-Za-z0-9][A-Za-z0-9'’.&-]*)*|\d+(?:[-–]\d+)?/g, (m) => `\u2066${m}\u2069`);
+}
+
 /** How the manager wants matches to run (see the settings page). */
 const options = () => (typeof window === "undefined" ? null : readSettings());
 
@@ -191,7 +199,7 @@ function Studio({ homeClub, awayClub, myClub, label = "Today's match", press, te
 
       <div className={`bc-caption gx-cut is-${line.who}`} key={i} dir="rtl" lang="ar">
         <strong>{line.name}</strong>
-        <p>{line.text.slice(0, chars)}<span className="bc-caret" aria-hidden="true" /></p>
+        <p>{bidi(line.text.slice(0, chars))}<span className="bc-caret" aria-hidden="true" /></p>
       </div>
 
       <button type="button" className="bc-skip" onClick={(e) => { e.stopPropagation(); onDone(); }}>
@@ -713,7 +721,7 @@ export function Match({
               </figure>
               <div className={`msc-line is-${now?.tone ?? "plain"}`} key={now?.id ?? 0} dir="rtl" lang="ar" role="status">
                 {goalNow && <b className="msc-goal" aria-hidden="true">GOAL!</b>}
-                <p>{now?.text ?? "الماتش بيبدأ دلوقتي…"}</p>
+                <p>{bidi(now?.text ?? "الماتش بيبدأ دلوقتي…")}</p>
               </div>
               <button type="button" className="msc-voice" aria-pressed={voice} onClick={() => setVoice((v) => !v)} title="Read the commentary aloud">
                 {voice ? "Voice on" : "Voice off"}
@@ -770,4 +778,4 @@ export function Match({
       {statsOpen && <MatchStats homeClub={homeClub} awayClub={awayClub} homeScore={data.homeScore} awayScore={data.awayScore} events={data.events} onClose={() => setStatsOpen(false)} />}
     </div>
   );
-}
+              }
