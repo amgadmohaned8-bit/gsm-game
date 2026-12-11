@@ -917,3 +917,51 @@ img[src$="zed.png"] {
   .dx .dx-pcard b { font-size: 11px; }
   .dx .dx-pcard span { font-size: 9.5px; }
 }
+
+/* =========================================================
+   The reference palette, measured off his image:
+   a cool blue-black ground with a navy glow top-left, cool
+   near-black cards, and a brighter, cleaner gold.
+   ========================================================= */
+.gsm-teal > main.dx {
+  background:
+    radial-gradient(120% 88% at 6% 0%, #0d1927 0%, rgba(13, 25, 39, 0.75) 26%, rgba(6, 9, 14, 0) 58%),
+    radial-gradient(90% 70% at 96% 4%, rgba(14, 24, 36, 0.55), rgba(5, 7, 9, 0) 62%),
+    linear-gradient(180deg, #060a10 0%, #050709 46%, #04060b 100%);
+}
+.dx {
+  --dz-gold: #d5a447;
+  --dz-gold-hi: #ead7ae;
+  --dz-gold-lo: #ab9161;
+  --dz-ink: #f2f4f7;
+  --dz-mut: #a8b0bb;
+  --dz-dim: #6d7681;
+  --dz-glass: linear-gradient(180deg, rgba(10, 14, 21, 0.96), rgba(7, 10, 17, 0.98));
+  --dz-glass-soft: linear-gradient(180deg, rgba(10, 14, 21, 0.9), rgba(7, 10, 17, 0.94));
+  --dz-edge: rgba(255, 255, 255, 0.08);
+}
+.dx .dx-match {
+  background:
+    radial-gradient(78% 116% at 50% 42%, #352e20 0%, rgba(53, 46, 32, 0.5) 40%, rgba(12, 16, 24, 0.94) 78%),
+    linear-gradient(180deg, #0a0e15, #070a11);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+.dx .dx-table,
+.dx .dx-tile { background: #070a11; border-color: rgba(255, 255, 255, 0.07); }
+.dx .dx-sub button { background: #22221e; border-color: rgba(255, 255, 255, 0.06); color: #d8d3c6; }
+.dx .dx-cta {
+  background: linear-gradient(180deg, #f2d18a 0%, #e6c072 46%, #d5a447 100%);
+  color: #1a1204;
+  box-shadow: inset 0 1px 0 #ead7ae, 0 10px 24px -14px rgba(213, 164, 71, 0.85);
+}
+.dx .dx-trow.r1 { background: #2f1b2c; }
+.dx .dx-trow.r2 { background: #2d2e32; }
+.dx .dx-trow.r3 { background: #1c151f; }
+.dx .dx-trow.r4 { background: #1d1e18; }
+.dx .dx-trow.r5 { background: #0a141d; }
+.dx .dx-trow.is-me { border-color: rgba(213, 164, 71, 0.75); }
+.dx .dx-trow.r1 .dx-rk { background: #eecf7e; color: #1a1204; }
+.dx .dx-trow.r2 .dx-rk { background: #58585d; color: #f1f2f4; }
+.dx .dx-trow.r3 .dx-rk { background: #5a3d3e; color: #f6e9e9; }
+.dx .dx-trow.r4 .dx-rk { background: #504d37; color: #f3efe0; }
+.dx .dx-trow.r5 .dx-rk { background: #2e3c4a; color: #e6eef6; }
