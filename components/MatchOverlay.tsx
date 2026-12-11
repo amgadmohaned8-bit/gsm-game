@@ -50,6 +50,9 @@ type Props = {
   label?: string;
   /** the real eleven rating of each side when the caller knows it: the studio shows these, not the base squad */
   teamRatings?: { home?: number; away?: number };
+  /** the eleven each side actually played: the pitch shows these names, not a best eleven */
+  homeXi?: { formation: string; ids: string[] };
+  awayXi?: { formation: string; ids: string[] };
   othersTitle: string;
   others: OverlayOther[];
   closeLabel: string;
@@ -299,6 +302,18 @@ function bestLineup(clubId: string): Lineup {
   return { formation, players: bestEleven(squadOf(clubId), formation).map(toPitchPlayer) };
 }
 
+/** the eleven the server actually played: the ids in the order it played them */
+function xiLineup(clubId: string, xi?: { formation: string; ids: string[] }): Lineup | null {
+  if (!xi || !Array.isArray(xi.ids) || xi.ids.length < 11) return null;
+  const squad = squadOf(clubId);
+  if (!squad.length) return null;
+  const byId = new Map(squad.map((p) => [p.id, p]));
+  const players = xi.ids.map((id) => byId.get(id)).filter((p): p is Player => !!p).slice(0, 11).map(toPitchPlayer);
+  if (players.length < 11) return null;
+  const formation = (xi.formation || "4-3-3") as FormationName;
+  return { formation, players };
+}
+
 /** the eleven saved on this device for that club, when there is one */
 function savedLineup(clubId: string): Lineup | null {
   try {
@@ -349,10 +364,16 @@ export function Match({
   const kits = useMemo(() => matchKits(homeClub, awayClub), [homeClub, awayClub]);
 
   // the two elevens: the best eleven to start with, the saved one once the browser can say
-  const [lineups, setLineups] = useState<{ home: Lineup; away: Lineup }>(() => ({ home: bestLineup(homeClub), away: bestLineup(awayClub) }));
+  const [lineups, setLineups] = useState<{ home: Lineup; away: Lineup }>(() => ({
+    home: xiLineup(homeClub, homeXi) ?? bestLineup(homeClub),
+    away: xiLineup(awayClub, awayXi) ?? bestLineup(awayClub),
+  }));
   useEffect(() => {
-    setLineups({ home: savedLineup(homeClub) ?? bestLineup(homeClub), away: savedLineup(awayClub) ?? bestLineup(awayClub) });
-  }, [homeClub, awayClub]);
+    setLineups({
+      home: xiLineup(homeClub, homeXi) ?? savedLineup(homeClub) ?? bestLineup(homeClub),
+      away: xiLineup(awayClub, awayXi) ?? savedLineup(awayClub) ?? bestLineup(awayClub),
+    });
+  }, [homeClub, awayClub, homeXi, awayXi]);
 
   // the moments of the match, from the saved data.events
   const moments = useMemo<Moment[]>(() => {
@@ -778,4 +799,4 @@ export function Match({
       {statsOpen && <MatchStats homeClub={homeClub} awayClub={awayClub} homeScore={data.homeScore} awayScore={data.awayScore} events={data.events} onClose={() => setStatsOpen(false)} />}
     </div>
   );
-              }
+}
