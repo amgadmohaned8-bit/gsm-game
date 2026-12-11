@@ -1,4 +1,4 @@
-/* final pass · 2026-12-11 · loaded last in app/game/layout.tsx. Part 1: every declaration in the app that still carried a violet or purple colour, re-stated in the approved brass-on-graphite palette (colour declarations only, so no rule is restated and no layout changes). Part 2: the band kill, the ground that fills the window, and the narrow-width layout. Part 3: the desktop fits the window, no scrollbar, no empty band. */
+/* final pass · 2026-12-11 · loaded last in app/game/layout.tsx. Part 1: every declaration in the app that still carried a violet or purple colour, re-stated in the approved brass-on-graphite palette (colour declarations only, so no rule is restated and no layout changes). Part 2: the band kill, the ground that fills the window, the narrow-width layout, the crest on a transparent ground, and a horizontal bench header. Part 3: the desktop fits the window, no scrollbar, no empty band. */
 .gsm-teal .ac { --hard: #c9a15c }
 .gsm-teal .ac-bg { background:
   radial-gradient(circle at 20% 10%, rgba(255,194,51,.22), transparent 38%), radial-gradient(circle at 85% 30%, rgba(201, 161, 92,.25), transparent 42%),
@@ -347,8 +347,35 @@ html, body { background: #05070a; }
     linear-gradient(180deg, #0f1317 0%, #0a0e11 60%, #090c0f 100%);
 }
 
+/* ---- 3a. a club crest is one asset on a transparent ground, every screen --
+   The pre-match screen floats the crest on the page; the lineup header put it
+   on a cream plate, which is the "different colour and different shape" he saw.
+   Same asset, same treatment, at every width. */
+.gsm-teal .lu .lu-crest {
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+.gsm-teal .lu .lu-crest img {
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .55));
+}
+
+/* ---- 3b. the bench header reads across the panel, not up its edge ------- */
+.gsm-teal .lu .lu-benchbar { display: flex; flex-direction: column; }
+.gsm-teal .lu .lu-bhead {
+  flex: none;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 0 1px;
+  white-space: normal;
+}
+.gsm-teal .lu .lu-bhead strong { font-size: 13px; letter-spacing: .12em; }
+.gsm-teal .lu .lu-bhead small { margin-left: 0; font-size: 8px; letter-spacing: .12em; }
+
 /* ---- 3. the phone: one column, nothing overflows ------------------------ */
-/* a phone no longer has to be turned sideways to be used */
 .og, .gsm-teal .og { display: none !important; }
 
 @media (max-width: 760px) {
@@ -414,9 +441,21 @@ html, body { background: #05070a; }
   .gsm-teal .lu .lu-pitch > .lu-line:nth-last-of-type(3) { top: 63%; }
   .gsm-teal .lu .lu-pitch > .lu-line:nth-last-of-type(2) { top: 36%; }
   .gsm-teal .lu .lu-pitch > .lu-line:nth-last-of-type(1) { top: 10%; }
-  .gsm-teal .lu .lu-pitch > .lu-line > .fc-card { height: 12.4cqh; --cs: 12.4cqh; border-radius: 1.4cqh; }
-  .gsm-teal .lu .lu-pitch > .lu-line:has(> .fc-card:nth-child(4)) > .fc-card { height: 10.6cqh; --cs: 10.6cqh; }
-  .gsm-teal .lu .lu-pitch > .lu-line > .fc-card .fc-name { font-size: max(9px, 1.45cqh); right: 30%; }
+  .gsm-teal .lu .lu-pitch > .lu-line > .fc-card { height: 14cqh; --cs: 14cqh; border-radius: 1.4cqh; }
+  .gsm-teal .lu .lu-pitch > .lu-line:has(> .fc-card:nth-child(4)) > .fc-card { height: 12.4cqh; --cs: 12.4cqh; }
+  /* the whole name, wrapped, never cut down to initials or an ellipsis */
+  .gsm-teal .lu .lu-pitch > .lu-line > .fc-card .fc-name {
+    left: 6%; right: 6%; bottom: 3%;
+    font-size: max(8.5px, 1.45cqh);
+    line-height: 1.06;
+    max-height: 47%;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+  }
   .gsm-teal .lu .lu-pitch > .lu-line > .fc-card .fc-pos { font-size: max(7px, 1.2cqh); letter-spacing: .1em; }
   .gsm-teal .lu .lu-pitch > .lu-line > .fc-card .fc-rate { font-size: max(10px, 2cqh); }
 }
@@ -444,4 +483,4 @@ html, body { background: #05070a; }
 
   /* Lineups: the field already fills the window; this keeps it from spilling */
   .gsm-teal > main.lu { height: 100dvh; min-height: 0; overflow: hidden; }
-}
+    }
