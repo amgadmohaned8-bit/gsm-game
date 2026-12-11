@@ -12,6 +12,7 @@ import { nowMs } from "@/lib/serverTime";
 import Icon from "@/components/Icon";
 import { buildFinance, formatMoney } from "@/lib/football/finance";
 import { evaluateBoard } from "@/lib/football/board";
+import { presidentName } from "@/lib/football/president";
 import { calculateStandings } from "@/lib/football/table";
 import { teamRating, type Player } from "@/lib/football/squads";
 import { kitOf } from "@/lib/football/kits";
@@ -21,6 +22,8 @@ import { currentMatchday } from "@/lib/football/useTransfers";
 import { InviteModal } from "@/components/RoomModals";
 import { pendingCode } from "@/lib/football/rooms";
 import PressConference from "@/components/PressConference";
+import PresidentTalkPanel from "@/components/president-chat/PresidentTalkPanel";
+import { presidentFacts, type PresMatch } from "@/lib/football/presidentTalk";
 import type { Quote } from "@/lib/football/press";
 import { syncCareers } from "@/lib/football/careers";
 import { isCafCup } from "@/lib/football/africa";
@@ -140,6 +143,9 @@ export default function DashboardPage() {
   const [mySquad, setMySquad] = useState<Player[]>([]);
   const [roomOpen, setRoomOpen] = useState(false);
   const [pressOpen, setPressOpen] = useState(false);
+  /** the president's card opens his conversation instead of leaving the hub */
+  const [talkOpen, setTalkOpen] = useState(false);
+  const [matches, setMatches] = useState<PresMatch[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [hasCont, setHasCont] = useState(false);
   const [hasEuro, setHasEuro] = useState(false);
@@ -244,6 +250,7 @@ export default function DashboardPage() {
         const trophyCounts: TrophyCounts = { league: 0, league_cup: 0, objective: 0 };
         let tableRows: Row[] = [];
         let formRows: ("W" | "D" | "L")[] = [];
+        let seasonMatches: PresMatch[] = [];
         let nextFixture: { matchday: number; opponent: string; home: boolean; kickoff: string | null; cup?: { round: number } } | null = null;
         try {
           const season = await activeSeason(supabase, authData.user.id, data.selected_league || "premier-league");
@@ -254,6 +261,8 @@ export default function DashboardPage() {
             .eq("user_id", authData.user.id)
             .eq("league_id", data.selected_league || "premier-league")
             .eq("season", season);
+
+          seasonMatches = (matchData ?? []) as PresMatch[];
 
           // the board has the last word: a sacked manager goes to the offers
           if (evaluateBoard((matchData ?? []) as never[], data.selected_club, (data as { club_appointed_at?: string | null }).club_appointed_at).sacked) {
@@ -381,6 +390,7 @@ export default function DashboardPage() {
           setNextMatch(nextFixture);
           setTable(tableRows);
           setForm(formRows);
+          setMatches(seasonMatches);
           setUserId(authData.user.id);
           setSummary(seasonSummary);
           setSeason(currentSeason);
@@ -455,6 +465,24 @@ export default function DashboardPage() {
   const best = [...mySquad].sort((a, b) => b.rating - a.rating).slice(0, 3);
   const wins = form.filter((f) => f === "W").length;
   const formWord = !form.length ? "Pre-season" : wins >= 4 ? "On fire" : wins === 3 ? "On form" : wins === 2 ? "Steady" : wins === 1 ? "Wobbling" : "Off colour";
+
+  // what the president can see when the manager talks to him: this save, nothing else
+  const president = presidentName(club.id);
+  const talkFacts = talkOpen
+    ? presidentFacts({
+        clubId: club.id,
+        clubName: club.name,
+        league: leagueName,
+        season: season ? seasonLabel(season) : "",
+        manager: manager.manager_name,
+        position: myIndex >= 0 ? myIndex + 1 : null,
+        teams: table.length,
+        matches,
+        squad: mySquad,
+        balance,
+        next: nextMatch,
+      })
+    : null;
 
   const row = (r: Row, rank: number, mine: boolean) => {
     const [c1, c2] = kitOf(r.clubId);
@@ -568,7 +596,7 @@ export default function DashboardPage() {
               <span className="dx-ring" aria-hidden="true"><b>{strength || "—"}</b></span>
               <span className="dx-tile-txt"><small>Squad</small><b>{formWord}</b></span>
             </button>
-            <button type="button" className="dx-tile" onClick={() => router.push("/game/management")}>
+            <button type="button" className="dx-tile" onClick={() => setTalkOpen(true)} aria-haspopup="dialog" aria-label={`كلم ${president}، رئيس ${club.name}`}>
               <img className="dx-face" src="/images/president-static.webp" alt="" />
               <span className="dx-tile-txt is-ar"><small>President</small><b>مستنيك في المكتب</b></span>
               <span className="dx-chev" aria-hidden="true">›</span>
@@ -670,6 +698,9 @@ export default function DashboardPage() {
             }
           }}
         />
+      )}
+    {talkOpen && talkFacts && (
+        <PresidentTalkPanel facts={talkFacts} userId={userId} clubId={club.id} onClose={() => setTalkOpen(false)} />
       )}
     {roomOpen && club && manager && (
         <InviteModal
