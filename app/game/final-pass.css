@@ -882,3 +882,23 @@ html .lg .lg-aura.is-on {
     overflow: visible !important;
   }
 }
+
+/* ============================================================
+   Part 10 - the Egyptian Premier League badge
+   ============================================================ */
+/* the asset itself is a mirrored scan: flipped back so the Arabic reads the right way round */
+img[src*="egyptian-premier-league"] {
+  transform: scaleX(-1) !important;
+}
+/* and it keeps its own room inside the card, never cut at the edge */
+html .mt-slot .mt-comp {
+  right: 12px !important;
+  top: 12px !important;
+  left: auto !important;
+  bottom: auto !important;
+  width: 40px !important;
+  height: 40px !important;
+  max-width: 40px !important;
+  max-height: 40px !important;
+  object-fit: contain !important;
+}
