@@ -120,7 +120,9 @@ async function askGemini(p: Provider, prompt: string, signal: AbortSignal): Prom
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM }] },
         contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.85, maxOutputTokens: 400, responseMimeType: "application/json" },
+        // Gemini 3.x spends part of the output budget on thinking tokens: a small budget
+        // truncates the answer mid-sentence and the reply comes back unreadable
+        generationConfig: { temperature: 0.85, maxOutputTokens: 2048, responseMimeType: "application/json" },
       }),
     }
   );
