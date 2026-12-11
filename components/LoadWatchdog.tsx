@@ -16,7 +16,7 @@ import { useEffect, useState } from "react";
 const LOADING = /^(Loading|Preparing|Opening|Creating|Saving|Signing|Building|Setting up)\b[^\n]{0,60}$/i;
 
 /** how long a loading screen may stay the only thing on the page */
-const GRACE_MS = 12000;
+const GRACE_MS = 20000;
 
 function looksLikeLoadingScreen() {
   const text = (document.body?.innerText ?? "").trim();

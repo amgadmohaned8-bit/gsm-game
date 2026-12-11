@@ -265,3 +265,37 @@
   .mt .mt-plus { width: 64px; height: 64px; font-size: 34px; }
   .mt .mt-add strong { font-size: 18px; }
 }
+
+/* ---- the cards hold what is inside them -----------------------------------
+   The stage was pinned to the height of the screen, so on a phone held
+   sideways (a page about 720px tall) the profile card was handed less height
+   than its own rows and the level line was cut off, and each slot was handed
+   less height than the crest, the club and the button need, so the crest
+   spilled out of the top of the card. Nothing is pinned now: a card is as
+   tall as its content, and the page scrolls when it needs more room. */
+.mt { height: auto; min-height: 100dvh; overflow: visible; }
+.mt-stage { align-items: start; }
+.mt-layout { align-items: start; }
+.mt-profile { grid-auto-rows: auto; align-content: start; }
+.mt-card { height: auto; min-height: 0; }
+.mt-grid { height: auto; grid-auto-rows: auto; }
+.mt-slot { min-height: clamp(230px, 31vh, 310px); }
+.mt-tiles { grid-auto-rows: auto; }
+.mt-tile { min-height: 132px; }
+
+/* the header clears the notch and the status bar, whichever way the phone is held */
+.mt-top {
+  padding-top: max(10px, env(safe-area-inset-top));
+  padding-left: max(clamp(12px, 3vw, 28px), env(safe-area-inset-left));
+  padding-right: max(clamp(12px, 3vw, 28px), env(safe-area-inset-right));
+}
+
+/* a short landscape phone keeps its one-screen layout: the two columns scroll
+   inside it, and every card in them is still as tall as its content */
+@media (orientation: landscape) and (max-height: 560px) {
+  .mt { height: 100dvh; min-height: 0; overflow: hidden; }
+  .mt-stage { align-items: stretch; }
+  .mt-layout { align-items: stretch; }
+  .mt-slot { min-height: 0; }
+  .mt-tile { min-height: 0; }
+}

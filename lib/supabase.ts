@@ -17,3 +17,47 @@ if (!url.startsWith("https://")) {
 }
 
 export const supabase = createClient(url, key);
+
+/* One session read per screen.
+   A screen asks who is signed in from several places at once: the page itself,
+   the friend notices, the room modals, the kickoff notifier. Each ask was its
+   own round trip to Supabase, and on a cold load those round trips sit between
+   the player and their club. The answer is shared between callers for a minute
+   and dropped the moment the session changes. */
+type SessionUser = Awaited<ReturnType<typeof supabase.auth.getUser>>;
+
+const authClient = supabase.auth as unknown as {
+  getUser: () => Promise<SessionUser>;
+  __gsmMemo?: boolean;
+};
+
+if (!authClient.__gsmMemo) {
+  const realGetUser = supabase.auth.getUser.bind(supabase.auth);
+  const KEEP_MS = 60_000;
+  let held: { at: number; value: SessionUser } | null = null;
+  let running: Promise<SessionUser> | null = null;
+
+  authClient.getUser = () => {
+    if (held && Date.now() - held.at < KEEP_MS) return Promise.resolve(held.value);
+    if (running) return running;
+    running = realGetUser().then(
+      (value) => {
+        held = { at: Date.now(), value };
+        running = null;
+        return value;
+      },
+      (err) => {
+        running = null;
+        throw err;
+      },
+    );
+    return running;
+  };
+
+  supabase.auth.onAuthStateChange(() => {
+    held = null;
+    running = null;
+  });
+
+  authClient.__gsmMemo = true;
+}
