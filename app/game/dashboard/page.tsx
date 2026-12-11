@@ -23,8 +23,7 @@ import { InviteModal } from "@/components/RoomModals";
 import { pendingCode } from "@/lib/football/rooms";
 import PressConference from "@/components/PressConference";
 import PresidentTalkPanel from "@/components/president-chat/PresidentTalkPanel";
-import PresidentOfficeRoom from "@/components/president-chat/PresidentOfficeRoom";
-import { chatKey, loadChat, presidentFacts, type PresMatch } from "@/lib/football/presidentTalk";
+import { presidentFacts, type PresMatch } from "@/lib/football/presidentTalk";
 import type { Quote } from "@/lib/football/press";
 import { syncCareers } from "@/lib/football/careers";
 import { isCafCup } from "@/lib/football/africa";
@@ -145,9 +144,7 @@ export default function DashboardPage() {
   const [roomOpen, setRoomOpen] = useState(false);
   const [pressOpen, setPressOpen] = useState(false);
   /** the president's card walks him into the office, and the man in the office opens the talk */
-  const [officeOpen, setOfficeOpen] = useState(false);
   const [talkOpen, setTalkOpen] = useState(false);
-  const [hasThread, setHasThread] = useState(false);
   const [matches, setMatches] = useState<PresMatch[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [hasCont, setHasCont] = useState(false);
@@ -437,11 +434,6 @@ export default function DashboardPage() {
   const shownBalance = useCountUp(balance);
   const shownRating = useCountUp(mySquad.length ? teamRating(mySquad) : null, 900);
 
-  useEffect(() => {
-    if (!officeOpen || !userId || !club) return;
-    setHasThread(loadChat(chatKey(userId, club.id)).length > 0);
-  }, [officeOpen, userId, club]);
-
   if (loading) {
     return (
       <main className="gsm-dashboard-loading">
@@ -604,7 +596,7 @@ export default function DashboardPage() {
               <span className="dx-ring" aria-hidden="true"><b>{strength || "—"}</b></span>
               <span className="dx-tile-txt"><small>Squad</small><b>{formWord}</b></span>
             </button>
-            <button type="button" className="dx-tile" onClick={() => setOfficeOpen(true)} aria-haspopup="dialog" aria-label={`كلم ${president}، رئيس ${club.name}`}>
+            <button type="button" className="dx-tile" onClick={() => setTalkOpen(true)} aria-haspopup="dialog" aria-label={`كلم ${president}، رئيس ${club.name}`}>
               <img className="dx-face" src="/images/president-static.webp" alt="" />
               <span className="dx-tile-txt is-ar"><small>President</small><b>مستنيك في المكتب</b></span>
               <span className="dx-chev" aria-hidden="true">›</span>
@@ -707,29 +699,12 @@ export default function DashboardPage() {
           }}
         />
       )}
-    {officeOpen && (
-        <PresidentOfficeRoom
-          president={president}
-          club={club.name}
-          crest={club.logo}
-          status={myIndex >= 0 ? `المركز ${myIndex + 1} · ${myRow?.points ?? 0} نقطة` : "الموسم لسه ما بدأش"}
-          returning={hasThread}
-          onTalk={() => {
-            setOfficeOpen(false);
-            setTalkOpen(true);
-          }}
-          onLeave={() => setOfficeOpen(false)}
-        />
-      )}
     {talkOpen && talkFacts && (
         <PresidentTalkPanel
           facts={talkFacts}
           userId={userId}
           clubId={club.id}
-          onClose={() => {
-            setTalkOpen(false);
-            setOfficeOpen(true);
-          }}
+          onClose={() => setTalkOpen(false)}
         />
       )}
     {roomOpen && club && manager && (
@@ -745,4 +720,4 @@ export default function DashboardPage() {
       )}
     </main>
   );
-}
+                                                               }
