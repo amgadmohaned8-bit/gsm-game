@@ -702,13 +702,20 @@ export default function TransfersPage() {
               {otherClubs.map((c) => (
                 <button key={c.id} type="button" className="tx-club" onClick={() => { setOpenClub(c.id); setNotice(""); setGood(""); }}>
                   <img src={c.logo} alt="" />
-                  <span>
+                  <span className="tx-clubid">
                     <strong>{c.name}</strong>
-                    <small>{humans.get(c.id) ? `Manager: ${humans.get(c.id)!.name}` : tierLabel(c.id)} · rating {teamRating(squads[c.id] ?? [])}</small>
+                    <small>{humans.get(c.id) ? `Manager: ${humans.get(c.id)!.name}` : tierLabel(c.id)}</small>
+                  </span>
+                  <span className="tx-clubrate" title="Average overall of the club's best eleven">
+                    <b>{teamRating(squads[c.id] ?? [])}</b>
+                    <u>XI</u>
                   </span>
                 </button>
               ))}
             </div>
+            <p className="tx-clubnote">
+              {otherClubs.length} clubs in this league. The figure on each card is the average overall of that club&apos;s best eleven, so it moves when a club signs, sells or trains a player.
+            </p>
           </section>
         )}
 
