@@ -14,6 +14,10 @@
   html .gsm-teal > main .zd-card,
   html .gsm-teal > main .bk-hero,
   html .gsm-teal > main .lg-card { min-height: min-content !important; }
+
+  /* the Europe, contract and sacked screens share the dashboard's zd cards, but
+     not its fixed window: their rows size to the cards and the page scrolls */
+  html .gsm-teal > main .zd-body { flex: none !important; grid-template-rows: max-content !important; grid-auto-rows: max-content !important; align-items: start !important; }
 }
 
 /* Lineups pins itself to the stage height. It scrolls now: the pitch keeps its
@@ -31,3 +35,13 @@ html .gsm-teal > main.lu .lu-pitch {
 
 /* a blurb that opens on the active league card keeps all of its lines */
 html .gsm-teal .lg-card.is-active .lg-blurb { max-height: 260px; }
+
+/* the league picker pins itself to the window; in portrait its last card was
+   being cut off. It scrolls like the rest now. */
+html .gsm-teal > main.lg {
+  height: auto !important;
+  min-height: 100svh;
+  max-height: none !important;
+  overflow-y: visible !important;
+  overflow-x: clip !important;
+}

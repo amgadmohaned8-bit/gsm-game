@@ -12,7 +12,7 @@ import { bonusFor, currentLineup, loadSim, withTimeout } from "@/lib/football/st
 import { playOnServer, playRoundOnServer, halftimeOnServer, ownPrefs } from "@/lib/football/serverPlay";
 import { activeSeason, nextSeason, seasonLabel } from "@/lib/football/season";
 import { isCafCup } from "@/lib/football/africa";
-import { cupForPosition, cafCup, fetchCont, fetchContSetup, roundLabel as contRoundLabel } from "@/lib/football/continental";
+import { CONT_UNLOCK, cupForPosition, cafCup, fetchCont, fetchContSetup, roundLabel as contRoundLabel } from "@/lib/football/continental";
 import { fetchCup, playCupRound, settleCup, recordCupWin, cupStatus, CUP_ROUNDS, type CupMatch, type PlayedCupRound } from "@/lib/football/cup";
 import { euroRoundLabel, fetchEuro, fetchEuroSetups } from "@/lib/football/europe";
 import { recordSeasonTrophies, summarizeSeason } from "@/lib/football/achievements";
@@ -52,7 +52,7 @@ import "@/app/game/scale.css";
 type ManagerData = { manager_name?: string | null; selected_club: string; selected_league: string; room_id?: string | null; club_appointed_at?: string | null };
 type Tab = "upcoming" | "results" | "all" | "round";
 /** a match of mine in a cup, shown in the calendar next to the league matches */
-type CupRow = { id: string; code: string; label: string; href: string; home_club: string; away_club: string; home_score: number | null; away_score: number | null; pens_home: number | null; pens_away: number | null; status: "scheduled" | "completed"; at: number | null };
+type CupRow = { id: string; code: string; label: string; href: string; round?: number; home_club: string; away_club: string; home_score: number | null; away_score: number | null; pens_home: number | null; pens_away: number | null; status: "scheduled" | "completed"; at: number | null };
 
 function clubOf(id: string) {
   return clubs.find((club) => club.id === id);
@@ -256,7 +256,7 @@ export default function FixturesPage() {
           const setup = await fetchContSetup(supabase, userId, comp);
           if (!setup) continue;
           for (const c of await fetchCont(supabase, userId, comp, setup.season)) {
-            if (mineIn(c.home_club, c.away_club)) out.push({ id: `cont-${c.id}`, code: "CAF", label: `${cafCup(comp)?.name ?? "CAF"} · ${contRoundLabel(c.round_no)}`, href: "/game/continental", home_club: c.home_club, away_club: c.away_club, home_score: c.home_score, away_score: c.away_score, pens_home: c.pens_home, pens_away: c.pens_away, status: c.status, at: c.played_at ? new Date(c.played_at).getTime() : null });
+            if (mineIn(c.home_club, c.away_club)) out.push({ id: `cont-${c.id}`, code: "CAF", label: `${cafCup(comp)?.name ?? "CAF"} · ${contRoundLabel(c.round_no)}`, href: "/game/continental", home_club: c.home_club, away_club: c.away_club, home_score: c.home_score, away_score: c.away_score, pens_home: c.pens_home, pens_away: c.pens_away, status: c.status, round: c.round_no, at: c.played_at ? new Date(c.played_at).getTime() : null });
           }
         }
       } catch { /* no CAF cup */ }
@@ -793,11 +793,18 @@ export default function FixturesPage() {
                   const mineGoals = (isHome ? c.home_score : c.away_score) ?? 0;
                   const theirGoals = (isHome ? c.away_score : c.home_score) ?? 0;
                   const res = c.status === "completed" ? (mineGoals > theirGoals ? "win" : mineGoals < theirGoals ? "loss" : (c.pens_home ?? 0) !== (c.pens_away ?? 0) ? ((isHome ? (c.pens_home ?? 0) > (c.pens_away ?? 0) : (c.pens_away ?? 0) > (c.pens_home ?? 0)) ? "win" : "loss") : "draw") : null;
+                  // a CAF round opens after a set number of league matches, not on a date
+                  const opensAfter = c.code === "CAF" && typeof c.round === "number" ? CONT_UNLOCK[c.round] ?? 0 : 0;
+                  const gateLeft = Math.max(0, opensAfter - played);
                   return (
                     <li key={c.id} className="fx-cuprow">
                       <span className="fx-md">{c.code}</span>
                       <span className="fx-date">
-                        {c.at ? formatKickoffDay(new Date(c.at).toISOString()) : "-"}
+                        {c.at
+                          ? formatKickoffDay(new Date(c.at).toISOString())
+                          : opensAfter > 0
+                            ? `Opens after ${opensAfter} league matches`
+                            : "Ready to play"}
                         <small>{c.label}</small>
                       </span>
                       <span className="fx-ha">{isHome ? "Home" : "Away"}</span>
@@ -810,6 +817,8 @@ export default function FixturesPage() {
                       ) : (
                         c.code === "CUP" && playableCupId === c.id ? (
                           <button type="button" className="fx-state is-play" disabled={cupBusy} onClick={openCupSheet}>{cupBusy ? "Opening..." : "Play"}</button>
+                        ) : gateLeft > 0 ? (
+                          <button type="button" className="fx-state" disabled title={`Opens after ${opensAfter} league matches`}>Locked</button>
                         ) : (
                           <button type="button" className="fx-state" onClick={() => router.push(c.href)}>Open</button>
                         )
