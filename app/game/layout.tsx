@@ -6,6 +6,7 @@ import PushRegister from "@/components/PushRegister";
 import PrefsSync from "@/components/PrefsSync";
 import "./teal.css";
 import "./polish.css";
+import "./shell.css";
 
 // Pages and the notifier read the URL (params, pathname, search). Next needs those under a Suspense boundary.
 export default function GameLayout({ children }: { children: ReactNode }) {
