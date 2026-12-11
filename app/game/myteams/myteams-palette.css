@@ -194,36 +194,74 @@
 .mt .mt-add strong { font-size: 19px; }
 .mt .mt-num { width: 38px; height: 38px; font-size: 17px; }
 
+
+/* ---- he wants it clearly bigger: full cards, big numbers, tight gutters ---- */
+.mt .mt-me h1 { font-size: clamp(40px, 3.5vw, 56px); line-height: 1.02; }
+.mt .mt-avatar { width: clamp(132px, 11vw, 168px); }
+.mt .mt-me { padding: 14px 16px 8px; gap: 6px; }
+.mt .mt-shield { width: 62px; height: 72px; }
+.mt .mt-shield b { font-size: 34px; }
+.mt .mt-xp-bar small { font-size: 20px; }
+.mt .mt-xp-bar i { height: 14px; }
+.mt .mt-played b { font-size: 34px; }
+.mt .mt-played small { font-size: 15px; }
+.mt .mt-rank { padding: 10px 18px; gap: 14px; }
+.mt .mt-tile { min-height: 132px; padding: 12px 18px; gap: 0; align-content: center; }
+.mt .mt-tile small { font-size: 17px; letter-spacing: .06em; line-height: 1.1; }
+.mt .mt-tile strong { font-size: clamp(34px, 2.9vw, 44px); line-height: 1.05; margin-top: 2px; }
+.mt .mt-art { width: 74px; height: 74px; }
+.mt .mt-num { width: 48px; height: 48px; font-size: 22px; border-radius: 12px; }
+.mt .mt-crest { width: clamp(104px, 8.6vw, 132px); height: clamp(104px, 8.6vw, 132px); }
+.mt .mt-club { font-size: clamp(28px, 2.7vw, 36px); }
+.mt .mt-league { font-size: 18px; }
+.mt .mt-status { font-size: 15px; padding: 5px 14px; }
+.mt .mt-go { min-width: 200px; min-height: 64px; font-size: 20px; border-radius: 14px; }
+.mt .mt-plus { width: clamp(84px, 7vw, 108px); font-size: 44px; }
+.mt .mt-add strong { font-size: 24px; }
+.mt .mt-slot { padding: 18px 16px 20px; gap: 6px; }
+
 @media (orientation: landscape) and (max-height: 560px) {
   .mt .mt-tiles { grid-template-rows: repeat(2, auto); grid-auto-rows: auto; align-content: stretch; }
-  .mt .mt-tile { min-height: 0; padding: 4px 8px; }
-  .mt .mt-tile small { font-size: 9px; letter-spacing: .04em; }
-  .mt .mt-tile strong { font-size: 17px; }
-  .mt .mt-art { width: 30px; height: 30px; }
+  .mt .mt-tile { min-height: 0; padding: 5px 9px; }
+  .mt .mt-tile small { font-size: 11px; letter-spacing: .03em; }
+  .mt .mt-tile strong { font-size: 24px; }
+  .mt .mt-art { width: 34px; height: 34px; }
   .mt .mt-rank { padding-right: 14px; }
   .mt .mt-played { padding-left: 6px; }
-  .mt .mt-me h1 { font-size: 17px; }
-  .mt .mt-avatar { width: clamp(52px, 7.4vh, 66px); }
-  .mt .mt-xp-bar small { font-size: 11px; }
-  .mt .mt-played b { font-size: 15px; }
-  .mt .mt-slot { padding: 6px 8px; gap: 1px; min-height: 0; }
-  .mt .mt-num { width: 22px; height: 22px; font-size: 11px; left: 7px; top: 7px; }
-  .mt .mt-crest { width: 44px; height: 44px; }
-  .mt .mt-club { font-size: 15px; }
-  .mt .mt-league { font-size: 11px; }
-  .mt .mt-status { font-size: 9px; padding: 1px 8px; }
-  .mt .mt-go { min-width: 0; width: 100%; min-height: 28px; font-size: 11px; margin-top: 2px; }
-  .mt .mt-add strong { font-size: 11px; }
-  .mt .mt-plus { width: 30px; height: 30px; font-size: 20px; }
+  .mt .mt-me h1 { font-size: 22px; }
+  .mt .mt-avatar { width: clamp(58px, 8vh, 72px); }
+  .mt .mt-xp-bar small { font-size: 13px; }
+  .mt .mt-played b { font-size: 20px; }
+  .mt .mt-shield { width: 34px; height: 40px; }
+  .mt .mt-shield b { font-size: 17px; }
+  /* both columns keep their big type and scroll inside themselves */
+  .mt .mt-profile { overflow-y: auto; min-height: 0; }
+  /* the slots keep their big type and scroll inside their column */
+  .mt .mt-slots { overflow-y: auto; min-height: 0; }
+  .mt .mt-grid { height: auto; grid-auto-rows: minmax(0, auto); }
+  .mt .mt-slot { padding: 10px 10px 12px; gap: 3px; min-height: 0; }
+  .mt .mt-num { width: 30px; height: 30px; font-size: 14px; left: 8px; top: 8px; }
+  .mt .mt-crest { width: 58px; height: 58px; }
+  .mt .mt-club { font-size: 20px; }
+  .mt .mt-league { font-size: 12px; }
+  .mt .mt-status { font-size: 10px; padding: 2px 9px; }
+  .mt .mt-go { min-width: 0; width: 100%; min-height: 40px; font-size: 15px; margin-top: 4px; }
+  .mt .mt-add strong { font-size: 14px; }
+  .mt .mt-plus { width: 44px; height: 44px; font-size: 26px; }
 }
 
 @media (orientation: portrait) and (max-width: 640px) {
-  .mt .mt-tile strong { font-size: 22px; }
-  .mt .mt-tile small { font-size: 10px; }
+  .mt .mt-me h1 { font-size: 34px; }
+  .mt .mt-tile { min-height: 104px; padding: 10px 12px; }
+  .mt .mt-tile strong { font-size: 30px; }
+  .mt .mt-tile small { font-size: 12px; }
   .mt .mt-grid { grid-template-columns: minmax(0, 1fr); }
-  .mt .mt-club { font-size: 22px; }
-  .mt .mt-league { font-size: 14px; }
-  .mt .mt-go { min-width: 0; width: 100%; min-height: 44px; font-size: 15px; }
+  .mt .mt-club { font-size: 28px; }
+  .mt .mt-league { font-size: 16px; }
+  .mt .mt-go { min-width: 0; width: 100%; min-height: 52px; font-size: 18px; }
   .mt .mt-slot { min-height: 0; padding: 16px 14px; }
-  .mt .mt-me h1 { font-size: 30px; }
+  .mt .mt-num { width: 36px; height: 36px; font-size: 16px; }
+  .mt .mt-crest { width: 96px; height: 96px; }
+  .mt .mt-plus { width: 64px; height: 64px; font-size: 34px; }
+  .mt .mt-add strong { font-size: 18px; }
 }

@@ -7,7 +7,7 @@
 .mt-top-r button:hover { border-color: var(--mint); background: var(--panel-hi); }
 
 .mt-stage { flex: 1; width: 100%; max-width: 1720px; margin: 0 auto; padding: clamp(12px, 1.6vh, 20px) clamp(16px, 1.6vw, 28px) 24px; display: flex; align-items: stretch; }
-.mt-layout { width: 100%; display: grid; grid-template-columns: minmax(300px, 33%) minmax(0, 1fr); gap: clamp(14px, 1.6vw, 26px); align-items: stretch; }
+.mt-layout { width: 100%; display: grid; grid-template-columns: minmax(320px, 36%) minmax(0, 1fr); gap: clamp(14px, 1.6vw, 26px); align-items: stretch; }
 .mt-h { margin: 0 0 12px; font-size: 15px; font-weight: 800; color: var(--dim); letter-spacing: .02em; }
 
 /* profile */
