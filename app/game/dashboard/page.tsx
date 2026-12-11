@@ -531,89 +531,35 @@ export default function DashboardPage() {
 
       {menuOpen && <div className="dx-scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
       <aside id="dx-drawer" className={`dx-drawer ${menuOpen ? "is-open" : ""}`} aria-label="Game menu" aria-hidden={!menuOpen} inert={!menuOpen}>
-        <header className="dx-dh">
-          <span className="dx-dh-crest">{club?.logo ? <img src={club.logo} alt="" /> : null}</span>
-          <span className="dx-dh-id">
-            <b>{club?.name ?? "Your club"}</b>
-            <small>{manager?.manager_name || "Manager"}</small>
-            <em>{leagueName}{season ? ` · ${seasonLabel(season)}` : ""}</em>
-          </span>
+        <header>
+          <h2>Menu</h2>
           <button type="button" ref={closeRef} onClick={() => setMenuOpen(false)} aria-label="Close menu"><Icon name="close" size={22} /></button>
         </header>
-        <nav className="dx-nav">
-          {([
-            ["Club", ["Manager", "Squad", "Lineups", "Training", "Transfers", "Contracts"]],
-            ["Competition", ["Fixtures", "League", "Friendlies"]],
-            ["Business", ["Analyst", "Bank", "Social", "Press room", "Friend code", "Settings"]],
-          ] as [string, string[]][]).map(([title, labels]) => (
-            <section key={title} className="dx-grp">
-              <p>{title}</p>
-              {labels.map((label) => {
-                const item = navigation.find((n) => n.label === label);
-                if (!item) return null;
-                const open = Boolean(item.href || (item.action === "press" ? nextMatch : item.action));
-                return (
-                  <button
-                    key={label}
-                    type="button"
-                    className="dx-row"
-                    disabled={!open}
-                    onClick={() => {
-                      setMenuOpen(false);
-                      if (item.action === "room") setRoomOpen(true);
-                      else if (item.action === "press") setPressOpen(true);
-                      else if (item.href) router.push(item.href);
-                    }}
-                  >
-                    <span className="dx-ico"><Icon name={item.icon} size={22} /></span>
-                    <span className="dx-lbl">{item.label}</span>
-                    <Icon name="chevron-right" size={16} />
-                  </button>
-                );
-              })}
-              {title === "Club" && (
-                <button type="button" className="dx-row" onClick={() => { setMenuOpen(false); router.push("/game/tactics"); }}>
-                  <span className="dx-ico"><Icon name="tactics" size={22} /></span>
-                  <span className="dx-lbl">Tactics</span>
-                  <Icon name="chevron-right" size={16} />
-                </button>
-              )}
-              {title === "Competition" && (
-                <>
-                  <button type="button" className="dx-row" onClick={() => { setMenuOpen(false); router.push("/game/cup"); }}>
-                    <span className="dx-ico"><Icon name="star" size={22} /></span>
-                    <span className="dx-lbl">League Cup</span>
-                    <Icon name="chevron-right" size={16} />
-                  </button>
-                  {hasCont && (
-                    <button type="button" className="dx-row" onClick={() => { setMenuOpen(false); router.push("/game/continental"); }}>
-                      <span className="dx-ico"><Icon name="star" size={22} /></span>
-                      <span className="dx-lbl">CAF Cup</span>
-                      <Icon name="chevron-right" size={16} />
-                    </button>
-                  )}
-                  {hasEuro && (
-                    <button type="button" className="dx-row" onClick={() => { setMenuOpen(false); router.push("/game/europe"); }}>
-                      <span className="dx-ico"><Icon name="star" size={22} /></span>
-                      <span className="dx-lbl">Europe</span>
-                      <Icon name="chevron-right" size={16} />
-                    </button>
-                  )}
-                </>
-              )}
-              {title === "Business" && (
-                <button type="button" className="dx-row" onClick={() => { setMenuOpen(false); router.push("/game/board"); }}>
-                  <span className="dx-ico"><Icon name="flag" size={22} /></span>
-                  <span className="dx-lbl">Board</span>
-                  <Icon name="chevron-right" size={16} />
-                </button>
-              )}
-            </section>
-          ))}
-          <button type="button" className="dx-row dx-out" onClick={() => { setMenuOpen(false); void handleLogout(); }}>
-            <span className="dx-ico"><Icon name="logout" size={22} /></span>
-            <span className="dx-lbl">Sign out</span>
-          </button>
+        <nav>
+          {navigation.map((item) => {
+            const open = Boolean(item.href || (item.action === "press" ? nextMatch : item.action));
+            return (
+              <button
+                key={item.label}
+                type="button"
+                disabled={!open}
+                onClick={() => {
+                  setMenuOpen(false);
+                  if (item.action === "room") setRoomOpen(true);
+                  else if (item.action === "press") setPressOpen(true);
+                  else if (item.href) router.push(item.href);
+                }}
+              >
+                <Icon name={item.icon} size={26} />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+          <button type="button" onClick={() => { setMenuOpen(false); router.push("/game/cup"); }}><Icon name="star" size={26} /><span>League Cup</span></button>
+          {hasCont && <button type="button" onClick={() => { setMenuOpen(false); router.push("/game/continental"); }}><Icon name="star" size={26} /><span>CAF Cup</span></button>}
+          {hasEuro && <button type="button" onClick={() => { setMenuOpen(false); router.push("/game/europe"); }}><Icon name="star" size={26} /><span>Europe</span></button>}
+          <button type="button" onClick={() => { setMenuOpen(false); router.push("/game/board"); }}><Icon name="flag" size={26} /><span>Board</span></button>
+          <button type="button" onClick={() => { setMenuOpen(false); void handleLogout(); }}><Icon name="logout" size={26} /><span>Sign out</span></button>
         </nav>
       </aside>
     {pressOpen && club && manager && nextMatch && (
