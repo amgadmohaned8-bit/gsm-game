@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { pick } from "@/lib/football/commentary";
 import type { FormationName } from "@/lib/football/squads";
 import type { Role } from "@/lib/football/roles";
@@ -132,6 +132,55 @@ export default function PitchView({ home, away, homeColor, awayColor, ev, seed, 
     [homeSide, awaySide]
   );
 
+  // a phone draws the pitch small: the names grow, and the position line gives way
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(max-width: 820px)");
+    const on = () => setCompact(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  const nameSize = compact ? 2.35 : 1.8;
+  const roleSize = compact ? 0 : 1.28;
+
+  /**
+   * Where each name goes: under the token, or over it, or nudged along, whichever
+   * lands it clear of every name already placed. A name is never clipped and never
+   * laid on top of another.
+   */
+  const labels = useMemo(() => {
+    const rows: { key: string; side: "home" | "away"; x: number; y: number; name: string; role: Role; accent: string }[] = [];
+    for (const s of sides) {
+      s.data.players.slice(0, 11).forEach((p, i) => {
+        const [x, y] = s.slots[i] ?? [30, 34];
+        rows.push({ key: `${s.side}-${p.id || i}`, side: s.side, x, y, name: shirtName(p.name), role: p.role, accent: s.accent });
+      });
+    }
+    const placed: { x0: number; x1: number; y0: number; y1: number }[] = [];
+    const widthOf = (t: string) => Math.max(2.6, t.length * nameSize * 0.6);
+    const free = (box: { x0: number; x1: number; y0: number; y1: number }) =>
+      !placed.some((p) => box.x0 < p.x1 && box.x1 > p.x0 && box.y0 < p.y1 && box.y1 > p.y0);
+    return rows.map((r) => {
+      const base = Math.min(94, Math.max(11, r.x));
+      const order = r.side === "home" ? [true, false] : [false, true];
+      for (const dx of [0, -3.4, 3.4, -6.8, 6.8, -10, 10]) {
+        const lx = Math.min(94, Math.max(11, base + dx));
+        for (const below of order) {
+          const ny = below ? r.y + 4.55 : r.y - 3.85;
+          const hw = widthOf(r.name) / 2;
+          const box = { x0: lx - hw, x1: lx + hw, y0: ny - nameSize, y1: ny + nameSize * 0.55 };
+          if (free(box)) {
+            placed.push(box);
+            return { ...r, lx, ny, ry: below ? r.y + 6.25 : r.y - 5.95 };
+          }
+        }
+      }
+      return { ...r, lx: base, ny: r.y + 4.55, ry: r.y + 6.25 };
+    });
+  }, [sides, nameSize]);
+
   // where the shot goes, always the same for the same moment
   const off = pick([-3, -1.6, 1.6, 3], key + "o");
   const missWay = pick(["wide", "over", "post"], key + "m");
@@ -259,21 +308,15 @@ export default function PitchView({ home, away, homeColor, awayColor, ev, seed, 
           <path d="M0 30.34h-2.4v7.32H0M105 30.34h2.4v7.32H105" fill="none" stroke="rgba(255,255,255,.85)" strokeWidth=".32" />
         </g>
 
-        {/* the twenty-two, each with his number, his name and his position */}
-        {sides.map(({ side, data, slots, shirt, ink, rim, accent }) => (
+        {/* the twenty-two, each with his number */}
+        {sides.map(({ side, data, slots, shirt, ink, rim }) => (
           <g key={side} className="pv-team" style={{ transform: `translateX(${shift(side)}px)` }}>
             {data.players.slice(0, 11).map((p, i) => {
-              const slot = slots[i] ?? [30, 34];
-              const [x, y] = slot;
+              const [x, y] = slots[i] ?? [30, 34];
               const gk = p.role === "GK";
               const hot = !!ev?.pid && ev.pid === p.id;
               // the keeper goes the wrong way while a shot is live
               const dive = gk && gkDive !== 0 && side !== atk ? gkDive : 0;
-              // each side's label faces its own half, so the two sets never sit on one line
-              const below = side === "home" ? y < 60 : y < 8;
-              const lx = Math.min(94, Math.max(11, x));
-              const ny = below ? y + 4.55 : y - 3.85;
-              const ry = below ? y + 6.25 : y - 5.95;
               return (
                 <g
                   key={p.id || `${side}${i}`}
@@ -285,11 +328,21 @@ export default function PitchView({ home, away, homeColor, awayColor, ev, seed, 
                   {hot && <circle cx={x} cy={y} r="3.5" fill="none" stroke="#f7db96" strokeWidth=".26" className="pv-hot" />}
                   <circle cx={x} cy={y} r="2.4" fill={shirt} stroke={rim} strokeWidth=".24" />
                   <text x={x} y={y + 0.08} className="pv-num" fill={ink}>{p.number ?? "-"}</text>
-                  <text x={lx} y={ny} className="pv-name">{shirtName(p.name)}</text>
-                  <text x={lx} y={ry} className="pv-role" fill={accent}>{p.role}</text>
                 </g>
               );
             })}
+          </g>
+        ))}
+
+        {/* the names and the positions, over the shirts so nothing hides them */}
+        {(["home", "away"] as const).map((side) => (
+          <g key={`labels-${side}`} className="pv-team" style={{ transform: `translateX(${shift(side)}px)` }}>
+            {labels.filter((l) => l.side === side).map((l) => (
+              <g key={l.key}>
+                <text x={l.lx} y={l.ny} className="pv-name" style={{ fontSize: `${nameSize}px` }}>{l.name}</text>
+                {roleSize > 0 && <text x={l.lx} y={l.ry} className="pv-role" fill={l.accent} style={{ fontSize: `${roleSize}px` }}>{l.role}</text>}
+              </g>
+            ))}
           </g>
         ))}
 
@@ -346,4 +399,4 @@ export default function PitchView({ home, away, homeColor, awayColor, ev, seed, 
       )}
     </div>
   );
-}
+        }
