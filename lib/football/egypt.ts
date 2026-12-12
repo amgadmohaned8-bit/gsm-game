@@ -401,7 +401,7 @@ export const egyptRaw: Record<string, string> = {
 3 Abdallah_Bakri DF EG 28 66
 4 Ahmed_Castelo DF EG 27 65
 5 Ahmed_Tarek DF EG 28 64
-8 Ahmed_Sayed_Zizo DF EG 31 68
+8 Ahmed_Sayed_Zizo FW EG 31 68
 13 Amara_Keita DF SL 25 65
 15 Sameh_Ibrahim DF EG 26 62
 22 Ziad_Tarek DF EG 23 61
