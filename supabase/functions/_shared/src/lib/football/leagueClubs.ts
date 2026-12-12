@@ -12,9 +12,9 @@
 
 import { clubs as premierClubs } from "./clubs.ts";
 import { egyptClubs } from "./egypt.ts";
+import { bundesligaClubs } from "./bundesliga.ts";
 import { laligaClubs } from "./laliga.ts";
 import { serieaClubs } from "./seriea.ts";
-import { bundesligaClubs } from "./bundesliga.ts";
 import { africanClubs } from "./africa.ts";
 import { europeanClubs } from "./europeClubs.ts";
 import { baseLeague } from "./leagueIds.ts";

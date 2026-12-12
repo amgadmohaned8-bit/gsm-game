@@ -232,14 +232,18 @@ async function saveMatch(client: SupabaseClient, m: ContMatch, userId: string, p
 /** Plays every match of a round together, the manager's included. */
 export async function playContRound(client: SupabaseClient, all: ContMatch[], roundNo: number, myClub: string, userId: string, sim?: SimContext,
   /** scores the server already decided and saved (match id -> score): shown here, nothing is rolled or written */
-  authority?: { scores: Map<string, { home: number; away: number }>; playedAt: string }
+  authority?: { scores: Map<string, { home: number; away: number }>; results?: Map<string, ContResult>; playedAt: string }
 ): Promise<PlayedContRound> {
   const todo = all.filter((m) => m.round_no === roundNo && m.status === "scheduled");
   const playedAt = authority?.playedAt ?? new Date().toISOString();
   const out: PlayedContRound = { mine: null, others: [] };
   await Promise.all(
     todo.map(async (m) => {
-      const entry = await saveMatch(client, m, userId, playedAt, m.home_club === myClub || m.away_club === myClub ? sim : undefined, authority?.scores.get(m.id));
+      const exact = authority?.results?.get(m.id);
+      const entry = exact ? {
+        match: { ...m, home_score: exact.home_score, away_score: exact.away_score, pens_home: exact.pens_home, pens_away: exact.pens_away, winner: exact.winner, status: "completed" as const, played_at: playedAt },
+        result: exact,
+      } : await saveMatch(client, m, userId, playedAt, m.home_club === myClub || m.away_club === myClub ? sim : undefined, authority?.scores.get(m.id));
       if (m.home_club === myClub || m.away_club === myClub) out.mine = entry;
       else out.others.push(entry);
     })

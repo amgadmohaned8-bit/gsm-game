@@ -16,7 +16,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { bestEleven, squadOf, formations, type FormationName, type Player, type Position } from "./squads.ts";
 import { availableSquad } from "./availability.ts";
 import { loadFitness, tired } from "./fitness.ts";
-import { readTactic, tacticBonus, type StyleId } from "./tactics.ts";
+import { readTactic, tacticBonus, type StyleId, type Tactic } from "./tactics.ts";
 import { loadTransferState, type Squads } from "./transfers.ts";
 import { squadsAt } from "./stats.ts";
 
@@ -83,8 +83,46 @@ export function savedEleven(saved: unknown, squad: Player[]): { formation: Forma
   return { formation, starters: out };
 }
 
+/**
+ * The seven on the bench: the manager's own when he has picked one, otherwise one goalkeeper and two of
+ * every other line, best first. Only men who can play today are on it.
+ */
+function benchFor(userId: string, clubId: string, squad: Player[], starters: Player[], pool: Player[]): Player[] {
+  const shape: Record<Position, number> = { GK: 1, DF: 2, MF: 2, FW: 2 };
+  const inXi = new Set(starters.map((p) => p.id));
+  const canPlay = new Map(pool.map((p) => [p.id, p]));
+  let saved: string[] | undefined;
+  try {
+    const row = JSON.parse(localStorage.getItem(`gsm-lineup:${userId}:${clubId}`) ?? "null");
+    if (Array.isArray(row?.bench)) saved = (row.bench as unknown[]).filter((id): id is string => typeof id === "string");
+  } catch {
+    /* the derived seven */
+  }
+  const count: Record<Position, number> = { GK: 0, DF: 0, MF: 0, FW: 0 };
+  const out: Player[] = [];
+  for (const id of saved ?? []) {
+    const p = canPlay.get(id);
+    if (!p || inXi.has(p.id) || out.includes(p)) continue;
+    if (count[p.position] >= shape[p.position]) continue;
+    count[p.position] += 1;
+    out.push(p);
+  }
+  if (saved) return out;
+  const rest = squad
+    .filter((p) => canPlay.has(p.id) && !inXi.has(p.id) && !out.includes(p))
+    .sort((a, b) => b.rating - a.rating);
+  for (const pos of ["GK", "DF", "MF", "FW"] as Position[]) {
+    for (const p of rest.filter((x) => x.position === pos)) {
+      if (out.length >= 7 || count[pos] >= shape[pos]) break;
+      count[pos] += 1;
+      out.push(p);
+    }
+  }
+  return out;
+}
+
 /** The formation and eleven for the next match: the saved lineup, with injured or banned players replaced. */
-export function currentLineup(userId: string, clubId: string, squad: Player[], day?: DayCtx): { formation: FormationName; starters: Player[] } {
+function currentLineupBase(userId: string, clubId: string, squad: Player[], day?: DayCtx): { formation: FormationName; starters: Player[] } {
   const pool = day && !day.noAbsence ? availableSquad(squad, day.key, day.season, day.matchday) : squad;
   const ok = new Set(pool.map((p) => p.id));
   try {
@@ -105,6 +143,32 @@ export function currentLineup(userId: string, clubId: string, squad: Player[], d
     /* the best eleven is fine */
   }
   return { formation: "4-3-3", starters: bestEleven(pool, "4-3-3") };
+}
+
+/** The eleven and the seven behind it, ready for a match. */
+export function currentLineup(userId: string, clubId: string, squad: Player[], day?: DayCtx): { formation: FormationName; starters: Player[]; bench: Player[] } {
+  const base = currentLineupBase(userId, clubId, squad, day);
+  const pool = day && !day.noAbsence ? availableSquad(squad, day.key, day.season, day.matchday) : squad;
+  return { ...base, bench: benchFor(userId, clubId, squad, base.starters, pool) };
+}
+
+/**
+ * The rating points this setup adds to the club in a match: the eleven it fields, plus the
+ * tactic it plays. Every screen that shows an effect reads it from here, so the lineups page,
+ * the tactics board and the match itself all quote the same number.
+ */
+export function matchEffect(
+  userId: string,
+  clubId: string,
+  eleven: Player[],
+  formation?: FormationName,
+  fit?: Record<string, number>,
+  /** the tactic being edited on screen; omitted means the saved one */
+  tactic?: Tactic | null
+): { xi: number; tactics: number; total: number } {
+  const xi = bonusFor(eleven, clubId, fit, formation);
+  const tactics = tacticBonus(tactic === undefined ? readTactic(userId, clubId) : tactic, eleven, formation);
+  return { xi, tactics, total: Math.round((xi + tactics) * 10) / 10 };
 }
 
 /** Rating points for this club, from today's squad and lineup compared with the club's starting squad. */
@@ -165,15 +229,7 @@ export async function loadSim(
     const day = opts.matchday !== null ? { key: opts.roomId ?? opts.userId, season: opts.season, matchday: opts.matchday, fit: fitness, noAbsence: !!opts.friendly } : undefined;
     bonus[opts.clubId] = strengthBonus(opts.userId, opts.clubId, state.squads[opts.clubId] ?? [], day);
     const lu = currentLineup(opts.userId, opts.clubId, mySquad, day);
-    // the seven he picked, kept in the same lineup object the page saves and sends
-    let bench: string[] | undefined;
-    try {
-      const row = JSON.parse(localStorage.getItem(`gsm-lineup:${opts.userId}:${opts.clubId}`) ?? "null");
-      if (Array.isArray(row?.bench)) bench = (row.bench as unknown[]).filter((id): id is string => typeof id === "string");
-    } catch {
-      /* the engine derives one */
-    }
-    xi = { formation: lu.formation, ids: lu.starters.map((p) => p.id), bench };
+    xi = { formation: lu.formation, ids: lu.starters.map((p) => p.id), bench: lu.bench.map((p) => p.id) };
   } catch {
     // Even when the transfer lookup fails, preserve the saved formation, players and style
     // on the club's base roster rather than falling back to the simulator's default XI.
@@ -183,7 +239,7 @@ export async function loadSim(
       const lu = currentLineup(opts.userId, opts.clubId, base, day);
       bonus[opts.clubId] = strengthBonus(opts.userId, opts.clubId, base, day);
       squads = { ...(squads ?? {}), [opts.clubId]: base };
-      xi = { formation: lu.formation, ids: lu.starters.map((p) => p.id) };
+      xi = { formation: lu.formation, ids: lu.starters.map((p) => p.id), bench: lu.bench.map((p) => p.id) };
     } else bonus[opts.clubId] = 0;
   }
 

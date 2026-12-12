@@ -48,6 +48,9 @@ export type SimulationResult = {
   home_score: number;
   away_score: number;
   events: MatchEvent[];
+  /** the eleven each side actually played, when the server says so */
+  homeXi?: { formation: string; ids: string[] };
+  awayXi?: { formation: string; ids: string[] };
 };
 
 // starting strength of each club (not player ratings)
@@ -160,7 +163,6 @@ export type PlayedLineup = { formation: string; ids: string[]; bench?: string[];
 
 const AI_FORMATIONS: FormationName[] = ["4-3-3", "4-4-2", "4-2-3-1", "3-5-2", "4-3-3", "4-4-2"];
 
-/** The eleven that plays: the manager's own, or the usual one of a computer club. Scorers and ratings come from it. */
 /** one goalkeeper and two of every other line, which is the bench this game plays with */
 const BENCH_SHAPE: Record<Player["position"], number> = { GK: 1, DF: 2, MF: 2, FW: 2 };
 
@@ -177,6 +179,7 @@ function derivedBench(avail: Player[], xi: Player[], chosen?: string[]): Player[
   return out;
 }
 
+/** The eleven that plays and the seven behind it: the manager's own, or the usual one of a computer club. */
 function lineupFor(club: string, avail: Player[], given?: LineupInfo): { formation: string; xi: Player[]; bench: Player[] } {
   if (given) {
     const byId = new Map(avail.map((p) => [p.id, p]));
@@ -361,16 +364,21 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
 
   /* ---- substitutions -------------------------------------------------------
      An injured man makes way, and so does one sacrificed after a red card. The rate is the season
-     model's own: 1.5% for one player in one match. Three at most, which is what a bench of seven is for. */
+     model's own: 1.5% for one player in one match, so a side is hurt in about one match in six and a
+     manager uses a change now and then rather than every week. Three at most, which is what a bench of
+     seven is for. */
   const IN_MATCH_INJURY = 0.015;
   const SUB_LIMIT = 3;
   const forced: { minute: number; side: "home" | "away"; out: Player; why: "injury" | "red" }[] = [];
   for (const inc of incidents) {
     if (inc.card !== "red" || !inc.team) continue;
+    // the carded player is on the other side from the one that was fouled
     const side: "home" | "away" = inc.team === "home" ? "away" : "home";
     const lu = side === "home" ? homeLu : awayLu;
     const sent = lu.xi.find((p) => p.id === inc.playerId);
-    const weakest = [...lu.xi].filter((p) => p.id !== sent?.id && p.position !== "GK").sort((a, b) => a.rating - b.rating)[0];
+    const weakest = [...lu.xi]
+      .filter((p) => p.id !== sent?.id && p.position !== "GK")
+      .sort((a, b) => a.rating - b.rating)[0];
     if (weakest) forced.push({ minute: inc.minute, side, out: weakest, why: "red" });
   }
   for (const side of friendly ? [] : (["home", "away"] as const)) {
@@ -422,4 +430,4 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   });
 
   return { home_score: homeGoals, away_score: awayGoals, events };
-}
+    }

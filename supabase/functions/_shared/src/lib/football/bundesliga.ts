@@ -138,6 +138,7 @@ export const bundesligaRaw: Record<string, string> = {
   "borussia-dortmund": `
 1 Gregor_Kobel GK CH 28 83
 30 Patrick_Drewes GK DE 33 81
+3 Waldemar_Anton DF DE 30 84
 4 Nico_Schlotterbeck DF DE 27 82
 22 Joane_Gadou DF FR 19 79
 26 Julian_Ryerson DF NO 29 76
@@ -222,6 +223,7 @@ export const bundesligaRaw: Record<string, string> = {
 3 Maxime_Estève DF FR 24 78
 4 Willi_Orbán DF HU 34 75
 16 Lukas_Klostermann DF DE 30 75
+17 Ridle_Baku DF DE 28 72
 22 David_Raum DF DE 28 72
 23 Castello_Lukeba DF FR 23 69
 35 Max_Finkgräfe DF DE 22 69
@@ -244,23 +246,30 @@ export const bundesligaRaw: Record<string, string> = {
 `,
   "werder-bremen": `
 25 Markus_Kolke GK DE 36 78
+30 Alexander_Schlager GK AT 30 76
+37 Stefan_Smarkalev GK BG 19 73
 2 Olivier_Deman DF BE 26 79
 3 Oskar_Wójcik DF PL 23 77
 4 Niklas_Stark DF DE 31 74
 5 Amos_Pieper DF DE 28 74
 8 Mitchell_Weiser DF DE 32 71
 27 Felix_Agu DF NG 27 68
+32 Marco_Friedl DF AT 28 68
+33 Mick_Schmetgens DF DE 19 68
 6 Jens_Stage MF DK 30 79
 14 Senne_Lynen MF BE 27 77
 15 Ludovit_Reis MF SK 26 74
 18 Eren_Dinkçi MF TR 24 74
 23 Dariusz_Stalmach MF PL 20 71
+44 Youri_Regeer MF NL 23 68
 9 Keke_Topp FW DE 22 79
 10 Niclas_Füllkrug FW DE 33 77
 11 Justin_Njinmah FW DE 26 74
 17 Marco_Grüll FW AT 28 74
 19 Kenny_Quetant FW HT 20 71
 26 Cedric_Itten FW CH 29 71
+29 Salim_Musah FW DE 20 68
+38 Paul_Erevbenagie FW DE 19 68
 `,
   "eintracht-frankfurt": `
 1 Noah_Atubolu GK DE 24 77
@@ -459,6 +468,7 @@ export const bundesligaRaw: Record<string, string> = {
 24 Niklas_Mohr DF DE 22 59
 25 Tjark_Scheller DF DE 24 59
 33 Marcel_Hoffmeier DF DE 27 59
+46 Tristan_Zobel DF DE 23 59
 5 Santiago_Castañeda MF US 22 70
 6 Tom_Baack MF DE 27 68
 7 Oliver_Batista_Meier MF DE 25 65
@@ -518,6 +528,7 @@ export const bundesligaRaw: Record<string, string> = {
 24 Adil_Aouchiche MF DZ 24 57
 27 Finn_Porath MF DE 29 57
 29 Junior_Dina_Ebimbe MF CM 26 57
+38 Luca_Vozar MF DE 19 57
 7 Hwang_Hee-chan FW KR 30 68
 10 Edin_Džeko FW BA 40 63
 11 Bryan_Lasme FW FR 28 63
@@ -591,7 +602,6 @@ export const bundesligaRaw: Record<string, string> = {
  *   Bayern Munich: [[Aleksandar Pavlović (footballer)
  *   Bayern Munich: [[Luis Díaz (footballer, born 1997)
  *   Borussia Dortmund: [[Alexander Meyer (footballer, born 1991)
- *   Borussia Dortmund: Waldemar Anton
  *   Borussia Dortmund: [[Daniel Svensson (footballer, born 2002)
  *   Borussia Dortmund: [[Fábio Silva (footballer, born 2002)
  *   Bayer Leverkusen: [[Miguel Gutiérrez (footballer, born 2001)
@@ -599,22 +609,14 @@ export const bundesligaRaw: Record<string, string> = {
  *   SC Freiburg: [[Berkay Yılmaz (footballer, born 2005)
  *   SC Freiburg: [[Jan-Niklas Beste
  *   SC Freiburg: Rouven Tarnutzer
- *   RB Leipzig: Ridle Baku
  *   RB Leipzig: Benno Kaltefleiter
  *   RB Leipzig: [[Rômulo Cardoso
- *   SV Werder Bremen: Alexander Schlager
- *   SV Werder Bremen: Stefan Smarkalev
  *   SV Werder Bremen: [[Arthur (footballer, born 2003)
  *   SV Werder Bremen: [[Moussa N'Diaye (footballer, born 2002)
- *   SV Werder Bremen: Marco Friedl
- *   SV Werder Bremen: Mick Schmetgens
  *   SV Werder Bremen: Luca Höcker
  *   SV Werder Bremen: Mats Heitmann
  *   SV Werder Bremen: [[Chuki (footballer)
  *   SV Werder Bremen: Darwin Soylu
- *   SV Werder Bremen: Youri Regeer
- *   SV Werder Bremen: Salim Musah
- *   SV Werder Bremen: Paul Erevbenagie
  *   Eintracht Frankfurt: Amil Šiljević
  *   Eintracht Frankfurt: [[Otávio (footballer, born November 2005)
  *   Eintracht Frankfurt: Noël Aséko
@@ -637,7 +639,6 @@ export const bundesligaRaw: Record<string, string> = {
  *   1. FC Köln: David Fürst
  *   SC Paderborn: Florian Pruhs
  *   SC Paderborn: Clemens Lippmann
- *   SC Paderborn: Tristan Zobel
  *   SC Paderborn: Timur Gayret
  *   SC Paderborn: [[Sven Michel (footballer)
  *   SC Paderborn: Lasse Eickel
@@ -646,7 +647,6 @@ export const bundesligaRaw: Record<string, string> = {
  *   TSG Hoffenheim: Natnael Abraha
  *   Schalke 04: [[Kevin Müller (footballer)
  *   Schalke 04: Johannes Siebeking
- *   Schalke 04: Luca Vozar
  *   Schalke 04: [[Moussa Sylla (footballer, born 1999)
  *   Union Berlin: Andrik Markgraf
  *   Union Berlin: [[Marin Ljubičić (footballer, born 2002)
