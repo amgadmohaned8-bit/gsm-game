@@ -67,6 +67,8 @@ export default function SquadPage() {
   const [showAll, setShowAll] = useState(false);
   const [formsOpen, setFormsOpen] = useState(false);
   const [subsOpen, setSubsOpen] = useState(false);
+  /** which list the sheet shows: the bench, or the eleven when a substitute needs a starter to replace */
+  const [sheetStep, setSheetStep] = useState<"bench" | "eleven">("bench");
   const [note, setNote] = useState("");
   const [captain, setCaptain] = useState<string | undefined>();
   const [penalty, setPenalty] = useState<string | undefined>();
@@ -201,10 +203,24 @@ export default function SquadPage() {
   const roleName: Record<Position, string> = { GK: "Goalkeeper", DF: "Defender", MF: "Midfielder", FW: "Forward" };
   const groupName: Record<Position, string> = { GK: "Goalkeepers", DF: "Defenders", MF: "Midfielders", FW: "Forwards" };
 
-  /** a substitute was tapped in the sheet: swap with the picked starter, or pick him and go back to the pitch */
-  function tapSub(p: Player) {
+  /** a card tapped inside the sheet. A tap that pairs a starter with a substitute finishes the swap and the
+   *  sheet closes; picking a substitute on his own keeps the sheet open and turns it to the eleven, so the
+   *  second tap of the pair happens in the same place instead of behind the sheet. */
+  function tapSubSheet(p: Player) {
+    const beforeIsStarter = !!picked && starters.includes(picked);
+    const isStarter = starters.includes(p.id);
     tapPlayer(p);
+    if (isStarter || beforeIsStarter) {
+      setSubsOpen(false);
+      setSheetStep("bench");
+      return;
+    }
+    setSheetStep("eleven");
+  }
+
+  function closeSheet() {
     setSubsOpen(false);
+    setSheetStep("bench");
   }
 
   const badges = (p: Player, cls = "lu") => {
@@ -289,6 +305,9 @@ export default function SquadPage() {
           <button type="button" className="lu-btn" onClick={() => router.push("/game/tactics")}>
             <Icon name="tactics" size={18} /><span>Tactics</span>
           </button>
+          <button type="button" className="lu-btn lu-subs" onClick={() => { setSheetStep("bench"); setSubsOpen(true); }} aria-haspopup="dialog">
+            <span>Subs</span><b>{bench.length}</b>
+          </button>
           <GameMenu />
         </div>
       </header>
@@ -327,33 +346,27 @@ export default function SquadPage() {
           : "Tap a player, then another, to change their places.")}
       </p>
 
-      <aside className="lu-benchbar" aria-label="Bench">
-        <div className="lu-bhead"><strong>Bench</strong><small>Tap to swap in</small></div>
-        <div className="lu-bscroll">
-          {chosen.flatMap(({ list }) => list).map((p) => card(p, { onTap: () => tapPlayer(p) }))}
-          <button type="button" className="lu-bn is-more" onClick={() => setSubsOpen(true)}>All {bench.length}</button>
-        </div>
-      </aside>
-
       {subsOpen && (
-        <div className="lu-veil" onClick={() => setSubsOpen(false)}>
+        <div className="lu-veil" onClick={closeSheet}>
           <section className="lu-sheet" role="dialog" aria-label="Substitutes" onClick={(e) => e.stopPropagation()}>
             <header>
               <strong>Substitutes</strong>
-              <span>{pickedPlayer && starters.includes(pickedPlayer.id) ? `Pick who replaces ${pickedPlayer.name}` : "Pick a substitute, then the starter he replaces"}</span>
-              <button type="button" className="lu-toggle" aria-pressed={showAll} onClick={() => setShowAll((v) => !v)}>{showAll ? "Chosen bench" : "All players"}</button>
-              <button type="button" className="lu-icon" onClick={() => setSubsOpen(false)} aria-label="Close"><Icon name="close" size={20} /></button>
+              <span>{pickedPlayer && starters.includes(pickedPlayer.id)
+                ? `Pick who replaces ${pickedPlayer.name}`
+                : sheetStep === "eleven" && pickedPlayer
+                ? `Pick the starter ${pickedPlayer.name} replaces`
+                : "Pick a substitute, then the starter he replaces"}</span>
+              <button type="button" className="lu-toggle" aria-pressed={showAll} onClick={() => { setShowAll((v) => !v); setSheetStep("bench"); }}>{showAll ? "Chosen bench" : "All players"}</button>
+              <button type="button" className="lu-icon" onClick={closeSheet} aria-label="Close"><Icon name="close" size={20} /></button>
             </header>
 
-            {!showAll ? (
+            {sheetStep === "eleven" ? (
+              <div className="lu-bench lu-eleven">
+                {eleven.map((p) => card(p, { small: true, onTap: () => tapSubSheet(p) }))}
+              </div>
+            ) : !showAll ? (
               <div className="lu-bench">
-                {chosen.map(({ g, list }) => (
-                  <div key={g} className="lu-col">
-                    <h3>{groupName[g]}</h3>
-                    {list.map((p) => card(p, { small: true, onTap: () => tapSub(p) }))}
-                    {Array.from({ length: BENCH[g] - list.length }, (_, k) => <div key={k} className="lu-empty">{roleName[g]}</div>)}
-                  </div>
-                ))}
+                {chosen.flatMap(({ list }) => list).map((p) => card(p, { small: true, onTap: () => tapSubSheet(p) }))}
               </div>
             ) : (
               <>
@@ -363,7 +376,7 @@ export default function SquadPage() {
                   ))}
                 </div>
                 <div className="lu-all">
-                  {everyone.map((p) => card(p, { small: true, onTap: () => tapSub(p) }))}
+                  {everyone.map((p) => card(p, { small: true, onTap: () => tapSubSheet(p) }))}
                   {everyone.length === 0 && <p className="lu-none">No substitutes in this position.</p>}
                 </div>
               </>
