@@ -328,72 +328,75 @@
   .lu .lu-pitch { grid-column: 1; grid-row: 3; }
 }
 
-/* ---- the bench speaks the pitch cards' language (2026-12-12) -------------
-   Same dark glass, same brass ring and rating plate as the eleven above, so
-   the column reads as part of the team sheet instead of a list bolted on.
-   Nothing here changes what the card says or what tapping it does. */
+/* ---- the bench: quiet, flat, one hairline (2026-12-12) -------------------
+   A dark card, a small rounded portrait, plain type, a plain rating. No ring,
+   no glow, no gold plate: the column sits beside the pitch without competing
+   with it. Same information, same tap to swap, still inside the stage. */
 .lu .lu-bn {
-  border: 1px solid rgba(201, 161, 92, .34);
-  border-radius: 12px;
-  padding: 6px 9px 6px 7px;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  position: relative;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  column-gap: 8px;
-  background:
-    linear-gradient(180deg, rgba(201, 161, 92, .10), rgba(0, 0, 0, 0) 44%),
-    linear-gradient(160deg, #131c26 0%, #0a1016 58%, #070b10 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 6px 14px rgba(0, 0, 0, .55);
-  transition: border-color .16s, box-shadow .16s, transform .16s;
+  justify-content: flex-start;
+  gap: 2px;
+  padding: 6px 6px 5px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 10px;
+  background: #0e141a;
+  box-shadow: none;
+  transition: border-color .15s, background .15s;
 }
-.lu .lu-bn:hover {
-  border-color: rgba(201, 161, 92, .62);
-  transform: translateY(-1px);
-}
+.lu .lu-bn:hover { border-color: rgba(255, 255, 255, .18); background: #121a22; }
 .lu .lu-bn-face {
-  width: 34px; height: 34px;
-  border-radius: 50%;
-  background: #0d141b;
-  border: 2px solid #c9a15c;
-  box-shadow: 0 0 12px rgba(201, 161, 92, .30), 0 4px 8px rgba(0, 0, 0, .6);
+  width: 26px; height: 26px;
+  flex: none;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .07);
+  background: #131b22;
+  box-shadow: none;
+}
+.lu .lu-bn-face .pp, .lu .lu-bn-face .pf { width: 100%; height: 100%; border-radius: 7px; object-fit: cover; display: block; }
+.lu .lu-bn > span:nth-of-type(2) {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  min-width: 0; width: 100%;
 }
 .lu .lu-bn i {
-  font: 700 8.5px/1.15 "Manrope", sans-serif;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-  color: #f3ecdd;
-  text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font: 600 9.5px/1.15 "Manrope", sans-serif;
+  letter-spacing: .01em;
+  text-transform: none;
+  color: #e8eaed;
+  text-align: center;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: break-word;
   max-width: 100%;
 }
 .lu .lu-bn em {
-  font: 800 7px/1.2 "Manrope", sans-serif;
-  letter-spacing: .18em;
-  color: #c9a15c;
-  text-align: left;
+  font: 500 8px/1.2 "Manrope", sans-serif;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: #7d8791;
 }
 .lu .lu-bn b {
-  position: static;
-  min-width: 24px; padding: 3px 6px;
-  border-radius: 6px;
-  background: linear-gradient(180deg, #f0d8a4, #c9a15c);
-  color: #1a1206;
-  font: 800 11px/1 "Big Shoulders Display", sans-serif;
-  text-align: center;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, .45);
+  position: absolute; top: 5px; right: 6px;
+  min-width: 0; padding: 0;
+  background: none; box-shadow: none;
+  color: #cfd4d9;
+  font: 600 11px/1 "Manrope", sans-serif;
 }
-.lu .lu-bn.t-high b { color: #1a1206; }
+.lu .lu-bn.t-high b { color: #e8eaed; }
 .lu .lu-bn.is-picked {
-  border-color: #f0d8a4;
-  box-shadow: 0 0 0 1px rgba(240, 216, 164, .55), 0 0 18px rgba(201, 161, 92, .42);
+  border-color: rgba(255, 255, 255, .30);
+  background: #131b23;
 }
 .lu .lu-bn.is-more {
-  border-style: dashed;
-  border-color: rgba(201, 161, 92, .45);
-  background: linear-gradient(160deg, #101820, #070b10);
-  color: #e8d09b;
-  font: 800 8.5px/1.2 "Manrope", sans-serif;
-  letter-spacing: .16em;
+  border-style: solid;
+  border-color: rgba(255, 255, 255, .08);
+  background: #0e141a;
+  color: #9aa3ac;
+  font: 600 9px/1.2 "Manrope", sans-serif;
+  letter-spacing: .12em;
+  text-transform: uppercase;
 }
