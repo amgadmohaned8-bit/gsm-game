@@ -3,31 +3,45 @@
  *
  * CAF Super Cup: one match, once a season, between the club that won the CAF Champions League last
  * season and the club that won the CAF Confederation Cup last season. If one club somehow holds both,
- * the other finalist of the Confederation Cup takes the second place, so the match always has two
- * different clubs in it. The Champions League winner is the home side.
+ * the other finalist of the Confederation Cup takes the second place. The Champions League winner is
+ * the home side.
  *
  * Egyptian Super Cup: our own rule, not the real competition's. When the league reaches its halfway
  * matchday (round 19 of 38), the top four of the table play a four-team bracket: first against fourth,
- * second against third, then the final. It is not how the real Egyptian Super Cup picks its four, so the
- * screens call it the Egyptian Super Cup and show the table places the four came from.
+ * second against third, then the final. The screens call it the Egyptian Super Cup and show the table
+ * places the four came from.
  *
- * Both are stored in cup_matches with their own league_id, so they need no new table: round 0 is the
- * semi-finals and round 1 the final for the Egyptian one, and a single row at round 0 for the African one.
+ * Storage: the matches live in continental_matches under their own comp_id, with a standalone
+ * continental_seasons row so the server opens them without waiting for a league season to finish.
+ * Round 6 holds the semi-finals and round 7 the final, which are the competition's knockout rounds, so
+ * a level tie goes to penalties. The results are written by the server, like every other competition:
+ * the database refuses a first result from the browser.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { CupMatch } from "@/lib/football/cup";
-import { simulateContMatch, simOptions } from "@/lib/football/continental";
-import type { SimContext } from "@/lib/football/strength";
+import { playRoundOnServer, ownPrefs } from "@/lib/football/serverPlay";
 
 export const EGY_SUPER_CUP = "egyptian-super-cup";
 export const CAF_SUPER_CUP = "caf-super-cup";
 /** the league plays 38 rounds, so matchday 19 is the halfway point */
 export const EGY_HALFWAY = 19;
-/** the African competition is one match: round 0, slot 0 */
-const CAF_ROUND = 0;
+/** knockout rounds of the continental calendar: 6 quarter-final, 7 semi-final, 8 final */
+export const SEMI_ROUND = 6;
+export const FINAL_ROUND = 7;
 
-const now = () => new Date().toISOString();
+export type SuperMatch = {
+  id: string;
+  round_no: number;
+  slot: number;
+  home_club: string;
+  away_club: string;
+  home_score: number | null;
+  away_score: number | null;
+  pens_home: number | null;
+  pens_away: number | null;
+  winner: string | null;
+  status: "scheduled" | "completed";
+};
 
 /** every row of one super cup for a season, in bracket order */
 export async function fetchSuper(
@@ -35,129 +49,122 @@ export async function fetchSuper(
   userId: string,
   cupId: string,
   season: string
-): Promise<CupMatch[]> {
+): Promise<SuperMatch[]> {
   const { data } = await client
-    .from("cup_matches")
-    .select("*")
+    .from("continental_matches")
+    .select("id, round_no, slot, home_club, away_club, home_score, away_score, pens_home, pens_away, winner, status")
     .eq("user_id", userId)
-    .eq("league_id", cupId)
+    .eq("comp_id", cupId)
     .eq("season", season)
     .order("round_no", { ascending: true })
     .order("slot", { ascending: true });
-  return (data ?? []) as CupMatch[];
+  return (data ?? []) as SuperMatch[];
 }
 
-async function record(client: SupabaseClient, row: Record<string, unknown>) {
-  const { error } = await client.from("cup_matches").insert(row);
-  if (error) throw error;
+/** the competition opens without a league season behind it */
+async function ensureStandalone(client: SupabaseClient, userId: string, cupId: string, season: string, myClub: string) {
+  const { data } = await client
+    .from("continental_seasons")
+    .select("comp_id")
+    .eq("user_id", userId)
+    .eq("comp_id", cupId)
+    .eq("season", season)
+    .maybeSingle();
+  if (data) return;
+  await client.from("continental_seasons").insert({
+    user_id: userId,
+    comp_id: cupId,
+    season,
+    club_id: myClub,
+    egypt: [],
+    source: "standalone",
+  });
 }
 
-async function saveResult(
+/** a kickoff in the past, so the server plays the tie straight away */
+const kickedOff = () => new Date(Date.now() - 60_000).toISOString();
+
+async function addTie(
   client: SupabaseClient,
-  id: string,
-  result: { home_score: number; away_score: number; pens_home: number | null; pens_away: number | null; winner: string | null }
+  userId: string,
+  cupId: string,
+  season: string,
+  roundNo: number,
+  slot: number,
+  home: string,
+  away: string
 ) {
-  const { error } = await client
-    .from("cup_matches")
-    .update({
-      home_score: result.home_score,
-      away_score: result.away_score,
-      pens_home: result.pens_home,
-      pens_away: result.pens_away,
-      winner: result.winner,
-      status: "completed",
-      played_at: now(),
-    })
-    .eq("id", id);
+  const { error } = await client.from("continental_matches").insert({
+    user_id: userId,
+    comp_id: cupId,
+    season,
+    round_no: roundNo,
+    slot,
+    home_club: home,
+    away_club: away,
+    kickoff_at: kickedOff(),
+  });
   if (error) throw error;
+}
+
+/** asks the server to play one round of this competition, then re-reads it */
+async function playRound(client: SupabaseClient, userId: string, cupId: string, season: string, roundNo: number) {
+  await playRoundOnServer(client, "cont", season, roundNo, cupId, ownPrefs(userId));
 }
 
 /* ---------- the Egyptian Super Cup ---------- */
 
-/** the four clubs: the top four of the table at the halfway matchday, in order */
 export type EgyptEntrant = { clubId: string; place: number; points: number };
 
-/**
- * The semi-finals: first against fourth and second against third, the higher place at home.
- * Nothing is created until the league has actually reached the halfway matchday.
- */
+/** the semi-finals: first against fourth, second against third, the higher place at home */
 export async function drawEgyptianSuper(
   client: SupabaseClient,
   userId: string,
   season: string,
-  four: EgyptEntrant[]
-): Promise<CupMatch[]> {
+  four: EgyptEntrant[],
+  myClub: string
+): Promise<SuperMatch[]> {
   const existing = await fetchSuper(client, userId, EGY_SUPER_CUP, season);
   if (existing.length) return existing;
   if (four.length < 4) return [];
 
+  await ensureStandalone(client, userId, EGY_SUPER_CUP, season, myClub);
   const [first, second, third, fourth] = four;
-  const ties: [EgyptEntrant, EgyptEntrant][] = [
-    [first, fourth],
-    [second, third],
-  ];
-  const kickoff = now();
-  for (const [i, [home, away]] of ties.entries()) {
-    await record(client, {
-      user_id: userId,
-      league_id: EGY_SUPER_CUP,
-      season,
-      round_no: 0,
-      slot: i,
-      home_club: home.clubId,
-      away_club: away.clubId,
-      kickoff_at: kickoff,
-    });
-  }
+  await addTie(client, userId, EGY_SUPER_CUP, season, SEMI_ROUND, 0, first.clubId, fourth.clubId);
+  await addTie(client, userId, EGY_SUPER_CUP, season, SEMI_ROUND, 1, second.clubId, third.clubId);
   return fetchSuper(client, userId, EGY_SUPER_CUP, season);
 }
 
-/**
- * Play whatever is due: the two semi-finals, then the final between their winners.
- * The final is created as soon as both semi-finals are done.
- */
+/** play the semi-finals, open the final between their winners, play it, and record the cup */
 export async function playEgyptianSuper(
   client: SupabaseClient,
   userId: string,
   season: string,
-  myClub: string,
-  sim?: SimContext
-): Promise<CupMatch[]> {
+  myClub: string
+): Promise<SuperMatch[]> {
   let rows = await fetchSuper(client, userId, EGY_SUPER_CUP, season);
   if (!rows.length) return rows;
 
-  for (const tie of rows.filter((r) => r.round_no === 0 && r.status === "scheduled")) {
-    const result = simulateContMatch(userId, season, EGY_SUPER_CUP, tie.round_no, tie.home_club, tie.away_club, simOptions(tie.home_club, tie.away_club, sim));
-    await saveResult(client, tie.id, result);
-  }
-  rows = await fetchSuper(client, userId, EGY_SUPER_CUP, season);
-
-  const semis = rows.filter((r) => r.round_no === 0);
-  const final = rows.find((r) => r.round_no === 1);
-  if (!final && semis.length === 2 && semis.every((s) => s.status === "completed")) {
-    const [a, b] = semis.map((s) => s.winner as string);
-    await record(client, {
-      user_id: userId,
-      league_id: EGY_SUPER_CUP,
-      season,
-      round_no: 1,
-      slot: 0,
-      home_club: a,
-      away_club: b,
-      kickoff_at: now(),
-    });
+  const semis = rows.filter((r) => r.round_no === SEMI_ROUND);
+  if (semis.some((r) => r.status === "scheduled") && semis.some((r) => r.home_club === myClub || r.away_club === myClub)) {
+    await playRound(client, userId, EGY_SUPER_CUP, season, SEMI_ROUND);
     rows = await fetchSuper(client, userId, EGY_SUPER_CUP, season);
   }
 
-  const decider = rows.find((r) => r.round_no === 1 && r.status === "scheduled");
-  if (decider) {
-    const result = simulateContMatch(userId, season, EGY_SUPER_CUP, decider.round_no, decider.home_club, decider.away_club, simOptions(decider.home_club, decider.away_club, sim));
-    await saveResult(client, decider.id, result);
+  const playedSemis = rows.filter((r) => r.round_no === SEMI_ROUND);
+  const final = rows.find((r) => r.round_no === FINAL_ROUND);
+  if (!final && playedSemis.length === 2 && playedSemis.every((s) => s.status === "completed")) {
+    await addTie(client, userId, EGY_SUPER_CUP, season, FINAL_ROUND, 0, playedSemis[0].winner as string, playedSemis[1].winner as string);
     rows = await fetchSuper(client, userId, EGY_SUPER_CUP, season);
   }
 
-  const won = rows.find((r) => r.round_no === 1 && r.status === "completed" && r.winner === myClub);
-  if (won) {
+  const decider = rows.find((r) => r.round_no === FINAL_ROUND && r.status === "scheduled");
+  if (decider && (decider.home_club === myClub || decider.away_club === myClub)) {
+    await playRound(client, userId, EGY_SUPER_CUP, season, FINAL_ROUND);
+    rows = await fetchSuper(client, userId, EGY_SUPER_CUP, season);
+  }
+
+  if (rows.some((r) => r.round_no === FINAL_ROUND && r.status === "completed" && r.winner === myClub)) {
     try {
       await client.from("trophies").upsert(
         [{ user_id: userId, kind: "egypt_super_cup", season, club_id: myClub, league_id: "egyptian-premier-league" }],
@@ -175,8 +182,8 @@ export async function playEgyptianSuper(
 export type CafSuperPair = { champions: string; confederation: string; season: string };
 
 /**
- * Who plays: the holders of last season's two African cups, read from the trophies the game already
- * records. When the same club holds both, the other finalist of the Confederation Cup takes the place.
+ * Who plays: the holders of last season's two African cups, read from the trophies the game records.
+ * When the same club holds both, the other finalist of the Confederation Cup takes the place.
  */
 export async function cafSuperPair(
   client: SupabaseClient,
@@ -201,7 +208,6 @@ export async function cafSuperPair(
   if (!champions || !confederation) return null;
 
   if (champions === confederation) {
-    // one club cannot play itself: the beaten finalist of the Confederation Cup takes the place
     const { data: ties } = await client
       .from("continental_matches")
       .select("home_club, away_club, winner, round_no, status")
@@ -212,47 +218,35 @@ export async function cafSuperPair(
       .eq("status", "completed");
     const final = ((ties ?? []) as { home_club: string; away_club: string; winner: string | null }[])[0];
     if (!final) return null;
-    const other = final.winner === final.home_club ? final.away_club : final.home_club;
-    confederation = other;
+    confederation = final.winner === final.home_club ? final.away_club : final.home_club;
   }
 
   return { champions, confederation, season: lastSeason };
 }
 
-/** Play the one match, and put the cup in the cabinet when the manager's club wins it. */
+/** the one match, played by the server, and the cup recorded when the manager's club wins it */
 export async function playCafSuper(
   client: SupabaseClient,
   userId: string,
   season: string,
-  myClub: string,
-  sim?: SimContext
-): Promise<CupMatch[]> {
+  myClub: string
+): Promise<SuperMatch[]> {
   let rows = await fetchSuper(client, userId, CAF_SUPER_CUP, season);
   if (!rows.length) {
     const pair = await cafSuperPair(client, userId, season);
     if (!pair) return [];
-    await record(client, {
-      user_id: userId,
-      league_id: CAF_SUPER_CUP,
-      season,
-      round_no: CAF_ROUND,
-      slot: 0,
-      home_club: pair.champions,
-      away_club: pair.confederation,
-      kickoff_at: now(),
-    });
+    await ensureStandalone(client, userId, CAF_SUPER_CUP, season, myClub);
+    await addTie(client, userId, CAF_SUPER_CUP, season, SEMI_ROUND, 0, pair.champions, pair.confederation);
     rows = await fetchSuper(client, userId, CAF_SUPER_CUP, season);
   }
 
   const match = rows.find((r) => r.status === "scheduled");
-  if (match) {
-    const result = simulateContMatch(userId, season, CAF_SUPER_CUP, CAF_ROUND, match.home_club, match.away_club, simOptions(match.home_club, match.away_club, sim));
-    await saveResult(client, match.id, result);
+  if (match && (match.home_club === myClub || match.away_club === myClub)) {
+    await playRound(client, userId, CAF_SUPER_CUP, season, SEMI_ROUND);
     rows = await fetchSuper(client, userId, CAF_SUPER_CUP, season);
   }
 
-  const done = rows.find((r) => r.status === "completed" && r.winner === myClub);
-  if (done) {
+  if (rows.some((r) => r.status === "completed" && r.winner === myClub)) {
     try {
       await client.from("trophies").upsert(
         [{ user_id: userId, kind: "caf_super_cup", season, club_id: myClub, league_id: "caf-champions-league" }],
@@ -265,8 +259,8 @@ export async function playCafSuper(
   return rows;
 }
 
-/** Where the manager stands in one of the two: the tie he plays next, or how the last one went. */
-export function superStatus(rows: CupMatch[], myClub: string) {
+/** where the manager stands in one of the two */
+export function superStatus(rows: SuperMatch[], myClub: string) {
   const mine = rows.filter((r) => r.home_club === myClub || r.away_club === myClub);
   const next = mine.find((r) => r.status === "scheduled") ?? null;
   const last = [...mine].reverse().find((r) => r.status === "completed") ?? null;

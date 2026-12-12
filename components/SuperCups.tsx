@@ -16,15 +16,17 @@ import {
   CAF_SUPER_CUP,
   EGY_HALFWAY,
   EGY_SUPER_CUP,
+  SEMI_ROUND,
   cafSuperPair,
   drawEgyptianSuper,
   fetchSuper,
   playCafSuper,
   playEgyptianSuper,
   type CafSuperPair,
+  type SuperMatch,
   type EgyptEntrant,
 } from "@/lib/football/superCups";
-import type { CupMatch } from "@/lib/football/cup";
+
 
 type Props = {
   userId: string;
@@ -35,15 +37,15 @@ type Props = {
 
 const clubName = (id: string) => allClubs.find((c) => c.id === id)?.name ?? id;
 
-function scoreline(m: CupMatch) {
+function scoreline(m: SuperMatch) {
   const pens = m.pens_home !== null && m.pens_away !== null ? ` (${m.pens_home}-${m.pens_away} pens)` : "";
   return `${m.home_score}-${m.away_score}${pens}`;
 }
 
 export default function SuperCups({ userId, season, leagueId, myClub }: Props) {
-  const [cafRows, setCafRows] = useState<CupMatch[]>([]);
+  const [cafRows, setCafRows] = useState<SuperMatch[]>([]);
   const [cafPair, setCafPair] = useState<CafSuperPair | null>(null);
-  const [egyRows, setEgyRows] = useState<CupMatch[]>([]);
+  const [egyRows, setEgyRows] = useState<SuperMatch[]>([]);
   const [four, setFour] = useState<EgyptEntrant[]>([]);
   const [matchday, setMatchday] = useState(0);
   const [busy, setBusy] = useState("");
@@ -55,7 +57,7 @@ export default function SuperCups({ userId, season, leagueId, myClub }: Props) {
     try {
       const [caf, egy] = await Promise.all([
         fetchSuper(supabase, userId, CAF_SUPER_CUP, season),
-        isEgypt ? fetchSuper(supabase, userId, EGY_SUPER_CUP, season) : Promise.resolve([] as CupMatch[]),
+        isEgypt ? fetchSuper(supabase, userId, EGY_SUPER_CUP, season) : Promise.resolve([] as SuperMatch[]),
       ]);
       setCafRows(caf);
       setEgyRows(egy);
@@ -160,7 +162,7 @@ export default function SuperCups({ userId, season, leagueId, myClub }: Props) {
               <ul className="sc-bracket">
                 {egyRows.map((m) => (
                   <li key={m.id}>
-                    <span>{m.round_no === 0 ? "Semi-final" : "Final"}</span>
+                    <span>{m.round_no === SEMI_ROUND ? "Semi-final" : "Final"}</span>
                     <b>{clubName(m.home_club)}</b>
                     <em>{m.status === "completed" ? scoreline(m) : "v"}</em>
                     <b>{clubName(m.away_club)}</b>
@@ -173,9 +175,9 @@ export default function SuperCups({ userId, season, leagueId, myClub }: Props) {
                 </button>
               ) : (
                 <p className="sc-line">
-                  {egyRows.find((m) => m.round_no === 1 && m.winner)?.winner === myClub
+                  {egyRows.find((m) => m.round_no !== SEMI_ROUND && m.winner)?.winner === myClub
                     ? "You won it. It is in the cabinet."
-                    : `Won by ${clubName(egyRows.find((m) => m.round_no === 1 && m.winner)?.winner ?? "")}.`}
+                    : `Won by ${clubName(egyRows.find((m) => m.round_no !== SEMI_ROUND && m.winner)?.winner ?? "")}.`}
                 </p>
               )}
             </>
@@ -198,7 +200,7 @@ export default function SuperCups({ userId, season, leagueId, myClub }: Props) {
                 onClick={async () => {
                   setBusy("draw");
                   try {
-                    await drawEgyptianSuper(supabase, userId, season, four);
+                    await drawEgyptianSuper(supabase, userId, season, four, myClub);
                     await load();
                   } catch {
                     setError("The bracket could not be drawn.");
