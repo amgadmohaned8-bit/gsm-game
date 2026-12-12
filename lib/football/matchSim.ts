@@ -157,7 +157,7 @@ export type SimOptions = {
 export type LineupInfo = { formation: string; ids: string[]; /** the seven behind the eleven */ bench?: string[] };
 
 /** the eleven that actually played, with the numbers the report shows, so nobody is left out of the ratings */
-export type PlayedLineup = { formation: string; ids: string[]; players?: { id: string; name: string; position: Player["position"]; rating: number }[] };
+export type PlayedLineup = { formation: string; ids: string[]; bench?: string[]; players?: { id: string; name: string; position: Player["position"]; rating: number }[] };
 
 const AI_FORMATIONS: FormationName[] = ["4-3-3", "4-4-2", "4-2-3-1", "3-5-2", "4-3-3", "4-4-2"];
 
@@ -165,12 +165,14 @@ const AI_FORMATIONS: FormationName[] = ["4-3-3", "4-4-2", "4-2-3-1", "3-5-2", "4
 const BENCH_SHAPE: Record<Player["position"], number> = { GK: 1, DF: 2, MF: 2, FW: 2 };
 
 /** the seven behind an eleven, best first, when nobody picked them */
-function derivedBench(avail: Player[], xi: Player[]): Player[] {
+function derivedBench(avail: Player[], xi: Player[], chosen: string[] = []): Player[] {
   const inXi = new Set(xi.map((p) => p.id));
   const rest = avail.filter((p) => !inXi.has(p.id)).sort((a, b) => b.rating - a.rating);
   const out: Player[] = [];
   for (const pos of ["GK", "DF", "MF", "FW"] as Player["position"][]) {
-    out.push(...rest.filter((p) => p.position === pos).slice(0, BENCH_SHAPE[pos]));
+    const candidates = rest.filter((p) => p.position === pos);
+    const picked = candidates.filter((p) => chosen.includes(p.id)).sort((a, b) => chosen.indexOf(a.id) - chosen.indexOf(b.id));
+    out.push(...[...picked, ...candidates.filter((p) => !picked.includes(p))].slice(0, BENCH_SHAPE[pos]));
   }
   return out;
 }
@@ -181,9 +183,7 @@ function lineupFor(club: string, avail: Player[], given?: LineupInfo): { formati
     const byId = new Map(avail.map((p) => [p.id, p]));
     const xi = given.ids.map((id) => byId.get(id)).filter(Boolean) as Player[];
     if (xi.length === 11) {
-      const inXi = new Set(xi.map((p) => p.id));
-      const picked = (given.bench ?? []).map((id) => byId.get(id)).filter((p): p is Player => !!p && !inXi.has(p.id));
-      return { formation: given.formation, xi, bench: picked.length ? picked : derivedBench(avail, xi) };
+      return { formation: given.formation, xi, bench: derivedBench(avail, xi, given.bench) };
     }
   }
   const formation = AI_FORMATIONS[seedFromString(`${club}|formation`) % AI_FORMATIONS.length];
@@ -418,8 +418,8 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
     text: "Full time. The referee ends the match.",
     type: "whistle",
     lineups: {
-      home: { formation: homeLu.formation, ids: homeLu.xi.map((p) => p.id), players: homeLu.xi.map((p) => ({ id: p.id, name: p.name, position: p.position, rating: p.rating })) },
-      away: { formation: awayLu.formation, ids: awayLu.xi.map((p) => p.id), players: awayLu.xi.map((p) => ({ id: p.id, name: p.name, position: p.position, rating: p.rating })) },
+      home: { formation: homeLu.formation, bench: homeLu.bench.map((p) => p.id), ids: homeLu.xi.map((p) => p.id), players: homeLu.xi.map((p) => ({ id: p.id, name: p.name, position: p.position, rating: p.rating })) },
+      away: { formation: awayLu.formation, bench: awayLu.bench.map((p) => p.id), ids: awayLu.xi.map((p) => p.id), players: awayLu.xi.map((p) => ({ id: p.id, name: p.name, position: p.position, rating: p.rating })) },
     },
   });
 

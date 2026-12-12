@@ -163,8 +163,9 @@ export default function SquadPage() {
     const pen = extra ? extra.penalty : penalty;
     setFormation(name);
     setStarters(ids);
+    const bench = cleanBench(seven ?? benchPick, players, ids);
+    setBenchPick(bench);
     try {
-      const bench = cleanBench(seven ?? benchPick, players, ids);
       localStorage.setItem(`gsm-lineup:${userId}:${clubId}`, JSON.stringify({ formation: name, starters: ids, slots: true, captain: cap, penalty: pen, bench }));
       pushPref(`gsm-lineup:${userId}:${clubId}`);
     } catch {
@@ -228,12 +229,13 @@ export default function SquadPage() {
   // the same number the tactics board and the match itself use: this eleven plus this tactic
   const effect = matchEffect(userId, clubId, eleven, formation);
   // the bench: one goalkeeper and two of every other line, his choice when he has made one
-  const derived = ORDER.map((g) => ({ g, list: bench.filter((p) => p.position === g).slice(0, BENCH_SIZE[g]) }));
-  const chosen = benchPick.length
-    ? ORDER.map((g) => ({ g, list: benchPick.map((id) => byId.get(id)).filter((p): p is Player => !!p && p.position === g) }))
-    : derived;
+  const eligible = bench.filter((p) => !outOf(p));
+  const chosen = ORDER.map((g) => {
+    const saved = benchPick.map((id) => byId.get(id)).filter((p): p is Player => !!p && p.position === g && eligible.includes(p));
+    return { g, list: [...saved, ...eligible.filter((p) => p.position === g && !saved.includes(p))].slice(0, BENCH_SIZE[g]) };
+  });
   const onBench = new Set(chosen.flatMap(({ list }) => list).map((p) => p.id));
-  const offBench = players.filter((p) => !starters.includes(p.id) && !onBench.has(p.id));
+  const offBench = eligible.filter((p) => !onBench.has(p.id) && (sheetStep !== "edit" || !picked || !onBench.has(picked) || p.position === byId.get(picked)?.position));
   const everyone = filter === "ALL" ? bench : bench.filter((p) => p.position === filter);
 
   if (loading || !ctx || !ready) {
@@ -398,24 +400,30 @@ export default function SquadPage() {
             <header>
               <strong>Substitutes</strong>
               <span>{sheetStep === "edit"
-                ? "Tap a player to put him on the bench, or one of the seven to take him off"
+                ? "Pick a reserve to replace him with someone in the same position."
                 : pickedPlayer && starters.includes(pickedPlayer.id)
                 ? `Pick who replaces ${pickedPlayer.name}`
                 : "Pick a substitute, then the starter he replaces"}</span>
               <button type="button" className="lu-toggle" aria-pressed={showAll} onClick={() => { setShowAll((v) => !v); setSheetStep("bench"); }}>{showAll ? "Chosen bench" : "All players"}</button>
               <button type="button" className="lu-toggle" aria-pressed={sheetStep === "edit"} onClick={() => setSheetStep(sheetStep === "edit" ? "bench" : "edit")}>{sheetStep === "edit" ? "Done" : "Edit the seven"}</button>
-              <button type="button" className="lu-icon" onClick={() => setSubsOpen(false)} aria-label="Close"><Icon name="close" size={20} /></button>
+              <button type="button" className="lu-icon" onClick={() => { setSubsOpen(false); setSheetStep("bench"); }} aria-label="Close"><Icon name="close" size={20} /></button>
             </header>
 
             {sheetStep === "edit" ? (
               <>
                 <p className="lu-none">On the bench: {chosen.flatMap(({ list }) => list).length} of 7</p>
                 <div className="lu-bench">
-                  {chosen.flatMap(({ list }) => list).map((p) => card(p, { small: true, onTap: () => saveBench(benchPick.filter((id) => id !== p.id)) }))}
+                  {chosen.flatMap(({ list }) => list).map((p) => card(p, { small: true, onTap: () => setPicked(picked === p.id ? null : p.id) }))}
                 </div>
                 <p className="lu-none">Everyone else</p>
                 <div className="lu-bench">
-                  {offBench.map((p) => card(p, { small: true, onTap: () => saveBench([...chosen.flatMap(({ list }) => list).map((x) => x.id), p.id]) }))}
+                  {offBench.map((p) => card(p, { small: true, onTap: () => {
+                    if (outOf(p)) return setNote(`${p.name} cannot play the next match.`);
+                    const same = chosen.find(({ g }) => g === p.position)?.list ?? [];
+                    const drop = picked && same.some((x) => x.id === picked) ? picked : same.length >= BENCH_SIZE[p.position] ? same.at(-1)?.id : undefined;
+                    saveBench([...chosen.flatMap(({ list }) => list).filter((x) => x.id !== drop).map((x) => x.id), p.id]);
+                    setPicked(null);
+                  } }))}
                 </div>
               </>
             ) : !showAll ? (
