@@ -21,6 +21,9 @@ export type BoardMatch = {
   played_at?: string | null;
 };
 
+/** 1 -> "1st", 3 -> "3rd", 11 -> "11th" */
+export const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 10 > 3 || [11, 12, 13].includes(n % 100) ? 0 : n % 10]}`;
+
 export const LOSSES_TO_SACK = 5;
 export const START_CONFIDENCE = 70;
 const SACK_BELOW = 10;
@@ -147,7 +150,7 @@ export function evaluateBoard(all: BoardMatch[], clubId: string, appointedAt?: s
   // the season is judged on where he actually finished against the objective, not on a
   // number that latched months ago. One place short is a warning; further back costs the job.
   if (!sackedAt && seasonOver && position > target + 1) {
-    sackedAt = `You finished ${position}th. The board expected ${target === 1 ? "the title" : `${target}th or better`}.`;
+    sackedAt = `You finished ${ordinal(position)}. The board expected ${target === 1 ? "the title" : `a top-${target} finish`}.`;
   }
 
   const winsGoal = objectives[1].target;
@@ -165,7 +168,7 @@ export function evaluateBoard(all: BoardMatch[], clubId: string, appointedAt?: s
   });
 
   let warning = "";
-  if (!sackedAt && seasonOver && position === target + 1) warning = `You finished ${position}th, one place short of the board's target.`;
+  if (!sackedAt && seasonOver && position === target + 1) warning = `You finished ${ordinal(position)}, one place short of the board's target.`;
   else if (!sackedAt) {
     if (lossStreak === LOSSES_TO_SACK - 1) warning = "Final warning: one more defeat and you are sacked.";
     else if (lossStreak === LOSSES_TO_SACK - 2) warning = `${lossStreak} defeats in a row. The board is meeting about your future.`;
