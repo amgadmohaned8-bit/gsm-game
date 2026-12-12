@@ -458,6 +458,7 @@ export const bundesligaRaw: Record<string, string> = {
 24 Niklas_Mohr DF DE 22 59
 25 Tjark_Scheller DF DE 24 59
 33 Marcel_Hoffmeier DF DE 27 59
+46 Tristan_Zobel DF DE 23 59
 5 Santiago_Castañeda MF US 22 70
 6 Tom_Baack MF DE 27 68
 7 Oliver_Batista_Meier MF DE 25 65
@@ -517,6 +518,7 @@ export const bundesligaRaw: Record<string, string> = {
 24 Adil_Aouchiche MF DZ 24 57
 27 Finn_Porath MF DE 29 57
 29 Junior_Dina_Ebimbe MF CM 26 57
+38 Luca_Vozar MF DE 19 57
 7 Hwang_Hee-chan FW KR 30 68
 10 Edin_Džeko FW BA 40 63
 11 Bryan_Lasme FW FR 28 63
@@ -636,7 +638,6 @@ export const bundesligaRaw: Record<string, string> = {
  *   1. FC Köln: David Fürst
  *   SC Paderborn: Florian Pruhs
  *   SC Paderborn: Clemens Lippmann
- *   SC Paderborn: Tristan Zobel
  *   SC Paderborn: Timur Gayret
  *   SC Paderborn: [[Sven Michel (footballer)
  *   SC Paderborn: Lasse Eickel
@@ -645,7 +646,6 @@ export const bundesligaRaw: Record<string, string> = {
  *   TSG Hoffenheim: Natnael Abraha
  *   Schalke 04: [[Kevin Müller (footballer)
  *   Schalke 04: Johannes Siebeking
- *   Schalke 04: Luca Vozar
  *   Schalke 04: [[Moussa Sylla (footballer, born 1999)
  *   Union Berlin: Andrik Markgraf
  *   Union Berlin: [[Marin Ljubičić (footballer, born 2002)
