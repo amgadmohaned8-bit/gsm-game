@@ -11,6 +11,7 @@ import { CAF_CUPS } from "@/lib/football/africa";
 import { CUPS, EURO_CUPS, LEAGUES } from "@/lib/football/leaguesCatalog";
 import { supabase } from "@/lib/supabase";
 import { loadCareers } from "@/lib/football/careers";
+import { cafSuperDue } from "@/lib/football/superCups";
 import { baseLeague, freeSlot, MAX_CAREERS } from "@/lib/football/leagueIds";
 import "./leagues.css";
 import "@/app/game/scale.css";
@@ -18,7 +19,11 @@ import "@/app/game/scale.css";
 export default function LeaguesPage() {
   const router = useRouter();
   const [mode, setMode] = useState<"leagues" | "cups">("leagues");
-  const leagues = mode === "cups" ? [...CUPS, ...EURO_CUPS] : LEAGUES;
+  // the CAF Super Cup is only offered when last season's African cups have winners and one is your club
+  const [superCup, setSuperCup] = useState<{ season: string; played: boolean } | null>(null);
+  const leagues = (mode === "cups" ? [...CUPS, ...EURO_CUPS] : LEAGUES).filter(
+    (l) => l.id !== "caf-super-cup" || superCup
+  );
 
   const [centerIndex, setCenterIndex] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -35,6 +40,34 @@ export default function LeaguesPage() {
       if (data.user) loadCareers(supabase, data.user.id).then((rows) => setOwned(rows.map((r) => r.league_id)));
     });
   }, []);
+
+  useEffect(() => {
+    let off = false;
+    (async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+        const { data: contract } = await supabase
+          .from("manager_contracts")
+          .select("selected_club")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        const club = (contract as { selected_club?: string } | null)?.selected_club;
+        if (!club) return;
+        const due = await cafSuperDue(supabase, user.id);
+        if (!due || (due.pair.champions !== club && due.pair.confederation !== club)) return;
+        if (!off) setSuperCup({ season: due.season, played: due.played });
+      } catch {
+        /* no super cup to offer */
+      }
+    })();
+    return () => { off = true; };
+  }, []);
+
+  // the card list can change under the rail (the super cup appears once it is known)
+  useEffect(() => {
+    setCenterIndex((i) => Math.min(i, Math.max(0, leagues.length - 1)));
+  }, [leagues.length]);
 
   // an invite link (?code=ABC123) or a code kept from before the login opens the join window
   useEffect(() => {
@@ -94,6 +127,11 @@ export default function LeaguesPage() {
     if (!currentLeague.available || taken || loading) return;
 
     setLoading(true);
+    // the super cup is one match between two known clubs: no club to pick
+    if (currentLeague.id === "caf-super-cup") {
+      router.push("/game/super-cup");
+      return;
+    }
     router.push(`/game/team-selection?league=${adding ? freeSlot(currentLeague.id, owned) : currentLeague.id}`);
   }
 
@@ -158,7 +196,11 @@ export default function LeaguesPage() {
                 </span>
 
                 <span className="lg-status">
-                  {owned.includes(league.id) ? (
+                  {league.id === "caf-super-cup" ? (
+                    <>
+                      <Icon name="check" size={13} strokeWidth={2.8} /> {superCup?.played ? "Played" : "Ready to play"}
+                    </>
+                  ) : owned.includes(league.id) ? (
                     <>
                       <Icon name="check" size={13} strokeWidth={2.8} /> You manage here
                     </>
@@ -233,6 +275,8 @@ export default function LeaguesPage() {
             ? "Loading..."
             : taken
               ? `You already manage ${MAX_CAREERS} teams`
+              : currentLeague.id === "caf-super-cup"
+              ? "Play the match"
               : currentLeague.available
                 ? "Choose your club"
                 : "Coming soon"}

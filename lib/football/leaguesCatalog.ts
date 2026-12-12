@@ -33,6 +33,8 @@ export const LEAGUES: League[] = [
 export const CUPS: League[] = [
   { id: "caf-champions-league", name: "CAF Champions League", country: "Africa", logo: "/league-logos/caf-champions-league.png", color: "#caa24a", color2: "#5b3a00", available: true, clubs: 16, rounds: 9, blurb: "Africa's biggest club prize. The best of each league fight for the star.", facts: [["Top 2", "of Egypt qualify"], ["Groups", "then knockouts"]] },
   { id: "caf-confederation-cup", name: "CAF Confederation Cup", country: "Africa", logo: "/league-logos/caf-confederation-cup.png", color: "#e5cf2a", color2: "#1d6b3a", available: true, clubs: 16, rounds: 9, blurb: "The second continental cup, for the clubs just behind the champions.", facts: [["3rd & 4th", "of Egypt qualify"], ["Groups", "then knockouts"]] },
+  // only offered once last season's two African cups have winners and one of them is your club
+  { id: "caf-super-cup", name: "CAF Super Cup", country: "Africa", logo: "/trophies/caf-super-cup.png", color: "#c8d2dc", color2: "#3d4852", available: true, clubs: 2, rounds: 1, blurb: "One match, once a season: the CAF Champions League winners against the Confederation Cup winners.", facts: [["2 clubs", "one match"], ["Holders", "only"]] },
 ];
 
 /** The European cups. You reach them by qualifying from the Premier League, so they are not in the league picker. */

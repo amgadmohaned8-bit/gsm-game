@@ -1,0 +1,17 @@
+/* The CAF Super Cup: the game's own next-match card, in the cup's own silver. */
+.scp { --scp1: #D8E0E8; --scp2: #9BA8B6; }
+.scp .scp-emblem { height: 92px; width: auto; margin-bottom: 10px; filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.6)); }
+.scp .fx-title h1 { font-size: clamp(38px, 5.4vw, 78px); }
+.scp .fx-title h1 .gx-slant { display: block; }
+.scp .fx-title h1 span:last-child { color: var(--scp1); }
+.scp .fx-title p { max-width: 470px; }
+.scp .scp-card { --bd: var(--scp1); }
+.scp .scp-card > header span { color: var(--scp1); }
+.scp .fx-versus > i { color: var(--scp1); }
+.scp .scp-result { margin: 0 22px; color: var(--chalk-2); font-size: 14px; line-height: 1.5; }
+.scp .scp-wait { margin: 0 22px; color: var(--chalk-2); font-size: 14px; line-height: 1.5; }
+.scp .fx-error { margin: 0 22px; }
+
+@media (max-width: 560px) {
+  .scp .scp-emblem { height: 68px; }
+}

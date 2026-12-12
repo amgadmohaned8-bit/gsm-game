@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * The two super cups, shown under the league cup.
+ * The Egyptian Super Cup, shown under the league cup.
  *
- * Both are played on this screen rather than a route of their own, so the game menu keeps its shape.
- * The African one only appears once last season's two African cups have a winner. The Egyptian one only
- * appears for an Egyptian league, and its bracket is drawn when the league reaches matchday 19.
+ * It is played on this screen rather than a route of its own, so the game menu keeps its shape. It only
+ * appears for an Egyptian league, and its bracket is drawn when the league reaches matchday 19. The CAF
+ * Super Cup lives on the continental screen instead.
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -13,16 +13,12 @@ import { supabase } from "@/lib/supabase";
 import { calculateStandings } from "@/lib/football/table";
 import { allClubs } from "@/lib/football/leagueClubs";
 import {
-  CAF_SUPER_CUP,
   EGY_HALFWAY,
   EGY_SUPER_CUP,
   SEMI_ROUND,
-  cafSuperPair,
   drawEgyptianSuper,
   fetchSuper,
-  playCafSuper,
   playEgyptianSuper,
-  type CafSuperPair,
   type SuperMatch,
   type EgyptEntrant,
 } from "@/lib/football/superCups";
@@ -42,9 +38,7 @@ function scoreline(m: SuperMatch) {
   return `${m.home_score}-${m.away_score}${pens}`;
 }
 
-export default function SuperCups({ userId, season, leagueId, myClub }: Props) {
-  const [cafRows, setCafRows] = useState<SuperMatch[]>([]);
-  const [cafPair, setCafPair] = useState<CafSuperPair | null>(null);
+export default function EgyptianSuperCup({ userId, season, leagueId, myClub }: Props) {
   const [egyRows, setEgyRows] = useState<SuperMatch[]>([]);
   const [four, setFour] = useState<EgyptEntrant[]>([]);
   const [matchday, setMatchday] = useState(0);
@@ -55,14 +49,7 @@ export default function SuperCups({ userId, season, leagueId, myClub }: Props) {
 
   const load = useCallback(async () => {
     try {
-      const [caf, egy] = await Promise.all([
-        fetchSuper(supabase, userId, CAF_SUPER_CUP, season),
-        isEgypt ? fetchSuper(supabase, userId, EGY_SUPER_CUP, season) : Promise.resolve([] as SuperMatch[]),
-      ]);
-      setCafRows(caf);
-      setEgyRows(egy);
-      setCafPair(caf.length ? null : await cafSuperPair(supabase, userId, season));
-
+      setEgyRows(isEgypt ? await fetchSuper(supabase, userId, EGY_SUPER_CUP, season) : []);
       if (!isEgypt) return;
       const { data: matches } = await supabase
         .from("league_matches")
@@ -103,12 +90,11 @@ export default function SuperCups({ userId, season, leagueId, myClub }: Props) {
     load();
   }, [load]);
 
-  async function play(which: "caf" | "egy") {
-    setBusy(which);
+  async function play() {
+    setBusy("egy");
     setError("");
     try {
-      if (which === "caf") await playCafSuper(supabase, userId, season, myClub);
-      else await playEgyptianSuper(supabase, userId, season, myClub);
+      await playEgyptianSuper(supabase, userId, season, myClub);
       await load();
     } catch (e) {
       console.error("Super cup play failed:", e);
@@ -118,40 +104,11 @@ export default function SuperCups({ userId, season, leagueId, myClub }: Props) {
     }
   }
 
-  const cafMatch = cafRows[0] ?? null;
-  const cafOpen = !cafMatch && !!cafPair;
-  if (!cafMatch && !cafOpen && !isEgypt) return null;
+  if (!isEgypt) return null;
 
   return (
     <div className="sc-wrap">
-      {(cafMatch || cafOpen) && (
-        <article className="fx-next fx-done gx-cut" aria-label="CAF Super Cup">
-          <h2>CAF Super Cup</h2>
-          <p>
-            One match, once a season: last season&apos;s CAF Champions League winners against the CAF
-            Confederation Cup winners, at the home of the Champions League winners.
-          </p>
-          {cafMatch ? (
-            <p className="sc-line">
-              <b>{clubName(cafMatch.home_club)}</b> {cafMatch.status === "completed" ? scoreline(cafMatch) : "v"}{" "}
-              <b>{clubName(cafMatch.away_club)}</b>
-              {cafMatch.status === "completed" && cafMatch.winner ? ` — ${clubName(cafMatch.winner)} lifted it` : ""}
-            </p>
-          ) : (
-            <p className="sc-line">
-              <b>{clubName(cafPair!.champions)}</b> v <b>{clubName(cafPair!.confederation)}</b>
-            </p>
-          )}
-          {(!cafMatch || cafMatch.status === "scheduled") && (cafMatch || cafOpen) && (
-            <button type="button" className="fx-cta" onClick={() => play("caf")} disabled={busy === "caf"}>
-              {busy === "caf" ? "Playing..." : cafMatch ? "Play the Super Cup" : "Play the Super Cup"}
-            </button>
-          )}
-        </article>
-      )}
-
-      {isEgypt && (
-        <article className="fx-next gx-cut" aria-label="Egyptian Super Cup">
+      <article className="fx-next gx-cut" aria-label="Egyptian Super Cup">
           <h2>Egyptian Super Cup</h2>
           {egyRows.length ? (
             <>
@@ -170,7 +127,7 @@ export default function SuperCups({ userId, season, leagueId, myClub }: Props) {
                 ))}
               </ul>
               {egyRows.some((m) => m.status === "scheduled") ? (
-                <button type="button" className="fx-cta" onClick={() => play("egy")} disabled={busy === "egy"}>
+                <button type="button" className="fx-cta" onClick={play} disabled={busy === "egy"}>
                   {busy === "egy" ? "Playing..." : "Play the bracket"}
                 </button>
               ) : (
@@ -218,8 +175,7 @@ export default function SuperCups({ userId, season, leagueId, myClub }: Props) {
               are {four.map((f) => clubName(f.clubId)).join(", ") || "not yet known"}.
             </p>
           )}
-        </article>
-      )}
+      </article>
 
       {error && <p className="fx-error" role="alert">{error}</p>}
     </div>

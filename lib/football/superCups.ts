@@ -20,6 +20,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { playRoundOnServer, ownPrefs } from "@/lib/football/serverPlay";
+import { nextSeason } from "@/lib/football/season";
 
 export const EGY_SUPER_CUP = "egyptian-super-cup";
 export const CAF_SUPER_CUP = "caf-super-cup";
@@ -31,7 +32,12 @@ export const FINAL_ROUND = 7;
 
 export type SuperMatch = {
   id: string;
+  user_id: string;
+  comp_id: string;
+  season: string;
   round_no: number;
+  group_no: number | null;
+  played_at: string | null;
   slot: number;
   home_club: string;
   away_club: string;
@@ -52,7 +58,7 @@ export async function fetchSuper(
 ): Promise<SuperMatch[]> {
   const { data } = await client
     .from("continental_matches")
-    .select("id, round_no, slot, home_club, away_club, home_score, away_score, pens_home, pens_away, winner, status")
+    .select("id, user_id, comp_id, season, round_no, group_no, played_at, slot, home_club, away_club, home_score, away_score, pens_home, pens_away, winner, status")
     .eq("user_id", userId)
     .eq("comp_id", cupId)
     .eq("season", season)
@@ -220,39 +226,59 @@ export async function cafSuperPair(
   return { champions, confederation, season: lastSeason };
 }
 
-/** the one match, played by the server, and the cup recorded when the manager's club wins it */
-export async function playCafSuper(
+/** the one match, opened from last season's two winners; the server plays it */
+export async function openCafSuper(
   client: SupabaseClient,
   userId: string,
   season: string,
   myClub: string
 ): Promise<SuperMatch[]> {
-  let rows = await fetchSuper(client, userId, CAF_SUPER_CUP, season);
-  if (!rows.length) {
-    const pair = await cafSuperPair(client, userId, season);
-    if (!pair) return [];
-    await ensureStandalone(client, userId, CAF_SUPER_CUP, season, myClub);
-    await addTie(client, userId, CAF_SUPER_CUP, season, SEMI_ROUND, 0, pair.champions, pair.confederation);
-    rows = await fetchSuper(client, userId, CAF_SUPER_CUP, season);
-  }
+  const rows = await fetchSuper(client, userId, CAF_SUPER_CUP, season);
+  if (rows.length) return rows;
+  const pair = await cafSuperPair(client, userId, season);
+  if (!pair) return [];
+  await ensureStandalone(client, userId, CAF_SUPER_CUP, season, myClub);
+  await addTie(client, userId, CAF_SUPER_CUP, season, SEMI_ROUND, 0, pair.champions, pair.confederation);
+  return fetchSuper(client, userId, CAF_SUPER_CUP, season);
+}
 
-  const match = rows.find((r) => r.status === "scheduled");
-  if (match && (match.home_club === myClub || match.away_club === myClub)) {
-    await playRound(client, userId, CAF_SUPER_CUP, season, SEMI_ROUND);
-    rows = await fetchSuper(client, userId, CAF_SUPER_CUP, season);
+/** the cup goes into the cabinet when the manager's club wins it */
+export async function recordCafSuperWin(
+  client: SupabaseClient,
+  userId: string,
+  season: string,
+  myClub: string
+): Promise<void> {
+  try {
+    await client.from("trophies").upsert(
+      [{ user_id: userId, kind: "caf_super_cup", season, club_id: myClub, league_id: "caf-champions-league" }],
+      { onConflict: "user_id,kind,season,league_id", ignoreDuplicates: true }
+    );
+  } catch {
+    /* the match still shows */
   }
+}
 
-  if (rows.some((r) => r.status === "completed" && r.winner === myClub)) {
-    try {
-      await client.from("trophies").upsert(
-        [{ user_id: userId, kind: "caf_super_cup", season, club_id: myClub, league_id: "caf-champions-league" }],
-        { onConflict: "user_id,kind,season,league_id", ignoreDuplicates: true }
-      );
-    } catch {
-      /* the match still shows */
-    }
-  }
-  return rows;
+export type CafSuperDue = {
+  season: string;
+  pair: CafSuperPair;
+  match: SuperMatch | null;
+  played: boolean;
+  winner: string | null;
+};
+
+/**
+ * The super cup this manager has to play, if any: the season after the last one whose two African
+ * cups have winners on record, with the match already opened or still to be played.
+ */
+export async function cafSuperDue(client: SupabaseClient, userId: string): Promise<CafSuperDue | null> {
+  // "9999-9999" sorts after every real season, so this asks for the newest one on record
+  const pair = await cafSuperPair(client, userId, "9999-9999");
+  if (!pair) return null;
+  const season = nextSeason(pair.season);
+  const rows = await fetchSuper(client, userId, CAF_SUPER_CUP, season);
+  const match = rows[0] ?? null;
+  return { season, pair, match, played: match?.status === "completed", winner: match?.winner ?? null };
 }
 
 /** where the manager stands in one of the two */
