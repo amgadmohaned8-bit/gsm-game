@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 
 
 // The game is designed as a 720-tall stage. A phone held sideways gets that stage at the
@@ -57,14 +58,17 @@ export default function StageFrame({ children }: { children: ReactNode }) {
   const [inFrame, setInFrame] = useState(false);
   const [active, setActive] = useState(false);
   const [layout, setLayout] = useState<Layout>({ kind: "native" });
+  // the page the stage shows is the page the player is on, not the one he arrived on:
+  // rotating mid-game must never drop him back where he started
+  const router = useRouter();
   const [src, setSrc] = useState("");
+  const frameRef = useRef<HTMLIFrameElement | null>(null);
 
   useEffect(() => {
     if (window.self !== window.top) {
       setInFrame(true);
       return;
     }
-    setSrc(window.location.pathname + window.location.search);
     // never let a measurement problem cost the player the screen
     const measure = () => {
       try {
@@ -72,6 +76,9 @@ export default function StageFrame({ children }: { children: ReactNode }) {
       } catch {
         setLayout({ kind: "native" });
       }
+      // the stage always opens the page the player is on right now
+      const here = window.location.pathname + window.location.search;
+      setSrc((prev) => (prev === here ? prev : here));
     };
     measure();
     setActive(true);
@@ -91,6 +98,44 @@ export default function StageFrame({ children }: { children: ReactNode }) {
       window.visualViewport?.removeEventListener("resize", settle);
     };
   }, []);
+
+  // inside the stage: report the page so the outer frame can follow it
+  useEffect(() => {
+    if (window.self === window.top) return;
+    const report = () => {
+      try {
+        window.parent.postMessage({ type: "gsm-route", route: window.location.pathname + window.location.search }, window.location.origin);
+      } catch {}
+    };
+    report();
+    window.addEventListener("popstate", report);
+    const t = window.setInterval(report, 500);
+    return () => {
+      window.removeEventListener("popstate", report);
+      window.clearInterval(t);
+    };
+  }, []);
+
+  // outside the stage: follow the page the player is actually on inside it, so turning
+  // the phone back to upright shows that page and the address bar stays honest
+  useEffect(() => {
+    if (window.self !== window.top) return;
+    if (layout.kind !== "frame") return;
+    const tick = () => {
+      const win = frameRef.current?.contentWindow;
+      if (!win) return;
+      let here = "";
+      try {
+        here = win.location.pathname + win.location.search;
+      } catch {
+        return;
+      }
+      if (!here || here === window.location.pathname + window.location.search) return;
+      router.replace(here);
+    };
+    const id = window.setInterval(tick, 400);
+    return () => window.clearInterval(id);
+  }, [layout.kind, router]);
 
   if (inFrame || !active || layout.kind === "native") return <>{children}</>;
 
@@ -122,6 +167,7 @@ export default function StageFrame({ children }: { children: ReactNode }) {
         }}
       >
         <iframe
+          ref={frameRef}
           title="GSM"
           src={src}
           style={{ display: "block", width: "100%", height: "100%", border: "none", background: "#09060f" }}
