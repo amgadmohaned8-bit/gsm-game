@@ -168,7 +168,11 @@ function derivedBench(avail: Player[], xi: Player[], chosen: string[] = []): Pla
   const inXi = new Set(xi.map((p) => p.id));
   const rest = avail.filter((p) => !inXi.has(p.id)).sort((a, b) => b.rating - a.rating);
   const out: Player[] = [];
-  for (const pos of ["GK", "DF", "MF", "FW"] as Player["position"][]) out.push(...rest.filter((p) => p.position === pos).slice(0, BENCH_SHAPE[pos]));
+  for (const pos of ["GK", "DF", "MF", "FW"] as Player["position"][]) {
+    const candidates = rest.filter((p) => p.position === pos);
+    const picked = candidates.filter((p) => chosen.includes(p.id)).sort((a, b) => chosen.indexOf(a.id) - chosen.indexOf(b.id));
+    out.push(...[...picked, ...candidates.filter((p) => !picked.includes(p))].slice(0, BENCH_SHAPE[pos]));
+  }
   return out;
 }
 
