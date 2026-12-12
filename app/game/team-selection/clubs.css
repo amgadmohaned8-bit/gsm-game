@@ -1,7 +1,7 @@
 /* =========================================================
    Club select: black stage, one club in focus, the rest in a grid
    ========================================================= */
-.cl { --cc: #e0262f; --k0: #040405; --k1: #0a0a0d; --k2: #111116; --k3: #1a1a21; --hair: rgba(255, 255, 255, 0.09); position: relative; min-height: 100svh; display: flex; flex-direction: column; isolation: isolate; overflow-x: clip; background: var(--k0); }
+.cl { --cc: #e0262f; --k0: #040405; --k1: #0a0a0d; --k2: #111116; --k3: #1a1a21; --hair: rgba(255, 255, 255, 0.09); position: relative; height: 100svh; max-height: 100svh; display: flex; flex-direction: column; isolation: isolate; overflow-x: clip; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; background: var(--k0); }
 
 .cl-bg { position: fixed; inset: 0; z-index: -5; pointer-events: none; background:
   radial-gradient(ellipse 50% 60% at 22% 55%, color-mix(in srgb, var(--cc) 34%, transparent), transparent 70%),
