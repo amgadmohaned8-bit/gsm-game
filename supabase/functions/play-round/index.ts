@@ -5,6 +5,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { playCupRound, fetchCup } from "../_shared/src/lib/football/cup.ts";
 import { playEuroRound, fetchEuro } from "../_shared/src/lib/football/europe.ts";
 import { playContRound, fetchCont } from "../_shared/src/lib/football/continental.ts";
+import { leagueRounds } from "../_shared/src/lib/football/leagueGate.ts";
 import { loadSim } from "../_shared/src/lib/football/strength.ts";
 
 const cors = {
@@ -36,9 +37,6 @@ const alone = <T,>(job: () => Promise<T>): Promise<T> => {
   queue = run.catch(() => undefined);
   return run;
 };
-
-/** every league in the catalog runs 38 matchdays */
-const LEAGUE_MATCHES = 38;
 
 async function handle(req: Request): Promise<Response> {
   const url = Deno.env.get("SUPABASE_URL")!;
@@ -110,7 +108,7 @@ async function handle(req: Request): Promise<Response> {
         .eq("season", String(setup?.season ?? season))
         .eq("status", "completed")
         .or(`home_club.eq.${myClub},away_club.eq.${myClub}`);
-      if ((count ?? 0) < LEAGUE_MATCHES) {
+      if ((count ?? 0) < leagueRounds(leagueId)) {
         return reply(409, { error: "Your league season has to finish before this round opens." });
       }
     }

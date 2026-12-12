@@ -4,6 +4,7 @@ import { africanClubs } from "@/lib/football/africa";
 import { europeColors } from "@/lib/football/europeClubs";
 import { laligaKits } from "@/lib/football/laliga";
 import { serieaKits } from "@/lib/football/seriea";
+import { bundesligaClubs } from "@/lib/football/bundesliga";
 
 const PL: Record<string, [string, string]> = {
   "man-city": ["#6cabdd", "#ffffff"], arsenal: ["#ef0107", "#ffffff"], liverpool: ["#c8102e", "#f6eb61"], chelsea: ["#034694", "#ffffff"],
@@ -16,6 +17,8 @@ const PL: Record<string, [string, string]> = {
 function hash(t: string) { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return h >>> 0; }
 
 export function kitOf(id: string): [string, string] {
+  const german = bundesligaClubs.find((c) => c.id === id);
+  if (german) return german.colors;
   if (PL[id]) return PL[id];
   const e = egyptClubs.find((c) => c.id === id);
   const ec = (e as { colors?: [string, string] } | undefined)?.colors;

@@ -6,7 +6,7 @@
 
 import { leagueOf } from "./leaguesCatalog";
 
-/** the matchdays a league season runs to: 38 for every league in the catalog */
+/** the matchdays a league season runs to: 34 for Germany, 38 in the other domestic leagues */
 export function leagueRounds(leagueId: string | null | undefined): number {
   return leagueOf(leagueId ?? "")?.rounds ?? 38;
 }
