@@ -1,0 +1,184 @@
+// @ts-nocheck
+// Supabase Edge Function: runs one of the shared African competitions for a room.
+//
+// The competition belongs to the room, not to a manager, so this function is the
+// only writer: it seeds the entrants once from the room's final Egyptian table,
+// draws the bracket once, and records one result per tie. A browser can only read.
+//
+// Before deploying run: node scripts/build-edge.mjs
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import { CONT_ROUNDS, cafCup, drawGroups, groupPairs, simulateContMatch, simOptions } from "../_shared/src/lib/football/continental.ts";
+import { loadSim } from "../_shared/src/lib/football/strength.ts";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Content-Type": "application/json",
+};
+const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: cors });
+
+// The engine reads the manager's saved lineup and tactics from localStorage.
+// On the server that is a private copy filled from manager_prefs for this request.
+const store = new Map<string, string>();
+Object.defineProperty(globalThis, "localStorage", {
+  configurable: true,
+  value: {
+    getItem: (k: string) => (store.has(k) ? store.get(k)! : null),
+    setItem: (k: string, v: string) => void store.set(k, String(v)),
+    removeItem: (k: string) => void store.delete(k),
+    key: (i: number) => [...store.keys()][i] ?? null,
+    get length() { return store.size; },
+  },
+});
+
+let queue: Promise<unknown> = Promise.resolve();
+const alone = <T,>(job: () => Promise<T>): Promise<T> => {
+  const run = queue.then(job, job);
+  queue = run.catch(() => undefined);
+  return run;
+};
+
+const EGYPT = "egyptian-premier-league";
+const baseLeague = (id: string | null | undefined) => String(id ?? "").split("~")[0];
+const SHARED = { "caf-champions-league": [1, 2], "caf-confederation-cup": [3, 4] };
+
+async function handle(req: Request): Promise<Response> {
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const asUser = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
+  const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+  const { data: u, error: authError } = await asUser.auth.getUser();
+  const user = u?.user;
+  if (authError || !user) return reply(401, { error: "Sign in first." });
+
+  const body = await req.json().catch(() => ({}));
+  const roomId = String(body.room_id ?? "");
+  const compId = String(body.comp_id ?? "");
+  const season = String(body.season ?? "");
+  const action = String(body.action ?? "ensure");
+  const roundNo = Number.isInteger(body.round_no) ? Number(body.round_no) : null;
+
+  if (!roomId || !compId || !season) return reply(400, { error: "Bad request." });
+
+  // the caller must be in the room; the competition is the room's, not theirs
+  const { data: members, error: memberError } = await admin
+    .from("room_members")
+    .select("user_id, club_id")
+    .eq("room_id", roomId);
+  if (memberError) return reply(500, { error: "Could not read the room." });
+  if (!(members ?? []).some((m) => m.user_id === user.id)) return reply(403, { error: "You are not in this room." });
+
+  const { data: room } = await admin.from("rooms").select("league_id").eq("id", roomId).maybeSingle();
+  const leagueId = String(room?.league_id ?? "");
+  if (baseLeague(leagueId) !== EGYPT) return reply(400, { error: "The African competitions are for the Egyptian league." });
+
+  return await alone(async () => {
+    // one competition row per room, competition and season
+    let { data: comp } = await admin.from("caf_competitions").select("*").eq("room_id", roomId).eq("comp_id", compId).eq("season", season).maybeSingle();
+    if (!comp) {
+      const ins = await admin.from("caf_competitions").insert({ room_id: roomId, comp_id: compId, season, league_id: leagueId }).select("*").maybeSingle();
+      if (ins.error) return reply(500, { error: "Could not open the competition." });
+      comp = ins.data;
+    }
+
+    const { data: entrants } = await admin.from("caf_entrants").select("club_id, manager_id, seed, source").eq("room_id", roomId).eq("comp_id", compId).eq("season", season).order("seed");
+    let field = entrants ?? [];
+
+    if (action === "ensure" && field.length === 0) {
+      // the places come from this season's final table, once every matchday is played
+      const { data: table, error: tableError } = await admin.rpc("caf_final_table", { p_room_id: roomId, p_league_id: leagueId, p_season: season });
+      if (tableError) return reply(500, { error: "Could not read the room's table." });
+      const rows = (table ?? []) as { club_id: string; played: number; points: number; goal_difference: number }[];
+      const cup = cafCup(compId);
+      const played = rows.length ? rows[0].played : 0;
+      const { data: fixtures } = await admin.from("room_fixtures").select("matchday").eq("room_id", roomId).eq("season", season);
+      const totalRounds = new Set((fixtures ?? []).map((f) => f.matchday)).size;
+      if (!rows.length || played < totalRounds) return reply(409, { error: "The league season is not finished yet." });
+
+      const places = SHARED[compId] ?? [];
+      const humans = places.map((p) => rows[p - 1]?.club_id).filter(Boolean) as string[];
+      const managerOf = (club: string) => (members ?? []).find((m) => m.club_id === club)?.user_id ?? null;
+      const pool = (cup?.clubs ?? []).map((c) => c.id).filter((id) => !humans.includes(id));
+      const filler = pool.slice(0, Math.max(0, 16 - humans.length));
+
+      const seeded = [
+        ...humans.map((club, i) => ({ room_id: roomId, comp_id: compId, season, club_id: club, manager_id: managerOf(club), seed: i + 1, source: "league" })),
+        ...filler.map((club, i) => ({ room_id: roomId, comp_id: compId, season, club_id: club, manager_id: null, seed: humans.length + i + 1, source: "computer" })),
+      ];
+      const ins = await admin.from("caf_entrants").upsert(seeded, { onConflict: "room_id,comp_id,season,club_id", ignoreDuplicates: true });
+      if (ins.error) return reply(500, { error: "Could not save the entrants." });
+      field = seeded.map((s) => ({ club_id: s.club_id, manager_id: s.manager_id, seed: s.seed, source: s.source }));
+
+      // the draw is seeded by the room, so every member sees the same groups
+      const groups = drawGroups(roomId, season, compId, humans);
+      const rowsToInsert = CONT_ROUNDS.filter((r) => r.no <= 5).flatMap((r) =>
+        groupPairs(groups[0], r.no).length
+          ? groups.flatMap((group, gi) => groupPairs(group, r.no).map(([home, away], k) => ({
+              room_id: roomId, comp_id: compId, season, round_no: r.no, slot: gi * 2 + k, home_club: home, away_club: away, status: "scheduled",
+            })))
+          : []
+      );
+      const tiesIns = await admin.from("caf_ties").upsert(rowsToInsert, { onConflict: "room_id,comp_id,season,round_no,slot", ignoreDuplicates: true });
+      if (tiesIns.error) return reply(500, { error: "Could not save the draw." });
+      await admin.from("caf_competitions").update({ status: "running", seeded_at: new Date().toISOString() }).eq("id", comp.id);
+      const { data: created } = await admin.from("caf_ties").select("*").eq("room_id", roomId).eq("comp_id", compId).eq("season", season);
+      return reply(200, { seeded: seeded.length, ties: created ?? [] });
+    }
+
+    const { data: ties } = await admin.from("caf_ties").select("*").eq("room_id", roomId).eq("comp_id", compId).eq("season", season).order("round_no").order("slot");
+    const all = ties ?? [];
+
+    if (action !== "play") return reply(200, { competition: comp, entrants: field, ties: all });
+
+    if (roundNo === null || roundNo < 0 || roundNo > CONT_ROUNDS.length - 1) return reply(400, { error: "Bad round." });
+    const mine = all.filter((t) => t.round_no === roundNo && t.status === "scheduled");
+    if (!mine.length) return reply(200, { scores: [], results: {} });
+
+    // a manager in the room plays with their saved eleven and tactics, loaded here
+    const prefs = await admin.from("manager_prefs").select("user_id, k, v").in("user_id", (members ?? []).map((m) => m.user_id));
+    const byManager = new Map<string, Map<string, string>>();
+    for (const row of prefs.data ?? []) {
+      if (!byManager.has(row.user_id)) byManager.set(row.user_id, new Map());
+      byManager.get(row.user_id)!.set(row.k, row.v);
+    }
+
+    const scores: { id: string; hs: number; as: number }[] = [];
+    const results: Record<string, unknown> = {};
+    for (const tie of mine) {
+      const homeMgr = (members ?? []).find((m) => m.club_id === tie.home_club)?.user_id ?? null;
+      const awayMgr = (members ?? []).find((m) => m.club_id === tie.away_club)?.user_id ?? null;
+      // each real manager fields the eleven and the style they saved; the rest is the computer's
+      let options = {};
+      for (const [mgr, club] of [[homeMgr, tie.home_club], [awayMgr, tie.away_club]] as [string | null, string][]) {
+        if (!mgr) continue;
+        store.clear();
+        for (const [k, v] of byManager.get(mgr) ?? []) store.set(k, v);
+        try {
+          const sim = await loadSim(admin, { userId: mgr, clubId: club, roomId, season, matchday: null, leagueId, readOnly: true });
+          options = { ...options, ...simOptions(tie.home_club, tie.away_club, sim) };
+        } catch {
+          /* the computer's eleven stands in for this side */
+        }
+      }
+      const result = simulateContMatch(roomId, season, compId, roundNo, tie.home_club, tie.away_club, options as never);
+      // one authoritative write: the row must still be scheduled
+      const upd = await admin.from("caf_ties").update({
+        status: "completed",
+        home_score: result.home_score,
+        away_score: result.away_score,
+        pens_home: result.pens_home ?? null,
+        pens_away: result.pens_away ?? null,
+        winner: result.winner,
+        events: result.events ?? null,
+        played_at: new Date().toISOString(),
+      }).eq("id", tie.id).eq("status", "scheduled").select("id");
+      if (!upd.error && (upd.data ?? []).length) {
+        scores.push({ id: tie.id, hs: result.home_score, as: result.away_score });
+        results[tie.id] = result;
+      }
+    }
+    return reply(200, { scores, results, playedAt: new Date().toISOString() });
+  });
+}
+
+Deno.serve((req) => (req.method === "OPTIONS" ? new Response("ok", { headers: cors }) : handle(req).catch((e) => reply(500, { error: String(e?.message ?? e) }))));
