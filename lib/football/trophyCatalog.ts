@@ -35,6 +35,8 @@ export const LEAGUE_KINDS: Record<string, string[]> = {
   "egyptian-premier-league": ["league", "league_cup", "objective"],
   "caf-champions-league": ["continental_cup"],
   "caf-confederation-cup": ["continental_cup"],
+  "caf-super-cup": ["continental_cup"],
+  "egypt-super-cup": ["continental_cup"],
   ucl: ["continental_cup"],
   uel: ["continental_cup"],
   "la-liga": ["league", "league_cup", "objective"],
@@ -44,13 +46,28 @@ export const LEAGUE_KINDS: Record<string, string[]> = {
 
 /** A league can have its own picture and name for a kind. Anything not listed here uses the default in KINDS. */
 export const LEAGUE_OVERRIDES: Record<string, Record<string, { image?: string; title?: string }>> = {
+  "premier-league": { league_cup: { image: "/trophies/efl-cup.png", title: "League Cup" } },
   "caf-champions-league": { continental_cup: { image: "/trophies/caf-champions-league.png", title: "CAF Champions League" } },
   "caf-confederation-cup": { continental_cup: { image: "/trophies/caf-confederation-cup.png", title: "CAF Confederation Cup" } },
+  "caf-super-cup": { continental_cup: { image: "/trophies/caf-super-cup.png", title: "CAF Super Cup" } },
+  "egypt-super-cup": { continental_cup: { image: "/trophies/egypt-super-cup.png", title: "Egyptian Super Cup" } },
   ucl: { continental_cup: { image: "/trophies/uefa-champions-league.png", title: "UEFA Champions League" } },
   uel: { continental_cup: { image: "/trophies/uefa-europa-league.png", title: "UEFA Europa League" } },
   "egyptian-premier-league": {
     league: { image: "/trophies/egyptian-premier-league.png", title: "Egyptian League champion" },
     league_cup: { image: "/trophies/egypt-cup.png", title: "Egypt Cup" },
+  },
+  "la-liga": {
+    league: { image: "/trophies/la-liga.png" },
+    league_cup: { image: "/trophies/copa-del-rey.png", title: "Copa del Rey" },
+  },
+  "serie-a": {
+    league: { image: "/trophies/serie-a.png" },
+    league_cup: { image: "/trophies/coppa-italia.png", title: "Coppa Italia" },
+  },
+  bundesliga: {
+    league: { image: "/trophies/bundesliga.png" },
+    league_cup: { image: "/trophies/dfb-pokal.png", title: "DFB-Pokal" },
   },
 };
 
