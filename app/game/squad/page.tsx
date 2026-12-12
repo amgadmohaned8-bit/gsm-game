@@ -330,12 +330,7 @@ export default function SquadPage() {
       <aside className="lu-benchbar" aria-label="Bench">
         <div className="lu-bhead"><strong>Bench</strong><small>Tap to swap in</small></div>
         <div className="lu-bscroll">
-          {chosen.flatMap(({ list }) => list).map((p) => (
-            <button key={p.id} type="button" data-pos={p.position} className={`lu-bn t-${tone(p.rating)} ${picked === p.id ? "is-picked" : ""} ${outOf(p) ? "is-out" : ""}`} onClick={() => tapPlayer(p)} aria-pressed={picked === p.id} aria-label={`${p.name}, ${p.position}, rating ${p.rating}`}>
-              <span className="lu-bn-face" aria-hidden="true">{photoOf(p) ? <PlayerFace player={p} /> : <PlayerPortrait player={p} />}</span>
-              <span><i>{p.name}</i><em>{p.position}</em><b>{p.rating}</b></span>{badges(p)}
-            </button>
-          ))}
+          {chosen.flatMap(({ list }) => list).map((p) => card(p, { onTap: () => tapPlayer(p) }))}
           <button type="button" className="lu-bn is-more" onClick={() => setSubsOpen(true)}>All {bench.length}</button>
         </div>
       </aside>

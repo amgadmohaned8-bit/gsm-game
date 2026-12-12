@@ -327,3 +327,130 @@
 @media (max-aspect-ratio: 1/1) {
   .lu .lu-pitch { grid-column: 1; grid-row: 3; }
 }
+
+/* ---- the bench: quiet, flat, one hairline (2026-12-12) -------------------
+   A dark card, a small rounded portrait, plain type, a plain rating. No ring,
+   no glow, no gold plate: the column sits beside the pitch without competing
+   with it. Same information, same tap to swap, still inside the stage. */
+.lu .lu-bn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  padding: 6px 6px 5px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 10px;
+  background: #0e141a;
+  box-shadow: none;
+  transition: border-color .15s, background .15s;
+}
+.lu .lu-bn:hover { border-color: rgba(255, 255, 255, .18); background: #121a22; }
+.lu .lu-bn-face {
+  width: 26px; height: 26px;
+  flex: none;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .07);
+  background: #131b22;
+  box-shadow: none;
+}
+.lu .lu-bn-face .pp, .lu .lu-bn-face .pf { width: 100%; height: 100%; border-radius: 7px; object-fit: cover; display: block; }
+.lu .lu-bn > span:nth-of-type(2) {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  min-width: 0; width: 100%;
+}
+.lu .lu-bn i {
+  font: 600 9.5px/1.15 "Manrope", sans-serif;
+  letter-spacing: .01em;
+  text-transform: none;
+  color: #e8eaed;
+  text-align: center;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: break-word;
+  max-width: 100%;
+}
+.lu .lu-bn em {
+  font: 500 8px/1.2 "Manrope", sans-serif;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: #7d8791;
+}
+.lu .lu-bn b {
+  position: absolute; top: 5px; right: 6px;
+  min-width: 0; padding: 0;
+  background: none; box-shadow: none;
+  color: #cfd4d9;
+  font: 600 11px/1 "Manrope", sans-serif;
+}
+.lu .lu-bn.t-high b { color: #e8eaed; }
+.lu .lu-bn.is-picked {
+  border-color: rgba(255, 255, 255, .30);
+  background: #131b23;
+}
+.lu .lu-bn.is-more {
+  border-style: solid;
+  border-color: rgba(255, 255, 255, .08);
+  background: #0e141a;
+  color: #9aa3ac;
+  font: 600 9px/1.2 "Manrope", sans-serif;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+/* ---- the bench uses the player card itself (2026-12-12) ------------------
+   His instruction: the substitutes are the same cards as the eleven, not a
+   variant of them. Same photo, position, rating plate, name and flags, sized
+   by the column's width, with the column scrolling under its own header. */
+/* one card per row: the column is narrow, so the cards stack and the column
+   scrolls, exactly as the eleven's cards sit on the pitch */
+.lu .lu-bscroll {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 2px;
+}
+.lu .lu-bscroll .fc-card {
+  --cs: 104px;
+  width: var(--cs);
+  height: auto;
+  aspect-ratio: 86 / 100;
+  min-width: 0;
+  flex: none;
+  align-self: center;
+}
+
+/* ---- variant A: the bench is a strip of cards under the pitch ------------ */
+.lu {
+  display: flex !important;
+  flex-direction: column !important;
+  grid-template-columns: none !important;
+}
+.lu .lu-pitch { order: 1; flex: 1 1 auto; min-height: 0; }
+.lu .lu-benchbar {
+  order: 2;
+  flex: none;
+  width: 100%;
+  height: 150px;
+  display: flex !important;
+  flex-direction: column !important;
+}
+.lu .lu-bscroll {
+  display: flex !important;
+  flex-direction: row !important;
+  gap: 8px;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  padding: 2px 2px 8px;
+}
+.lu .lu-bscroll .fc-card {
+  --cs: 88px !important;
+  width: 88px !important;
+  height: auto !important;
+  flex: none;
+}
