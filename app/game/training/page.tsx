@@ -97,7 +97,13 @@ export default function TrainingPage() {
       await reload();
     } catch (err) {
       console.error("Training error:", err);
-      setProblem("The session did not save. Make sure supabase/010_training.sql and 015_training_cooldown.sql have been run.");
+      // the real reason, not a guess: the old text blamed the migrations for every failure and sent
+      // a whole afternoon after a database that was fine
+      const raw = err instanceof Error ? err.message : typeof err === "object" && err && "message" in err ? String((err as { message?: unknown }).message) : String(err);
+      const missingSchema = /does not exist|schema cache|PGRST20[0-9]|42P01|42703/i.test(raw);
+      setProblem(missingSchema
+        ? `The training table is not set up: ${raw}. Run supabase/010_training.sql and 015_training_cooldown.sql.`
+        : `The session did not save: ${raw || "no reason given"}`);
     } finally {
       setBusy(false);
     }
