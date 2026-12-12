@@ -33,11 +33,16 @@ type Props = {
 };
 
 const TYPES: { pos: Position; title: string }[] = [
-  { pos: "GK", title: "Goalkeepers" },
-  { pos: "DF", title: "Defenders" },
-  { pos: "MF", title: "Midfielders" },
-  { pos: "FW", title: "Forwards" },
+  { pos: "GK", title: "Goalkeeper" },
+  { pos: "DF", title: "Defender" },
+  { pos: "MF", title: "Midfielder" },
+  { pos: "FW", title: "Forward" },
 ];
+
+/** a station holds any player, so a position is a label on the player, never a rule on the place */
+const POS_LABEL = Object.fromEntries(TYPES.map((t) => [t.pos, t.title])) as Record<Position, string>;
+type PosFilter = "ALL" | Position;
+const POS_FILTERS: PosFilter[] = ["ALL", ...TYPES.map((t) => t.pos)];
 
 const posIcon = (k: Position) =>
   k === "GK" ? <path d="M8 21v-7l-2-4 2-1 1 2V5l2 0v6l1-7 2 0v7l1-5 2 1-1 7 2 4v8z" fill="currentColor" /> :
@@ -65,12 +70,12 @@ function clock(ms: number) {
  */
 export default function TrainingBoard({ squad, training, season, matchday, level, now, busy, problem, result, seasonText, clubName, crest, onBack, onTrain, onProblem, onClearProblem }: Props) {
   const [filter, setFilter] = useState<Filter>("ALL");
-  const [sel, setSel] = useState<Position | null>(null);
+  const [posFilter, setPosFilter] = useState<PosFilter>("ALL");
+  const [sel, setSel] = useState<number | null>(null);
 
   const boost = trainingBoost(level);
   const cap = (age: number) => seasonCap(age) * capBoost(level);
   const byId = new Map(squad.map((p) => [p.id, p]));
-  const posOf = (id: string) => byId.get(id)?.position;
 
   /** the sessions in progress: their players and when each one ends */
   const running = useMemo(
@@ -78,8 +83,10 @@ export default function TrainingBoard({ squad, training, season, matchday, level
       .sort((a, b) => (finishesAt(a) ?? 0) - (finishesAt(b) ?? 0)),
     [now, training]
   );
-  const runningBy = (k: Position) => running.filter((t) => posOf(t.player_id) === k).length;
   const trainingIds = new Set(running.map((t) => t.player_id));
+
+  /** the four stations in the order their sessions end; a free station is null */
+  const stations = useMemo(() => Array.from({ length: SLOTS }, (_, i) => running[i] ?? null), [running]);
 
   /** finished training per player (the solid part of the bar) and what the running session adds */
   const finished = useMemo(() => gainsAt(training, season, matchday ?? 99, squad), [training, season, matchday, squad]);
@@ -95,25 +102,21 @@ export default function TrainingBoard({ squad, training, season, matchday, level
   }, [training, season]);
 
   const rows = useMemo(() => {
-    const list = squad.filter((p) => p.position === sel && (filter === "ALL" || p.age <= 23));
+    const list = squad.filter((p) => (posFilter === "ALL" || p.position === posFilter) && (filter === "ALL" || p.age <= 23));
     return list.slice().sort((a, b) => a.age - b.age || b.rating - a.rating);
-  }, [squad, filter, sel]);
+  }, [squad, filter, posFilter]);
 
-  /** four sessions at a time, and every position keeps a place: nobody can fill the board with one position */
-  function slotProblem(k: Position): string {
+  /** four sessions at a time; any player may take any of them */
+  function stationProblem(): string {
     if (matchday === null) return "The season is over.";
-    if (runningBy(k) > 0) return "This place is busy. Wait for the player to finish.";
-    const others = TYPES.filter((t) => t.pos !== k && runningBy(t.pos) === 0).length;
-    if (running.length + others >= SLOTS) {
-      return running.length >= SLOTS ? "All four training places are busy. Wait for a player to finish." : "Keep a place free for the other positions: train a goalkeeper, defender, midfielder and forward first.";
-    }
+    if (running.length >= SLOTS) return "All four stations are busy. Wait for a player to finish.";
     return "";
   }
 
   /** one tap starts that player's own 8 hour countdown */
   function pick(p: Player) {
     if (matchday === null || busy || trainingIds.has(p.id) || p.rating >= MAX_RATING) return;
-    const why = slotProblem(p.position);
+    const why = stationProblem();
     if (why) { setSel(null); onProblem(why); return; }
     const spent = seasonGain[p.id] ?? 0;
     const gain = Math.max(0, Math.min(sessionGain(p.age) * boost, cap(p.age) - spent));
@@ -121,7 +124,7 @@ export default function TrainingBoard({ squad, training, season, matchday, level
     onTrain(p, Math.round(gain * 100) / 100);
   }
 
-  const open = TYPES.find((t) => t.pos === sel);
+  const openStation = sel === null ? null : sel + 1;
   const chips: [Filter, string][] = [["ALL", "All ages"], ["YOUNG", "23 and under"]];
 
   return (
@@ -147,29 +150,27 @@ export default function TrainingBoard({ squad, training, season, matchday, level
         <GameMenu />
       </header>
 
-      <section className="tcg-board" aria-label="Training places">
-        {TYPES.map((t) => {
-          const run = running.find((r) => posOf(r.player_id) === t.pos);
+      <section className="tcg-board" aria-label="Training stations">
+        {stations.map((run, i) => {
           const p = run ? byId.get(run.player_id) : undefined;
           const end = run ? finishesAt(run) : null;
           const share = end && now ? Math.min(1, Math.max(0, 1 - (end - now) / TRAIN_MS)) : 0;
-          const n = squad.filter((x) => x.position === t.pos).length;
           const prog = p ? progressOf(finished[p.id] ?? 0) : 0;
           const wait = p ? Math.min(1 - prog, pendingGain[p.id] ?? 0) : 0;
           return (
             <button
-              key={t.pos}
+              key={i}
               type="button"
-              className={`tcg-slot is-${t.pos.toLowerCase()} ${p ? "is-run" : "is-free"}`}
+              className={`tcg-slot ${p ? `is-run is-${p.position.toLowerCase()}` : "is-free"}`}
               disabled={!!p || matchday === null}
-              onClick={() => { onClearProblem(); setFilter("ALL"); setSel(t.pos); }}
-              aria-label={p ? `${t.title}: ${p.name} is training` : `Choose a ${t.title.toLowerCase().replace(/s$/, "")}`}
+              onClick={() => { onClearProblem(); setFilter("ALL"); setPosFilter("ALL"); setSel(i); }}
+              aria-label={p ? `Station ${i + 1}: ${p.name} is training` : `Station ${i + 1}, free: choose any player`}
             >
               <span className="tcg-slot-head">
-                <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">{posIcon(t.pos)}</svg>
-                <b className="tcg-code">{t.pos}</b>
-                <strong>{t.title}</strong>
-                <em>{n}</em>
+                {p ? <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">{posIcon(p.position)}</svg> : null}
+                <b className="tcg-code">{i + 1}</b>
+                <strong>{p ? POS_LABEL[p.position] : "Open station"}</strong>
+                <em>{p ? `${p.age}y` : ""}</em>
               </span>
               {p ? (
                 <>
@@ -211,17 +212,22 @@ export default function TrainingBoard({ squad, training, season, matchday, level
         ) : (
           <>
             <span className="tcg-key"><i className="d" /> progress now <i className="l" /> this session adds</span>
-            <span>Tap a place to pick a player</span>
+            <span>Tap a station, then pick any player</span>
           </>
         )}
       </footer>
 
-      {open && (
+      {openStation !== null && (
         <div className="tcg-sheet-bg" onClick={() => setSel(null)}>
-          <section className="tcg-sheet" role="dialog" aria-label={`Choose ${open.title}`} onClick={(e) => e.stopPropagation()}>
+          <section className="tcg-sheet" role="dialog" aria-label={`Choose a player for station ${openStation}`} onClick={(e) => e.stopPropagation()}>
             <header>
-              <h2>{open.title}</h2>
-              <div className="tcg-filters" role="group" aria-label="Filter by age">
+              <h2>Station {openStation}</h2>
+              <div className="tcg-filters" role="group" aria-label="Filter by position">
+                {POS_FILTERS.map((k) => (
+                  <button key={k} type="button" aria-pressed={posFilter === k} onClick={() => setPosFilter(k)}>{k === "ALL" ? "All" : k}</button>
+                ))}
+              </div>
+              <div className="tcg-filters is-age" role="group" aria-label="Filter by age">
                 {chips.map(([id, label]) => (
                   <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>
                 ))}
@@ -247,7 +253,7 @@ export default function TrainingBoard({ squad, training, season, matchday, level
                       </span>
                       <span className="tcg-who">
                         <strong>{p.name}</strong>
-                        <small><i className="tcg-phase">{ph === "rising" ? "Rising" : ph === "prime" ? "Prime" : "Declining"}</i>{p.age} years old</small>
+                        <small><i className={`tcg-pos is-${p.position.toLowerCase()}`}>{p.position}</i><i className="tcg-phase">{ph === "rising" ? "Rising" : ph === "prime" ? "Prime" : "Declining"}</i>{p.age} years old</small>
                         <span className="tcg-prog" aria-hidden="true">
                           <em className="is-done" style={{ width: `${prog * 100}%` }} />
                           <em className="is-wait" style={{ width: `${done * 100}%` }} />
@@ -258,9 +264,9 @@ export default function TrainingBoard({ squad, training, season, matchday, level
                   </li>
                 );
               })}
-              {rows.length === 0 && <li className="tcg-none">No players here{filter === "YOUNG" ? " aged 23 or under" : ""}.</li>}
+              {rows.length === 0 && <li className="tcg-none">No players here{posFilter !== "ALL" ? ` at ${POS_LABEL[posFilter]}` : ""}{filter === "YOUNG" ? " aged 23 or under" : ""}.</li>}
             </ul>
-            <p className="tcg-legend"><i className="d" /> his progress now <i className="l" /> what this session adds</p>
+            <p className="tcg-legend">Any player can take this station · <i className="d" /> his progress now <i className="l" /> what this session adds</p>
           </section>
         </div>
       )}
