@@ -11,15 +11,12 @@ import { pickScorers, rng } from "@/lib/football/goals";
 import type { Player } from "@/lib/football/squads";
 
 export type Style = "attack" | "balanced" | "defend";
-export const MAX_SUBS = 3;
 
 export type Revised = { events: MatchEvent[]; home_score: number; away_score: number };
 
 export function reviseSecondHalf(o: {
   events: MatchEvent[];
   myIsHome: boolean;
-  /** rating change of the new eleven, already scaled for half a match */
-  delta: number;
   style: Style;
   seed: string;
   myClub: string;
@@ -53,14 +50,6 @@ export function reviseSecondHalf(o: {
       assistId: who?.assist?.id,
     });
   };
-
-  // better players on the pitch: more for us, or fewer against
-  const gain = Math.min(0.8, Math.abs(o.delta) * 0.1);
-  const rounds = Math.abs(o.delta) > 5 ? 2 : 1;
-  for (let i = 0; i < rounds; i++) {
-    if (o.delta > 0.2) (r() < gain ? add(mine) : r() < gain * 0.6 && remove(theirs));
-    else if (o.delta < -0.2) (r() < gain ? add(theirs) : r() < gain * 0.6 && remove(mine));
-  }
 
   if (o.style === "attack") {
     if (r() < 0.34) add(mine);

@@ -61,7 +61,6 @@ type Props = {
   /** the manager picks how the second half is played; he does not make substitutions */
   halftime?: {
     clubId: string;
-    starters: Player[];
     apply: (change: HalftimeChange, now: Revised) => Revised | Promise<Revised>;
   };
 };
@@ -425,7 +424,6 @@ export function Match({
   const [voided, setVoided] = useState(false);
   const [stage, setStage] = useState<"kick" | "run" | "build" | "break" | "result" | "shoot" | "end">(reduced ? "end" : "kick");
   const [skipped, setSkipped] = useState(reduced);
-  const [subs, setSubs] = useState<Moment[]>([]);
   const [log, setLog] = useState<Said[]>([]);
   const [now, setNow] = useState<Said | null>(null);
   const [voice, setVoice] = useState(Boolean(opts?.voice));
@@ -605,20 +603,7 @@ export function Match({
       try {
         const revised = await halftime.apply(change, { events: data.events, home_score: data.homeScore, away_score: data.awayScore });
         setData({ events: revised.events, homeScore: revised.home_score, awayScore: revised.away_score });
-        // who came on for whom, listed at the break
-        const before = new Set(halftime.starters.map((p) => p.id));
-        const after = new Set(change.starters.map((p) => p.id));
-        const ins = change.starters.filter((p) => !before.has(p.id));
-        const outs = halftime.starters.filter((p) => !after.has(p.id));
-        const used = new Set<string>();
-        setSubs(
-          ins.map((p, n) => {
-            const out = outs.find((o) => o.position === p.position && !used.has(o.id)) ?? outs.find((o) => !used.has(o.id)) ?? outs[n];
-            if (out) used.add(out.id);
-            return { minute: 45.5 + n * 0.01, kind: "sub" as const, team: myIsHome ? ("home" as const) : ("away" as const), player: p.name, pid: p.id, out: out?.name };
-          })
-        );
-        say(change.subs ? `تغييرات في الشوط التاني! ${change.subs} ${change.subs > 1 ? "تبديلات" : "تبديل"} ومدرب ${myIsHome ? homeName : awayName} بيغيّر شكل الماتش.` : "المدرب غيّر الأسلوب للشوط التاني!");
+        say("المدرب غيّر الأسلوب للشوط التاني!");
       } catch {
         /* the match goes on as it was */
       }
@@ -656,8 +641,8 @@ export function Match({
   }, [done, current, stage, cursor, voided]);
 
   const feedMoments = useMemo(
-    () => [...moments.slice(0, revealed), ...(revealed > moments.findIndex((m) => m.kind === "half") ? subs : [])].sort((a, b) => a.minute - b.minute),
-    [moments, revealed, subs]
+    () => moments.slice(0, revealed),
+    [moments, revealed]
   );
 
   return (
@@ -666,7 +651,6 @@ export function Match({
       <div className="bc-flash" aria-hidden="true" key={`f${goalCount}`} />
       {onBreak && halftime && (
         <HalftimePanel
-          starters={halftime.starters}
           score={`${homeName} ${homeGoals}-${awayGoals} ${awayName}`}
           onApply={(c) => applyHalftime(c)}
           onSkip={() => applyHalftime(null)}

@@ -8,10 +8,9 @@
 
 import { useState } from "react";
 import type { Style } from "@/lib/football/halftime";
-import type { Player } from "@/lib/football/squads";
 import "./teamsheet.css";
 
-export type HalftimeChange = { starters: Player[]; style: Style; subs: number };
+export type HalftimeChange = { style: Style };
 
 const STYLES: { id: Style; label: string; note: string }[] = [
   { id: "attack", label: "All out attack", note: "More goals at both ends" },
@@ -20,12 +19,10 @@ const STYLES: { id: Style; label: string; note: string }[] = [
 ];
 
 export default function HalftimePanel({
-  starters,
   score,
   onApply,
   onSkip,
 }: {
-  starters: Player[];
   score: string;
   onApply: (c: HalftimeChange) => void;
   onSkip: () => void;
@@ -54,7 +51,7 @@ export default function HalftimePanel({
 
         <footer>
           <button type="button" className="ts-ghost" onClick={onSkip}>No changes</button>
-          <button type="button" className="gx-btn" onClick={() => onApply({ starters, style, subs: 0 })}>Start second half</button>
+          <button type="button" className="gx-btn" onClick={() => onApply({ style })}>Start second half</button>
         </footer>
       </div>
     </div>

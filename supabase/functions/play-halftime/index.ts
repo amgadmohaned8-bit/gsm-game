@@ -1,10 +1,10 @@
 // @ts-nocheck  (this file runs on Supabase with Deno, not in the Next.js build)
-// Supabase Edge Function "play-halftime": changes the second half of a match just played (substitutes and style), once per match, and saves the new score.
+// Supabase Edge Function "play-halftime": changes the second half of a match just played (style only), once per match, and saves the new score.
 // Before deploying run:  node scripts/build-edge.mjs
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { replayFixture } from "../_shared/src/lib/football/matchday.ts";
-import { reviseSecondHalf, MAX_SUBS } from "../_shared/src/lib/football/halftime.ts";
-import { bonusFor, currentLineup, loadSim } from "../_shared/src/lib/football/strength.ts";
+import { reviseSecondHalf } from "../_shared/src/lib/football/halftime.ts";
+import { currentLineup, loadSim } from "../_shared/src/lib/football/strength.ts";
 import { availableSquad } from "../_shared/src/lib/football/availability.ts";
 import { squadOf } from "../_shared/src/lib/football/squads.ts";
 import { allClubs } from "../_shared/src/lib/football/leagueClubs.ts";
@@ -50,8 +50,7 @@ async function handle(req: Request): Promise<Response> {
   const body = await req.json().catch(() => ({}));
   const matchId = String(body.match_id ?? "");
   const style = ["attack", "balanced", "defend"].includes(body.style) ? body.style : "balanced";
-  const ids: string[] = Array.isArray(body.starters) ? body.starters.map(String) : [];
-  if (!matchId || ids.length !== 11 || new Set(ids).size !== 11) return reply(400, { error: "Bad request." });
+  if (!matchId) return reply(400, { error: "Bad request." });
 
   const { data: contract } = await asUser.from("manager_contracts").select("selected_club, selected_league, room_id").eq("user_id", user.id).maybeSingle();
   if (!contract?.selected_club) return reply(403, { error: "No club." });
@@ -73,30 +72,22 @@ async function handle(req: Request): Promise<Response> {
   const squad = sim.squads?.[myClub] ?? squadOf(myClub);
   const day = { key: leagueKey, season: match.season, matchday: match.matchday };
   const eleven = currentLineup(user.id, myClub, squad, day).starters;
-  const fit = availableSquad(squad, day.key, day.season, day.matchday);
-  const pool = new Map(fit.map((p) => [p.id, p]));
-  const chosen = ids.map((id) => pool.get(id));
-  if (chosen.some((p) => !p)) return reply(400, { error: "A chosen player is not available." });
-  const before = new Set(eleven.map((p) => p.id));
-  if (ids.filter((id) => !before.has(id)).length > MAX_SUBS) return reply(400, { error: "At most three substitutes." });
-
   // one set of changes per match, kept by the server
   const { error: used } = await admin.from("halftime_used").insert({ user_id: user.id, match_id: matchId });
   if (used) return reply(409, { error: used.code === "23505" ? "The half-time changes were already made." : "Could not save the changes." });
 
   const home = match.home_club === myClub;
   const opp = home ? match.away_club : match.home_club;
-  const base = replayFixture(match, leagueKey, sim);
-  const delta = (bonusFor(chosen as any, myClub) - bonusFor(eleven, myClub)) * 0.6;
+  // Use the original played events (including automatic subs), not a new XI from the request.
+  const events = match.events?.length ? match.events : replayFixture(match, leagueKey, sim).events;
   const nameOf = (id: string) => allClubs.find((c) => c.id === id)?.name ?? id;
   const revised = reviseSecondHalf({
-    events: base.events,
+    events,
     myIsHome: home,
-    delta,
     style,
-    seed: `${leagueKey}|${match.season}|${match.matchday}|${match.home_club}|${match.away_club}|ht|${ids.join(",")}|${style}`,
+    seed: `${leagueKey}|${match.season}|${match.matchday}|${match.home_club}|${match.away_club}|ht|${eleven.map((p) => p.id).join(",")}|${style}`,
     myClub,
-    myEleven: chosen as any,
+    myEleven: eleven,
     mySquad: squad,
     theirSquad: availableSquad(squadOf(opp), day.key, day.season, day.matchday),
     clubName: { mine: nameOf(myClub), theirs: nameOf(opp) },

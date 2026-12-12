@@ -74,8 +74,8 @@ export async function friendlyOnServer(client: SupabaseClient, season: string, s
 }
 
 /** The half-time changes decided by the server ("play-halftime"), once per match. Null when it is not deployed yet. */
-export async function halftimeOnServer(client: SupabaseClient, matchId: string, starters: string[], style: string, prefs: Record<string, string>): Promise<Revised | null> {
-  const { data, error } = await client.functions.invoke("play-halftime", { body: { match_id: matchId, starters, style, prefs } });
+export async function halftimeOnServer(client: SupabaseClient, matchId: string, style: string, prefs: Record<string, string>): Promise<Revised | null> {
+  const { data, error } = await client.functions.invoke("play-halftime", { body: { match_id: matchId, style, prefs } });
   if (error) {
     const status = (error as { context?: { status?: number } }).context?.status;
     if (status === undefined || status === 404) return null;

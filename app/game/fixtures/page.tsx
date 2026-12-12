@@ -9,7 +9,7 @@ import { loadDeductions } from "@/lib/football/bank";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { myRoom, seasonRows } from "@/lib/football/rooms";
 import { sendFriendNotice } from "@/lib/football/friendlies";
-import { bonusFor, currentLineup, loadSim, withTimeout } from "@/lib/football/strength";
+import { currentLineup, loadSim, withTimeout } from "@/lib/football/strength";
 import { playOnServer, playRoundOnServer, halftimeOnServer, ownPrefs } from "@/lib/football/serverPlay";
 import { activeSeason, nextSeason, seasonLabel } from "@/lib/football/season";
 import { isCafCup } from "@/lib/football/africa";
@@ -408,20 +408,17 @@ export default function FixturesPage() {
     const opp = home ? match.away_club : match.home_club;
     return {
       clubId: myClub,
-      starters: eleven,
-      apply: async (change: { starters: Player[]; style: "attack" | "balanced" | "defend"; subs: number }, now: Revised) => {
+      apply: async (change: { style: "attack" | "balanced" | "defend" }, now: Revised) => {
         // the server redraws the second half and saves the new score (once per match)
-        const served = await withTimeout(halftimeOnServer(supabase, match.id, change.starters.map((p) => p.id), change.style, ownPrefs(userId)), 25000);
+        const served = await withTimeout(halftimeOnServer(supabase, match.id, change.style, ownPrefs(userId)), 25000);
         if (served) return served;
-        const delta = (bonusFor(change.starters, myClub) - bonusFor(eleven, myClub)) * 0.6;
         const revised = reviseSecondHalf({
           events: now.events,
           myIsHome: home,
-          delta,
           style: change.style,
-          seed: `${day.key}|${season}|${match.matchday}|${match.home_club}|${match.away_club}|ht|${change.starters.map((p) => p.id).join(",")}|${change.style}`,
+          seed: `${day.key}|${season}|${match.matchday}|${match.home_club}|${match.away_club}|ht|${eleven.map((p) => p.id).join(",")}|${change.style}`,
           myClub,
-          myEleven: change.starters,
+          myEleven: eleven,
           mySquad: squad,
           theirSquad: availableSquad(squadOf(opp), day.key, day.season, day.matchday),
           clubName: { mine: clubOf(myClub)?.name ?? myClub, theirs: clubOf(opp)?.name ?? opp },
