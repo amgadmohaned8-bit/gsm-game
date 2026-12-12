@@ -865,28 +865,14 @@ html .lg .lg-aura.is-on {
 }
 
 /* ============================================================
-   Part 9 - hotfix: the no-scroll lock stays only on the screens that fit
+   Part 9 - retired 2026-12-12
+   This block unpinned html, body, .gsm-teal and main on every screen that was
+   not Lineups or the league picker, at phone sizes and in short landscape. That
+   is what made those screens grow past the stage and clip instead of scrolling
+   in their own column, so the stage rules in shell.css could never take hold.
+   The stage is the screen now: the document stays pinned everywhere and the
+   page's main column is the one scroller.
    ============================================================ */
-@media (max-width: 760px), (orientation: landscape) and (max-height: 430px) {
-  html:not(:has(main.lu)):not(:has(.lg)),
-  body:not(:has(main.lu)):not(:has(.lg)) {
-    height: auto !important;
-    max-height: none !important;
-    overflow: visible !important;
-    overflow-y: auto !important;
-  }
-  html:not(:has(main.lu)):not(:has(.lg)) .gsm-teal {
-    height: auto !important;
-    min-height: 100dvh !important;
-    max-height: none !important;
-    overflow: visible !important;
-  }
-  html:not(:has(main.lu)):not(:has(.lg)) main:not(.mt) {
-    height: auto !important;
-    max-height: none !important;
-    overflow: visible !important;
-  }
-}
 
 /* ============================================================
    Part 10 - the Egyptian Premier League badge

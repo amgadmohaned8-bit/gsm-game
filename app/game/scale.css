@@ -18,14 +18,8 @@
   html .gsm-teal > main .zd-body { flex: none !important; grid-template-rows: max-content !important; grid-auto-rows: max-content !important; align-items: start !important; }
 }
 
-/* Lineups pins itself to the stage height. It scrolls now: the pitch keeps its
-   size, the page grows under it, and no card is squeezed into a shorter box. */
-html .gsm-teal > main.lu {
-  height: auto !important;
-  min-height: 100dvh;
-  max-height: none !important;
-  overflow: visible !important;
-}
+/* Lineups stays inside the stage: the pitch takes the height that is left and
+   the bench scrolls in its own column, so no card is cut at the frame edge. */
 html .gsm-teal > main.lu .lu-pitch {
   max-height: none !important;
   height: auto;
@@ -34,12 +28,4 @@ html .gsm-teal > main.lu .lu-pitch {
 /* a blurb that opens on the active league card keeps all of its lines */
 html .gsm-teal .lg-card.is-active .lg-blurb { max-height: 260px; }
 
-/* the league picker pins itself to the window; in portrait its last card was
-   being cut off. It scrolls like the rest now. */
-html .gsm-teal > main.lg {
-  height: auto !important;
-  min-height: 100svh;
-  max-height: none !important;
-  overflow-y: visible !important;
-  overflow-x: clip !important;
-}
+/* the league picker scrolls inside the stage like every other long screen */
