@@ -9,6 +9,7 @@
  */
 
 import { clubsOfLeague, leagueOfClub } from "@/lib/football/leagueClubs";
+import { leagueRounds } from "@/lib/football/leagueGate";
 import { getRating } from "@/lib/football/matchSim";
 
 export type BoardMatch = {
@@ -166,13 +167,13 @@ export function evaluateBoard(all: BoardMatch[], clubId: string, appointedAt?: s
       }
       // how far off he is, measured against the season he has left to close it: a place
       // gained every three matches is a fair rate, so a gap a run can still eat is not a failure
-      const left = Math.max(0, 38 - mine.length);
+      const left = Math.max(0, leagueRounds(leagueOfClub(clubId)) - mine.length);
       const reachable = Math.max(0, position - o.target - left * 0.35);
       const status = mine.length < 4 ? "on-track" : reachable <= 0 ? "on-track" : reachable <= Math.max(3, left * 0.5) ? "at-risk" : "failed";
       return { ...o, value: position, status } as BoardReport["objectives"][number];
     }
     if (o.kind === "wins") {
-      const left = 38 - mine.length;
+      const left = leagueRounds(leagueOfClub(clubId)) - mine.length;
       const status = wins >= winsGoal ? "done" : seasonOver ? "failed" : wins + left < winsGoal ? "failed" : wins + left * 0.55 < winsGoal ? "at-risk" : "on-track";
       return { ...o, value: wins, status } as BoardReport["objectives"][number];
     }

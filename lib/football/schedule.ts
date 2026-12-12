@@ -114,26 +114,31 @@ export function cupKickoff(first: Date, roundNo: number): Date {
 }
 
 /**
- * Builds the 380 fixtures of a 20-club season (circle method), each with
- * its kickoff. Matchdays 20-38 repeat 1-19 with the venues swapped.
+ * Builds a season's fixtures for any even number of clubs (circle method), each
+ * with its kickoff. The first half is every club against every other once; the
+ * second half repeats those pairings with the venues swapped, so a twenty-club
+ * league is 38 matchdays and an eighteen-club league is 34.
  *
  * Who hosts alternates per club. A club that played away last time hosts the
  * next one, and when both clubs of a pairing want to host, the club with fewer
- * home matches so far takes it. So every club plays 9 or 10 of its 19
- * first-half matches at home (19 of 38 over the season), nobody is left with a
- * long run of home or away matches, and no club is home (or away) every week.
+ * home matches so far takes it. So nobody is left with a long run of home or
+ * away matches, and no club is home (or away) every week.
  */
-export function buildSeasonFixtures(
+export function buildFixturesForTeams(
+  teams: string[],
   userId: string,
   leagueId: string,
   season: string,
   first: Date = firstKickoff()
 ): ScheduledFixture[] {
-  const teams = clubsOfLeague(leagueId).map((club) => club.id);
-
-  if (teams.length !== 20 || new Set(teams).size !== 20) {
-    throw new Error("لازم يكون عندك 20 نادي مختلف بالضبط.");
+  const n = teams.length;
+  if (n < 4 || n % 2 !== 0 || new Set(teams).size !== n) {
+    throw new Error("لازم يكون عدد الأندية زوجياً ومختلف.");
   }
+  /** rounds in the first half: 19 for twenty clubs, 17 for eighteen */
+  const half = n - 1;
+  /** matches in one matchday: 10 for twenty clubs, 9 for eighteen */
+  const perRound = n / 2;
 
   const rotation = [...teams];
   const firstHalf: ScheduledFixture[] = [];
@@ -155,12 +160,12 @@ export function buildSeasonFixtures(
     return teams.indexOf(a) <= teams.indexOf(b) ? a : b;
   };
 
-  for (let round = 1; round <= 19; round++) {
+  for (let round = 1; round <= half; round++) {
     const kickoff = matchdayKickoff(first, round).toISOString();
 
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < perRound; i++) {
       const a = rotation[i];
-      const b = rotation[19 - i];
+      const b = rotation[n - 1 - i];
       const home = host(a, b);
       const away = home === a ? b : a;
 
@@ -188,13 +193,23 @@ export function buildSeasonFixtures(
 
   const secondHalf = firstHalf.map((match) => ({
     ...match,
-    matchday: match.matchday + 19,
+    matchday: match.matchday + half,
     home_club: match.away_club,
     away_club: match.home_club,
-    kickoff_at: matchdayKickoff(first, match.matchday + 19).toISOString(),
+    kickoff_at: matchdayKickoff(first, match.matchday + half).toISOString(),
   }));
 
   return [...firstHalf, ...secondHalf];
+}
+
+/** A league's own season, from the clubs the league says it has. */
+export function buildSeasonFixtures(
+  userId: string,
+  leagueId: string,
+  season: string,
+  first: Date = firstKickoff()
+): ScheduledFixture[] {
+  return buildFixturesForTeams(clubsOfLeague(leagueId).map((club) => club.id), userId, leagueId, season, first);
 }
 
 /** "Sat 8 Nov, 7:00 pm" in Cairo time. */
