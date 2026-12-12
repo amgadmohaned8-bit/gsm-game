@@ -138,6 +138,38 @@ export default function ContinentalPage() {
     return () => { off = true; };
   }, [setup?.room_id, userId]);
 
+  // the room's campaign opens when the first manager in it finishes his league season, not the slowest
+  const [roomDone, setRoomDone] = useState<number | null>(null);
+  useEffect(() => {
+    const roomId = setup?.room_id;
+    const league = manager?.selected_league;
+    const season = setup?.season;
+    if (!roomId || !league || !season || !userId) return;
+    let off = false;
+    void (async () => {
+      const { data } = await supabase.from("room_members").select("user_id").eq("room_id", roomId);
+      const ids = ((data ?? []) as { user_id: string }[]).map((r) => r.user_id);
+      if (!ids.length) {
+        if (!off) setRoomDone(0);
+        return;
+      }
+      const counts = await Promise.all(
+        ids.map((id) =>
+          supabase
+            .from("league_matches")
+            .select("id", { count: "exact", head: true })
+            .eq("user_id", id)
+            .eq("league_id", league)
+            .eq("season", season)
+            .eq("status", "completed")
+        )
+      );
+      const best = counts.reduce((most, c) => Math.max(most, c.count ?? 0), 0);
+      if (!off) setRoomDone(best);
+    })();
+    return () => { off = true; };
+  }, [setup?.room_id, setup?.season, manager?.selected_league, userId]);
+
   const myClub = (setup?.room_id ? roomClub : "") || setup?.club_id || "";
   const cup = setup ? cafCup(setup.comp_id) : undefined;
   const standalone = setup?.source === "standalone";
@@ -146,7 +178,8 @@ export default function ContinentalPage() {
   const next = status?.next ?? null;
   // the CAF rounds open once the league season is over, not on a matchday count
   const unlockAt = leagueRounds(manager?.selected_league);
-  const ready = !!next && (standalone || leagueSeasonOver(progress, manager?.selected_league));
+  const roomReady = !!setup?.room_id && roomDone !== null && roomDone >= unlockAt;
+  const ready = !!next && (standalone || (setup?.room_id ? roomReady : leagueSeasonOver(progress, manager?.selected_league)));
   const finished = !!status?.final;
   const mySquad = useMemo(() => [...(live && live.length ? live : squadOf(myClub))].sort((a, b) => b.rating - a.rating), [myClub, live]);
 
@@ -269,7 +302,7 @@ export default function ContinentalPage() {
               {!ready && (
                 <p className="cn-lock">
                   {setup?.room_id
-                    ? `This round is the room's, not one manager's. It opens when the first manager in your room finishes his league season. You have played ${progress} of ${unlockAt} league matches.`
+                    ? `This round is the room's, not one manager's. It opens when the first manager in your room finishes his league season. The furthest anyone in the room has reached is ${roomDone ?? 0} of ${unlockAt} league matches; you are on ${progress}.`
                     : `League matches played: ${progress} of ${unlockAt}. Your league season has to finish before this round opens.`}
                 </p>
               )}
