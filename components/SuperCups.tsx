@@ -91,8 +91,9 @@ export default function SuperCups({ userId, season, leagueId, myClub }: Props) {
         leagueId
       );
       setFour(table.slice(0, 4).map((r, i) => ({ clubId: r.clubId, place: i + 1, points: r.points })));
-    } catch {
-      setError("Could not load the super cups.");
+    } catch (e) {
+      console.error("Super cup load failed:", e);
+      setError(`Could not load the super cups: ${e instanceof Error ? e.message : String(e)}`);
     }
   }, [userId, season, leagueId, isEgypt]);
 
@@ -107,8 +108,9 @@ export default function SuperCups({ userId, season, leagueId, myClub }: Props) {
       if (which === "caf") await playCafSuper(supabase, userId, season, myClub);
       else await playEgyptianSuper(supabase, userId, season, myClub);
       await load();
-    } catch {
-      setError("That match could not be played. Try again.");
+    } catch (e) {
+      console.error("Super cup play failed:", e);
+      setError(`That match could not be played: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setBusy("");
     }
