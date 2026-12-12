@@ -34,7 +34,7 @@ export type SimContext = {
   /** the penalty taker the manager chose (player id) */
   penalty?: string;
   /** the formation and eleven the manager fields */
-  xi?: { formation: string; ids: string[] };
+  xi?: { formation: string; ids: string[]; bench?: string[] };
 };
 
 export const MAX_BONUS = 20;
@@ -82,8 +82,46 @@ export function savedEleven(saved: unknown, squad: Player[]): { formation: Forma
   return { formation, starters: out };
 }
 
+/**
+ * The seven on the bench: the manager's own when he has picked one, otherwise one goalkeeper and two of
+ * every other line, best first. Only men who can play today are on it.
+ */
+function benchFor(userId: string, clubId: string, squad: Player[], starters: Player[], pool: Player[]): Player[] {
+  const shape: Record<Position, number> = { GK: 1, DF: 2, MF: 2, FW: 2 };
+  const inXi = new Set(starters.map((p) => p.id));
+  const canPlay = new Map(pool.map((p) => [p.id, p]));
+  let saved: string[] = [];
+  try {
+    const row = JSON.parse(localStorage.getItem(`gsm-lineup:${userId}:${clubId}`) ?? "null");
+    if (Array.isArray(row?.bench)) saved = (row.bench as unknown[]).filter((id): id is string => typeof id === "string");
+  } catch {
+    /* the derived seven */
+  }
+  const count: Record<Position, number> = { GK: 0, DF: 0, MF: 0, FW: 0 };
+  const out: Player[] = [];
+  for (const id of saved) {
+    const p = canPlay.get(id);
+    if (!p || inXi.has(p.id) || out.includes(p)) continue;
+    if (count[p.position] >= shape[p.position]) continue;
+    count[p.position] += 1;
+    out.push(p);
+  }
+  if (out.length >= 7) return out.slice(0, 7);
+  const rest = squad
+    .filter((p) => canPlay.has(p.id) && !inXi.has(p.id) && !out.includes(p))
+    .sort((a, b) => b.rating - a.rating);
+  for (const pos of ["GK", "DF", "MF", "FW"] as Position[]) {
+    for (const p of rest.filter((x) => x.position === pos)) {
+      if (out.length >= 7 || count[pos] >= shape[pos]) break;
+      count[pos] += 1;
+      out.push(p);
+    }
+  }
+  return out;
+}
+
 /** The formation and eleven for the next match: the saved lineup, with injured or banned players replaced. */
-export function currentLineup(userId: string, clubId: string, squad: Player[], day?: DayCtx): { formation: FormationName; starters: Player[] } {
+function currentLineupBase(userId: string, clubId: string, squad: Player[], day?: DayCtx): { formation: FormationName; starters: Player[] } {
   const pool = day && !day.noAbsence ? availableSquad(squad, day.key, day.season, day.matchday) : squad;
   const ok = new Set(pool.map((p) => p.id));
   try {
@@ -104,6 +142,13 @@ export function currentLineup(userId: string, clubId: string, squad: Player[], d
     /* the best eleven is fine */
   }
   return { formation: "4-3-3", starters: bestEleven(pool, "4-3-3") };
+}
+
+/** The eleven and the seven behind it, ready for a match. */
+export function currentLineup(userId: string, clubId: string, squad: Player[], day?: DayCtx): { formation: FormationName; starters: Player[]; bench: Player[] } {
+  const base = currentLineupBase(userId, clubId, squad, day);
+  const pool = day && !day.noAbsence ? availableSquad(squad, day.key, day.season, day.matchday) : squad;
+  return { ...base, bench: benchFor(userId, clubId, squad, base.starters, pool) };
 }
 
 /**
@@ -168,7 +213,7 @@ export async function loadSim(
   opts: { userId: string; clubId: string; roomId?: string | null; season: string; matchday: number | null; leagueId?: string | null; friendly?: boolean }
 ): Promise<SimContext> {
   const bonus: Record<string, number> = {};
-  let xi: { formation: string; ids: string[] } | undefined;
+  let xi: { formation: string; ids: string[]; bench?: string[] } | undefined;
   let squads: Squads | undefined;
   let fitness: Record<string, number> = {};
   try {
@@ -183,7 +228,7 @@ export async function loadSim(
     const day = opts.matchday !== null ? { key: opts.roomId ?? opts.userId, season: opts.season, matchday: opts.matchday, fit: fitness, noAbsence: !!opts.friendly } : undefined;
     bonus[opts.clubId] = strengthBonus(opts.userId, opts.clubId, state.squads[opts.clubId] ?? [], day);
     const lu = currentLineup(opts.userId, opts.clubId, mySquad, day);
-    xi = { formation: lu.formation, ids: lu.starters.map((p) => p.id) };
+    xi = { formation: lu.formation, ids: lu.starters.map((p) => p.id), bench: lu.bench.map((p) => p.id) };
   } catch {
     bonus[opts.clubId] = 0;
   }

@@ -400,6 +400,7 @@ export function Match({
       else if (e.type === "disallowed" && e.team) list.push({ minute: e.minute, kind: "disallowed", team: e.team, player: e.player, pid: e.playerId });
       else if (e.type === "pen_miss" && e.team) list.push({ minute: e.minute, kind: e.saved ? "save" : "chance", team: e.team, pen: true });
       else if (e.type === "foul" && e.team) list.push({ minute: e.minute + 0.2, kind: "foul", team: e.team === "home" ? "away" : "home", card: e.card, by: e.player, pid: e.playerId });
+      else if (e.type === "sub" && e.team) list.push({ minute: e.minute, kind: "sub", team: e.team, player: e.player, pid: e.playerId, out: e.out, outPid: e.outId });
       else if ((e.type === "chance" || e.type === "save") && extras < 4) {
         extras++;
         list.push({ minute: e.minute, kind: e.type, team: pick(["home", "away"] as const, `${seedBase}|${idx}`) });
