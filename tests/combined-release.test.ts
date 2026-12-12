@@ -35,6 +35,10 @@ for (const engine of [simulateFixture, serverFixture]) {
     const friendly = engine({ ...opts, leagueKey: "friendly|test" });
     assert(!friendly.events.some((x) => x.card || x.type === "sub"));
     assert.deepEqual(friendly.events.at(-1)?.lineups?.home.ids, starters);
+    for (const event of friendly.events.filter((x) => (x.type === "goal" || x.type === "disallowed") && x.team === "home")) {
+      assert(!event.playerId || starters.includes(event.playerId));
+      assert(!event.assistId || starters.includes(event.assistId));
+    }
     assert.deepEqual(friendly.events.at(-1)?.lineups?.home.bench, bench);
     const league = engine({ ...opts, leagueKey: "league|test" });
     const actual = league.events.at(-1)?.lineups?.home.bench ?? [];

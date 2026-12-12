@@ -301,8 +301,8 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   const awayAvail = eligible(key.awayClub);
   const homeLu = lineupFor(key.homeClub, homeAvail, key.homeXi);
   const awayLu = lineupFor(key.awayClub, awayAvail, key.awayXi);
-  const homeWho = pickScorers(homeAvail, homeGoals, `${seedKey}|h`, homeLu.xi, homePlay);
-  const awayWho = pickScorers(awayAvail, awayGoals, `${seedKey}|a`, awayLu.xi, awayPlay);
+  const homeWho = pickScorers(friendly ? homeLu.xi : homeAvail, homeGoals, `${seedKey}|h`, homeLu.xi, homePlay);
+  const awayWho = pickScorers(friendly ? awayLu.xi : awayAvail, awayGoals, `${seedKey}|a`, awayLu.xi, awayPlay);
 
   const goalEvent = (team: "home" | "away", name: string, who: ReturnType<typeof pickScorers>[number] | undefined): MatchEvent => ({
     minute: 5 + Math.floor(rng() * 85),
@@ -324,7 +324,7 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
     const g = events.find((e) => e.type === "goal" && e.team === s);
     const takerId = s === "home" ? key.homePen : key.awayPen;
     const taker = takerId ? (pool[s === "home" ? key.homeClub : key.awayClub] ?? []).find((x) => x.id === takerId) : undefined;
-    const takerOk = taker && (friendly || !absenceOn(key.leagueKey, key.season, taker.id, key.matchday)) && taker.position !== "GK";
+    const takerOk = taker && (friendly ? (s === "home" ? homeLu.xi : awayLu.xi).some((p) => p.id === taker.id) : !absenceOn(key.leagueKey, key.season, taker.id, key.matchday)) && taker.position !== "GK";
     if (g && takerOk) { g.player = taker.name; g.playerId = taker.id; }
     if (g) { g.pen = true; g.assist = undefined; g.assistId = undefined; g.text = `GOAL from the penalty spot! ${g.player ?? ""} (${nameOfSide(s)})`.replace("!  ", "! "); }
   }
@@ -352,7 +352,7 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   const vr = createRng(seedFromString([key.leagueKey, key.season, key.matchday, key.homeClub, key.awayClub, "var"].join("|")));
   if (vr() < 0.14) {
     const s: Side = vr() < 0.5 ? "home" : "away";
-    const attackers = eligible(s === "home" ? key.homeClub : key.awayClub).filter((p) => p.position === "FW" || p.position === "MF");
+    const attackers = (friendly ? (s === "home" ? homeLu.xi : awayLu.xi) : eligible(s === "home" ? key.homeClub : key.awayClub)).filter((p) => p.position === "FW" || p.position === "MF");
     const who = attackers.length ? attackers[Math.floor(vr() * attackers.length)] : undefined;
     const why = vr() < 0.7 ? "offside" : "a foul in the build-up";
     events.push({ minute: 8 + Math.floor(vr() * 78), type: "disallowed", team: s, player: who?.name, playerId: who?.id, text: `Goal disallowed by VAR for ${why}${who ? `: ${who.name}` : ""} (${nameOfSide(s)}).` });
