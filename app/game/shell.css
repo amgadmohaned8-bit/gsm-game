@@ -138,3 +138,13 @@ html, html body {
   top: 0 !important;
   z-index: 30 !important;
 }
+
+/* the league picker paints its own full-height surface and was clipping its
+   own card rail: on this screen the column is the scroller like everywhere else */
+html .gsm-teal > main.lg {
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
