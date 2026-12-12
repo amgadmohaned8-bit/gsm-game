@@ -30,7 +30,8 @@ export function prizeFor(position: number, leagueId: string): number {
   // A title has to be worth reshaping a squad: 50 before the Egyptian scale, so 20 in his league.
   const base =
     position === 1 ? 50 : position === 2 ? 32 : position === 3 ? 24 : position === 4 ? 18 : position === 5 ? 12 : position === 6 ? 9 : position <= 10 ? 6 : position <= 15 ? 3 : 1.5;
-  const scale = baseLeague(leagueId) === "egyptian-premier-league" ? 0.4 : 1;
+  const base0 = baseLeague(leagueId);
+  const scale = base0 === "egyptian-premier-league" ? 0.4 : base0 === "bundesliga" ? 0.5 : 1;
   return Math.round(base * scale * 10) / 10;
 }
 
