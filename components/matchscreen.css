@@ -388,6 +388,8 @@
   .msf { max-height: none; min-height: 180px; }
   .msc-man figcaption { display: block; max-width: 84px; font-size: 10.5px; }
   .msc-line { font-size: 11.5px; }
+  /* one clean line in the upright bar: a half-drawn second line reads as broken */
+  .msc-line p { -webkit-line-clamp: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
