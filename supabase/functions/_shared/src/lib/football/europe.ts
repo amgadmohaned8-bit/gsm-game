@@ -68,6 +68,24 @@ export const EURO_STAGES = [
 
 /** In a league career round N opens after this many of your league matches. */
 export const EURO_UNLOCK = [4, 8, 12, 16, 19, 22, 25, 28, 30, 31, 32, 33, 34, 35, 36, 37, 38];
+/**
+ * In a league career, the matchdays after which a European round opens.
+ *
+ * A 38-matchday league keeps the ladder it has always had, so England and Egypt do not move.
+ * Any other length is derived: the same four early openings, then the remaining thirteen spread
+ * evenly to two matchdays before the end, so the last European round lands while the league run-in
+ * is still live rather than after the domestic season is over.
+ */
+export function euroUnlock(rounds: number): number[] {
+  if (rounds === 38) return [...EURO_UNLOCK];
+  const early = [4, 8, 12, 16];
+  const tail = EURO_UNLOCK.length - early.length; // thirteen
+  const last = Math.max(early[early.length - 1] + tail, rounds - 2);
+  const out = [...early];
+  for (let i = 0; i < tail; i++) out.push(Math.round(19 + (i * (last - 19)) / (tail - 1)));
+  return [...new Set(out)].sort((a, b) => a - b);
+}
+
 
 export type EuroMatch = {
   id: string;
