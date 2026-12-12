@@ -133,3 +133,36 @@ export async function saveAwards(client: SupabaseClient, args: { userId: string;
   if (error.code === "23505") return "exists";
   throw new Error(error.code === "42P01" ? "Season awards are not set up yet: run supabase/033_season_awards.sql first." : error.message);
 }
+
+/** Saves the money a club ends a season with, so the next season can open from it instead of the tier number. */
+export async function saveClosingBalance(
+  client: SupabaseClient,
+  args: { userId: string; leagueId: string; clubId: string; season: string; balance: number }
+): Promise<boolean> {
+  const { error } = await client
+    .from("season_awards")
+    .update({ closing_balance: Math.round(args.balance) })
+    .eq("user_id", args.userId)
+    .eq("league_id", args.leagueId)
+    .eq("club_id", args.clubId)
+    .eq("season", args.season);
+  return !error;
+}
+
+/** The balance that season ended with, or null when nothing is stored for it. */
+export async function loadClosingBalance(
+  client: SupabaseClient,
+  args: { userId: string; leagueId: string; clubId: string; season: string }
+): Promise<number | null> {
+  const { data, error } = await client
+    .from("season_awards")
+    .select("closing_balance")
+    .eq("user_id", args.userId)
+    .eq("league_id", args.leagueId)
+    .eq("club_id", args.clubId)
+    .eq("season", args.season)
+    .maybeSingle();
+  if (error) return null;
+  const value = Number((data as { closing_balance?: number | string | null } | null)?.closing_balance ?? NaN);
+  return Number.isFinite(value) ? value : null;
+}

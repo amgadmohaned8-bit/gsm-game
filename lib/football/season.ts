@@ -13,6 +13,12 @@ export function nextSeason(season: string): string {
   return Number.isFinite(start) ? `${start + 1}-${start + 2}` : FIRST_SEASON;
 }
 
+/** The season before this one: "2027-2028" -> "2026-2027". */
+export function previousSeason(season: string): string {
+  const start = parseInt(season.split("-")[0], 10);
+  return Number.isFinite(start) ? `${start - 1}-${start}` : FIRST_SEASON;
+}
+
 /** "2026-2027" -> "2026/27" */
 export function seasonLabel(season: string): string {
   const [a, b] = season.split("-");

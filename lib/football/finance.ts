@@ -142,6 +142,8 @@ export type LedgerEntry = {
 export type FinanceSummary = {
   tier: ClubTier;
   profile: TierProfile;
+  /** the balance carried in from last season, or null when this season opened from the tier number */
+  carried: number | null;
   opening: number;
   /** sales minus signings, already inside opening */
   transfersNet: number;
@@ -162,7 +164,9 @@ export function buildFinance(
   /** money in or out of the club through transfers (sales minus signings) */
   transfersNet = 0,
   /** what the honours paid this season: the league finish, the cup, the African cups, the super cups */
-  honours = 0
+  honours = 0,
+  /** the balance the club ended last season with; null when it has none stored and the tier number opens the season */
+  carried: number | null = null
 ): FinanceSummary {
   const tier = getTier(clubId);
   const p = tierProfiles[tier];
@@ -179,9 +183,11 @@ export function buildFinance(
 
   // Egyptian league: no gift, small 8M / mid 5M / big 3M. Other leagues are unchanged.
   const egyptOpening = { small: 8_000_000, mid: 5_000_000, elite: 3_000_000 } as const;
-  const opening = clubId && clubId in egyptTiers
+  const tierOpening = clubId && clubId in egyptTiers
     ? egyptOpening[egyptTiers[clubId]]
     : p.openingBalance + openingBonusAll + (openingExtra[clubId] ?? 0);
+  // money he ends a season with is money he starts the next one with
+  const opening = carried !== null && Number.isFinite(carried) ? carried : tierOpening;
   let balance = opening + transfersNet + honours;
   const incomeByType = { tv: 0, sponsors: 0, gate: 0, prize: 0, honours };
   const expensesByType = { wages: 0, operations: 0, bonuses: 0 };
@@ -242,6 +248,7 @@ export function buildFinance(
   return {
     tier,
     profile: p,
+    carried,
     opening: opening + transfersNet,
     transfersNet,
     balance,

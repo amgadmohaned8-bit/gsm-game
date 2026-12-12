@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { activeSeason } from "@/lib/football/season";
+import { activeSeason, previousSeason } from "@/lib/football/season";
+import { loadClosingBalance } from "@/lib/football/awards";
 import { honourIncome } from "@/lib/football/honours";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import {
@@ -62,6 +63,8 @@ export default function FinancesPage() {
   const [net, setNet] = useState(0);
   /** what the league finish, the cup, the African cups and the super cups paid this season */
   const [honours, setHonours] = useState(0);
+  /** the balance last season ended with, when there is one stored */
+  const [carried, setCarried] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [barsReady, setBarsReady] = useState(false);
 
@@ -105,12 +108,19 @@ export default function FinancesPage() {
         if (matchesError) throw matchesError;
         const ts = await loadTransferState(supabase, user.id, contract.selected_club, season, currentMatchday(matchData ?? []), contract.selected_league, true);
         const honour = await honourIncome(supabase, user.id, contract.selected_club, season, contract.selected_league).catch(() => ({ total: 0, lines: [] }));
+        const carriedIn = await loadClosingBalance(supabase, {
+          userId: user.id,
+          leagueId: contract.selected_league,
+          clubId: contract.selected_club,
+          season: previousSeason(season),
+        }).catch(() => null);
 
         if (!cancelled) {
           setManager(contract as ManagerData);
           setMatches((matchData ?? []) as FinanceMatch[]);
           setNet(ts.net);
           setHonours(honour.total);
+          setCarried(carriedIn);
         }
       } catch (err) {
         console.error("Finances loading error:", err);
@@ -137,8 +147,8 @@ export default function FinancesPage() {
   const club = clubs.find((item) => item.id === manager?.selected_club);
 
   const finance = useMemo(
-    () => (manager ? buildFinance(manager.selected_club, matches, net * 1_000_000, honours) : null),
-    [manager, matches, net, honours]
+    () => (manager ? buildFinance(manager.selected_club, matches, net * 1_000_000, honours, carried) : null),
+    [manager, matches, net, honours, carried]
   );
 
   const animatedBalance = useCountUp(finance?.balance ?? 0);

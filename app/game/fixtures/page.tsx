@@ -11,7 +11,12 @@ import { myRoom, seasonRows } from "@/lib/football/rooms";
 import { sendFriendNotice } from "@/lib/football/friendlies";
 import { bonusFor, currentLineup, loadSim, withTimeout } from "@/lib/football/strength";
 import { playOnServer, playRoundOnServer, halftimeOnServer, ownPrefs } from "@/lib/football/serverPlay";
-import { activeSeason, nextSeason, seasonLabel } from "@/lib/football/season";
+import { activeSeason, nextSeason, previousSeason, seasonLabel } from "@/lib/football/season";
+import { loadClosingBalance, saveClosingBalance } from "@/lib/football/awards";
+import { honourIncome } from "@/lib/football/honours";
+import { buildFinance } from "@/lib/football/finance";
+import { loadTransferState } from "@/lib/football/transfers";
+import { currentMatchday } from "@/lib/football/useTransfers";
 import { isCafCup } from "@/lib/football/africa";
 import { cupForPosition, cafCup, fetchCont, fetchContSetup, roundLabel as contRoundLabel } from "@/lib/football/continental";
 import { fetchCup, playCupRound, settleCup, recordCupWin, cupStatus, CUP_ROUNDS, type CupMatch, type PlayedCupRound } from "@/lib/football/cup";
@@ -563,6 +568,36 @@ export default function FixturesPage() {
         season,
         summarizeSeason(manager.selected_club, matches as never[])
       );
+
+      // what he ends this season with is what he starts the next one with
+      try {
+        const ts = await loadTransferState(
+          supabase,
+          userId,
+          manager.selected_club,
+          season,
+          currentMatchday(matches as never[]),
+          manager.selected_league,
+          true
+        );
+        const honour = await honourIncome(supabase, userId, manager.selected_club, season, manager.selected_league).catch(() => ({ total: 0, lines: [] }));
+        const carriedIn = await loadClosingBalance(supabase, {
+          userId,
+          leagueId: manager.selected_league,
+          clubId: manager.selected_club,
+          season: previousSeason(season),
+        });
+        const fin = buildFinance(manager.selected_club, matches as never[], ts.net * 1_000_000, honour.total, carriedIn);
+        await saveClosingBalance(supabase, {
+          userId,
+          leagueId: manager.selected_league,
+          clubId: manager.selected_club,
+          season,
+          balance: fin.balance,
+        });
+      } catch (err) {
+        console.error("Closing balance error:", err);
+      }
 
       const upcoming = nextSeason(season);
       const fixtures = await seasonRows(supabase, userId, manager.selected_league, upcoming, manager.room_id);
