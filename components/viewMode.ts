@@ -25,9 +25,9 @@ export function writeViewMode(mode: ViewMode) {
   }
 }
 
-/** The orientation the game is showing right now, from where it is being drawn. */
+/** The orientation the game is showing right now: the shape of the box it is drawn in.
+    Inside the stage frame that box is the stage itself, so a phone-shaped stage reads
+    portrait and the 720-tall stage reads landscape. */
 export function shownOrientation(): "landscape" | "portrait" {
-  const framed = window.self !== window.top;
-  if (framed) return "landscape";
   return window.innerWidth >= window.innerHeight ? "landscape" : "portrait";
 }
