@@ -145,7 +145,7 @@ export default function AfricaPage() {
                 <h2>{sharedCompName(comp.compId)}</h2>
                 <p>
                   {status === "open"
-                    ? "Opens when the table is complete: the top four of the room go through, 1st and 2nd here and 3rd and 4th to the Confederation Cup."
+                    ? comp.blurb
                     : `${entrants.length} clubs · ${ties.filter((t) => t.status === "completed").length} of ${ties.length} matches played`}
                 </p>
               </div>
