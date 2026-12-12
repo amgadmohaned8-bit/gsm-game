@@ -23,6 +23,7 @@ import { currentLineup, matchEffect } from "@/lib/football/strength";
 import { squadOf } from "@/lib/football/squads";
 import { planFor } from "@/lib/football/analyst";
 import { CUP_ROUNDS } from "@/lib/football/cup";
+import { cupTitle } from "@/lib/football/competitionNames";
 import { useTransfers } from "@/lib/football/useTransfers";
 import Link from "next/link";
 import GsmMark from "@/components/GsmMark";
@@ -90,7 +91,7 @@ export default function TacticsPage() {
           .order("round_no", { ascending: true })
           .limit(40);
         const tie = ((cupData ?? []) as { home_club: string; away_club: string; round_no: number; kickoff_at: string }[]).find((m) => m.home_club === clubId || m.away_club === clubId);
-        if (tie) cands.push({ club: tie.home_club === clubId ? tie.away_club : tie.home_club, when: Date.parse(tie.kickoff_at) || Number.POSITIVE_INFINITY, comp: `League Cup · ${CUP_ROUNDS[tie.round_no]?.label ?? "Cup"}` });
+        if (tie) cands.push({ club: tie.home_club === clubId ? tie.away_club : tie.home_club, when: Date.parse(tie.kickoff_at) || Number.POSITIVE_INFINITY, comp: `${cupTitle(ctx?.leagueId)} · ${CUP_ROUNDS[tie.round_no]?.label ?? "Cup"}` });
 
         // a cup career (Africa or Europe): the next tie of the competition
         for (const table of ["continental_matches", "euro_matches"] as const) {

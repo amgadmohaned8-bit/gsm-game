@@ -13,6 +13,7 @@ import { currentLineup, loadSim, withTimeout } from "@/lib/football/strength";
 import { playOnServer, playRoundOnServer, halftimeOnServer, ownPrefs } from "@/lib/football/serverPlay";
 import { activeSeason, nextSeason, seasonLabel } from "@/lib/football/season";
 import { isCafCup } from "@/lib/football/africa";
+import { cupTitle } from "@/lib/football/competitionNames";
 import { cupForPosition, cafCup, fetchCont, fetchContSetup, roundLabel as contRoundLabel } from "@/lib/football/continental";
 import { fetchCup, playCupRound, settleCup, recordCupWin, cupStatus, CUP_ROUNDS, type CupMatch, type PlayedCupRound } from "@/lib/football/cup";
 import { euroRoundLabel, fetchEuro, fetchEuroSetups } from "@/lib/football/europe";
@@ -251,7 +252,7 @@ export default function FixturesPage() {
       const mineIn = (h: string, a: string) => h === manager.selected_club || a === manager.selected_club;
       try {
         for (const c of await fetchCup(supabase, userId, season, manager.selected_league)) {
-          if (mineIn(c.home_club, c.away_club)) out.push({ id: `cup-${c.id}`, code: "CUP", label: "League Cup", href: "/game/cup", home_club: c.home_club, away_club: c.away_club, home_score: c.home_score, away_score: c.away_score, pens_home: c.pens_home, pens_away: c.pens_away, status: c.status, at: c.kickoff_at ? new Date(c.kickoff_at).getTime() : null });
+          if (mineIn(c.home_club, c.away_club)) out.push({ id: `cup-${c.id}`, code: "CUP", label: cupTitle(manager.selected_league), href: "/game/cup", home_club: c.home_club, away_club: c.away_club, home_score: c.home_score, away_score: c.away_score, pens_home: c.pens_home, pens_away: c.pens_away, status: c.status, at: c.kickoff_at ? new Date(c.kickoff_at).getTime() : null });
         }
       } catch { /* no league cup yet */ }
       try {
@@ -922,7 +923,7 @@ export default function FixturesPage() {
           events={cupPlaying.mine.result.events}
           penalties={cupPlaying.mine.result.pens_home !== null ? [cupPlaying.mine.result.pens_home, cupPlaying.mine.result.pens_away ?? 0] : null}
           myClub={myClub}
-          label={`League Cup · ${CUP_ROUNDS[cupPlaying.mine.match.round_no]?.label ?? "Cup"}`}
+          label={`${cupTitle(manager.selected_league)} · ${CUP_ROUNDS[cupPlaying.mine.match.round_no]?.label ?? "Cup"}`}
           teamRatings={{ home: cupPlaying.mine.match.home_club === myClub ? myRating : undefined, away: cupPlaying.mine.match.away_club === myClub ? myRating : undefined }}
           press={{ userId, season: cupPlaying.mine.match.season, matchday: cupPlaying.mine.match.round_no, kind: "cup", roomId: manager?.room_id, managerName: manager?.manager_name }}
           othersTitle="Other ties"

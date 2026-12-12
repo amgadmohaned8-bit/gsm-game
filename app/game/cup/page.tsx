@@ -26,6 +26,7 @@ import {
   type PlayedCupRound,
 } from "@/lib/football/cup";
 import { baseLeague } from "@/lib/football/leagueIds";
+import { cupTitle } from "@/lib/football/competitionNames";
 import { LEAGUE_OVERRIDES } from "@/lib/football/trophyCatalog";
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
@@ -412,7 +413,7 @@ export default function CupPage() {
               : null
           }
           myClub={myClub}
-          label={`League Cup · ${roundLabel(playing.mine.match.round_no)}`}
+          label={`${cupTitle(manager?.selected_league)} · ${roundLabel(playing.mine.match.round_no)}`}
           press={{ userId, season: playing.mine.match.season, matchday: playing.mine.match.round_no, kind: "cup", roomId: manager?.room_id, managerName: manager?.manager_name }}
           othersTitle={`Other ties, ${roundLabel(playing.mine.match.round_no)}`}
           others={playing.others.map(({ match }) => ({

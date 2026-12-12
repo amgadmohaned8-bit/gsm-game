@@ -1,6 +1,7 @@
 "use client";
 
 import { baseLeague } from "@/lib/football/leagueIds";
+import { cupTitle } from "@/lib/football/competitionNames";
 import { allClubs as allLeagueClubs } from "@/lib/football/leagueClubs";
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
@@ -496,11 +497,11 @@ export default function DashboardPage() {
         clubLogo={club.logo}
         leagueName={leagueName}
         season={season ? seasonLabel(season) : ""}
-        pillLabel={nextMatch ? (nextMatch.cup ? "League Cup" : "Matchday") : seasonDone ? "Season" : "Matchday"}
+        pillLabel={nextMatch ? (nextMatch.cup ? cupTitle(manager.selected_league) : "Matchday") : seasonDone ? "Season" : "Matchday"}
         pillValue={nextMatch ? (nextMatch.cup ? CUP_SHORT[nextMatch.cup.round] ?? "Cup" : String(nextMatch.matchday)) : seasonDone ? "Done" : "—"}
         myClubId={club.id}
         match={{
-          comp: nextMatch?.cup ? "League Cup" : leagueName,
+          comp: nextMatch?.cup ? cupTitle(manager.selected_league) : leagueName,
           venue,
           home: { id: homeClub?.id ?? club.id, name: homeClub?.name ?? club.name, logo: homeClub?.logo },
           away: nextMatch ? { id: awayClub?.id, name: awayClub?.name ?? "—", logo: awayClub?.logo } : null,
@@ -557,7 +558,7 @@ export default function DashboardPage() {
               </button>
             );
           })}
-          <button type="button" onClick={() => { setMenuOpen(false); router.push("/game/cup"); }}><Icon name="star" size={26} /><span>League Cup</span></button>
+          <button type="button" onClick={() => { setMenuOpen(false); router.push("/game/cup"); }}><Icon name="star" size={26} /><span>{cupTitle(manager.selected_league)}</span></button>
           {hasCont && <button type="button" onClick={() => { setMenuOpen(false); router.push("/game/continental"); }}><Icon name="star" size={26} /><span>CAF Cup</span></button>}
           {hasEuro && <button type="button" onClick={() => { setMenuOpen(false); router.push("/game/europe"); }}><Icon name="star" size={26} /><span>Europe</span></button>}
           <button type="button" onClick={() => { setMenuOpen(false); router.push("/game/board"); }}><Icon name="flag" size={26} /><span>Board</span></button>

@@ -8,6 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { teamRating, squadOf } from "@/lib/football/squads";
 import { myRoom } from "@/lib/football/rooms";
+import { cupTitle } from "./competitionNames";
 import type { Quote, Tone } from "@/lib/football/press";
 
 export type Slide =
@@ -167,7 +168,7 @@ export async function loadFeed(
       handle: who.toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.|\.$/g, "") || "manager",
       logo: logoOf(r.club_id),
       role: isMe ? "you" : "manager",
-      tag: r.kind === "cup" ? "League Cup" : undefined,
+      tag: r.kind === "cup" ? cupTitle(league) : undefined,
       matchday: r.matchday,
       caption: `المؤتمر الصحفي قبل مواجهة ${nameOf(r.opponent_id)} 🎙️`,
       slides: r.quotes.map((q) => ({ kind: "quote" as const, q: q.q, a: q.a, tone: q.tone })),
