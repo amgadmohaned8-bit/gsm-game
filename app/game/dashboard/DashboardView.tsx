@@ -131,7 +131,7 @@ export default function DashboardView(p: ZdViewProps) {
         <span className="zd-md zd-bal" title="Club balance">
           <i aria-hidden="true" />
           <small>Balance</small>
-          <b>{p.balance === null ? "—" : fm(Math.round(p.balance * 10) / 10)}</b>
+          <b>{p.balance === null ? "—" : fm(Math.round((p.balance / 1_000_000) * 10) / 10)}</b>
         </span>
       </header>
 
