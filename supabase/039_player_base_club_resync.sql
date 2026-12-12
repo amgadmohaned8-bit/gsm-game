@@ -4399,3 +4399,13 @@ insert into public.player_base_club (player_id, club_id) values
 ('monchengladbach-26','monchengladbach'),
 ('monchengladbach-27','monchengladbach')
 on conflict (player_id) do update set club_id = excluded.club_id;
+
+-- Players that are in the table but no longer in the squads registry (an older data set put them there).
+-- Kept here so this file lists every row the table holds and a fresh database built from it matches.
+insert into public.player_base_club (player_id, club_id) values
+('bayern-munich-19','bayern-munich'),
+('bayern-munich-20','bayern-munich'),
+('bayern-munich-21','bayern-munich'),
+('bayern-munich-22','bayern-munich'),
+('bayern-munich-23','bayern-munich')
+on conflict (player_id) do update set club_id = excluded.club_id;
