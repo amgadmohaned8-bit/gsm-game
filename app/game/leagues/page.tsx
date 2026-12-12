@@ -6,6 +6,7 @@ import type { CSSProperties } from "react";
 import GameHud from "@/components/GameHud";
 import Icon from "@/components/Icon";
 import { JoinModal } from "@/components/RoomModals";
+import RoomCups from "@/components/RoomCups";
 import { forgetCode, normalizeCode, pendingCode, rememberCode } from "@/lib/football/rooms";
 import { CAF_CUPS } from "@/lib/football/africa";
 import { CUPS, EURO_CUPS, LEAGUES } from "@/lib/football/leaguesCatalog";
@@ -197,6 +198,8 @@ export default function LeaguesPage() {
         </div>
         <p className="lg-fit-blurb">{currentLeague.blurb}</p>
       </section>
+
+      {mode === "cups" && <RoomCups />}
 
       <footer className="lg-bar">
         <div className="lg-bar-pick">

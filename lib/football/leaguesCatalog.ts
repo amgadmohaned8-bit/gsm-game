@@ -32,6 +32,7 @@ export const LEAGUES: League[] = [
 /** Continental cups. Shown in the picker as "Coming soon" until they are built. */
 export const CUPS: League[] = [
   { id: "caf-champions-league", name: "CAF Champions League", country: "Africa", logo: "/league-logos/caf-champions-league.png", color: "#caa24a", color2: "#5b3a00", available: true, clubs: 16, rounds: 9, blurb: "Africa's biggest club prize. The best of each league fight for the star.", facts: [["Top 2", "of Egypt qualify"], ["Groups", "then knockouts"]] },
+  { id: "caf-super-cup", name: "CAF Super Cup", country: "Africa", logo: "/trophies/caf-super-cup.png", color: "#f0c96a", color2: "#2a1b06", available: true, clubs: 2, rounds: 1, blurb: "One match: the Champions League winner against the Confederation Cup winner.", facts: [["2", "cup winners"], ["One", "match"]] },
   { id: "caf-confederation-cup", name: "CAF Confederation Cup", country: "Africa", logo: "/league-logos/caf-confederation-cup.png", color: "#e5cf2a", color2: "#1d6b3a", available: true, clubs: 16, rounds: 9, blurb: "The second continental cup, for the clubs just behind the champions.", facts: [["3rd & 4th", "of Egypt qualify"], ["Groups", "then knockouts"]] },
 ];
 

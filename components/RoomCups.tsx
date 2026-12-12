@@ -1,15 +1,14 @@
 "use client";
 
 /**
- * The African competitions, shared by everyone in the room.
+ * The African competitions, inside the Cups screen.
  *
- * The rows belong to the room, not to one manager: the entrants, the draw and the
- * results are the same for every member, so two friends who qualify meet each other
- * for real. This page only reads them; the server (play-caf) is the only writer.
+ * They belong to the room, not to one manager: the entrants, the draw and the
+ * results are the same for every member, so two friends who qualify meet each
+ * other for real. This block only reads them; the server (play-caf) writes.
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useTransfers } from "@/lib/football/useTransfers";
 import { allClubs } from "@/lib/football/leagueClubs";
@@ -17,21 +16,20 @@ import { squadOf } from "@/lib/football/squads";
 import { loadSim, withTimeout } from "@/lib/football/strength";
 import { activeSeason, seasonLabel } from "@/lib/football/season";
 import { fetchShared, sharedCompName, sharedRoundLabel, sharedRounds, SHARED_COMPS, type SharedTie } from "@/lib/football/cafShared";
-import GsmMark from "@/components/GsmMark";
-import GameHud from "@/components/GameHud";
+
+/** the African cups that belong to the room; the Egyptian Super Cup sits beside the Egypt Cup */
+const ROOM_COMPS = SHARED_COMPS.filter((c) => c.compId !== "egypt-super-cup");
 import TeamSheet from "@/components/TeamSheet";
 import MatchOverlay from "@/components/MatchOverlay";
-import "./africa.css";
-
-type Manager = { manager_name?: string | null; selected_club: string; selected_league: string; room_id?: string | null };
+import "./room-cups.css";
 
 const clubOf = (id: string) => allClubs.find((c) => c.id === id);
 
+type Manager = { manager_name?: string | null; selected_club: string; selected_league: string; room_id?: string | null };
 type Played = { tie: SharedTie; result: { home_score: number; away_score: number; pens_home: number | null; pens_away: number | null; winner: string; events?: unknown[] } };
 
-export default function AfricaPage() {
-  const router = useRouter();
-  const { ctx, loading: ctxLoading } = useTransfers();
+export default function RoomCups() {
+  const { ctx } = useTransfers();
   const [manager, setManager] = useState<Manager | null>(null);
   const [season, setSeason] = useState("");
   const [comps, setComps] = useState<Record<string, Awaited<ReturnType<typeof fetchShared>> | null>>({});
@@ -45,17 +43,17 @@ export default function AfricaPage() {
 
   const load = useCallback(async () => {
     const { data: auth } = await supabase.auth.getUser();
-    if (!auth.user) { router.replace("/"); return; }
+    if (!auth.user) return;
     const { data: contract } = await supabase.from("manager_contracts").select("manager_name, selected_club, selected_league, room_id").eq("user_id", auth.user.id).maybeSingle();
-    if (!contract?.selected_club) { router.replace("/game/leagues"); return; }
+    if (!contract?.selected_club) return;
     setManager(contract as Manager);
     const current = await activeSeason(supabase, auth.user.id, contract.selected_league || "premier-league");
     setSeason(current);
     if (!contract.room_id) { setComps({}); return; }
     const out: Record<string, Awaited<ReturnType<typeof fetchShared>> | null> = {};
-    for (const comp of SHARED_COMPS) out[comp.compId] = await fetchShared(supabase, contract.room_id, comp.compId, current);
+    for (const comp of ROOM_COMPS) out[comp.compId] = await fetchShared(supabase, contract.room_id, comp.compId, current);
     setComps(out);
-  }, [router]);
+  }, []);
 
   useEffect(() => { load().catch(() => setError("Could not load the African competitions.")); }, [load]);
 
@@ -91,8 +89,8 @@ export default function AfricaPage() {
       const tie = sheet.tie;
       const data = await ask(sheet.compId, "play", tie.round_no);
       const result = data?.results?.[tie.id];
-      if (result) setPlaying({ tie, result });
-      else throw new Error("The server did not return a result for this tie.");
+      if (!result) throw new Error("The server did not return a result for this tie.");
+      setPlaying({ tie, result });
       setSheet(null);
       await load();
     } catch (e) {
@@ -100,70 +98,46 @@ export default function AfricaPage() {
     } finally { setBusy(false); }
   }, [sheet, busy, ask, load]);
 
-  const sections = useMemo(() => SHARED_COMPS.map((comp) => {
+  const sections = useMemo(() => ROOM_COMPS.map((comp) => {
     const data = comps[comp.compId];
     const ties = data?.ties ?? [];
-    const rounds = sharedRounds(comp.compId);
     const mine = ties.find((t) => t.status === "scheduled" && (t.home_club === myClub || t.away_club === myClub)) ?? null;
-    return { comp, data, ties, rounds, mine };
+    return { comp, data, ties, rounds: sharedRounds(comp.compId), mine };
   }), [comps, myClub]);
 
-  if (ctxLoading) {
-    return <main className="af-loading"><GsmMark size={54} /><p>Reading the African competitions...</p></main>;
-  }
+  if (!roomId) return null;
 
   return (
-    <main className="af">
-      <GameHud onBack={() => router.push("/game/dashboard")} />
-      <header className="af-head">
-        <p>African competitions · {season ? seasonLabel(season) : ""}</p>
-        <h1>The African cups</h1>
-        <p className="af-sub">
-          {roomId
-            ? "Your room plays these together: the same entrants, the same draw and the same results for every manager in it."
-            : "These cups belong to a shared room. Join a room in the Egyptian league to play them."}
-        </p>
+    <section className="af-room" aria-label="African competitions">
+      <header className="af-room-head">
+        <h2>The African cups</h2>
+        <p>Your room plays these together · {season ? seasonLabel(season) : ""}</p>
       </header>
-
-      {!roomId && (
-        <section className="af-card">
-          <strong>No room yet</strong>
-          <p>The African competitions are played by a room, so that the managers in it meet each other. Create or join a room first.</p>
-        </section>
-      )}
 
       {error && <p className="af-error" role="alert">{error}</p>}
 
-      {roomId && sections.map(({ comp, data, ties, rounds, mine }) => {
+      {sections.map(({ comp, data, ties, rounds, mine }) => {
         const entrants = data?.entrants ?? [];
         const status = data?.competition?.status ?? "open";
         const winner = data?.competition?.winner_club ?? null;
         return (
-          <section key={comp.compId} className="af-comp" aria-label={comp.name}>
+          <article key={comp.compId} className="af-comp" aria-label={comp.name}>
             <header className="af-comp-head">
               <div>
-                <h2>{sharedCompName(comp.compId)}</h2>
-                <p>
-                  {status === "open"
-                    ? comp.blurb
-                    : `${entrants.length} clubs · ${ties.filter((t) => t.status === "completed").length} of ${ties.length} matches played`}
-                </p>
+                <h3>{sharedCompName(comp.compId)}</h3>
+                <p>{status === "open" ? comp.blurb : `${entrants.length} clubs · ${ties.filter((t) => t.status === "completed").length} of ${ties.length} matches played`}</p>
               </div>
               {winner && <span className="af-winner">Won by {clubOf(winner)?.name ?? winner}</span>}
             </header>
 
             {mine && (
-              <article className="af-next">
+              <div className="af-next">
                 <div>
                   <small>{sharedRoundLabel(comp.compId, mine.round_no)}</small>
-                  <strong>
-                    {clubOf(mine.home_club)?.name ?? mine.home_club} v {clubOf(mine.away_club)?.name ?? mine.away_club}
-                  </strong>
+                  <strong>{clubOf(mine.home_club)?.name ?? mine.home_club} v {clubOf(mine.away_club)?.name ?? mine.away_club}</strong>
                 </div>
-                <button type="button" className="af-btn" disabled={busy} onClick={() => openSheet(mine, comp.compId)}>
-                  {busy ? "Opening..." : "Team sheet"}
-                </button>
-              </article>
+                <button type="button" className="af-btn" disabled={busy} onClick={() => openSheet(mine, comp.compId)}>{busy ? "Opening..." : "Team sheet"}</button>
+              </div>
             )}
 
             {status === "open" && (
@@ -172,9 +146,7 @@ export default function AfricaPage() {
                 try { await ask(comp.compId, "ensure"); await load(); }
                 catch (e) { setError(e instanceof Error ? e.message : "Could not open the competition."); }
                 finally { setBusy(false); }
-              }}>
-                {busy ? "Checking the table..." : "Open the competition"}
-              </button>
+              }}>{busy ? "Checking the table..." : "Open the competition"}</button>
             )}
 
             {entrants.length > 0 && (
@@ -195,7 +167,7 @@ export default function AfricaPage() {
                   if (!list.length) return null;
                   return (
                     <div key={round.no} className="af-round">
-                      <h3>{sharedRoundLabel(comp.compId, round.no)}</h3>
+                      <h4>{sharedRoundLabel(comp.compId, round.no)}</h4>
                       <ul>
                         {list.map((t) => (
                           <li key={t.id} className={t.home_club === myClub || t.away_club === myClub ? "is-me" : undefined}>
@@ -210,7 +182,7 @@ export default function AfricaPage() {
                 })}
               </div>
             )}
-          </section>
+          </article>
         );
       })}
 
@@ -240,10 +212,10 @@ export default function AfricaPage() {
           press={{ userId: ctx?.userId ?? "", season, matchday: playing.tie.round_no, kind: "cup", roomId, managerName: manager?.manager_name ?? null }}
           othersTitle={`Other matches, ${sharedRoundLabel(playing.tie.comp_id, playing.tie.round_no)}`}
           others={[]}
-          closeLabel="Back to the competitions"
+          closeLabel="Back to the cups"
           onClose={() => setPlaying(null)}
         />
       )}
-    </main>
+    </section>
   );
 }

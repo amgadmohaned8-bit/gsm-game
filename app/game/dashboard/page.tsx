@@ -566,7 +566,6 @@ export default function DashboardPage() {
             );
           })}
           <button type="button" onClick={() => { setMenuOpen(false); router.push("/game/cup"); }}><Icon name="star" size={26} /><span>{cupTitle(manager.selected_league)}</span></button>
-          {manager && baseLeague(manager.selected_league) === "egyptian-premier-league" && !!manager.room_id && <button type="button" onClick={() => { setMenuOpen(false); router.push("/game/africa"); }}><Icon name="star" size={26} /><span>African cups</span></button>}
           {hasCont && <button type="button" onClick={() => { setMenuOpen(false); router.push("/game/continental"); }}><Icon name="star" size={26} /><span>CAF Cup</span></button>}
           {hasEuro && <button type="button" onClick={() => { setMenuOpen(false); router.push("/game/europe"); }}><Icon name="star" size={26} /><span>Europe</span></button>}
           <button type="button" onClick={() => { setMenuOpen(false); router.push("/game/board"); }}><Icon name="flag" size={26} /><span>Board</span></button>

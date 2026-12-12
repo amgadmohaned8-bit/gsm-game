@@ -1,0 +1,35 @@
+/* The African cups inside the Cups screen: a quiet board of the room's competitions. */
+
+.af-room { margin: 10px 0 4px; padding: 0 4px; }
+.af-room-head { display: flex; align-items: baseline; gap: 10px; padding: 0 6px 4px; }
+.af-room-head h2 { margin: 0; color: #f3e6c8; font: 800 17px var(--font-display), sans-serif; letter-spacing: .02em; }
+.af-room-head p { margin: 0; color: #9a8f7a; font: 700 10.5px var(--font-text), sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+
+.af-error { margin: 6px 6px 8px; padding: 7px 11px; border-radius: 8px; background: rgba(220, 80, 80, .12); color: #ffb3b3; font: 600 12px var(--font-text), sans-serif; }
+
+.af-comp { margin: 8px 6px; padding: 10px 12px; border: 1px solid rgba(201, 161, 92, .26); border-radius: 11px; background: linear-gradient(180deg, #12141a, #0b0d11); }
+.af-comp-head { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.af-comp-head h3 { margin: 0; color: #f3e6c8; font: 800 16px var(--font-display), sans-serif; }
+.af-comp-head p { margin: 3px 0 0; color: #9a8f7a; font: 500 11.5px var(--font-text), sans-serif; max-width: 70ch; }
+.af-winner { color: #7be3a1; font: 700 11.5px var(--font-text), sans-serif; white-space: nowrap; }
+
+.af-next { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0; padding: 7px 9px; border-radius: 9px; background: rgba(201, 161, 92, .1); }
+.af-next small { display: block; color: #9a8f7a; font: 700 9.5px var(--font-text), sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+.af-next strong { color: #efe7d8; font: 700 13px var(--font-text), sans-serif; }
+
+.af-btn { min-height: 30px; padding: 0 13px; border: 0; border-radius: 9px; background: linear-gradient(180deg, #e6cf9a, #c9a15c); color: #1a1206; font: 800 12px var(--font-text), sans-serif; cursor: pointer; }
+.af-btn.is-ghost { margin-top: 6px; background: transparent; border: 1px solid rgba(201, 161, 92, .4); color: #e6cf9a; }
+.af-btn:disabled { opacity: .55; cursor: default; }
+
+.af-entrants { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.af-entrants li { display: flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 999px; background: #14161c; color: #cfc7b0; font: 600 11px var(--font-text), sans-serif; }
+.af-entrants li.is-me { background: rgba(201, 161, 92, .18); color: #f3e6c8; }
+.af-entrants small { color: #8a8172; font-size: 9.5px; }
+
+.af-bracket { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 9px; margin-top: 10px; }
+.af-round h4 { margin: 0 0 3px; color: #9a8f7a; font: 700 10px var(--font-text), sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+.af-round ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; }
+.af-round li { display: grid; grid-template-columns: 1fr 32px 1fr; align-items: center; gap: 4px; padding: 3px 6px; border-radius: 6px; background: #10131a; color: #cfc7b0; font: 600 11px var(--font-text), sans-serif; }
+.af-round li.is-me { background: rgba(201, 161, 92, .14); color: #f3e6c8; }
+.af-round li b { text-align: center; color: #e6cf9a; font-variant-numeric: tabular-nums; }
+.af-round li span:last-child { text-align: right; }
