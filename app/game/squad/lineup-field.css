@@ -581,3 +581,61 @@
   .lu-sheet .fc-card .fc-name { left: 60px; right: 7px; top: 30px; font-size: 10.5px; max-height: 40px; }
   .lu-sheet .fc-card .fc-rate { height: 19px; font-size: 12.5px; right: 7px; top: 9px; min-width: 24px; }
 }
+
+/* ---- the header: one row, one accent (2026-12-12) ------------------------
+   His words: the bar reads heavy, six pills of three different weights. So the
+   rating and the effect become one unit, the formation is a quiet setting, the
+   tactics control keeps the weight of every other control, and the only gold
+   thing on the row is the button that does something on this screen. */
+.lu .lu-top { gap: 10px; }
+.lu .lu-title small { color: #98a4ad; }
+.lu .lu-kpis {
+  height: 32px;
+  padding: 0 2px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .045);
+  border: 1px solid rgba(255, 255, 255, .07);
+  box-shadow: none;
+}
+.lu .lu-kpis > div,
+.gsm-teal .lu .lu-kpis > div {
+  padding: 0 11px;
+  align-items: baseline;
+  gap: 6px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+}
+.lu .lu-kpis div + div,
+.gsm-teal .lu .lu-kpis div + div { margin-left: 0; padding-left: 11px; border-left: 1px solid rgba(255, 255, 255, .09); }
+.lu .lu-kpis dt { font-size: 6.5px; color: #77838c; }
+.lu .lu-kpis dd { font-size: 18px; color: #eef2f4; }
+.lu .lu-kpis div + div dd { font-size: 13px; font-weight: 700; }
+.lu .lu-kpis .is-up, .lu .lu-kpis .is-down { color: #cfd8dd; }
+/* the formation is a setting, not a headline: no pill, no border */
+.lu .lu-formwrap .lu-btn {
+  background: none;
+  border-color: transparent;
+  padding: 0 6px;
+  color: #aab4bb;
+  box-shadow: none;
+}
+.lu .lu-formwrap .lu-btn svg { opacity: .65; }
+.lu .lu-formwrap .lu-btn span { font-size: 15px; }
+/* tactics keeps the weight of an ordinary control */
+.lu .lu-formwrap + .lu-btn {
+  background: rgba(255, 255, 255, .05);
+  border-color: rgba(255, 255, 255, .10);
+  box-shadow: none;
+  color: #dfe5e8;
+}
+.lu .lu-formwrap + .lu-btn svg { color: #aab4bb; }
+/* the one accent: the action on this screen */
+.lu .lu-subs {
+  background: linear-gradient(180deg, #f7db96, #dcab4d);
+  border: 1px solid #f7db96;
+  color: #1b1408;
+  box-shadow: 0 6px 16px -8px rgba(247, 219, 150, .5);
+}
+.lu .lu-subs b { background: rgba(0, 0, 0, .16); color: #2a1f06; }
