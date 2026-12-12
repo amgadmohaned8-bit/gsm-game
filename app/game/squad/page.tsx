@@ -352,6 +352,14 @@ export default function SquadPage() {
         </div>
       </header>
 
+      <aside className="lu-benchbar" aria-label="Bench">
+        <div className="lu-bhead"><strong>Bench</strong><small>Tap to swap in</small></div>
+        <div className="lu-bscroll">
+          {chosen.flatMap(({ list }) => list).map((p) => card(p, { onTap: () => tapPlayer(p) }))}
+          <button type="button" className="lu-bn is-more" onClick={() => { setSheetStep("edit"); setSubsOpen(true); }}>Edit bench</button>
+        </div>
+      </aside>
+
       <section className="lu-pitch" aria-label="Starting eleven">
         <div className="lu-marks" aria-hidden="true">
           <i className="lu-box lu-box-t" /><i className="lu-six lu-six-t" /><i className="lu-spot lu-spot-t" />
@@ -386,13 +394,7 @@ export default function SquadPage() {
           : "Tap a player, then another, to change their places.")}
       </p>
 
-      <aside className="lu-benchbar" aria-label="Bench">
-        <div className="lu-bhead"><strong>Bench</strong><small>Tap to swap in</small></div>
-        <div className="lu-bscroll">
-          {chosen.flatMap(({ list }) => list).map((p) => card(p, { onTap: () => tapPlayer(p) }))}
-          <button type="button" className="lu-bn is-more" onClick={() => setSubsOpen(true)}>All {bench.length}</button>
-        </div>
-      </aside>
+
 
       {subsOpen && (
         <div className="lu-veil" onClick={() => setSubsOpen(false)}>
