@@ -55,7 +55,7 @@ export type ContMatch = {
   status: "scheduled" | "completed";
 };
 
-export type ContSetup = { comp_id: string; season: string; club_id: string; egypt: string[]; source: "standalone" | "league" };
+export type ContSetup = { comp_id: string; season: string; club_id: string; egypt: string[]; source: "standalone" | "league" | "room"; room_id?: string | null };
 export type ContResult = SimulationResult & { pens_home: number | null; pens_away: number | null; winner: string | null };
 export type PlayedContRound = { mine: { match: ContMatch; result: ContResult } | null; others: { match: ContMatch; result: ContResult }[] };
 
@@ -96,10 +96,14 @@ export function entrantsOf(compId: string, egypt: string[]): string[] {
   return [...egypt, ...(cup?.clubs.map((c) => c.id) ?? [])];
 }
 
-/** Four pots by strength, one club from each pot in every group. */
-export function drawGroups(userId: string, season: string, compId: string, egypt: string[]): string[][] {
+/**
+ * Four pots by strength, one club from each pot in every group.
+ * The seed is the room in a shared league, so all its members get the same draw; a solo career seeds
+ * with the manager, which is what it always did.
+ */
+export function drawGroups(seedKey: string, season: string, compId: string, egypt: string[]): string[][] {
   const ids = entrantsOf(compId, egypt).sort((a, b) => getRating(b) - getRating(a) || a.localeCompare(b));
-  const random = rng(`${userId}|${season}|${compId}|group-draw`);
+  const random = rng(`${seedKey}|${season}|${compId}|group-draw`);
   const groups: string[][] = [[], [], [], []];
   for (let pot = 0; pot < 4; pot++) {
     const part = ids.slice(pot * 4, pot * 4 + 4);
@@ -248,8 +252,9 @@ export async function playContRound(client: SupabaseClient, all: ContMatch[], ro
 
 /* ---------- the competition in the database ---------- */
 
-export async function fetchContSetup(client: SupabaseClient, userId: string, compId: string, season?: string): Promise<ContSetup | null> {
-  let q = client.from("continental_seasons").select("comp_id, season, club_id, egypt, source").eq("user_id", userId).eq("comp_id", compId);
+export async function fetchContSetup(client: SupabaseClient, userId: string, compId: string, season?: string, roomId?: string | null): Promise<ContSetup | null> {
+  let q = client.from("continental_seasons").select("comp_id, season, club_id, egypt, source, room_id").eq("comp_id", compId);
+  q = roomId ? q.eq("room_id", roomId) : q.eq("user_id", userId);
   if (season) q = q.eq("season", season);
   const { data, error } = await q.order("season", { ascending: false }).limit(1);
   if (error) throw error;
@@ -261,21 +266,26 @@ export async function saveContSetup(client: SupabaseClient, userId: string, setu
   if (error) throw error;
 }
 
-export async function fetchCont(client: SupabaseClient, userId: string, compId: string, season: string) {
-  const { data, error } = await client
-    .from("continental_matches")
-    .select("*")
-    .eq("user_id", userId)
-    .eq("comp_id", compId)
-    .eq("season", season)
+export async function fetchCont(client: SupabaseClient, userId: string, compId: string, season: string, roomId?: string | null) {
+  let q = client.from("continental_matches").select("*").eq("comp_id", compId).eq("season", season);
+  q = roomId ? q.eq("room_id", roomId) : q.eq("user_id", userId);
+  const { data, error } = await q
     .order("round_no", { ascending: true })
     .order("slot", { ascending: true });
   if (error) throw error;
   return (data ?? []) as ContMatch[];
 }
 
-async function insertRound(client: SupabaseClient, userId: string, compId: string, season: string, roundNo: number, pairs: { home: string; away: string; group: number | null }[]) {
-  const rows = pairs.map((p, slot) => ({ user_id: userId, comp_id: compId, season, round_no: roundNo, slot, group_no: p.group, home_club: p.home, away_club: p.away, status: "scheduled" }));
+async function insertRound(client: SupabaseClient, userId: string, compId: string, season: string, roundNo: number, pairs: { home: string; away: string; group: number | null }[], roomId?: string | null) {
+  const rows = pairs.map((p, slot) => ({ user_id: userId, ...(roomId ? { room_id: roomId } : {}), comp_id: compId, season, round_no: roundNo, slot, group_no: p.group, home_club: p.home, away_club: p.away, status: "scheduled" }));
+  // A room's campaign is one set of rows, so the upsert has no single conflict target the database can
+  // see (the room key is a partial index). Two members can reach the draw at the same moment; the one
+  // that loses to the key simply reads what the other wrote.
+  if (roomId) {
+    const { error } = await client.from("continental_matches").insert(rows);
+    if (error && !/duplicate key/i.test(error.message)) throw error;
+    return;
+  }
   const { error } = await client.from("continental_matches").upsert(rows, { onConflict: "user_id,comp_id,season,round_no,slot", ignoreDuplicates: true });
   if (error) throw error;
 }
@@ -287,15 +297,17 @@ async function insertRound(client: SupabaseClient, userId: string, compId: strin
  */
 export async function settleCont(client: SupabaseClient, userId: string, setup: ContSetup): Promise<ContMatch[]> {
   const { comp_id: compId, season, club_id: myClub, egypt } = setup;
-  const groups = drawGroups(userId, season, compId, egypt);
-  let rows = await fetchCont(client, userId, compId, season);
+  const room = setup.room_id ?? null;
+  // the whole room draws and reads the same competition; a solo career draws with its own manager id
+  const groups = drawGroups(room ?? userId, season, compId, egypt);
+  let rows = await fetchCont(client, userId, compId, season, room);
 
   if (rows.length === 0) {
     for (let r = 0; r <= 5; r++) {
       const pairs = groups.flatMap((g, gi) => groupPairs(g, r).map(([home, away]) => ({ home, away, group: gi })));
-      await insertRound(client, userId, compId, season, r, pairs);
+      await insertRound(client, userId, compId, season, r, pairs, room);
     }
-    rows = await fetchCont(client, userId, compId, season);
+    rows = await fetchCont(client, userId, compId, season, room);
   }
 
   for (let guard = 0; guard < 12; guard++) {
@@ -305,7 +317,7 @@ export async function settleCont(client: SupabaseClient, userId: string, setup: 
       if (rows.some((m) => m.round_no === round)) continue;
       const ties = knockoutPairs(round, rows, groups);
       if (ties) {
-        await insertRound(client, userId, compId, season, round, ties.map(([home, away]) => ({ home, away, group: null })));
+        await insertRound(client, userId, compId, season, round, ties.map(([home, away]) => ({ home, away, group: null })), room);
         changed = true;
       }
       break;
@@ -323,7 +335,7 @@ export async function settleCont(client: SupabaseClient, userId: string, setup: 
     }
 
     if (!changed) break;
-    rows = await fetchCont(client, userId, compId, season);
+    rows = await fetchCont(client, userId, compId, season, room);
   }
 
   return rows;
@@ -389,6 +401,10 @@ export async function leagueProgress(client: SupabaseClient, userId: string, sea
  * (new ones are saved), newest season first.
  */
 export async function qualifyFromLeague(client: SupabaseClient, userId: string, clubId: string): Promise<ContSetup[]> {
+  // a shared league has one African campaign per season, opened by whichever member finishes first
+  const { data: contract } = await client.from("manager_contracts").select("room_id").eq("user_id", userId).maybeSingle();
+  const room = (contract as { room_id?: string | null } | null)?.room_id ?? null;
+
   const { data } = await client
     .from("league_matches")
     .select("home_club, away_club, home_score, away_score, status, season, matchday, id")
@@ -408,12 +424,14 @@ export async function qualifyFromLeague(client: SupabaseClient, userId: string, 
     const position = table.findIndex((r) => r.clubId === clubId) + 1;
     const compId = position ? cupForPosition(position) : null;
     if (!compId) continue;
-    found.push({ comp_id: compId, season: nextSeason(season), club_id: clubId, egypt: egyptFromTable(compId, table), source: "league" });
+    found.push({ comp_id: compId, season: nextSeason(season), club_id: clubId, egypt: egyptFromTable(compId, table), source: room ? "room" : "league", room_id: room });
   }
 
   for (const setup of found) {
-    const { data: have } = await client.from("continental_seasons").select("comp_id").eq("user_id", userId).eq("comp_id", setup.comp_id).eq("season", setup.season).limit(1);
-    if (!have?.length) {
+    let have = client.from("continental_seasons").select("comp_id").eq("comp_id", setup.comp_id).eq("season", setup.season).limit(1);
+    have = room ? have.eq("room_id", room) : have.eq("user_id", userId);
+    const { data: haveRows } = await have;
+    if (!haveRows?.length) {
       try {
         await saveContSetup(client, userId, setup);
       } catch {
@@ -422,8 +440,10 @@ export async function qualifyFromLeague(client: SupabaseClient, userId: string, 
     }
   }
 
-  const { data: stored } = await client.from("continental_seasons").select("comp_id, season, club_id, egypt, source").eq("user_id", userId).eq("source", "league").order("season", { ascending: false });
-  return (stored ?? []) as ContSetup[];
+  let stored = client.from("continental_seasons").select("comp_id, season, club_id, egypt, source, room_id").eq("source", room ? "room" : "league").order("season", { ascending: false });
+  stored = room ? stored.eq("room_id", room) : stored.eq("user_id", userId);
+  const { data: storedRows } = await stored;
+  return (storedRows ?? []) as ContSetup[];
 }
 
 export { EGYPT_LEAGUE };

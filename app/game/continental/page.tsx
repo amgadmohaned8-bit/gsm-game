@@ -82,7 +82,7 @@ export default function ContinentalPage() {
 
         let found: ContSetup | null = null;
         if (isCafCup(contract.selected_league)) {
-          found = await fetchContSetup(supabase, user.id, contract.selected_league);
+          found = await fetchContSetup(supabase, user.id, contract.selected_league, undefined, contract.room_id ?? null);
         } else if (contract.selected_league === EGYPT_LEAGUE) {
           const list = await qualifyFromLeague(supabase, user.id, contract.selected_club);
           found = list.find((x) => x.club_id === contract.selected_club) ?? null;
@@ -120,7 +120,25 @@ export default function ContinentalPage() {
     return () => { off = true; };
   }, [userId, setup?.club_id, setup?.season, manager?.selected_league]);
 
-  const myClub = setup?.club_id ?? "";
+  // in a shared league the campaign belongs to the room, so the club you manage there is your seat in it
+  const [roomClub, setRoomClub] = useState("");
+  useEffect(() => {
+    if (!setup?.room_id || !userId) return;
+    let off = false;
+    void supabase
+      .from("room_members")
+      .select("club_id")
+      .eq("room_id", setup.room_id)
+      .eq("user_id", userId)
+      .maybeSingle()
+      .then(({ data }) => {
+        const club = (data as { club_id?: string } | null)?.club_id;
+        if (!off && club) setRoomClub(club);
+      });
+    return () => { off = true; };
+  }, [setup?.room_id, userId]);
+
+  const myClub = (setup?.room_id ? roomClub : "") || setup?.club_id || "";
   const cup = setup ? cafCup(setup.comp_id) : undefined;
   const standalone = setup?.source === "standalone";
   const groups = useMemo(() => (setup ? drawGroups(userId, setup.season, setup.comp_id, setup.egypt) : []), [setup, userId]);
@@ -137,7 +155,7 @@ export default function ContinentalPage() {
     setSaving(true);
     setError("");
     try {
-      const sim = await loadSim(supabase, { userId, clubId: myClub, roomId: null, season: setup!.season, matchday: null, leagueId: manager?.selected_league });
+      const sim = await loadSim(supabase, { userId, clubId: myClub, roomId: setup!.room_id ?? null, season: setup!.season, matchday: null, leagueId: manager?.selected_league });
       const served = await withTimeout(playRoundOnServer(supabase, "cont", setup!.season, next.round_no, setup!.comp_id, ownPrefs(userId)), 25000);
       const res = await playContRound(supabase, rows, next.round_no, myClub, userId, sim, served ?? undefined);
       setPlaying(res);
