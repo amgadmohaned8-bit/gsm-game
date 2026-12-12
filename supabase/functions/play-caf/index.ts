@@ -239,15 +239,20 @@ async function handle(req: Request): Promise<Response> {
       if (only?.status === "completed" && only.winner) await admin.from("caf_competitions").update({ status: "done", winner_club: only.winner, finished_at: new Date().toISOString() }).eq("id", comp.id);
     } else {
       const groups = drawGroups(roomId, season, compId, field.filter((e) => e.source === "league").map((e) => e.club_id));
-      const nextNo = roundNo + 1;
+      const writeRound = async (no: number) => {
+        const pairs = knockoutPairs(no, rowsNow as never, groups);
+        if (!pairs) return;
+        await admin.from("caf_ties").upsert(pairs.map(([home, away], slot) => ({ room_id: roomId, comp_id: compId, season, round_no: no, slot, home_club: home, away_club: away, status: "scheduled" })), { onConflict: "room_id,comp_id,season,round_no,slot", ignoreDuplicates: true });
+      };
+      // several managers share the room and need not play the matchdays in order, so the
+      // knockout opens as soon as the six group rounds are all in, whichever round this call
+      // played. The round_no check and the unique key keep each round's ties written once.
       const groupOver = [0, 1, 2, 3, 4, 5].every(roundDone);
-      if ((roundNo === 5 && groupOver) || roundNo >= 6) {
-        if (roundDone(roundNo) && !rowsNow.some((t) => t.round_no === nextNo) && nextNo <= CONT_ROUNDS.length - 1) {
-          const pairs = knockoutPairs(nextNo, rowsNow as never, groups);
-          if (pairs) {
-            await admin.from("caf_ties").upsert(pairs.map(([home, away], slot) => ({ room_id: roomId, comp_id: compId, season, round_no: nextNo, slot, home_club: home, away_club: away, status: "scheduled" })), { onConflict: "room_id,comp_id,season,round_no,slot", ignoreDuplicates: true });
-          }
-        }
+      if (groupOver && !rowsNow.some((t) => t.round_no === 6)) await writeRound(6);
+      // then each knockout round opens the next, and only once this one is decided
+      if (roundNo >= 6 && roundDone(roundNo)) {
+        const nextNo = roundNo + 1;
+        if (nextNo <= CONT_ROUNDS.length - 1 && !rowsNow.some((t) => t.round_no === nextNo)) await writeRound(nextNo);
       }
       if (roundDone(CONT_ROUNDS.length - 1)) {
         const final = rowsNow.find((t) => t.round_no === CONT_ROUNDS.length - 1);
