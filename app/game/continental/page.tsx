@@ -239,7 +239,11 @@ export default function ContinentalPage() {
             </h1>
             <p>
               16 clubs in four groups of four, home and away. The top two of each group go through to the quarter-finals, then the semi-finals and the final.
-              {standalone ? " Your own career: play every round when you are ready." : " It runs alongside your Egyptian league season: the CAF rounds open once your league season is over."}
+              {standalone
+                ? " Your own career: play every round when you are ready."
+                : setup?.room_id
+                ? " The campaign belongs to your room: one draw and one set of results for everyone in it. It opens when the first manager in the room finishes his league season, and until then you watch rather than play."
+                : " It runs alongside your Egyptian league season: the CAF rounds open once your league season is over."}
             </p>
           </div>
 
@@ -253,16 +257,22 @@ export default function ContinentalPage() {
                 <div className="fx-team">
                   {nextHome && <img src={nextHome.logo} alt="" />}
                   <strong>{nextHome?.name}</strong>
-                  <small>{next.home_club === myClub ? "Your club" : "Home"}</small>
+                  <small>Home</small>
                 </div>
                 <i>V</i>
                 <div className="fx-team">
                   {nextAway && <img src={nextAway.logo} alt="" />}
                   <strong>{nextAway?.name}</strong>
-                  <small>{next.away_club === myClub ? "Your club" : "Away"}</small>
+                  <small>Away</small>
                 </div>
               </div>
-              {!ready && <p className="cn-lock">League matches played: {progress} of {unlockAt}. Your league season has to finish before this round opens.</p>}
+              {!ready && (
+                <p className="cn-lock">
+                  {setup?.room_id
+                    ? `This round is the room's, not one manager's. It opens when the first manager in your room finishes his league season. You have played ${progress} of ${unlockAt} league matches.`
+                    : `League matches played: ${progress} of ${unlockAt}. Your league season has to finish before this round opens.`}
+                </p>
+              )}
               <button type="button" className={`gx-btn fx-start ${ready ? "is-ready" : ""}`} disabled={!ready || saving} onClick={startMatch}>
                 {saving ? "Starting..." : ready ? "Start match" : "Locked"}
               </button>
