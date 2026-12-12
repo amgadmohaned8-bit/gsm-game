@@ -35,7 +35,18 @@ export default function PresidentNoticeBanner() {
           .limit(3);
         if (error || !data?.length || off) return;
         const fresh = data as PresidentNotice[];
-        void supabase.rpc("president_mark_seen", { p_id: fresh[0].id });
+
+        /* Mark them read before showing them, and wait for the write to land.
+           The previous version fired the president_mark_seen RPC without waiting
+           and the request never left the page, so every page load showed the same
+           decision again. The update goes straight at the row the manager owns,
+           which the table's own policy already allows. */
+        const { error: markError } = await supabase
+          .from("president_notices")
+          .update({ seen: true })
+          .in("id", fresh.map((n) => n.id));
+        if (markError || off) return;
+
         setList((cur) => [...cur, ...fresh.filter((n) => !cur.some((c) => c.id === n.id))]);
         window.setTimeout(
           () => setList((cur) => cur.filter((n) => !fresh.some((f) => f.id === n.id))),
