@@ -27,13 +27,15 @@ export const KINDS: Record<string, Kind> = {
   league_cup: { title: "League Cup", note: "Win the knockout cup", image: "/trophies/league-cup.png", rank: 2 },
   continental_cup: { title: "Cup winner", note: "Win the competition", image: "/trophies/league-cup.png", rank: 1 },
   objective: { title: "Board objective", note: "Reach the target the board set", image: "/trophies/board-objective.png", rank: 9, small: true },
+  caf_super_cup: { title: "CAF Super Cup", note: "Beat the Confederation Cup winners in the season opener", image: "/trophies/caf-champions-league.png", rank: 1 },
+  egypt_super_cup: { title: "Egyptian Super Cup", note: "Win the four-club bracket at the halfway point", image: "/trophies/egypt-cup.png", rank: 2 },
 };
 
 /** Which kinds each league has. Locked slots are drawn for the ones you have not won yet. */
 export const LEAGUE_KINDS: Record<string, string[]> = {
   "premier-league": ["league", "league_cup", "objective"],
-  "egyptian-premier-league": ["league", "league_cup", "objective"],
-  "caf-champions-league": ["continental_cup"],
+  "egyptian-premier-league": ["league", "league_cup", "egypt_super_cup", "objective"],
+  "caf-champions-league": ["continental_cup", "caf_super_cup"],
   "caf-confederation-cup": ["continental_cup"],
   ucl: ["continental_cup"],
   uel: ["continental_cup"],
