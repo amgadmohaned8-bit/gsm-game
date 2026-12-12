@@ -60,6 +60,13 @@ export const LEAGUE_OVERRIDES: Record<string, Record<string, { image?: string; t
     league: { image: "/trophies/serie-a.png" },
     league_cup: { image: "/trophies/coppa-italia.png", title: "Coppa Italia" },
   },
+  "premier-league": {
+    league_cup: { image: "/trophies/efl-cup.png", title: "League Cup" },
+  },
+  bundesliga: {
+    league: { image: "/trophies/bundesliga.png" },
+    league_cup: { image: "/trophies/dfb-pokal.png", title: "DFB-Pokal" },
+  },
 };
 
 const FALLBACK: Kind = { title: "Trophy", note: "A trophy for the cabinet", image: "/trophies/league-cup.png", rank: 5 };
