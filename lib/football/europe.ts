@@ -34,6 +34,27 @@ export const EURO_COMPS: EuroComp[] = [
   { id: "uel", name: "UEFA Europa League", short: "Europa League", english: [5, 6], foreign: UEL_CLUBS.map((c) => c.id) },
 ];
 
+/**
+ * A league's own route into Europe. England sends its top four to the Champions League and
+ * fifth and sixth to the Europa League. Germany sends its top four and only the fifth to the
+ * Europa League, because there is no German cup in the game to hand out the other place.
+ * Each league's qualifiers build that manager's own competition instance: he manages one club
+ * in one league, so a German field is a German field.
+ */
+export const EURO_ROUTE: Record<string, Record<string, number[]>> = {
+  "premier-league": { ucl: [1, 2, 3, 4], uel: [5, 6] },
+  bundesliga: { ucl: [1, 2, 3, 4], uel: [5] },
+};
+
+/** Which European competition a finishing position in this league opens, if any. */
+export function compForPositionIn(position: number, leagueId: string): EuroComp | null {
+  const route = EURO_ROUTE[leagueId] ?? EURO_ROUTE["premier-league"];
+  for (const comp of EURO_COMPS) {
+    if ((route[comp.id] ?? []).includes(position)) return comp;
+  }
+  return null;
+}
+
 /** A stand-alone European career: the English places go to the best rated Premier League clubs (the top 4, or the next 2 for the Europa League). */
 export function defaultEnglish(compId: string): string[] {
   const sorted = premierClubs.map((c) => c.id).sort((a, b) => getRating(b) - getRating(a) || a.localeCompare(b));
@@ -503,7 +524,8 @@ export function compForPosition(position: number): EuroComp | null {
  * English places are taken from that final table. Returns every entry of the
  * manager's club (new ones are saved), newest season first.
  */
-export async function qualifyFromEngland(client: SupabaseClient, userId: string, clubId: string, leagueId: string): Promise<EuroSetup[]> {
+export async function qualifyFromEurope(client: SupabaseClient, userId: string, clubId: string, leagueId: string): Promise<EuroSetup[]> {
+  const league = leagueId.split("~")[0];
   const { data } = await client
     .from("league_matches")
     .select("home_club, away_club, home_score, away_score, status, season, matchday, id")
@@ -521,9 +543,10 @@ export async function qualifyFromEngland(client: SupabaseClient, userId: string,
     if (!ms.length || ms.some((m) => m.status !== "completed")) continue;
     const table = calculateStandings(ms, leagueId);
     const position = table.findIndex((r) => r.clubId === clubId) + 1;
-    const comp = position ? compForPosition(position) : null;
+    const comp = position ? compForPositionIn(position, league) : null;
     if (!comp) continue;
-    const english = comp.english.map((p) => table[p - 1]?.clubId).filter(Boolean) as string[];
+    const places = (EURO_ROUTE[league] ?? EURO_ROUTE["premier-league"])[comp.id] ?? comp.english;
+    const english = places.map((p) => table[p - 1]?.clubId).filter(Boolean) as string[];
     found.push({ comp_id: comp.id, season: nextSeason(season), club_id: clubId, english, source: "league" });
   }
 
@@ -540,4 +563,9 @@ export async function qualifyFromEngland(client: SupabaseClient, userId: string,
 
   const { data: stored } = await client.from("euro_seasons").select("comp_id, season, club_id, english, source").eq("user_id", userId).eq("club_id", clubId).order("season", { ascending: false });
   return (stored ?? []) as EuroSetup[];
+}
+
+/** England's route, kept as its own name so nothing that already calls it changes. */
+export async function qualifyFromEngland(client: SupabaseClient, userId: string, clubId: string, leagueId: string): Promise<EuroSetup[]> {
+  return qualifyFromEurope(client, userId, clubId, leagueId);
 }

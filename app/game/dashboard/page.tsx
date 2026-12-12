@@ -27,7 +27,7 @@ import type { Quote } from "@/lib/football/press";
 import { syncCareers } from "@/lib/football/careers";
 import { isCafCup } from "@/lib/football/africa";
 import { qualifyFromLeague } from "@/lib/football/continental";
-import { qualifyFromEngland, isEuroComp } from "@/lib/football/europe";
+import { qualifyFromEurope, isEuroComp } from "@/lib/football/europe";
 
 /** the pill on the next-match card is small: the cup rounds get a short name */
 const CUP_SHORT: Record<number, string> = { 0: "Qualifying", 1: "R16", 2: "QF", 3: "SF", 4: "Final" };
@@ -362,11 +362,12 @@ export default function DashboardPage() {
             /* run supabase/014_continental.sql */
           }
         }
-        // finishing 1st-6th in England opens the Champions League or the Europa League in the next season
+        // a league's own route: England 1st-4th to the Champions League and 5th-6th to the Europa,
+        // Germany 1st-4th and 5th, each into its own competition instance
         let euro = false;
-        if (baseLeague(data.selected_league) === "premier-league") {
+        if (["premier-league", "bundesliga"].includes(baseLeague(data.selected_league) ?? "")) {
           try {
-            const list = await qualifyFromEngland(supabase, authData.user.id, data.selected_club, data.selected_league);
+            const list = await qualifyFromEurope(supabase, authData.user.id, data.selected_club, data.selected_league);
             euro = list.length > 0;
           } catch {
             /* run supabase/026_europe.sql */
