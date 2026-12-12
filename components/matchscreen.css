@@ -106,9 +106,8 @@
 .msb-side.is-away .msb-id { justify-items: end; text-align: right; }
 .msb-id strong {
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   font: 900 clamp(16px, 1.85vw, 27px)/1.02 var(--font-display);
   letter-spacing: 0.02em;
   text-transform: uppercase;
