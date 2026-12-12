@@ -153,18 +153,22 @@ export default function ContinentalPage() {
         if (!off) setRoomDone(0);
         return;
       }
-      const counts = await Promise.all(
+      // a matchday is finished when every match in it is played, so the count is of matchdays, not rows
+      const played = await Promise.all(
         ids.map((id) =>
           supabase
             .from("league_matches")
-            .select("id", { count: "exact", head: true })
+            .select("matchday")
             .eq("user_id", id)
             .eq("league_id", league)
             .eq("season", season)
             .eq("status", "completed")
         )
       );
-      const best = counts.reduce((most, c) => Math.max(most, c.count ?? 0), 0);
+      const best = played.reduce((most, r) => {
+        const days = new Set(((r.data ?? []) as { matchday: number }[]).map((m) => m.matchday));
+        return Math.max(most, days.size);
+      }, 0);
       if (!off) setRoomDone(best);
     })();
     return () => { off = true; };
