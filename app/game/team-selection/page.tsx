@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { isCup, leagueOf } from "@/lib/football/leaguesCatalog";
-import { CAF_CUPS, africanClubs, africaColors, isCafCup } from "@/lib/football/africa";
+import { CAF_CUPS, africanClubs, africaColors } from "@/lib/football/africa";
 import { UCL_CLUBS, UEL_CLUBS, europeColors } from "@/lib/football/europeClubs";
 import { defaultEnglish, euroComp } from "@/lib/football/europe";
 import { clubsOfLeague } from "@/lib/football/leagueClubs";
@@ -78,11 +78,6 @@ export default function TeamSelectionPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const league = searchParams.get("league") || "premier-league";
-  // the African cups take their entrants from the room's league table; there is no hand pick
-  const africanCup = isCafCup(league) || league === "caf-super-cup";
-  useEffect(() => {
-    if (africanCup) router.replace("/game/leagues?mode=cups");
-  }, [africanCup, router]);
   const cupDef = CAF_CUPS.find((c) => c.id === league);
   const euroDef = euroComp(league);
   // in a CAF cup the manager first picks the Egyptian clubs; the club list is then those two plus the African clubs
