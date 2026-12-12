@@ -75,11 +75,20 @@ export default function StageFrame({ children }: { children: ReactNode }) {
     };
     measure();
     setActive(true);
-    window.addEventListener("resize", measure);
-    window.addEventListener("orientationchange", measure);
+    // a rotation reports its new size a moment after the event on some phones, so
+    // measure again once the browser has settled: the layout follows the phone
+    const settle = () => {
+      measure();
+      window.setTimeout(measure, 120);
+      window.setTimeout(measure, 400);
+    };
+    window.addEventListener("resize", settle);
+    window.addEventListener("orientationchange", settle);
+    window.visualViewport?.addEventListener("resize", settle);
     return () => {
-      window.removeEventListener("resize", measure);
-      window.removeEventListener("orientationchange", measure);
+      window.removeEventListener("resize", settle);
+      window.removeEventListener("orientationchange", settle);
+      window.visualViewport?.removeEventListener("resize", settle);
     };
   }, []);
 

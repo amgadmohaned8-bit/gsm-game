@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-/** Installed / APK builds open sideways and fullscreen. */
+/** Installed / APK builds open fullscreen and follow the way the phone is held. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "GSM – Global Soccer Manager",
@@ -11,7 +11,7 @@ export default function manifest(): MetadataRoute.Manifest {
     display_override: ["fullscreen", "standalone"],
     scope: "/",
     categories: ["games", "sports"],
-    orientation: "landscape",
+    orientation: "any",
     background_color: "#05070d",
     theme_color: "#05070d",
     icons: [
