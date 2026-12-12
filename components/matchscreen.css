@@ -188,11 +188,11 @@
 @keyframes msc-talk { from { transform: rotate(-1.5deg) scale(1); } to { transform: rotate(1.5deg) scale(1.03); } }
 @keyframes msc-jump { from { transform: translateY(0) scale(1); } to { transform: translateY(-4px) scale(1.05); } }
 .msc-man figcaption {
-  max-width: 116px;
+  max-width: 140px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: 700 10px var(--font-text), "Noto Sans Arabic", Tahoma, sans-serif;
+  font: 700 11px var(--font-text), "Noto Sans Arabic", Tahoma, sans-serif;
   color: var(--brass-hi);
 }
 
@@ -360,7 +360,7 @@
   .msb-min span { font-size: 11px; }
   .msc-caption { padding: 5px 8px; gap: 8px; }
   .msc-man img { width: 34px; height: 34px; }
-  .msc-man figcaption { display: none; }
+  .msc-man figcaption { display: block; max-width: 64px; font-size: 10px; }
   .msc-line { font-size: 10.5px; padding: 4px 8px; }
   .msc-line p { -webkit-line-clamp: 2; }
   .msf-row { padding: 4px 6px; gap: 6px; grid-template-columns: 28px minmax(0, 1fr) auto; }
@@ -386,7 +386,7 @@
   .msb-score b { font-size: 30px; }
   .msb-min i { width: 42px; }
   .msf { max-height: none; min-height: 180px; }
-  .msc-man figcaption { display: none; }
+  .msc-man figcaption { display: block; max-width: 84px; font-size: 10.5px; }
   .msc-line { font-size: 11.5px; }
 }
 
