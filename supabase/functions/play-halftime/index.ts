@@ -93,7 +93,7 @@ async function handle(req: Request): Promise<Response> {
     clubName: { mine: nameOf(myClub), theirs: nameOf(opp) },
   });
 
-  const { error: up } = await admin.from("league_matches").update({ home_score: revised.home_score, away_score: revised.away_score }).eq("id", matchId);
+  const { error: up } = await admin.from("league_matches").update({ home_score: revised.home_score, away_score: revised.away_score, events: revised.events }).eq("id", matchId);
   if (up) return reply(500, { error: "Could not save the result." });
   if (contract.room_id) {
     await admin.from("room_results").update({ home_score: revised.home_score, away_score: revised.away_score })

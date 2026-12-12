@@ -425,7 +425,7 @@ export default function FixturesPage() {
         });
         const { error: upError } = await supabase
           .from("league_matches")
-          .update({ home_score: revised.home_score, away_score: revised.away_score })
+          .update({ home_score: revised.home_score, away_score: revised.away_score, events: revised.events })
           .eq("id", match.id);
         if (upError) throw upError;
         if (manager.room_id) {

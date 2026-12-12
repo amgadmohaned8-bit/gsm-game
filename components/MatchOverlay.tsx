@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { allClubs as clubs, leagueOfClub } from "@/lib/football/leagueClubs";
-import type { MatchEvent } from "@/lib/football/matchSim";
+import type { MatchEvent, PlayedLineup } from "@/lib/football/matchSim";
 import { egyptStudioScript, pick, studioScript, type Line } from "@/lib/football/commentary";
 import { commentatorFor, voiceOf } from "@/lib/football/commentators";
 import { savedExtras } from "@/lib/football/strength";
@@ -309,13 +309,17 @@ function playerOf(clubId: string, id: string): Player | undefined {
 }
 
 /** the eleven the server actually played: the ids in the order it played them */
-function xiLineup(clubId: string, xi?: { formation: string; ids: string[] }): Lineup | null {
+function xiLineup(clubId: string, xi?: PlayedLineup): Lineup | null {
   if (!xi || !Array.isArray(xi.ids) || xi.ids.length < 11) return null;
   const players = xi.ids
-    .map((id) => playerOf(clubId, id))
-    .filter((p): p is Player => !!p)
     .slice(0, 11)
-    .map(toPitchPlayer);
+    .map((id): PitchPlayer | null => {
+      const snapshot = xi.players?.find((p) => p.id === id);
+      const known = playerOf(clubId, id);
+      if (snapshot) return { id, name: snapshot.name, rating: snapshot.rating, number: known?.number ?? null, role: known ? roleOf(known) : ({ GK: "GK", DF: "CB", MF: "CM", FW: "ST" } as const)[snapshot.position] };
+      return known ? toPitchPlayer(known) : null;
+    })
+    .filter((p): p is PitchPlayer => p !== null);
   if (players.length < 11) return null;
   const formation = (xi.formation || "4-3-3") as FormationName;
   return { formation, players };
@@ -380,7 +384,7 @@ export function Match({
   // match may also name them on the result. Anything else is a guess, so it is the last resort.
   const playedXi = useMemo(() => {
     const whistle = data.events.find((e) => e.lineups);
-    return { home: homeXi ?? whistle?.lineups?.home, away: awayXi ?? whistle?.lineups?.away };
+    return { home: whistle?.lineups?.home ?? homeXi, away: whistle?.lineups?.away ?? awayXi };
   }, [data.events, homeXi, awayXi]);
   const [lineups, setLineups] = useState<{ home: Lineup; away: Lineup }>(() => ({
     home: xiLineup(homeClub, playedXi.home) ?? bestLineup(homeClub),
@@ -401,7 +405,7 @@ export function Match({
       if (e.type === "goal" && e.team) list.push({ minute: e.minute, kind: "goal", team: e.team, player: e.player, pid: e.playerId, assist: e.assist, pen: !!e.pen });
       else if (e.type === "disallowed" && e.team) list.push({ minute: e.minute, kind: "disallowed", team: e.team, player: e.player, pid: e.playerId });
       else if (e.type === "pen_miss" && e.team) list.push({ minute: e.minute, kind: e.saved ? "save" : "chance", team: e.team, pen: true });
-      else if (e.type === "foul" && e.team) list.push({ minute: e.minute + 0.2, kind: "foul", team: e.team === "home" ? "away" : "home", card: e.card, by: e.player, pid: e.playerId });
+      else if (e.type === "foul" && e.team && e.card) list.push({ minute: e.minute + 0.2, kind: "foul", team: e.team === "home" ? "away" : "home", card: e.card, by: e.player, pid: e.playerId });
       else if (e.type === "sub" && e.team) list.push({ minute: e.minute, kind: "sub", team: e.team, player: e.player, pid: e.playerId, out: e.out, outPid: e.outId });
       else if ((e.type === "chance" || e.type === "save") && extras < 4) {
         extras++;
