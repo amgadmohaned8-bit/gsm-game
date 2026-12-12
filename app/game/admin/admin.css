@@ -84,8 +84,11 @@ button.ad-row:hover { background: #241536; border-color: #4A2F6B; }
 
 .ad-mtable { display: grid; gap: 3px; }
 .ad-mbody { display: grid; gap: 3px; min-height: 0; }
-.ad-mrow { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(6, minmax(0, 1fr)) minmax(0, 1.05fr); gap: 8px; align-items: center; padding: 5px 12px; border-radius: 9px; background: #160E22; font: 500 13.5px var(--font-text), sans-serif; }
+.ad-mrow { display: grid; grid-template-columns: minmax(92px, 1.95fr) repeat(6, minmax(44px, .62fr)) minmax(56px, .8fr); gap: 8px; align-items: center; padding: 5px 12px; border-radius: 9px; background: #160E22; font: 500 13.5px var(--font-text), sans-serif; }
 .ad-mrow > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a club's name is never cut in half: the manager column wraps instead */
+.ad-mrow > span:first-child { overflow: visible; white-space: normal; }
+.ad-mrow > span:first-child small { overflow-wrap: anywhere; }
 .ad-mrow > span:nth-child(n + 2) { text-align: right; font-variant-numeric: tabular-nums; }
 .ad-mrow b { display: block; font-weight: 700; }
 .ad-mrow small { display: block; color: #8F7EAA; font-size: 11px; font-weight: 600; }
