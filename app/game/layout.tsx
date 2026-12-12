@@ -15,6 +15,10 @@ import "./fit-screens.css";
 // Pages and the notifier read the URL (params, pathname, search). Next needs those under a Suspense boundary.
 export default function GameLayout({ children }: { children: ReactNode }) {
   return (
+    // StageFrame reads the URL to keep the stage on the page the player is on, so it
+    // needs its own Suspense boundary for the prerender pass; the fallback is the
+    // stage's own background so nothing flashes white before it mounts.
+    <Suspense fallback={<div className="gsm-teal gsm-boot" aria-hidden="true" />}>
     <StageFrame>
       <div className="gsm-teal">
         <Suspense fallback={null}>{children}</Suspense>
@@ -30,5 +34,6 @@ export default function GameLayout({ children }: { children: ReactNode }) {
       <SettingsApplier />
       <LoadWatchdog />
     </StageFrame>
+    </Suspense>
   );
 }

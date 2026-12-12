@@ -146,3 +146,6 @@ html .gsm-teal > main.an .an-wrap:not(.has-report) > :last-child { grid-column: 
   html .gsm-teal > main.an .an-hero-text h1 { font-size: 12px; }
   html .gsm-teal > main.an .an-hero-text p { font-size: 8.5px; }
 }
+
+/* the stage placeholder while its client shell mounts */
+html .gsm-boot { position: fixed; inset: 0; background: #060606; }
