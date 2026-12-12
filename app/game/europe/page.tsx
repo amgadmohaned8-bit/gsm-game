@@ -18,7 +18,6 @@ import { loadTransferState } from "@/lib/football/transfers";
 import { euroLogo } from "@/lib/football/europeClubs";
 import {
   EURO_STAGES,
-  EURO_UNLOCK,
   entrantsOf,
   euroComp,
   euroLeagueProgress,
