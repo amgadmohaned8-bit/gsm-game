@@ -8,6 +8,9 @@ import {
   STAGES,
   creditLimit,
   dayLabel,
+  daysUntilDue,
+  loanDeadline,
+  LOAN_TERM_ROUNDS,
   describeEvent,
   gameDay,
   lateDays,
@@ -90,8 +93,8 @@ export default function BankPage() {
   const loansTotal = active.reduce((s, l) => s + l.principal, 0);
   const debt = active.reduce((s, l) => s + owed(l), 0);
   const costs = active.reduce((s, l) => s + l.interest + l.fees + l.penalties, 0);
-  const next = [...active].sort((a, b) => a.due_day - b.due_day)[0];
-  const left = next ? next.due_day - day : null;
+  const next = [...active].sort((a, b) => daysUntilDue(a, day) - daysUntilDue(b, day))[0];
+  const left = next ? daysUntilDue(next, day) : null;
   const worst = active.reduce((m, l) => Math.max(m, l.stage, stageForLate(lateDays(l, day))), 0);
 
   async function refresh() {
@@ -142,8 +145,8 @@ export default function BankPage() {
           <div className="bk-kpi"><span>Interest and fines</span><strong>{fm(costs)}</strong><small>on open loans</small></div>
           <div className={`bk-kpi ${left !== null && left < 0 ? "is-late" : ""}`}>
             <span>Next payment</span>
-            <strong>{next ? (left! < 0 ? `${-left!} late` : left === 0 ? "Today" : `${left} days`) : "None"}</strong>
-            <small>{next ? dayLabel(next.due_day) : "nothing due"}</small>
+            <strong>{next ? (left! < 0 ? `${-left!} late` : left === 0 ? "Today" : `${left} ${next.fixed_term ? "rounds" : "days"}`) : "None"}</strong>
+            <small>{next ? loanDeadline(next) : "nothing due"}</small>
           </div>
           <div className="bk-kpi bk-score">
             <svg viewBox="0 0 120 70" aria-hidden="true">
@@ -164,7 +167,8 @@ export default function BankPage() {
             ) : (
               <ul className="bk-loans">
                 {active.map((l) => {
-                  const late = lateDays(l, day);
+                  const left = daysUntilDue(l, day);
+                  const late = Math.max(0, -left);
                   const total = l.principal + l.interest + l.fees + l.penalties;
                   const pct = Math.min(100, Math.round((l.paid / total) * 100));
                   const stage = Math.max(l.stage, stageForLate(late));
@@ -176,14 +180,14 @@ export default function BankPage() {
                           <small>{Math.round(l.rate * 1000) / 10}% · taken {dayLabel(l.taken_day)}</small>
                         </div>
                         <span className={`bk-due ${late > 0 ? "is-bad" : ""}`}>
-                          {late > 0 ? `${late} days late` : l.due_day - day === 0 ? "Due today" : `${l.due_day - day} days left`}
+                          {late > 0 ? `${late} days late` : left === 0 ? "Due today" : `${left} ${l.fixed_term ? "rounds" : "days"} left`}
                         </span>
                       </div>
                       <div className="bk-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${pct}%` }} /></div>
                       <div className="bk-loan-nums">
                         <span>Owed <b>{fm(owed(l))}</b></span>
                         <span>Paid <b>{fm(l.paid)}</b></span>
-                        <span>Due <b>{dayLabel(l.due_day)}</b></span>
+                        <span>Due <b>{loanDeadline(l)}</b></span>
                       </div>
                       {stage > 0 && <p className="bk-stage">Stage {stage}: {STAGES[stage - 1].title}</p>}
                       <div className="bk-loan-act">
@@ -210,7 +214,7 @@ export default function BankPage() {
                 </li>
               ))}
             </ol>
-            <p className="bk-fine">Days are matchdays of your season. Mid-season is matchday 19. Borrow after it and the bill falls due at the next mid-season.</p>
+            <p className="bk-fine">New loans are due after {LOAN_TERM_ROUNDS} completed league rounds. Existing loans keep the deadline you agreed to.</p>
           </section>
         </div>
 

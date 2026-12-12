@@ -5,8 +5,8 @@
  * Loans, interest, late fines and the credit score. The rules live here and in
  * supabase/022_bank.sql (the database repeats the money rules, so a page can
  * never talk it into a wrong amount). Nothing uses the real clock: the bank runs
- * on game days. One matchday is one day, a season is 38 days, and mid-season is
- * day 19 of the season.
+ * on completed league rounds. Dates retain the legacy 38-slot encoding so
+ * existing debts keep their original dates.
  *
  * The money is the club's own money: a loan adds to the balance the other
  * screens already show, and a payment takes it out of the same balance.
@@ -14,9 +14,11 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { FIRST_SEASON, nextSeason, seasonLabel } from "./season.ts";
+import { baseLeague } from "./leagueIds.ts";
 
 export const SEASON_DAYS = 38;
-export const MID_SEASON = 19;
+const LEGACY_MID_SEASON = 19;
+export const LOAN_TERM_ROUNDS = 24;
 export const MIN_LOAN = 10;
 export const MAX_LOAN = 300;
 
@@ -35,18 +37,34 @@ export function gameDay(season: string, matchday: number | null): number {
   return index * SEASON_DAYS + playedDays(matchday);
 }
 
-/** The next mid-season at or after a day: this season's if it is still ahead, otherwise the next one. */
-export function dueDayFor(day: number): number {
-  const index = Math.floor(day / SEASON_DAYS);
-  return day % SEASON_DAYS >= MID_SEASON ? (index + 1) * SEASON_DAYS + MID_SEASON : index * SEASON_DAYS + MID_SEASON;
+/** The stored date uses 38 slots per season; only actual league rounds count for new loans. */
+function termRounds(leagueId: string): number {
+  return baseLeague(leagueId) === "bundesliga" ? 34 : SEASON_DAYS;
+}
+function playedRound(day: number, leagueId: string): number {
+  const rounds = termRounds(leagueId);
+  return Math.floor(day / SEASON_DAYS) * rounds + Math.min(day % SEASON_DAYS, rounds);
+}
+function addRounds(day: number, count: number, leagueId: string): number {
+  const rounds = termRounds(leagueId);
+  const target = playedRound(day, leagueId) + count;
+  return Math.floor(target / rounds) * SEASON_DAYS + target % rounds;
+}
+export function dueDayFor(day: number, leagueId: string): number {
+  return addRounds(day, LOAN_TERM_ROUNDS, leagueId);
+}
+export function roundsUntil(due: number, day: number, leagueId: string): number {
+  return playedRound(due, leagueId) - playedRound(day, leagueId);
 }
 
-/** "Mid-season 2026/27" for a day, or "Matchday 31 2026/27" for any other one. */
-export function dayLabel(day: number): string {
+/** Legacy dates keep their original labels; new dates name the completed round. */
+export function dayLabel(day: number, leagueId?: string): string {
+  const lastRound = !!leagueId && day > 0 && day % SEASON_DAYS === 0;
   let season = FIRST_SEASON;
-  for (let i = 0; i < Math.floor(day / SEASON_DAYS); i++) season = nextSeason(season);
-  const md = day % SEASON_DAYS;
-  return `${md === 0 ? "Start of" : md === MID_SEASON ? "Mid-season" : `Matchday ${md}`} ${seasonLabel(season)}`;
+  for (let i = 0; i < Math.floor(day / SEASON_DAYS) - Number(lastRound); i++) season = nextSeason(season);
+  const md = lastRound ? termRounds(leagueId!) : day % SEASON_DAYS;
+  if (leagueId && md > 0) return `After round ${md}, ${seasonLabel(season)}`;
+  return `${md === 0 ? "Start of" : md === LEGACY_MID_SEASON ? "Mid-season" : `Matchday ${md}`} ${seasonLabel(season)}`;
 }
 
 /* ---------- credit ---------- */
@@ -107,12 +125,12 @@ export type Quote = {
   dueDay: number;
 };
 
-export function quote(principal: number, score: number, day: number): Quote {
+export function quote(principal: number, score: number, day: number, leagueId: string): Quote {
   const base = baseRate(principal);
   const adjust = scoreAdjust(score);
   const rate = Math.round((base + adjust) * 10000) / 10000;
   const interest = cents(principal * rate);
-  return { principal, base, adjust, rate, interest, total: cents(principal + interest), dueDay: dueDayFor(day) };
+  return { principal, base, adjust, rate, interest, total: cents(principal + interest), dueDay: dueDayFor(day, leagueId) };
 }
 
 /* ---------- late payments ---------- */
@@ -151,6 +169,7 @@ export type Loan = {
   taken_season: string;
   taken_matchday: number | null;
   due_day: number;
+  fixed_term?: boolean;
   stage: number;
   reschedules: number;
   closed_day: number | null;
@@ -204,7 +223,9 @@ export const emptyBank: Bank = {
 };
 
 export const owed = (l: Loan) => cents(l.principal + l.interest + l.fees + l.penalties - l.paid);
-export const lateDays = (l: Loan, day: number) => Math.max(0, day - l.due_day);
+export const daysUntilDue = (l: Loan, day: number) => l.fixed_term ? roundsUntil(l.due_day, day, l.league_id) : l.due_day - day;
+export const lateDays = (l: Loan, day: number) => Math.max(0, -daysUntilDue(l, day));
+export const loanDeadline = (l: Loan) => dayLabel(l.due_day, l.fixed_term ? l.league_id : undefined);
 
 const num = (n: unknown) => Number(n ?? 0);
 
@@ -258,7 +279,7 @@ export async function syncBank(client: SupabaseClient, leagueId: string, day: nu
   return Number(data ?? 0);
 }
 
-export const needsSync = (bank: Bank, day: number) => bank.loans.some((l) => l.status === "active" && l.due_day < day && stageForLate(day - l.due_day) > l.stage);
+export const needsSync = (bank: Bank, day: number) => bank.loans.some((l) => l.status === "active" && stageForLate(lateDays(l, day)) > l.stage);
 
 export function newRequest(): string {
   return typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -273,17 +294,18 @@ export async function takeLoan(
   client: SupabaseClient,
   a: { leagueId: string; request: string; principal: number; day: number; season: string; matchday: number | null; club: string }
 ) {
-  const { error } = await client.rpc("bank_take_loan", {
+  const { data, error } = await client.rpc("bank_take_fixed_loan", {
     p_league: a.leagueId,
     p_request: a.request,
     p_principal: a.principal,
-    p_due_day: dueDayFor(a.day),
     p_day: a.day,
     p_season: a.season,
     p_matchday: a.matchday,
     p_club: a.club,
   });
   if (error) throw new Error(error.message);
+  if (typeof data !== "number") throw new Error("The bank did not return a deadline.");
+  return data;
 }
 
 export async function repayLoan(
@@ -310,7 +332,8 @@ export const RESCHEDULE_OPTIONS = [
 export function rescheduleQuote(loan: Loan, days: number, day: number) {
   const opt = RESCHEDULE_OPTIONS.find((o) => o.days === days) ?? RESCHEDULE_OPTIONS[0];
   const fee = cents(owed(loan) * opt.fee);
-  return { fee, newDue: Math.max(loan.due_day, day) + days, owed: cents(owed(loan) + fee) };
+  const from = Math.max(loan.due_day, day);
+  return { fee, newDue: loan.fixed_term ? addRounds(from, days, loan.league_id) : from + days, owed: cents(owed(loan) + fee) };
 }
 
 export function canReschedule(loan: Loan): string | null {

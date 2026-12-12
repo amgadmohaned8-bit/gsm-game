@@ -23,7 +23,7 @@ import { inCareer } from "@/lib/football/leagueIds";
 import { loadFriendlies } from "@/lib/football/friendlies";
 import { aiDeals, aiDealsAt } from "@/lib/football/aiTransfers";
 import { nowMs } from "@/lib/serverTime";
-import { gameDay, loadBank, needsSync, syncBank, type Bank } from "@/lib/football/bank";
+import { gameDay, lateDays, loadBank, needsSync, syncBank, type Bank } from "@/lib/football/bank";
 
 export const MARKET = "market";
 export const ABROAD = "abroad";
@@ -503,7 +503,7 @@ export async function loadTransferState(
   }
   const crisisLoan = bank.ready ? bank.loans.find((l) => l.status === "active" && l.stage >= 4) : undefined;
   if (crisisLoan) {
-    const round = Math.floor((day - crisisLoan.due_day - 31) / 8);
+    const round = Math.floor((lateDays(crisisLoan, day) - 31) / 8);
     const sellable = [...(squads[myClub] ?? [])].sort((a, b) => marketValue(b) - marketValue(a)).slice(3).find((p) => !canSell(squads[myClub] ?? [], p));
     if (round >= 0 && sellable && !bank.events.some((e) => e.key === `forced:${round}`)) {
       try {

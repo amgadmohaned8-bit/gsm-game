@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { leagueOf } from "@/lib/football/leaguesCatalog";
 import { buildFinance, formatMoney } from "@/lib/football/finance";
-import { creditLimit, gameDay, owed, ratingOf, type Loan } from "@/lib/football/bank";
+import { creditLimit, daysUntilDue, gameDay, owed, ratingOf, type Loan } from "@/lib/football/bank";
 import { seasonLabel } from "@/lib/football/season";
 import { transfersNet, type Deal } from "@/lib/football/transfers";
 import GsmMark from "@/components/GsmMark";
@@ -71,7 +71,7 @@ function booksOf(money: Money) {
   const expected = opening + transfers + seasonNet;
   const gap = balance - expected;
   const ratio = finance.totalExpenses > 0 ? finance.totalIncome / finance.totalExpenses : 0;
-  const dueIn = active.length ? Math.min(...active.map((l) => l.due_day - day)) : null;
+  const dueIn = active.length ? Math.min(...active.map((l) => daysUntilDue(l, day))) : null;
   const home = money.matches.filter((m) => m.status === "completed" && m.home_club === club).length;
 
   const trouble: { key: "gap" | "borrowed" | "cannot" | "losing"; text: string }[] = [];

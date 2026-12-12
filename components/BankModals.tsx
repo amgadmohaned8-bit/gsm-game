@@ -7,6 +7,8 @@ import {
   RESCHEDULE_OPTIONS,
   creditLimit,
   dayLabel,
+  daysUntilDue,
+  roundsUntil,
   newRequest,
   owed,
   quote,
@@ -112,8 +114,9 @@ export function LoanModal({
   const request = useRef(newRequest());
 
   const value = Math.round(Number(amount) || 0);
-  const q = quote(value, bank.score, when.day);
-  const daysLeft = q.dueDay - when.day;
+  const q = quote(value, bank.score, when.day, leagueId);
+  const daysLeft = roundsUntil(q.dueDay, when.day, leagueId);
+  const [savedDue, setSavedDue] = useState<number | null>(null);
   const problem =
     bank.noLoans ? "The bank has blocked new loans until your overdue debt is paid."
     : top < MIN_LOAN ? `Your ${rating.grade} rating leaves no room for a new loan (limit ${fm(limit)}, already borrowed ${fm(out)}).`
@@ -125,7 +128,8 @@ export function LoanModal({
     setBusy(true);
     setError("");
     try {
-      await takeLoan(supabase, { leagueId, request: request.current, principal: value, day: when.day, season: when.season, matchday: when.matchday, club: clubId });
+      const deadline = await takeLoan(supabase, { leagueId, request: request.current, principal: value, day: when.day, season: when.season, matchday: when.matchday, club: clubId });
+      setSavedDue(deadline);
       await onDone();
       setPhase("done");
     } catch (err) {
@@ -138,7 +142,7 @@ export function LoanModal({
   return (
     <Shell title="New loan" onClose={onClose}>
       {phase === "done" ? (
-        <Done title="Loan approved" text={`${fm(value)} has been added to the club balance. Repay ${fm(q.total)} by ${dayLabel(q.dueDay)}.`} onClose={onClose} />
+        <Done title="Loan approved" text={`${fm(value)} has been added to the club balance. Repay ${fm(q.total)} by ${dayLabel(savedDue ?? q.dueDay, leagueId)}.`} onClose={onClose} />
       ) : phase === "confirm" ? (
         <div className="tb-stage">
           <p className="bk-ask">Please confirm. The money goes straight into the club balance.</p>
@@ -147,7 +151,7 @@ export function LoanModal({
             ["Interest rate", `${Math.round(q.rate * 1000) / 10}%`],
             ["Interest, charged once", fm(q.interest)],
             ["To repay in total", fm(q.total), "bad"],
-            ["Due", `${dayLabel(q.dueDay)} (${daysLeft} days)`],
+            ["Due", `${dayLabel(q.dueDay, leagueId)} (${daysLeft} league rounds)`],
             ["Balance after", fm(balanceM + value), "good"],
           ]} />
           <p className="tb-note">Late payments add fines, block loans and signings, and can cost league points.</p>
@@ -182,7 +186,7 @@ export function LoanModal({
             ["Interest rate", `${Math.round(q.rate * 1000) / 10}%${q.adjust ? ` (${q.adjust < 0 ? "" : "+"}${Math.round(q.adjust * 100)}% for your rating)` : ""}`],
             ["Interest, charged once", fm(q.interest)],
             ["You will repay", fm(q.total), "bad"],
-            ["Due", `${dayLabel(q.dueDay)} · ${daysLeft} days`],
+            ["Due", `${dayLabel(q.dueDay, leagueId)} · ${daysLeft} league rounds`],
           ]} />
           {problem ? <p className="tb-error" role="alert">{problem}</p> : <p className="tb-note">Rating {rating.grade} ({bank.score}). You can borrow {fm(top)} more.</p>}
           <button type="button" className="gx-btn" disabled={!!problem} onClick={() => setPhase("confirm")}>Review the loan</button>
@@ -210,7 +214,7 @@ export function RepayModal({
 
   const pay = Math.min(debt, Math.max(0, Math.round((Number(amount) || 0) * 100) / 100));
   const left = Math.round((debt - pay) * 100) / 100;
-  const early = when.day < loan.due_day;
+  const early = daysUntilDue(loan, when.day) > 0;
   const problem = pay <= 0 ? "Enter an amount to pay." : pay > balanceM ? "The club balance does not cover that payment." : null;
 
   async function confirm() {
@@ -303,7 +307,7 @@ export function RescheduleModal({
   return (
     <Shell title="Reschedule the loan" onClose={onClose}>
       {phase === "done" ? (
-        <Done title="New due date set" text={`Pay ${fm(q.owed)} by ${dayLabel(q.newDue)}.`} onClose={onClose} />
+        <Done title="New due date set" text={`Pay ${fm(q.owed)} by ${dayLabel(q.newDue, loan.fixed_term ? loan.league_id : undefined)}.`} onClose={onClose} />
       ) : phase === "confirm" ? (
         <div className="tb-stage">
           <p className="bk-ask">Please confirm. The fee is added to the debt and your rating drops a little.</p>
@@ -311,7 +315,7 @@ export function RescheduleModal({
             ["Extra time", `${days} days`],
             ["Fee added to the debt", fm(q.fee), "bad"],
             ["New amount owed", fm(q.owed), "bad"],
-            ["New due date", `${dayLabel(q.newDue)} · ${q.newDue - when.day} days`],
+            ["New due date", `${dayLabel(q.newDue, loan.fixed_term ? loan.league_id : undefined)} · ${loan.fixed_term ? roundsUntil(q.newDue, when.day, loan.league_id) : q.newDue - when.day} ${loan.fixed_term ? "rounds" : "days"}`],
           ]} />
           {error && <p className="tb-error" role="alert">{error}</p>}
           <button type="button" className="gx-btn" disabled={busy} onClick={confirm}>{busy ? "Saving..." : "Confirm the new date"}</button>
@@ -326,7 +330,7 @@ export function RescheduleModal({
                 <button key={o.days} type="button" role="radio" aria-checked={days === o.days} className={days === o.days ? "is-on" : ""} onClick={() => setDays(o.days)}>
                   <b>{o.days} days</b>
                   <span>Fee {Math.round(o.fee * 100)}% · {fm(r.fee)}</span>
-                  <small>New due: {dayLabel(r.newDue)}</small>
+                  <small>New due: {dayLabel(r.newDue, loan.fixed_term ? loan.league_id : undefined)}</small>
                 </button>
               );
             })}
