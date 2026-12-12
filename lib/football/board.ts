@@ -26,7 +26,6 @@ export const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 10 > 3
 
 export const LOSSES_TO_SACK = 5;
 export const START_CONFIDENCE = 70;
-const SACK_BELOW = 10;
 
 /** Clubs by strength, strongest first. */
 export const ranked = (clubId?: string) => [...clubsOfLeague(leagueOfClub(clubId))].sort((a, b) => getRating(b.id) - getRating(a.id) || a.name.localeCompare(b.name));
