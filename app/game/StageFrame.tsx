@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { GAME_BACK, gameBackFallback, hasGameBack } from "@/lib/gameBack";
+import { GAME_BACK, gameBackFallback } from "@/lib/gameBack";
 
 
 // The game is designed as a 720-tall stage. A phone held sideways gets that stage at the
@@ -84,7 +84,10 @@ export default function StageFrame({ children }: { children: ReactNode }) {
       try { next = pickLayout(); } catch { next = { kind: "native" }; }
       const here = window.location.pathname + window.location.search + window.location.hash;
       if (currentKind.current !== next.kind) {
-        if (next.kind === "frame") { frameHistory.current = [here]; setSrc(here); }
+        if (next.kind === "frame") {
+          if (frameHistory.current.at(-1) !== here) frameHistory.current.push(here);
+          setSrc(here);
+        }
         else {
           const route = frameRoute();
           if (route && route !== here) router.replace(route, { scroll: false });
@@ -131,11 +134,8 @@ export default function StageFrame({ children }: { children: ReactNode }) {
       const fallback = gameBackFallback(inner.location.pathname);
       if (!fallback) return;
       event.preventDefault();
-      if (hasGameBack(inner)) {
-        inner.history.back();
-        return;
-      }
-      // WEBVIEWs without the Navigation API still have the route journal below.
+      // Traversing the joint browser history may go through iframe initialization
+      // or URL mirrors. Go directly to the previous actual game route instead.
       const history = frameHistory.current;
       const current = frameRoute();
       if (current && history.at(-1) !== current) history.push(current);
