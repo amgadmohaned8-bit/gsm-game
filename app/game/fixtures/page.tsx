@@ -24,6 +24,7 @@ import {
   matchdayKickoff,
   formatKickoff,
   formatKickoffDay,
+  KICKOFF_TIME_ZONE,
   splitDuration,
   CUP_AFTER_MATCHDAYS,
 } from "@/lib/football/schedule";
@@ -175,7 +176,7 @@ export default function FixturesPage() {
           rows = await fetchMatches(user.id, contract.selected_league, current);
         }
 
-        // an older season has no dates yet: give every unplayed matchday its 8 pm
+        // an older season has no dates yet: give each undated matchday the current default kickoff
         const undated = [
           ...new Set(
             rows.filter((r) => r.status === "scheduled" && !r.kickoff_at).map((r) => r.matchday)
@@ -713,7 +714,7 @@ export default function FixturesPage() {
               ) : (
                 <div className="fx-done-actions" role="group" aria-label="Confirm a new season">
                   <p className="fx-done-warn">
-                    A new 38-round season starts tomorrow at 8 pm. This season stays in your history and
+                    The new season has {mine.length} rounds, with kickoffs at 7:00 pm Cairo time. This season stays in your history and
                     the club balance starts again.
                   </p>
                   <button type="button" className="gx-btn" onClick={startNewSeason} disabled={restarting}>
@@ -852,7 +853,7 @@ export default function FixturesPage() {
                     <span className="fx-md">{m.matchday}</span>
                     <span className="fx-date">
                       {m.kickoff_at ? formatKickoffDay(m.kickoff_at) : "-"}
-                      <small>7:00 pm</small>
+                      {m.kickoff_at && <small>{new Date(m.kickoff_at).toLocaleTimeString("en-GB", { timeZone: KICKOFF_TIME_ZONE, hour: "numeric", minute: "2-digit", hour12: true })}</small>}
                     </span>
                     <span className="fx-ha">{isHome ? "Home" : "Away"}</span>
                     <span className="fx-opp">

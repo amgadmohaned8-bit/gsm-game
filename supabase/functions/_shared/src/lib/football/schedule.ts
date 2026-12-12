@@ -3,7 +3,7 @@
  * Season calendar.
  *
  * Every matchday has its own date and kicks off at the hour of matchday 1
- * (8 PM Cairo for a season started now), one matchday per day. The same
+ * (7 PM Cairo for a season started now), one matchday per day. The same
  * kickoff applies to every match of that matchday, so all managers in the
  * same league play at the same minute, and the cup days keep that hour.
  */
@@ -12,7 +12,7 @@ import { clubsOfLeague } from "./leagueClubs.ts";
 
 import { nowMs } from "../serverTime.ts";
 export const KICKOFF_TIME_ZONE = "Africa/Cairo";
-export const KICKOFF_HOUR = 20;
+export const KICKOFF_HOUR = 19;
 export const MATCHDAYS = 38;
 
 export type ScheduledFixture = {
@@ -74,7 +74,7 @@ export function zonedTimeToUtc(
   return new Date(utc);
 }
 
-/** The next 8 PM (Cairo) that is at least five minutes away. */
+/** The next 7 PM (Cairo) that is at least five minutes away. */
 export function firstKickoff(now = new Date(nowMs())): Date {
   const p = zoneParts(now, KICKOFF_TIME_ZONE);
   const today = zonedTimeToUtc(p.y, p.m, p.d, KICKOFF_HOUR, 0);

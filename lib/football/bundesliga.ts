@@ -42,7 +42,7 @@ export type BundesligaClub = {
 };
 
 const club = (id: string, name: string, city: string, stadium: string, a: string, b: string): BundesligaClub =>
-  ({ id, name, city, stadium, logo: euroLogo(id), colors: [a, b] });
+  ({ id, name, city, stadium, logo: euroLogo(id === "hoffenheim" ? "tsg-hoffenheim" : id), colors: [a, b] });
 
 /** The 18 clubs of the Bundesliga 2026/27. */
 export const bundesligaClubs: BundesligaClub[] = [
