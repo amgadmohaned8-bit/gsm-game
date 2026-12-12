@@ -19,7 +19,17 @@ import "@/app/game/scale.css";
 export default function LeaguesPage() {
   const router = useRouter();
   const [mode, setMode] = useState<"leagues" | "cups">("leagues");
-  const leagues = mode === "cups" ? [...CUPS, ...EURO_CUPS] : LEAGUES;
+  // Africa is the Egyptian league's competition: a career in another league never sees those cards
+  const [careerLeague, setCareerLeague] = useState("");
+  const showAfrican = !careerLeague || careerLeague === "egyptian-premier-league";
+  const leagues = mode === "cups" ? (showAfrican ? [...CUPS, ...EURO_CUPS] : [...EURO_CUPS]) : LEAGUES;
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      if (!data.user) return;
+      supabase.from("manager_contracts").select("selected_league").eq("user_id", data.user.id).maybeSingle()
+        .then(({ data: row }) => setCareerLeague((row?.selected_league as string | undefined) ?? ""));
+    });
+  }, []);
 
   const [centerIndex, setCenterIndex] = useState(0);
   const [loading, setLoading] = useState(false);
