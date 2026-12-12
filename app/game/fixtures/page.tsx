@@ -411,15 +411,11 @@ export default function FixturesPage() {
     if (squad.length < 14) return undefined;
     const day = { key: manager.room_id ?? userId, season, matchday: match.matchday };
     const eleven = currentLineup(userId, myClub, squad, day).starters;
-    const ids = new Set(eleven.map((p) => p.id));
-    const fit = availableSquad(squad, day.key, day.season, day.matchday);
-    const bench = fit.filter((p) => !ids.has(p.id));
     const home = match.home_club === myClub;
     const opp = home ? match.away_club : match.home_club;
     return {
       clubId: myClub,
       starters: eleven,
-      bench,
       apply: async (change: { starters: Player[]; style: "attack" | "balanced" | "defend"; subs: number }, now: Revised) => {
         // the server redraws the second half and saves the new score (once per match)
         const served = await withTimeout(halftimeOnServer(supabase, match.id, change.starters.map((p) => p.id), change.style, ownPrefs(userId)), 25000);

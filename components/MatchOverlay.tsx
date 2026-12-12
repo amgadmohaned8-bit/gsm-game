@@ -59,11 +59,10 @@ type Props = {
   others: OverlayOther[];
   closeLabel: string;
   onClose: () => void;
-  /** the manager can change things at half-time */
+  /** the manager picks how the second half is played; he does not make substitutions */
   halftime?: {
     clubId: string;
     starters: Player[];
-    bench: Player[];
     apply: (change: HalftimeChange, now: Revised) => Revised | Promise<Revised>;
   };
 };
@@ -663,9 +662,7 @@ export function Match({
       <div className="bc-flash" aria-hidden="true" key={`f${goalCount}`} />
       {onBreak && halftime && (
         <HalftimePanel
-          clubId={halftime.clubId}
           starters={halftime.starters}
-          bench={halftime.bench}
           score={`${homeName} ${homeGoals}-${awayGoals} ${awayName}`}
           onApply={(c) => applyHalftime(c)}
           onSkip={() => applyHalftime(null)}

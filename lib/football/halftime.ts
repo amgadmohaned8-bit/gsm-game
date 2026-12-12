@@ -1,8 +1,9 @@
 /**
- * Half-time changes. The manager can bring on up to three substitutes and
- * pick a style for the second half. The first half stays as it was; the
- * second half is drawn again from the seed, so the same changes always give
- * the same result.
+ * Half-time changes. The manager picks a style for the second half and nothing
+ * else: substitutions are automatic, made by the engine when a player is hurt or
+ * sent off, out of the seven picked before kickoff. The first half stays as it
+ * was; the second half is drawn again from the seed, so the same change always
+ * gives the same result.
  */
 
 import type { MatchEvent } from "@/lib/football/matchSim";
