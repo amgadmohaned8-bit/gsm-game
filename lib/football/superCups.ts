@@ -21,6 +21,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { playRoundOnServer, ownPrefs } from "@/lib/football/serverPlay";
 import { nextSeason } from "@/lib/football/season";
+import { CAF_CUPS, EGYPT_LEAGUE } from "@/lib/football/africa";
+import { calculateStandings, type Match } from "@/lib/football/table";
+import { allClubs } from "@/lib/football/leagueClubs";
+
+const clubName = (id: string) => allClubs.find((c) => c.id === id)?.name ?? id;
+const clubLogo = (id: string) => allClubs.find((c) => c.id === id)?.logo ?? "";
 
 export const EGY_SUPER_CUP = "egyptian-super-cup";
 export const CAF_SUPER_CUP = "caf-super-cup";
@@ -224,6 +230,73 @@ export async function cafSuperPair(
   }
 
   return { champions, confederation, season: lastSeason };
+}
+
+/** every club of both African cups, for the picker: any two of them can play the super cup */
+export type SuperCupClub = { id: string; name: string; logo: string; cup: string };
+
+export async function cafSuperField(client: SupabaseClient, userId: string, myClub: string): Promise<SuperCupClub[]> {
+  const field = new Map<string, SuperCupClub>();
+  for (const cup of CAF_CUPS) {
+    for (const club of cup.clubs) field.set(club.id, { id: club.id, name: club.name, logo: club.logo, cup: cup.id });
+  }
+
+  // the Egyptian places come from the last finished league season, when there is one
+  try {
+    const { data } = await client
+      .from("league_matches")
+      .select("home_club, away_club, home_score, away_score, status, season, matchday, id")
+      .eq("user_id", userId)
+      .eq("league_id", EGYPT_LEAGUE);
+    const bySeason = new Map<string, Match[]>();
+    for (const m of (data ?? []) as (Match & { season: string })[]) {
+      const list = bySeason.get(m.season) ?? [];
+      list.push(m);
+      bySeason.set(m.season, list);
+    }
+    const finished = [...bySeason.entries()].filter(([, ms]) => ms.length && ms.every((m) => m.status === "completed")).sort((a, b) => (a[0] < b[0] ? 1 : -1));
+    if (finished.length) {
+      const table = calculateStandings(finished[0][1], EGYPT_LEAGUE);
+      for (const cup of CAF_CUPS) {
+        for (const place of cup.egypt) {
+          const club = table[place - 1];
+          if (club) field.set(club.clubId, { id: club.clubId, name: clubName(club.clubId), logo: clubLogo(club.clubId), cup: cup.id });
+        }
+      }
+    }
+  } catch {
+    /* the picker still lists the African clubs */
+  }
+
+  if (myClub) field.set(myClub, { id: myClub, name: clubName(myClub), logo: clubLogo(myClub), cup: CAF_SUPER_CUP });
+  return [...field.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** the two clubs the manager chose himself, replacing a scheduled pair he did not choose */
+export async function saveCafSuperPick(
+  client: SupabaseClient,
+  userId: string,
+  season: string,
+  myClub: string,
+  home: string,
+  away: string
+): Promise<SuperMatch[]> {
+  const rows = await fetchSuper(client, userId, CAF_SUPER_CUP, season);
+  const played = rows.find((r) => r.status === "completed");
+  if (played) return rows; // a result that exists is not overwritten by a pick
+  if (rows.length) {
+    const { error } = await client
+      .from("continental_matches")
+      .delete()
+      .eq("user_id", userId)
+      .eq("comp_id", CAF_SUPER_CUP)
+      .eq("season", season)
+      .eq("status", "scheduled");
+    if (error) throw error;
+  }
+  await ensureStandalone(client, userId, CAF_SUPER_CUP, season, myClub);
+  await addTie(client, userId, CAF_SUPER_CUP, season, SEMI_ROUND, 0, home, away);
+  return fetchSuper(client, userId, CAF_SUPER_CUP, season);
 }
 
 /** the one match, opened from last season's two winners; the server plays it */
