@@ -8,12 +8,17 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { getTier } from "@/lib/football/finance";
 import { bestEleven, formations, type FormationName, type Player, type Position } from "@/lib/football/squads";
 import { STYLES, aiStyle, formationEdge, matchup, styleOf, tacticBonus, fitOf, type StyleId, type Tactic } from "@/lib/football/tactics";
 import { getRating } from "@/lib/football/matchSim";
 
 /** millions */
-export const ANALYST_FEE = 5;
+/** The analyst's fee, in millions, follows the club's level: a big club pays for a big report. */
+export function analystFee(clubId: string | null | undefined): number {
+  const tier = getTier(clubId);
+  return tier === "elite" ? 8 : tier === "small" ? 2 : 4;
+}
 
 export type Hire = { club_id: string; season: string; matchday: number; opponent: string; fee: number };
 
@@ -27,7 +32,7 @@ export async function loadHires(client: SupabaseClient, userId: string): Promise
 }
 
 export async function hireAnalyst(client: SupabaseClient, args: { userId: string; clubId: string; season: string; matchday: number; opponent: string }) {
-  const { error } = await client.from("analyst_reports").insert({ user_id: args.userId, club_id: args.clubId, season: args.season, matchday: args.matchday, opponent: args.opponent, fee: ANALYST_FEE });
+  const { error } = await client.from("analyst_reports").insert({ user_id: args.userId, club_id: args.clubId, season: args.season, matchday: args.matchday, opponent: args.opponent, fee: analystFee(args.clubId) });
   if (error) throw new Error(error.code === "42P01" ? "The analyst is not set up yet: run supabase/031_analyst.sql first." : error.message);
 }
 

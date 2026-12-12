@@ -149,7 +149,7 @@ export type FinanceSummary = {
   totalIncome: number;
   totalExpenses: number;
   net: number;
-  incomeByType: { tv: number; sponsors: number; gate: number; prize: number };
+  incomeByType: { tv: number; sponsors: number; gate: number; prize: number; honours: number };
   expensesByType: { wages: number; operations: number; bonuses: number };
   ledger: LedgerEntry[];
   /** what a typical home / away round is worth, for the "next round" hint */
@@ -160,7 +160,9 @@ export function buildFinance(
   clubId: string,
   matches: FinanceMatch[],
   /** money in or out of the club through transfers (sales minus signings) */
-  transfersNet = 0
+  transfersNet = 0,
+  /** what the honours paid this season: the league finish, the cup, the African cups, the super cups */
+  honours = 0
 ): FinanceSummary {
   const tier = getTier(clubId);
   const p = tierProfiles[tier];
@@ -180,8 +182,8 @@ export function buildFinance(
   const opening = clubId && clubId in egyptTiers
     ? egyptOpening[egyptTiers[clubId]]
     : p.openingBalance + openingBonusAll + (openingExtra[clubId] ?? 0);
-  let balance = opening + transfersNet;
-  const incomeByType = { tv: 0, sponsors: 0, gate: 0, prize: 0 };
+  let balance = opening + transfersNet + honours;
+  const incomeByType = { tv: 0, sponsors: 0, gate: 0, prize: 0, honours };
   const expensesByType = { wages: 0, operations: 0, bonuses: 0 };
 
   const ledger: LedgerEntry[] = played.map((m) => {

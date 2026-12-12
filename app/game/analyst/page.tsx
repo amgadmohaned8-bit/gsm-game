@@ -8,7 +8,7 @@ import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { readTactic, saveTactic, styleOf } from "@/lib/football/tactics";
 import { currentLineup } from "@/lib/football/strength";
 import { useTransfers } from "@/lib/football/useTransfers";
-import { ANALYST_FEE, analyze, hireAnalyst, loadHires, type Hire } from "@/lib/football/analyst";
+import { analystFee, analyze, hireAnalyst, loadHires, type Hire } from "@/lib/football/analyst";
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
 import "./analyst.css";
@@ -28,6 +28,8 @@ export default function AnalystPage() {
 
   const uid = ctx?.userId;
   const clubId = ctx?.clubId;
+  /** his fee follows the club he manages */
+  const fee = analystFee(clubId ?? null);
 
   useEffect(() => {
     if (!uid || !clubId) return;
@@ -153,9 +155,9 @@ export default function AnalystPage() {
             {!hired ? (
               <section className="an-card">
                 <strong>Report on {oppClub.name}</strong>
-                <p>How they play, where they are weak, and the style and shape that suit your eleven best. One match, {ANALYST_FEE}M.</p>
-                <button type="button" className="an-btn" onClick={hire} disabled={hiring || ctx.spendM < ANALYST_FEE}>
-                  {hiring ? "Hiring..." : ctx.spendM < ANALYST_FEE ? `Not enough money (${ANALYST_FEE}M)` : `Hire for ${ANALYST_FEE}M`}
+                <p>How they play, where they are weak, and the style and shape that suit your eleven best. One match, {fee}M.</p>
+                <button type="button" className="an-btn" onClick={hire} disabled={hiring || ctx.spendM < fee}>
+                  {hiring ? "Hiring..." : ctx.spendM < fee ? `Not enough money (${fee}M)` : `Hire for ${fee}M`}
                 </button>
                 {hireError && <p className="is-down" role="alert">{hireError}</p>}
               </section>

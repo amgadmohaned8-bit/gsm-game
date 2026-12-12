@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { activeSeason } from "@/lib/football/season";
+import { honourIncome } from "@/lib/football/honours";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import {
   buildFinance,
@@ -59,6 +60,8 @@ export default function FinancesPage() {
   const [manager, setManager] = useState<ManagerData | null>(null);
   const [matches, setMatches] = useState<FinanceMatch[]>([]);
   const [net, setNet] = useState(0);
+  /** what the league finish, the cup, the African cups and the super cups paid this season */
+  const [honours, setHonours] = useState(0);
   const [error, setError] = useState("");
   const [barsReady, setBarsReady] = useState(false);
 
@@ -101,11 +104,13 @@ export default function FinancesPage() {
 
         if (matchesError) throw matchesError;
         const ts = await loadTransferState(supabase, user.id, contract.selected_club, season, currentMatchday(matchData ?? []), contract.selected_league, true);
+        const honour = await honourIncome(supabase, user.id, contract.selected_club, season, contract.selected_league).catch(() => ({ total: 0, lines: [] }));
 
         if (!cancelled) {
           setManager(contract as ManagerData);
           setMatches((matchData ?? []) as FinanceMatch[]);
           setNet(ts.net);
+          setHonours(honour.total);
         }
       } catch (err) {
         console.error("Finances loading error:", err);
@@ -132,8 +137,8 @@ export default function FinancesPage() {
   const club = clubs.find((item) => item.id === manager?.selected_club);
 
   const finance = useMemo(
-    () => (manager ? buildFinance(manager.selected_club, matches, net * 1_000_000) : null),
-    [manager, matches, net]
+    () => (manager ? buildFinance(manager.selected_club, matches, net * 1_000_000, honours) : null),
+    [manager, matches, net, honours]
   );
 
   const animatedBalance = useCountUp(finance?.balance ?? 0);
@@ -165,6 +170,7 @@ export default function FinancesPage() {
     { label: "Sponsors", value: finance.incomeByType.sponsors },
     { label: "Matchday tickets", value: finance.incomeByType.gate },
     { label: "Match prizes", value: finance.incomeByType.prize },
+    { label: "Honours", value: finance.incomeByType.honours },
   ];
   const expenseRows = [
     { label: "Player wages", value: finance.expensesByType.wages },
