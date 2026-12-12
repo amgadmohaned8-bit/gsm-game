@@ -16,7 +16,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { bestEleven, squadOf, formations, type FormationName, type Player, type Position } from "./squads.ts";
 import { availableSquad } from "./availability.ts";
 import { loadFitness, tired } from "./fitness.ts";
-import { readTactic, tacticBonus, type StyleId } from "./tactics.ts";
+import { readTactic, tacticBonus, type StyleId, type Tactic } from "./tactics.ts";
 import { loadTransferState, type Squads } from "./transfers.ts";
 import { squadsAt } from "./stats.ts";
 
@@ -105,6 +105,25 @@ export function currentLineup(userId: string, clubId: string, squad: Player[], d
     /* the best eleven is fine */
   }
   return { formation: "4-3-3", starters: bestEleven(pool, "4-3-3") };
+}
+
+/**
+ * The rating points this setup adds to the club in a match: the eleven it fields, plus the
+ * tactic it plays. Every screen that shows an effect reads it from here, so the lineups page,
+ * the tactics board and the match itself all quote the same number.
+ */
+export function matchEffect(
+  userId: string,
+  clubId: string,
+  eleven: Player[],
+  formation?: FormationName,
+  fit?: Record<string, number>,
+  /** the tactic being edited on screen; omitted means the saved one */
+  tactic?: Tactic | null
+): { xi: number; tactics: number; total: number } {
+  const xi = bonusFor(eleven, clubId, fit, formation);
+  const tactics = tacticBonus(tactic === undefined ? readTactic(userId, clubId) : tactic, eleven, formation);
+  return { xi, tactics, total: Math.round((xi + tactics) * 10) / 10 };
 }
 
 /** Rating points for this club, from today's squad and lineup compared with the club's starting squad. */

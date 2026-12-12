@@ -120,10 +120,9 @@ async function handle(req: Request): Promise<Response> {
   if (!round.length) return reply(404, { error: "No such round." });
 
   const mine = round.find((m) => m.home_club === myClub || m.away_club === myClub) ?? null;
-  // Cup rounds must also advance when the manager's club did not enter that round.
-  if (!mine && kind !== "cup") {
-    return reply(403, { error: "Your club does not play this round." });
-  }
+  // A round plays out even when the manager's club is not in it: a cup he was not drawn into, a
+  // super cup whose four were decided without him. Those ties are computer against computer and the
+  // result is recorded, so a bracket never freezes because his club is missing from it.
 
   const answer = (list: any[], playedAt: string | null, already = false) =>
     reply(200, {

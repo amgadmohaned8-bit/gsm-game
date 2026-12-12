@@ -44,6 +44,9 @@ export type SimulationResult = {
   home_score: number;
   away_score: number;
   events: MatchEvent[];
+  /** the eleven each side actually played, when the server says so */
+  homeXi?: { formation: string; ids: string[] };
+  awayXi?: { formation: string; ids: string[] };
 };
 
 // starting strength of each club (not player ratings)
@@ -345,4 +348,4 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   });
 
   return { home_score: homeGoals, away_score: awayGoals, events };
-}
+    }

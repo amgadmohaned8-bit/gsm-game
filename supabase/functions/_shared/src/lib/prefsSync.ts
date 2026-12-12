@@ -112,4 +112,4 @@ export async function syncPrefs(): Promise<boolean> {
   } catch {
     return false;
   }
-}
+            }
