@@ -9,6 +9,7 @@
  */
 
 import { clubsOfLeague, leagueOfClub } from "@/lib/football/leagueClubs";
+import { leagueRounds } from "@/lib/football/leagueGate";
 import { getRating } from "@/lib/football/matchSim";
 
 export type BoardMatch = {
@@ -43,7 +44,7 @@ export function objectivesFor(clubId: string): Objective[] {
   const rank = strengthRank(clubId) || 10;
   const total = clubsOfLeague(leagueOfClub(clubId)).length || 20;
   const target = Math.max(1, Math.min(total - 3, rank - 1));
-  const wins = Math.max(10, Math.round(38 * (0.76 - (target - 1) * 0.026)));
+  const wins = Math.max(10, Math.round(leagueRounds(leagueOfClub(clubId)) * (0.76 - (target - 1) * 0.026)));
   const title =
     target === 1 ? "Win the league"
     : target <= 4 ? `Finish in the top ${target}`
@@ -148,11 +149,23 @@ export function evaluateBoard(all: BoardMatch[], clubId: string, appointedAt?: s
   const winsGoal = objectives[1].target;
   const withStatus = objectives.map((o) => {
     if (o.kind === "position") {
+<<<<<<< HEAD
       const status = seasonOver ? (position <= o.target ? "done" : "failed") : mine.length < 6 ? "on-track" : position <= o.target ? "on-track" : position <= o.target + 4 ? "at-risk" : "at-risk";
+=======
+      if (seasonOver) {
+        const status = position <= o.target ? "done" : "failed";
+        return { ...o, value: position, status } as BoardReport["objectives"][number];
+      }
+      // how far off he is, measured against the season he has left to close it: a place
+      // gained every three matches is a fair rate, so a gap a run can still eat is not a failure
+      const left = Math.max(0, leagueRounds(leagueOfClub(clubId)) - mine.length);
+      const reachable = Math.max(0, position - o.target - left * 0.35);
+      const status = mine.length < 4 ? "on-track" : reachable <= 0 ? "on-track" : reachable <= Math.max(3, left * 0.5) ? "at-risk" : "failed";
+>>>>>>> f448a7e (A season's shape comes from its league: 18 clubs make 34 matchdays, and nothing else moves)
       return { ...o, value: position, status } as BoardReport["objectives"][number];
     }
     if (o.kind === "wins") {
-      const left = 38 - mine.length;
+      const left = leagueRounds(leagueOfClub(clubId)) - mine.length;
       const status = wins >= winsGoal ? "done" : seasonOver ? "failed" : wins + left < winsGoal ? "failed" : wins + left * 0.55 < winsGoal ? "at-risk" : "on-track";
       return { ...o, value: wins, status } as BoardReport["objectives"][number];
     }
