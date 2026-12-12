@@ -10,6 +10,7 @@
 import type { Player } from "@/lib/football/squads";
 import { marketValue } from "@/lib/football/squads";
 import { startYear } from "@/lib/football/development";
+import { youthArrivalYear } from "@/lib/football/youth";
 import { getTier } from "@/lib/football/finance";
 
 export type Renewal = { club_id: string; player_id: string; season: string; end_year: number; wage: number; fee: number };
@@ -38,7 +39,9 @@ export type Contract = { endYear: number; wage: number };
 
 /** His contract at this club: the start, a signing, or the latest renewal. */
 export function contractOf(p: Player, club: string, deals: DealLite[], renewals: Renewal[]): Contract {
-  let endYear = 2027 + Math.floor(unit(`${p.id}|contract`) * 4);
+  // a player out of the academy signs long enough to be kept, and leaves when the club stops keeping him
+  const arrival = youthArrivalYear(p.id);
+  let endYear = arrival !== null ? arrival + 6 : 2027 + Math.floor(unit(`${p.id}|contract`) * 4);
   const signed = deals.filter((d) => d.player_id === p.id && d.to_club === club && d.kind === "buy").pop();
   if (signed) endYear = startYear(signed.season) + 2 + Math.floor(unit(`${p.id}|signed`) * 3);
   const mine = renewals.filter((r) => r.player_id === p.id && r.club_id === club);
