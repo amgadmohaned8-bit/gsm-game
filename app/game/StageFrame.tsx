@@ -8,9 +8,6 @@ import { useRouter } from "next/navigation";
 // device's own aspect ratio (720 tall, width = 720 x vw/vh), scaled to fit, so it fills the
 // screen with the desktop composition. A phone held upright gets the real page, laid out in
 // one column for its own width, so nothing is a postage stamp in the middle of two black bars.
-// The player can also pick either shape from the header, whatever way the device is held:
-// portrait on a wide screen is drawn as a phone-shaped page, and landscape on an upright
-// screen is turned a quarter so it still fills the screen.
 /* The stage is the screen. It is drawn 576 tall (720 / 1.25) and scaled up to
    fill the device, so every screen gets the larger type by laying itself out in
    a smaller box rather than by being zoomed on top of a fitted frame. Nothing
@@ -63,6 +60,14 @@ export default function StageFrame({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [src, setSrc] = useState("");
   const frameRef = useRef<HTMLIFrameElement | null>(null);
+  const currentKind = useRef<Layout["kind"]>("native");
+  function frameRoute() {
+    try {
+      const loc = frameRef.current?.contentWindow?.location;
+      if (loc?.origin === window.location.origin && loc.pathname.startsWith("/game/")) return loc.pathname + loc.search + loc.hash;
+    } catch { /* an unavailable frame does not change the active route */ }
+    return null;
+  }
 
   useEffect(() => {
     if (window.self !== window.top) {
@@ -71,67 +76,48 @@ export default function StageFrame({ children }: { children: ReactNode }) {
     }
     // never let a measurement problem cost the player the screen
     const measure = () => {
-      try {
-        setLayout(pickLayout());
-      } catch {
-        setLayout({ kind: "native" });
+      let next: Layout;
+      try { next = pickLayout(); } catch { next = { kind: "native" }; }
+      const here = window.location.pathname + window.location.search + window.location.hash;
+      if (currentKind.current !== next.kind) {
+        if (next.kind === "frame") setSrc(here);
+        else {
+          const route = frameRoute();
+          if (route && route !== here) router.replace(route, { scroll: false });
+        }
       }
-      // the stage always opens the page the player is on right now
-      const here = window.location.pathname + window.location.search;
-      setSrc((prev) => (prev === here ? prev : here));
+      currentKind.current = next.kind;
+      setLayout(next);
     };
     measure();
     setActive(true);
     // a rotation reports its new size a moment after the event on some phones, so
     // measure again once the browser has settled: the layout follows the phone
+    let timers: number[] = [];
     const settle = () => {
+      timers.forEach(window.clearTimeout);
       measure();
-      window.setTimeout(measure, 120);
-      window.setTimeout(measure, 400);
+      timers = [window.setTimeout(measure, 120), window.setTimeout(measure, 400)];
     };
     window.addEventListener("resize", settle);
     window.addEventListener("orientationchange", settle);
     window.visualViewport?.addEventListener("resize", settle);
     return () => {
+      timers.forEach(window.clearTimeout);
       window.removeEventListener("resize", settle);
       window.removeEventListener("orientationchange", settle);
       window.visualViewport?.removeEventListener("resize", settle);
     };
   }, []);
 
-  // inside the stage: report the page so the outer frame can follow it
+  // Keep the address current, but do not change the iframe src while it is mounted.
+  // At rotation the measurement reads the inner route synchronously as well.
   useEffect(() => {
-    if (window.self === window.top) return;
-    const report = () => {
-      try {
-        window.parent.postMessage({ type: "gsm-route", route: window.location.pathname + window.location.search }, window.location.origin);
-      } catch {}
-    };
-    report();
-    window.addEventListener("popstate", report);
-    const t = window.setInterval(report, 500);
-    return () => {
-      window.removeEventListener("popstate", report);
-      window.clearInterval(t);
-    };
-  }, []);
-
-  // outside the stage: follow the page the player is actually on inside it, so turning
-  // the phone back to upright shows that page and the address bar stays honest
-  useEffect(() => {
-    if (window.self !== window.top) return;
-    if (layout.kind !== "frame") return;
+    if (window.self !== window.top || layout.kind !== "frame") return;
     const tick = () => {
-      const win = frameRef.current?.contentWindow;
-      if (!win) return;
-      let here = "";
-      try {
-        here = win.location.pathname + win.location.search;
-      } catch {
-        return;
-      }
-      if (!here || here === window.location.pathname + window.location.search) return;
-      router.replace(here);
+      const route = frameRoute();
+      const here = window.location.pathname + window.location.search + window.location.hash;
+      if (route && route !== here) router.replace(route, { scroll: false });
     };
     const id = window.setInterval(tick, 400);
     return () => window.clearInterval(id);
