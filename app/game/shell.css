@@ -115,6 +115,14 @@ html, html body {
   overflow: hidden !important;
 }
 
+/* the wrapper must carry the stage height, or main's 100% has nothing to
+   resolve against and the page grows past the stage on short viewports */
+.gsm-teal {
+  height: 100% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+}
+
 .gsm-teal > main {
   height: 100% !important;
   max-height: 100% !important;
