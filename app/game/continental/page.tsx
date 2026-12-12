@@ -190,7 +190,8 @@ export default function ContinentalPage() {
 
   const back = () => router.push("/game/myteams");
 
-  if (!setup || !cup || !status || !manager) {
+  // the standalone Super Cup needs no league career: it is one match between two picked clubs
+  if (!setup || !cup || !status || (!manager && !superCup)) {
     return (
       <main className="fx-loading">
         <p>{error || "No continental competition yet. Finish the Egyptian league season in the top four and you qualify for the CAF Champions League (1st-2nd) or the Confederation Cup (3rd-4th) in the next season."}</p>
