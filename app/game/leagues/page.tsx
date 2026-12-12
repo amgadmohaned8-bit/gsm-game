@@ -19,7 +19,10 @@ import "@/app/game/scale.css";
 export default function LeaguesPage() {
   const router = useRouter();
   const [mode, setMode] = useState<"leagues" | "cups">("leagues");
+  const [africaTick, setAfricaTick] = useState(0);
   const leagues = mode === "cups" ? [...CUPS, ...EURO_CUPS] : LEAGUES;
+  // the African cups belong to the room: their entrants come from the league table, never from a hand pick
+  const AFRICAN_CUPS = ["caf-champions-league", "caf-confederation-cup", "caf-super-cup"];
 
   const [centerIndex, setCenterIndex] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -28,6 +31,9 @@ export default function LeaguesPage() {
   // leagues this manager already runs a club in (only filled when adding another league)
   const [owned, setOwned] = useState<string[]>([]);
   const [adding, setAdding] = useState(false);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("mode") === "cups") setMode("cups");
+  }, []);
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("add") !== "1") return;
     setAdding(true);
@@ -79,6 +85,8 @@ export default function LeaguesPage() {
     };
   }, []);
 
+  const africanCup = mode === "cups" && AFRICAN_CUPS.includes(currentLeague.id);
+
   function handleContinue() {
     if (!currentLeague.available || taken || loading) return;
 
@@ -124,7 +132,7 @@ export default function LeaguesPage() {
               <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setCenterIndex(0); }}>{m === "leagues" ? "Leagues" : "Cups"}</button>
             ))}
           </div>
-          <p>{mode === "cups" ? "Play a continental cup on its own: pick the Egyptian clubs you want in it, then choose your club from the 16. Finish top 4 in the Egyptian league and you qualify automatically too." : adding ? "Adding a league to your career. The leagues you already run stay as they are, and you can switch between them from your manager page." : "Tap a league or use the arrow keys. Your whole career plays out in the one you choose."}</p>
+          <p>{mode === "cups" ? "The African cups fill themselves from your room\u2019s league table: the top two go to the Champions League, third and fourth to the Confederation Cup, and the CAF Super Cup pairs the two winners. The European cups you set up by hand." : adding ? "Adding a league to your career. The leagues you already run stay as they are, and you can switch between them from your manager page." : "Tap a league or use the arrow keys. Your whole career plays out in the one you choose."}</p>
         </div>
 
         <div className="lg-rail" role="group" aria-label={mode === "cups" ? "Cups" : "Leagues"}>
@@ -199,7 +207,7 @@ export default function LeaguesPage() {
         <p className="lg-fit-blurb">{currentLeague.blurb}</p>
       </section>
 
-      {mode === "cups" && <RoomCups />}
+      {mode === "cups" && <RoomCups openTick={africaTick} />}
 
       <footer className="lg-bar">
         <div className="lg-bar-pick">
@@ -217,16 +225,18 @@ export default function LeaguesPage() {
         <button
           type="button"
           className="gx-btn"
-          onClick={handleContinue}
-          disabled={!currentLeague.available || taken || loading}
+          onClick={africanCup ? () => setAfricaTick((n) => n + 1) : handleContinue}
+          disabled={africanCup ? false : !currentLeague.available || taken || loading}
         >
-          {loading
-            ? "Loading..."
-            : taken
-              ? `You already manage ${MAX_CAREERS} teams`
-              : currentLeague.available
-                ? "Choose your club"
-                : "Coming soon"}
+          {africanCup
+            ? "Open your room\u2019s cup"
+            : loading
+              ? "Loading..."
+              : taken
+                ? `You already manage ${MAX_CAREERS} teams`
+                : currentLeague.available
+                  ? "Choose your club"
+                  : "Coming soon"}
           <Icon name="arrow-right" size={22} strokeWidth={2.2} />
         </button>
       </footer>

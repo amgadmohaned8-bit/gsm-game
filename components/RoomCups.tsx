@@ -28,7 +28,7 @@ const clubOf = (id: string) => allClubs.find((c) => c.id === id);
 type Manager = { manager_name?: string | null; selected_club: string; selected_league: string; room_id?: string | null };
 type Played = { tie: SharedTie; result: { home_score: number; away_score: number; pens_home: number | null; pens_away: number | null; winner: string; events?: unknown[] } };
 
-export default function RoomCups() {
+export default function RoomCups({ openTick = 0 }: { openTick?: number }) {
   const { ctx } = useTransfers();
   const [manager, setManager] = useState<Manager | null>(null);
   const [season, setSeason] = useState("");
@@ -38,6 +38,7 @@ export default function RoomCups() {
   const [sheet, setSheet] = useState<{ squad: ReturnType<typeof squadOf>; fitness: Record<string, number>; tie: SharedTie; compId: string } | null>(null);
   const [playing, setPlaying] = useState<Played | null>(null);
   const [open, setOpen] = useState(false);
+  useEffect(() => { if (openTick > 0) setOpen(true); }, [openTick]);
 
   const myClub = manager?.selected_club ?? "";
   const roomId = manager?.room_id ?? null;
