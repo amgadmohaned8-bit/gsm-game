@@ -28,7 +28,8 @@ export type PresidentActKind =
   | "suspend"
   | "lift"
   | "ruling"
-  | "register";
+  | "register"
+  | "interest";
 
 /** The Arabic name of every act. One list, so the register, the notices and the
  *  buttons can never call the same act two different things. */
@@ -43,6 +44,7 @@ export const ACT_LABEL: Record<PresidentActKind, string> = {
   lift: "رفع إيقاف القيد",
   ruling: "قرار",
   register: "تسجيل",
+  interest: "فائدة على الدين",
 };
 
 /** Which acts take money out of a club and which put money in. */
@@ -79,6 +81,8 @@ export type PresidentAction = {
   amount: number;
   debt: number;
   points: number;
+  /** the percentage of a club's debt, for an interest act */
+  rate: number;
   matches: number | null;
   player_id: string | null;
   reason: string;
@@ -312,4 +316,56 @@ export async function loadFederationNet(
   } catch {
     return 0;
   }
+}
+
+/* ---------- interest on debt ----------
+   The game stores no debt column on a club: what it owes is the sum, over its
+   active bank loans, of principal + interest + fees + penalties - paid, in
+   millions. These two calls read that figure and charge a percentage of it. */
+
+export type PresidentDebtClub = {
+  club_id: string;
+  user_id: string;
+  manager_name: string | null;
+  /** millions, the same unit the bank page prints */
+  debt: number;
+  loans: number;
+};
+
+export async function loadPresidentDebt(client: SupabaseClient, roomId: string): Promise<PresidentDebtClub[]> {
+  const { data, error } = await client.rpc("president_debt", { p_room: roomId });
+  if (error) throw error;
+  return (data ?? []) as PresidentDebtClub[];
+}
+
+/** What a rate would add to a debt, in millions, to the cent. */
+export function interestCharge(debt: number, rate: number): number {
+  if (!(debt > 0) || !(rate >= 1) || !(rate <= 50)) return 0;
+  return Math.round(debt * rate) / 100;
+}
+
+export type InterestResult = {
+  ok: boolean;
+  reason?: string;
+  id?: string;
+  debt_before?: number;
+  charge?: number;
+  debt_after?: number;
+};
+
+/** Add a percentage of the club's debt to its debt, once. The database recomputes
+ *  the debt itself, so the figures the page showed are only a preview. */
+export async function presidentInterest(
+  client: SupabaseClient,
+  input: { roomId: string; clubId: string; rate: number; reason?: string; matchday?: number | null }
+): Promise<InterestResult> {
+  const { data, error } = await client.rpc("president_interest", {
+    p_room: input.roomId,
+    p_club: input.clubId,
+    p_rate: input.rate,
+    p_reason: input.reason ?? "",
+    p_matchday: input.matchday ?? null,
+  });
+  if (error) throw error;
+  return data as InterestResult;
 }

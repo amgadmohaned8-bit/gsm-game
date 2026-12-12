@@ -27,17 +27,21 @@ import {
   isPresident,
   loadPresidentMoney,
   loadPresidentRooms,
+  loadPresidentDebt,
   loadPresidentState,
+  interestCharge,
   presidentAct,
+  presidentInterest,
   presidentJoin,
   type PresidentActKind,
   type PresidentAction,
+  type PresidentDebtClub,
   type PresidentMoneyClub,
   type PresidentRoom,
   type PresidentState,
 } from "@/lib/football/fifa";
 
-type Section = "overview" | "table" | "money" | "rulings" | "fine" | "points" | "reg" | "log";
+type Section = "overview" | "table" | "money" | "rulings" | "fine" | "points" | "reg" | "log" | "interest";
 
 const SECTIONS: { id: Section; no: string; label: string }[] = [
   { id: "overview", no: "01", label: "نظرة عامة" },
@@ -48,6 +52,7 @@ const SECTIONS: { id: Section; no: string; label: string }[] = [
   { id: "points", no: "06", label: "خصم النقاط" },
   { id: "reg", no: "07", label: "القيد" },
   { id: "log", no: "08", label: "السجل" },
+  { id: "interest", no: "09", label: "الفائدة" },
 ];
 
 const PRESIDENT_NAME = "محمد وليد";
@@ -85,6 +90,7 @@ export default function PresidentApp() {
   const [roomId, setRoomId] = useState<string | null>(null);
   const [state, setState] = useState<PresidentState | null>(null);
   const [money, setMoney] = useState<PresidentMoneyClub[]>([]);
+  const [debts, setDebts] = useState<PresidentDebtClub[]>([]);
   const [section, setSection] = useState<Section>("overview");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -120,9 +126,14 @@ export default function PresidentApp() {
     setBusy(true);
     setError("");
     try {
-      const [s, m] = await Promise.all([loadPresidentState(supabase, id), loadPresidentMoney(supabase, id)]);
+      const [s, m, d] = await Promise.all([
+        loadPresidentState(supabase, id),
+        loadPresidentMoney(supabase, id),
+        loadPresidentDebt(supabase, id),
+      ]);
       setState(s);
       setMoney(m.clubs ?? []);
+      setDebts(d ?? []);
       setRoomId(id);
     } catch (err) {
       console.error(err);
@@ -660,6 +671,17 @@ export default function PresidentApp() {
 
             {section === "reg" && (
               <RegistrationSection state={state} nameOf={nameOf} logoOf={logoOf} currentMatchday={currentMatchday} busy={busy} onAct={runAct} />
+            )}
+
+            {section === "interest" && (
+              <InterestSection
+                state={state}
+                debts={debts}
+                nameOf={nameOf}
+                logoOf={logoOf}
+                currentMatchday={currentMatchday}
+                reload={reload}
+              />
             )}
 
             {section === "log" && <LogSection actions={state.actions} nameOf={nameOf} />}
@@ -1264,6 +1286,175 @@ function RegistrationSection({
   );
 }
 
+function InterestSection({
+  state,
+  debts,
+  nameOf,
+  logoOf,
+  currentMatchday,
+  reload,
+}: {
+  state: PresidentState;
+  debts: PresidentDebtClub[];
+  nameOf: (id: string | null | undefined) => string;
+  logoOf: (id: string | null | undefined) => string;
+  currentMatchday: number;
+  reload: () => Promise<void>;
+}) {
+  const [club, setClub] = useState("");
+  const [rate, setRate] = useState("5");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const row = debts.find((d) => d.club_id === club);
+  const debt = row?.debt ?? 0;
+  const percent = Number(rate.replace(/[^0-9.]/g, "")) || 0;
+  const valid = percent >= 1 && percent <= 50;
+  const charge = interestCharge(debt, valid ? percent : 0);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!club || !valid || debt <= 0 || busy) return;
+    setBusy(true);
+    setSaid(null);
+    try {
+      const res = await presidentInterest(supabase, {
+        roomId: state.room_id,
+        clubId: club,
+        rate: percent,
+        reason,
+        matchday: currentMatchday,
+      });
+      if (!res.ok) {
+        setSaid({ ok: false, text: `لا دين على ${nameOf(club)}، فلم تُحتسب فائدة.` });
+        return;
+      }
+      const before = (res.debt_before ?? debt) * 1_000_000;
+      const after = (res.debt_after ?? debt + charge) * 1_000_000;
+      const added = (res.charge ?? charge) * 1_000_000;
+      setSaid({
+        ok: true,
+        text: `فائدة ${percent}% على ${nameOf(club)}: أُضيف ${formatMoney(added)} إلى الدين، وصار ${formatMoney(after)} بعد أن كان ${formatMoney(before)}`,
+      });
+      setReason("");
+      await reload();
+    } catch (err) {
+      console.error(err);
+      setSaid({ ok: false, text: "لم تُسجَّل الفائدة. أعد المحاولة." });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <div className="runhead">
+        <h1>فائدة على الدين</h1>
+        <div className="meta">نسبة من دين النادي تُضاف إلى الدين مرة واحدة، لا تتكرر</div>
+      </div>
+
+      <form className="panel" onSubmit={submit}>
+        <ClubPicker state={state} value={club} onChange={setClub} nameOf={nameOf} logoOf={logoOf} />
+
+        <div className="field">
+          <span>النسبة من 1% إلى 50%</span>
+          <input
+            className="inp"
+            dir="ltr"
+            inputMode="decimal"
+            value={rate}
+            onChange={(e) => setRate(e.target.value)}
+            placeholder="5"
+          />
+        </div>
+        <div className="chips">
+          {[5, 10, 25, 50].map((r) => (
+            <button key={r} type="button" className={`chip ${percent === r ? "on" : ""}`} onClick={() => setRate(String(r))}>
+              <span className="num" dir="ltr">{r}%</span>
+            </button>
+          ))}
+        </div>
+
+        {club && debt <= 0 && (
+          <div className="note bad">لا دين على {nameOf(club)}: لا قروض نشطة في البنك، فلا شيء تُحتسب عليه فائدة.</div>
+        )}
+
+        {club && debt > 0 && (
+          <div className="effect">
+            <div className="fxrow">
+              <span className="t">الدين الآن</span>
+              <div className="m">
+                <span className="num" dir="ltr">{formatMoney(debt * 1_000_000)}</span>
+                <i>{row?.loans === 1 ? "قرض نشط واحد" : `${row?.loans ?? 0} قروض نشطة`}</i>
+              </div>
+            </div>
+            <div className="fxrow">
+              <span className="t">الفائدة</span>
+              <div className="m">
+                <span className="num" dir="ltr">{valid ? `${percent}%` : "—"}</span>
+              </div>
+            </div>
+            <div className="fxrow">
+              <span className="t">تُضاف</span>
+              <div className="m">
+                <span className="num" dir="ltr">{valid ? formatMoney(charge * 1_000_000) : "—"}</span>
+              </div>
+            </div>
+            <div className="fxrow">
+              <span className="t">الدين بعدها</span>
+              <div className="m">
+                <span className="num" dir="ltr">{valid ? formatMoney((debt + charge) * 1_000_000) : "—"}</span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="field">
+          <span>السبب</span>
+          <textarea className="inp" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="سبب الفائدة" />
+        </div>
+
+        <div className="note">
+          حد معلن: الفائدة تُحتسب على دين البنك فقط، وهو أصل القرض وفوائده ورسومه وغراماته ناقص المسدد. متبقي
+          الغرامة المسجل في سجلك ليس دينًا بنكيًا، ولا تدخل عليه فائدة.
+        </div>
+
+        {said && <div className={`note ${said.ok ? "good" : "bad"}`}>{said.text}</div>}
+
+        <button className="btn punish" type="submit" disabled={busy || !club || !valid || debt <= 0}>
+          {busy ? "جارٍ التسجيل…" : "أضف الفائدة إلى الدين"}
+        </button>
+      </form>
+
+      <div className="sect">
+        <span>فائدة هذا الموسم</span>
+        <i />
+        <em>{state.actions.filter((a) => a.act === "interest").length}</em>
+      </div>
+      <div className="list">
+        {state.actions
+          .filter((a) => a.act === "interest")
+          .slice(0, 6)
+          .map((a) => (
+            <div key={a.id} className="item">
+              <div>
+                <b>
+                  {nameOf(a.club_id)} · <span className="num" dir="ltr">{a.rate}%</span> · {formatMoney(a.amount)}
+                </b>
+                <small>{a.reason || "بدون نص"}</small>
+              </div>
+              <div className="side">
+                <b>{when(a.created_at)}</b>
+              </div>
+            </div>
+          ))}
+        {state.actions.filter((a) => a.act === "interest").length === 0 && <div className="note">لا فائدة على أي نادٍ بعد.</div>}
+      </div>
+    </>
+  );
+}
+
 function LogSection({ actions, nameOf }: { actions: PresidentAction[]; nameOf: (id: string | null | undefined) => string }) {
   return (
     <>
@@ -1298,7 +1489,11 @@ function LogSection({ actions, nameOf }: { actions: PresidentAction[]; nameOf: (
               {a.club_id ? nameOf(a.club_id) : "الدوري"}
             </span>
             <span className="val">
-              {a.amount ? (
+              {a.act === "interest" ? (
+                <span className="num" dir="ltr">
+                  {a.rate}% · {formatMoney(a.amount)}
+                </span>
+              ) : a.amount ? (
                 <span className="num" dir="ltr">
                   {formatMoney(a.amount)}
                 </span>
