@@ -10,7 +10,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { CONT_ROUNDS, cafCup, drawGroups, groupPairs, knockoutPairs, simulateContMatch, simOptions } from "../_shared/src/lib/football/continental.ts";
 import { loadSim } from "../_shared/src/lib/football/strength.ts";
 import { PLACES_FROM, placesSeason } from "../_shared/src/lib/football/cafShared.ts";
-import { leagueRounds } from "../_shared/src/lib/football/leagueGate.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -92,7 +91,9 @@ async function handle(req: Request): Promise<Response> {
       let seeds: { club: string; source: string }[] = [];
       if (compId === "egypt-super-cup") {
         // the top four at the halfway point: 1v4 and 2v3, then the final
-        const half = Math.ceil(leagueRounds(leagueId) / 2);
+        const { data: curFixtures } = await admin.from("room_fixtures").select("matchday").eq("room_id", roomId).eq("season", season);
+        const curRounds = new Set((curFixtures ?? []).map((f) => f.matchday)).size;
+        const half = Math.ceil(curRounds / 2);
         const { data: table, error: tableError } = await admin.rpc("caf_final_table", { p_room_id: roomId, p_league_id: leagueId, p_season: season, p_upto_matchday: half });
         if (tableError) return reply(500, { error: "Could not read the room's table." });
         const rows = (table ?? []) as { club_id: string; played: number }[];
@@ -129,7 +130,7 @@ async function handle(req: Request): Promise<Response> {
       const rows = (table ?? []) as { club_id: string; played: number; points: number; goal_difference: number }[];
       const cup = cafCup(compId);
       const played = rows.length ? Math.min(...rows.map((r) => r.played)) : 0;
-      const need = PLACES_FROM === "halfway" ? Math.ceil(leagueRounds(leagueId) / 2) : leagueRounds(leagueId);
+      const need = PLACES_FROM === "halfway" ? Math.ceil(totalRounds / 2) : totalRounds;
       if (!rows.length || played < need) return reply(409, { error: PLACES_FROM === "last-season" ? "No finished season to qualify from yet." : PLACES_FROM === "halfway" ? "The first half of the season is not finished yet." : "The league season is not finished yet." });
 
       const places = SHARED[compId] ?? [];

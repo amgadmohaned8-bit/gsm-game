@@ -13,7 +13,7 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { CONT_ROUNDS, cafCup, drawGroups, groupPairs, knockoutPairs, type ContMatch } from "./continental";
+import { CONT_ROUNDS, cafCup, drawGroups, groupPairs, knockoutPairs, type ContMatch } from "@/lib/football/continental";
 
 /** Where a season's African places come from. Change this one value to switch. */
 export const PLACES_FROM: "last-season" | "halfway" | "final" = "last-season";
