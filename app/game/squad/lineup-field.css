@@ -405,11 +405,22 @@
    His instruction: the substitutes are the same cards as the eleven, not a
    variant of them. Same photo, position, rating plate, name and flags, sized
    by the column's width, with the column scrolling under its own header. */
+/* one card per row: the column is narrow, so the cards stack and the column
+   scrolls, exactly as the eleven's cards sit on the pitch */
+.lu .lu-bscroll {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 2px;
+}
 .lu .lu-bscroll .fc-card {
   width: 100%;
   height: auto;
   aspect-ratio: 86 / 100;
   min-width: 0;
+  flex: none;
 }
 .lu .lu-bscroll .fc-card .fc-name { font-size: 8.5px; }
 .lu .lu-bscroll .fc-card .fc-rate { font-size: 12px; }
