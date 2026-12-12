@@ -101,3 +101,50 @@ html, body { background: #05070a; }
   background: #1d232a;
   border-color: rgba(201, 161, 92, .5);
 }
+
+/* ============================================================================
+   The stage is the screen (2026-12-12). The document itself never scrolls:
+   html and body are pinned to the stage, and the page's main column is the one
+   scroller, under a header that stays put. A screen whose whole working area
+   fits simply never scrolls, because there is nothing below it.
+   ========================================================================== */
+
+html, html body {
+  height: 100% !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+}
+
+/* the wrapper must carry the stage height, or main's 100% has nothing to
+   resolve against and the page grows past the stage on short viewports */
+.gsm-teal {
+  height: 100% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+}
+
+.gsm-teal > main {
+  height: 100% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overscroll-behavior: contain;
+}
+
+/* the bar that names the screen stays where the player can see it */
+.gsm-teal > main > header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 30 !important;
+}
+
+/* the league picker paints its own full-height surface and was clipping its
+   own card rail: on this screen the column is the scroller like everywhere else */
+html .gsm-teal > main.lg {
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}

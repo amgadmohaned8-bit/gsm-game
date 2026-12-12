@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { readViewMode, writeViewMode, type ViewMode } from "@/components/viewMode";
+
 
 // The game is designed as a 720-tall stage. A phone held sideways gets that stage at the
 // device's own aspect ratio (720 tall, width = 720 x vw/vh), scaled to fit, so it fills the
@@ -10,10 +10,12 @@ import { readViewMode, writeViewMode, type ViewMode } from "@/components/viewMod
 // The player can also pick either shape from the header, whatever way the device is held:
 // portrait on a wide screen is drawn as a phone-shaped page, and landscape on an upright
 // screen is turned a quarter so it still fills the screen.
-const STAGE_H = 720;
-const STAGE_MIN_W = 1280;
-const PHONE_W = 430;
-const PHONE_H = 932;
+/* The stage is the screen. It is drawn 576 tall (720 / 1.25) and scaled up to
+   fill the device, so every screen gets the larger type by laying itself out in
+   a smaller box rather than by being zoomed on top of a fitted frame. Nothing
+   is ever drawn outside the stage, so nothing is sliced at an edge. */
+const STAGE_MAX_H = 576;
+const STAGE_MIN_H = 400;
 
 type Insets = { t: number; r: number; b: number; l: number };
 
@@ -35,28 +37,20 @@ function safeInsets(): Insets {
   return out;
 }
 
-function pickLayout(mode: ViewMode): Layout {
+function pickLayout(): Layout {
   const pad = safeInsets();
   const vw = Math.max(1, window.innerWidth - pad.l - pad.r);
   const vh = Math.max(1, window.innerHeight - pad.t - pad.b);
-  const wide = vw >= vh;
-  const want = mode === "auto" ? (wide ? "landscape" : "portrait") : mode;
 
-  if (want === "portrait") {
-    // the page already lays itself out for a phone: draw it as it is
-    if (!wide) return { kind: "native" };
-    const scale = Math.min(vw / PHONE_W, vh / PHONE_H, 1);
-    return { kind: "frame", w: PHONE_W, h: PHONE_H, scale, rotate: false };
-  }
+  // an upright screen: the page lays itself out for its own width and the gate
+  // asks the player to turn the phone, which is how the game used to behave
+  if (vw < vh) return { kind: "native" };
 
-  if (wide) {
-    const w = Math.max(STAGE_MIN_W, (STAGE_H * vw) / vh);
-    return { kind: "frame", w, h: STAGE_H, scale: Math.min(vw / w, vh / STAGE_H), rotate: false };
-  }
-
-  // an upright screen showing the landscape composition: turn it a quarter and fill the screen
-  const w = Math.max(STAGE_MIN_W, (STAGE_H * vh) / vw);
-  return { kind: "frame", w, h: STAGE_H, scale: vw / STAGE_H, rotate: true };
+  // a short viewport (a small phone in landscape) gets a shorter design box, so
+  // the type is never scaled down below the size it was drawn at
+  const h = Math.max(STAGE_MIN_H, Math.min(STAGE_MAX_H, Math.round(vh / 1.25)));
+  const w = (h * vw) / vh;
+  return { kind: "frame", w, h, scale: Math.min(vw / w, vh / h), rotate: false };
 }
 
 export default function StageFrame({ children }: { children: ReactNode }) {
@@ -74,7 +68,7 @@ export default function StageFrame({ children }: { children: ReactNode }) {
     // never let a measurement problem cost the player the screen
     const measure = () => {
       try {
-        setLayout(pickLayout(readViewMode()));
+        setLayout(pickLayout());
       } catch {
         setLayout({ kind: "native" });
       }
@@ -83,17 +77,9 @@ export default function StageFrame({ children }: { children: ReactNode }) {
     setActive(true);
     window.addEventListener("resize", measure);
     window.addEventListener("orientationchange", measure);
-    // the orientation button lives inside the page, which is inside this frame
-    const onMessage = (e: MessageEvent) => {
-      if ((e.data as { type?: string } | null)?.type === "gsm-view") measure();
-    };
-    window.addEventListener("message", onMessage);
-    window.addEventListener("storage", measure);
     return () => {
       window.removeEventListener("resize", measure);
       window.removeEventListener("orientationchange", measure);
-      window.removeEventListener("message", onMessage);
-      window.removeEventListener("storage", measure);
     };
   }, []);
 
@@ -135,5 +121,3 @@ export default function StageFrame({ children }: { children: ReactNode }) {
     </div>
   );
 }
-
-export { writeViewMode };
