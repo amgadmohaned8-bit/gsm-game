@@ -378,17 +378,22 @@ export function Match({
   const said = useMemo(() => voiceOf(com.id), [com.id]);
   const kits = useMemo(() => matchKits(homeClub, awayClub), [homeClub, awayClub]);
 
-  // the two elevens: the best eleven to start with, the saved one once the browser can say
+  // the elevens that actually played: the final whistle carries them, and a server-played
+  // match may also name them on the result. Anything else is a guess, so it is the last resort.
+  const playedXi = useMemo(() => {
+    const whistle = data.events.find((e) => e.lineups);
+    return { home: homeXi ?? whistle?.lineups?.home, away: awayXi ?? whistle?.lineups?.away };
+  }, [data.events, homeXi, awayXi]);
   const [lineups, setLineups] = useState<{ home: Lineup; away: Lineup }>(() => ({
-    home: xiLineup(homeClub, homeXi) ?? bestLineup(homeClub),
-    away: xiLineup(awayClub, awayXi) ?? bestLineup(awayClub),
+    home: xiLineup(homeClub, playedXi.home) ?? bestLineup(homeClub),
+    away: xiLineup(awayClub, playedXi.away) ?? bestLineup(awayClub),
   }));
   useEffect(() => {
     setLineups({
-      home: xiLineup(homeClub, homeXi) ?? savedLineup(homeClub) ?? bestLineup(homeClub),
-      away: xiLineup(awayClub, awayXi) ?? savedLineup(awayClub) ?? bestLineup(awayClub),
+      home: xiLineup(homeClub, playedXi.home) ?? savedLineup(homeClub) ?? bestLineup(homeClub),
+      away: xiLineup(awayClub, playedXi.away) ?? savedLineup(awayClub) ?? bestLineup(awayClub),
     });
-  }, [homeClub, awayClub, homeXi, awayXi]);
+  }, [homeClub, awayClub, playedXi]);
 
   // the moments of the match, from the saved data.events
   const moments = useMemo<Moment[]>(() => {
