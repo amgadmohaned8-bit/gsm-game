@@ -327,3 +327,62 @@
 @media (max-aspect-ratio: 1/1) {
   .lu .lu-pitch { grid-column: 1; grid-row: 3; }
 }
+
+/* ---- the bench speaks the pitch cards' language (2026-12-12) -------------
+   Same dark glass, same brass ring and rating plate as the eleven above, so
+   the column reads as part of the team sheet instead of a list bolted on.
+   Nothing here changes what the card says or what tapping it does. */
+.lu .lu-bn {
+  border: 1px solid rgba(201, 161, 92, .34);
+  border-radius: 12px;
+  padding: 6px 4px 5px;
+  background:
+    linear-gradient(180deg, rgba(201, 161, 92, .10), rgba(0, 0, 0, 0) 44%),
+    linear-gradient(160deg, #131c26 0%, #0a1016 58%, #070b10 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 6px 14px rgba(0, 0, 0, .55);
+  transition: border-color .16s, box-shadow .16s, transform .16s;
+}
+.lu .lu-bn:hover {
+  border-color: rgba(201, 161, 92, .62);
+  transform: translateY(-1px);
+}
+.lu .lu-bn-face {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: #0d141b;
+  box-shadow: 0 0 0 2px #c9a15c, 0 0 14px rgba(201, 161, 92, .32), 0 4px 8px rgba(0, 0, 0, .6);
+}
+.lu .lu-bn i {
+  font: 700 8px/1.12 "Manrope", sans-serif;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  color: #f3ecdd;
+}
+.lu .lu-bn em {
+  font: 800 6.5px/1.2 "Manrope", sans-serif;
+  letter-spacing: .18em;
+  color: #c9a15c;
+}
+.lu .lu-bn b {
+  position: absolute; top: 4px; right: 4px;
+  min-width: 21px; padding: 2px 4px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #f0d8a4, #c9a15c);
+  color: #1a1206;
+  font: 800 11px/1 "Big Shoulders Display", sans-serif;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .45);
+}
+.lu .lu-bn.t-high b { color: #1a1206; }
+.lu .lu-bn.is-picked {
+  border-color: #f0d8a4;
+  box-shadow: 0 0 0 1px rgba(240, 216, 164, .55), 0 0 18px rgba(201, 161, 92, .42);
+}
+.lu .lu-bn.is-more {
+  border-style: dashed;
+  border-color: rgba(201, 161, 92, .45);
+  background: linear-gradient(160deg, #101820, #070b10);
+  color: #e8d09b;
+  font: 800 8.5px/1.2 "Manrope", sans-serif;
+  letter-spacing: .16em;
+}
