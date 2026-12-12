@@ -10,6 +10,7 @@ import { buildCabinet, type Win } from "@/lib/football/trophyCatalog";
 import { syncCareers, type Career } from "@/lib/football/careers";
 import { seasonLabel } from "@/lib/football/season";
 import GsmMark from "@/components/GsmMark";
+import Icon from "@/components/Icon";
 import GameHud from "@/components/GameHud";
 import "../manager/manager.css";
 import "./cabinet.css";
@@ -134,6 +135,9 @@ export default function TrophiesPage() {
                           aria-label={`${s.title}${s.wins.length ? `, won ${s.wins.length} time${s.wins.length === 1 ? "" : "s"}` : ", not won yet"}`}>
                           <span className="tc-lamp" aria-hidden="true" />
                           {s.wins.length > 1 && <em className="tc-count">x{s.wins.length}</em>}
+                          {!s.wins.length && (
+                            <span className="tc-lock" aria-hidden="true"><Icon name="lock" size={16} /></span>
+                          )}
                           <img className="tc-img" src={s.image} alt="" loading="lazy" />
                           <span className="tc-plate">{s.title}</span>
                           <small className="tc-sub">{s.wins.length ? plate(s.wins).seasons : s.soon ? "Coming soon" : "Not won yet"}</small>
