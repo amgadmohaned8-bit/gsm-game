@@ -981,71 +981,35 @@ html .mt-slot .mt-comp {
 }
 .load-stuck button.is-quiet { border-color: rgba(255, 255, 255, 0.18); background: transparent; color: #b9b2a4; }
 
-/* Saved reserves sit directly above the pitch on a short landscape screen. */
+/* The bench lives behind SUBS; the pitch uses the remaining stage. */
+html .gsm-teal .lu .lu-subs { white-space: nowrap; }
+html .gsm-teal .lu .lu-subs b { font-size: .9em; color: #14181c; background: #f0d797; }
+html .gsm-teal .lu .lu-subs-content { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+html .gsm-teal .lu .lu-subs-content .lu-bench { overflow: visible; }
+html .gsm-teal .lu .lu-subs-content > p { color: #f2ede0; }
+html .gsm-teal .lu .lu-subs-content .fc-name { white-space: normal; overflow-wrap: anywhere; text-overflow: unset; }
 @media (orientation: landscape) and (max-height: 430px) {
-  html .gsm-teal > main.lu {
-    grid-template-columns: minmax(0, 1fr) !important;
-    grid-template-rows: auto auto minmax(0, 1fr) !important;
-  }
-  html .gsm-teal .lu .lu-pitch { grid-row: 3 !important; }
-  html .gsm-teal .lu .lu-benchbar {
-    grid-column: 1 !important;
-    grid-row: 2 !important;
-    height: auto !important;
-    margin: 0 !important;
-    padding: 3px 6px !important;
-    overflow: visible !important;
-  }
-  html .gsm-teal .lu .lu-bhead small { display: none !important; }
-  html .gsm-teal .lu .lu-bscroll {
-    grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(48px, .6fr) !important;
-    grid-auto-rows: auto !important;
-    overflow: visible !important;
-  }
-  html .gsm-teal .lu .lu-bscroll > .fc-card {
-    width: auto !important;
-    height: auto !important;
-    min-height: 32px !important;
-    display: grid !important;
-    grid-template-columns: auto minmax(0, 1fr) !important;
-    align-items: center !important;
-    gap: 3px !important;
-    padding: 3px 4px !important;
-    text-align: left !important;
-  }
-  html .gsm-teal .lu .lu-bscroll > .fc-card .fc-photo,
-  html .gsm-teal .lu .lu-bscroll > .fc-card .fc-rate { display: none !important; }
-  html .gsm-teal .lu .lu-bscroll > .fc-card :is(.fc-name,.fc-top,.fc-pos) {
-    position: static !important;
-    height: auto !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    background: none !important;
-    color: #f2ede0 !important;
-  }
-  html .gsm-teal .lu .lu-bscroll > .fc-card .fc-name {
-    display: block !important;
-    font-size: 9px !important;
-    line-height: 1.15 !important;
-    white-space: normal !important;
-    overflow-wrap: anywhere !important;
-    overflow: visible !important;
-    text-overflow: unset !important;
-  }
-  html .gsm-teal .lu .lu-bscroll > .fc-card .fc-name > :first-child { display: none !important; }
+  html .gsm-teal > main.lu { grid-template-columns: minmax(0, 1fr) !important; }
+  html .gsm-teal .lu .lu-sheet { margin-top: 42px; max-height: calc(100dvh - 48px); }
+  html .gsm-teal .lu .lu-subs-content .lu-bench { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  html .gsm-teal .lu .lu-subs-content .lu-bench { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  html .gsm-teal .lu .lu-sheet > header { flex-wrap: wrap; }
+  html .gsm-teal .lu .lu-sheet > header span { flex: 1 1 100%; order: 5; }
 }
 
+html .gsm-teal .lu:has(.lu-sheet) .lu-top { position: relative; z-index: 41; }
+html .gsm-teal .lu:has(.lu-sheet) .lu-top .lu-subs[aria-expanded="true"] {
+  background: #272317;
+  border-color: #d7b46b;
+}
+html .gsm-teal .lu .lu-veil { backdrop-filter: none !important; background: linear-gradient(transparent 132px, rgba(4, 5, 10, .64) 132px); }
 @media (orientation: landscape) and (max-height: 430px) {
-  html .gsm-teal .lu .lu-bscroll > .fc-card {
-    aspect-ratio: auto !important;
-    min-height: 38px !important;
-    max-height: none !important;
-    align-self: stretch !important;
-  }
-  html .gsm-teal .lu .lu-bscroll > .lu-bn.is-more {
-    grid-column: auto !important;
-    grid-row: auto !important;
-    min-height: 38px !important;
-    white-space: normal !important;
-  }
+  html .gsm-teal .lu .lu-veil { background: linear-gradient(transparent 43px, rgba(4, 5, 10, .64) 43px); }
+}
+html .gsm-teal .lu:has(.lu-sheet) .lu-top .lu-subs {
+  position: relative;
+  z-index: 42;
+  color: #fff;
 }

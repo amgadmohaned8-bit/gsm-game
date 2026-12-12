@@ -348,17 +348,14 @@ export default function SquadPage() {
           <button type="button" className="lu-btn" onClick={() => router.push("/game/tactics")}>
             <Icon name="tactics" size={18} /><span>Tactics</span>
           </button>
+          <button type="button" className="lu-btn lu-subs" aria-haspopup="dialog" aria-expanded={subsOpen} aria-controls="chosen-bench" onClick={() => {
+            setShowAll(false);
+            setSheetStep(picked && starters.includes(picked) ? "bench" : "edit");
+            setSubsOpen(true);
+          }}><span>Subs</span><b>{onBench.size}/7</b></button>
           <GameMenu />
         </div>
       </header>
-
-      <aside className="lu-benchbar" aria-label="Bench">
-        <div className="lu-bhead"><strong>Bench</strong><small>Tap to swap in</small></div>
-        <div className="lu-bscroll">
-          {chosen.flatMap(({ list }) => list).map((p) => card(p, { onTap: () => tapPlayer(p) }))}
-          <button type="button" className="lu-bn is-more" onClick={() => { setSheetStep("edit"); setSubsOpen(true); }}>Edit bench</button>
-        </div>
-      </aside>
 
       <section className="lu-pitch" aria-label="Starting eleven">
         <div className="lu-marks" aria-hidden="true">
@@ -398,7 +395,7 @@ export default function SquadPage() {
 
       {subsOpen && (
         <div className="lu-veil" onClick={() => setSubsOpen(false)}>
-          <section className="lu-sheet" role="dialog" aria-label="Substitutes" onClick={(e) => e.stopPropagation()}>
+          <section className="lu-sheet" id="chosen-bench" role="dialog" aria-modal="true" aria-label="Substitutes" onClick={(e) => e.stopPropagation()}>
             <header>
               <strong>Substitutes</strong>
               <span>{sheetStep === "edit"
@@ -412,13 +409,13 @@ export default function SquadPage() {
             </header>
 
             {sheetStep === "edit" ? (
-              <>
+              <div className="lu-subs-content">
                 <p className="lu-none">On the bench: {chosen.flatMap(({ list }) => list).length} of 7</p>
-                <div className="lu-bench">
+                <div className="lu-bench lu-selected-seven" aria-label="Chosen substitutes">
                   {chosen.flatMap(({ list }) => list).map((p) => card(p, { small: true, onTap: () => setPicked(picked === p.id ? null : p.id) }))}
                 </div>
                 <p className="lu-none">Everyone else</p>
-                <div className="lu-bench">
+                <div className="lu-bench lu-other-reserves" aria-label="Other reserves">
                   {offBench.map((p) => card(p, { small: true, onTap: () => {
                     if (outOf(p)) return setNote(`${p.name} cannot play the next match.`);
                     const same = chosen.find(({ g }) => g === p.position)?.list ?? [];
@@ -427,7 +424,7 @@ export default function SquadPage() {
                     setPicked(null);
                   } }))}
                 </div>
-              </>
+              </div>
             ) : !showAll ? (
               <div className="lu-bench">
                 {chosen.map(({ g, list }) => (
