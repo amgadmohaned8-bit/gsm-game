@@ -400,16 +400,14 @@ export async function loadTransferState(
   // each team a manager runs is its own save: only this team's deals, listings and training count
   const mineOnly = <T extends { league_id?: string | null }>(rows: T[] | null | undefined): T[] =>
     (rows ?? []).filter((r) => !leagueId || inCareer(r.league_id, leagueId));
-  const [{ data: dealRows0 }, { data: listingRows0 }] = await Promise.all([
-    client.from("transfers").select("*").eq("user_id", userId),
-    client.from("transfer_listings").select("*").eq("user_id", userId).eq("status", "open"),
-  ]);
-  const dealRows = mineOnly(dealRows0 as Deal[] | null);
-  const listingRows = mineOnly(listingRows0 as Listing[] | null);
+  const league = leagueId || leagueOfClub(myClub);
+  const day = gameDay(season, matchday);
 
-  // These reads do not depend on each other, so they go out together: six round trips in series
+  // These reads do not depend on each other, so they go out together: nine round trips in series
   // cost the page about three seconds on a phone. Each keeps its own catch, so one slow or
-  // missing table still leaves the rest of the page standing, exactly as before.
+  // missing table still leaves the rest of the page standing, exactly as before. The deals and
+  // listings used to go out as a first pair that the other seven waited behind, although none of
+  // the seven reads them: they are in the same batch now.
   const read = async <T,>(run: () => Promise<T>, fallback: T): Promise<T> => {
     try {
       return await run();
@@ -417,10 +415,20 @@ export async function loadTransferState(
       return fallback;
     }
   };
-  const league = leagueId || leagueOfClub(myClub);
-  const day = gameDay(season, matchday);
 
-  const [friendlyRows, trainingRows, renewalRows, analystRows, awardRows, roomRow, bankLoaded] = await Promise.all([
+  const [
+    { data: dealRows0 },
+    { data: listingRows0 },
+    friendlyRows,
+    trainingRows,
+    renewalRows,
+    analystRows,
+    awardRows,
+    roomRow,
+    bankLoaded,
+  ] = await Promise.all([
+    client.from("transfers").select("*").eq("user_id", userId),
+    client.from("transfer_listings").select("*").eq("user_id", userId).eq("status", "open"),
     read(() => loadFriendlies(client, userId, undefined, { leagueId }), []),
     read(async () => ((await client.from("training_sessions").select("season, matchday, player_id, gain, created_at, league_id").eq("user_id", userId)).data ?? []) as (TrainingRow & { league_id?: string | null })[], []),
     read(async () => ((await client.from("contract_renewals").select("club_id, player_id, season, end_year, wage, fee").eq("user_id", userId).order("created_at", { ascending: true })).data ?? []) as Renewal[], []),
@@ -429,6 +437,8 @@ export async function loadTransferState(
     read(async () => (await client.from("manager_contracts").select("room_id").eq("user_id", userId).maybeSingle()).data as { room_id?: string | null } | null, null),
     read(() => loadBank(client, userId, league, season), null),
   ]);
+  const dealRows = mineOnly(dealRows0 as Deal[] | null);
+  const listingRows = mineOnly(listingRows0 as Listing[] | null);
 
   const friendlyMoney = friendlyRows
     .filter((f) => f.home_club === myClub || f.away_club === myClub)

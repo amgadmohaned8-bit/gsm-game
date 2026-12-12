@@ -39,9 +39,13 @@ export function useTransfers() {
 
   const load = useCallback(async () => {
     try {
+      // the signed-in user is already in the browser's stored session, so reading it here is local:
+      // asking the auth server costs a round trip (about 250ms on the preview) before any data moves,
+      // and every table below is still protected by its own row-level security
       const {
-        data: { user },
-      } = await supabase.auth.getUser();
+        data: { session },
+      } = await supabase.auth.getSession();
+      const user = session?.user;
       if (!user) return router.replace("/");
 
       const { data: contract } = await supabase
