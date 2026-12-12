@@ -9,6 +9,8 @@ import type { CSSProperties } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { isCup, leagueOf } from "@/lib/football/leaguesCatalog";
 import { CAF_CUPS, africanClubs, africaColors } from "@/lib/football/africa";
+import { saveContSetup } from "@/lib/football/continental";
+import { activeSeason } from "@/lib/football/season";
 import { UCL_CLUBS, UEL_CLUBS, europeColors } from "@/lib/football/europeClubs";
 import { defaultEnglish, euroComp } from "@/lib/football/europe";
 import { clubsOfLeague } from "@/lib/football/leagueClubs";
@@ -79,6 +81,19 @@ export default function TeamSelectionPage() {
   const searchParams = useSearchParams();
   const league = searchParams.get("league") || "premier-league";
   const cupDef = CAF_CUPS.find((c) => c.id === league);
+  // the Super Cup is one match: one club from each African cup, picked here, no contract screen
+  const superCup = league === "caf-super-cup";
+  const [superA, setSuperA] = useState("");
+  const [superB, setSuperB] = useState("");
+  const [superBusy, setSuperBusy] = useState(false);
+  const superPools = useMemo(() => {
+    const pool = (id: string) => {
+      const def = CAF_CUPS.find((c) => c.id === id);
+      const african = africanClubs.filter((a) => def?.clubs.some((c) => c.id === a.id));
+      return [...egyptClubs, ...african];
+    };
+    return { cl: pool("caf-champions-league"), cc: pool("caf-confederation-cup") };
+  }, []);
   const euroDef = euroComp(league);
   // in a CAF cup the manager first picks the Egyptian clubs; the club list is then those two plus the African clubs
   const [egypt, setEgypt] = useState<string[] | null>(cupDef ? null : []);
@@ -164,6 +179,76 @@ export default function TeamSelectionPage() {
   }, [clubs]);
 
   const color = clubColors[selectedClub.id] || "#A855F7";
+
+  async function playSuperCup() {
+    if (!superA || !superB || superBusy) return;
+    setSuperBusy(true);
+    try {
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) { router.replace("/"); return; }
+      const season = await activeSeason(supabase, auth.user.id, "caf-super-cup");
+      await saveContSetup(supabase, auth.user.id, { comp_id: "caf-super-cup", season, club_id: superA, egypt: [superA, superB], source: "standalone" });
+      router.push("/game/continental");
+    } catch {
+      setSuperBusy(false);
+      alert("Could not set up the Super Cup. Please try again.");
+    }
+  }
+
+  if (superCup) {
+    const side = (title: string, note: string, pool: typeof superPools.cl, value: string, set: (id: string) => void) => (
+      <section className="cl-directory" aria-label={title}>
+        <div className="cl-dir-head">
+          <h2>{title} <b>{value ? "1/1" : "0/1"}</b></h2>
+          <p>{note}</p>
+        </div>
+        <div className="cl-grid">
+          {pool.map((club) => {
+            const on = value === club.id;
+            return (
+              <button
+                type="button"
+                key={club.id}
+                onClick={() => set(club.id)}
+                className={`cl-tile ${on ? "is-active" : ""}`}
+                style={{ "--rc": clubColors[club.id] || "#A855F7" } as CSSProperties}
+                aria-pressed={on}
+              >
+                <img src={club.logo} alt="" />
+                <span>
+                  <strong>{club.name}</strong>
+                  <small>{club.city}</small>
+                </span>
+                {on && <Icon name="check" size={16} strokeWidth={2.8} />}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+    );
+
+    return (
+      <main className="cl gx-grain" style={{ "--cc": "#f0c96a" } as CSSProperties}>
+        <div className="gx-curtain" aria-hidden="true" />
+        <div className="cl-bg" aria-hidden="true" />
+        <GameHud step={3} onBack={() => router.back()} />
+        <div className="cl-wrap">
+          <header className="cl-head">
+            <h1>Pick the two finalists</h1>
+            <p>One club from the Champions League and one from the Confederation Cup. Press OK and they play the CAF Super Cup.</p>
+          </header>
+          {side("Champions League side", "The club that won the Champions League", superPools.cl, superA, setSuperA)}
+          {side("Confederation Cup side", "The club that won the Confederation Cup", superPools.cc, superB, setSuperB)}
+          <div className="cl-actions" style={{ marginTop: 18, gridTemplateColumns: "minmax(0, 360px)" }}>
+            <button type="button" className="gx-btn cl-confirm" disabled={!superA || !superB || superBusy} onClick={playSuperCup}>
+              {superBusy ? "Setting up..." : "OK, play the match"}
+              <Icon name="arrow-right" size={22} strokeWidth={2.2} />
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   if (cupDef && egypt === null) {
     return (

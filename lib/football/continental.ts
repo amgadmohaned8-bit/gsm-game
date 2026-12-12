@@ -36,6 +36,9 @@ export const CONT_ROUNDS = [
 
 export const GROUP_NAMES = ["A", "B", "C", "D"];
 
+/** The one-match Super Cup, played by the two clubs the manager picks. */
+export const SUPER_CUP_ID = "caf-super-cup";
+
 export type ContMatch = {
   id: string;
   user_id: string;
@@ -62,7 +65,7 @@ export type PlayedContRound = { mine: { match: ContMatch; result: ContResult } |
 export type GroupRow = { clubId: string; played: number; won: number; drawn: number; lost: number; gf: number; ga: number; gd: number; points: number };
 
 export const cafCup = (id: string): CafCup | undefined => CAF_CUPS.find((c) => c.id === id);
-export const roundLabel = (no: number) => CONT_ROUNDS[no]?.label ?? "Match";
+export const roundLabel = (no: number, compId?: string) => (compId === SUPER_CUP_ID ? "The match" : CONT_ROUNDS[no]?.label ?? "Match");
 export const isGroupRound = (no: number) => no <= 5;
 
 /* ---------- seeded random numbers ---------- */
@@ -291,8 +294,18 @@ async function insertRound(client: SupabaseClient, userId: string, compId: strin
  */
 export async function settleCont(client: SupabaseClient, userId: string, setup: ContSetup): Promise<ContMatch[]> {
   const { comp_id: compId, season, club_id: myClub, egypt } = setup;
-  const groups = drawGroups(userId, season, compId, egypt);
+  const superCup = compId === SUPER_CUP_ID;
+  const groups = superCup ? [] : drawGroups(userId, season, compId, egypt);
   let rows = await fetchCont(client, userId, compId, season);
+
+  // the Super Cup is one match between the two clubs the manager picked, nothing to draw
+  if (superCup) {
+    if (rows.length === 0 && egypt.length >= 2) {
+      await insertRound(client, userId, compId, season, 0, [{ home: egypt[0], away: egypt[1], group: null }]);
+      rows = await fetchCont(client, userId, compId, season);
+    }
+    return rows;
+  }
 
   if (rows.length === 0) {
     for (let r = 0; r <= 5; r++) {
@@ -345,7 +358,15 @@ export async function recordContWin(client: SupabaseClient, userId: string, setu
 }
 
 /** Where the manager stands. */
-export function contStatus(rows: ContMatch[], myClub: string, groups: string[][]) {
+export function contStatus(rows: ContMatch[], myClub: string, groups: string[][], compId?: string) {
+  // one match decides the Super Cup: win it and you are champion, lose it and you are out
+  if (compId === SUPER_CUP_ID) {
+    const mine = rows.filter((m) => m.home_club === myClub || m.away_club === myClub);
+    const next = mine.find((m) => m.status === "scheduled") ?? null;
+    const last = [...mine].reverse().find((m) => m.status === "completed") ?? null;
+    const final = rows.find((m) => m.status === "completed") ?? null;
+    return { next, last, final, champion: !!final && final.winner === myClub, eliminated: !!final && final.winner !== myClub, outInGroup: false, tables: [] as GroupRow[][], myGroup: -1 };
+  }
   const mine = rows.filter((m) => m.home_club === myClub || m.away_club === myClub);
   const next = mine.find((m) => m.status === "scheduled") ?? null;
   const last = [...mine].reverse().find((m) => m.status === "completed") ?? null;
