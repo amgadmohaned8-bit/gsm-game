@@ -45,7 +45,12 @@ export function objectivesFor(clubId: string): Objective[] {
   const rank = strengthRank(clubId) || 10;
   const total = clubsOfLeague(leagueOfClub(clubId)).length || 20;
   const target = Math.max(1, Math.min(total - 3, rank - 1));
-  const wins = Math.max(10, Math.round(38 * (0.76 - (target - 1) * 0.026)));
+  // what a good season looks like for a club of this level: the points a side finishing
+  // around this position actually takes, turned into wins. A title side is asked for a lot,
+  // a small side for what survival looks like for it, and nobody is asked for something
+  // no club of their size reaches.
+  const expectedPoints = 85 - 47 * Math.sqrt((target - 1) / Math.max(1, total - 1));
+  const wins = Math.max(8, Math.min(34, Math.round(expectedPoints / 3.3)));
   const title =
     target === 1 ? "Win the league"
     : target <= 4 ? `Finish in the top ${target}`
@@ -148,14 +153,22 @@ export function evaluateBoard(all: BoardMatch[], clubId: string, appointedAt?: s
 
   // the season is judged on where he actually finished against the objective, not on a
   // number that latched months ago. One place short is a warning; further back costs the job.
-  if (!sackedAt && seasonOver && position > target + 1) {
+  if (!sackedAt && seasonOver && position > target + 2) {
     sackedAt = `You finished ${ordinal(position)}. The board expected ${target === 1 ? "the title" : `a top-${target} finish`}.`;
   }
 
   const winsGoal = objectives[1].target;
   const withStatus = objectives.map((o) => {
     if (o.kind === "position") {
-      const status = seasonOver ? (position <= o.target ? "done" : "failed") : mine.length < 6 ? "on-track" : position <= o.target ? "on-track" : position <= o.target + 4 ? "at-risk" : "at-risk";
+      if (seasonOver) {
+        const status = position <= o.target ? "done" : "failed";
+        return { ...o, value: position, status } as BoardReport["objectives"][number];
+      }
+      // how far off he is, measured against the season he has left to close it: a place
+      // gained every three matches is a fair rate, so a gap a run can still eat is not a failure
+      const left = Math.max(0, 38 - mine.length);
+      const reachable = Math.max(0, position - o.target - left * 0.35);
+      const status = mine.length < 4 ? "on-track" : reachable <= 0 ? "on-track" : reachable <= Math.max(3, left * 0.5) ? "at-risk" : "failed";
       return { ...o, value: position, status } as BoardReport["objectives"][number];
     }
     if (o.kind === "wins") {
@@ -167,7 +180,7 @@ export function evaluateBoard(all: BoardMatch[], clubId: string, appointedAt?: s
   });
 
   let warning = "";
-  if (!sackedAt && seasonOver && position === target + 1) warning = `You finished ${ordinal(position)}, one place short of the board's target.`;
+  if (!sackedAt && seasonOver && position > target) warning = `You finished ${ordinal(position)}, ${position - target} place${position - target === 1 ? "" : "s"} short of the board's target. A hard word, not the door.`;
   else if (!sackedAt) {
     if (lossStreak === LOSSES_TO_SACK - 1) warning = "Final warning: one more defeat and you are sacked.";
     else if (lossStreak === LOSSES_TO_SACK - 2) warning = `${lossStreak} defeats in a row. The board is meeting about your future.`;

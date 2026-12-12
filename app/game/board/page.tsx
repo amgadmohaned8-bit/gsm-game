@@ -19,7 +19,7 @@ const MOODS: Record<BoardReport["mood"], { title: string; quote: string }> = {
   angry: { title: "Furious", quote: "One more bad result and we will have to make a change." },
 };
 
-const STATUS = { done: "Achieved", "on-track": "On track", "at-risk": "At risk", failed: "Failed" } as const;
+const STATUS = { done: "Achieved", "on-track": "On track", "at-risk": "At risk", failed: "Off track" } as const;
 
 function ordinal(n: number) {
   const s = ["th", "st", "nd", "rd"];
