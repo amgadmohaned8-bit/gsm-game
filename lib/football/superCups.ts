@@ -81,9 +81,6 @@ async function ensureStandalone(client: SupabaseClient, userId: string, cupId: s
   });
 }
 
-/** a kickoff in the past, so the server plays the tie straight away */
-const kickedOff = () => new Date(Date.now() - 60_000).toISOString();
-
 async function addTie(
   client: SupabaseClient,
   userId: string,
@@ -102,7 +99,6 @@ async function addTie(
     slot,
     home_club: home,
     away_club: away,
-    kickoff_at: kickedOff(),
   });
   if (error) throw error;
 }
