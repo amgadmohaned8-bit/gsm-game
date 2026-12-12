@@ -335,7 +335,11 @@
 .lu .lu-bn {
   border: 1px solid rgba(201, 161, 92, .34);
   border-radius: 12px;
-  padding: 6px 4px 5px;
+  padding: 6px 9px 6px 7px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
   background:
     linear-gradient(180deg, rgba(201, 161, 92, .10), rgba(0, 0, 0, 0) 44%),
     linear-gradient(160deg, #131c26 0%, #0a1016 58%, #070b10 100%);
@@ -354,19 +358,25 @@
   box-shadow: 0 0 12px rgba(201, 161, 92, .30), 0 4px 8px rgba(0, 0, 0, .6);
 }
 .lu .lu-bn i {
-  font: 700 8px/1.12 "Manrope", sans-serif;
-  letter-spacing: .02em;
+  font: 700 8.5px/1.15 "Manrope", sans-serif;
+  letter-spacing: .04em;
   text-transform: uppercase;
   color: #f3ecdd;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 .lu .lu-bn em {
-  font: 800 6.5px/1.2 "Manrope", sans-serif;
+  font: 800 7px/1.2 "Manrope", sans-serif;
   letter-spacing: .18em;
   color: #c9a15c;
+  text-align: left;
 }
 .lu .lu-bn b {
-  position: absolute; top: auto; bottom: 7px; right: 7px;
-  min-width: 22px; padding: 2px 5px;
+  position: static;
+  min-width: 24px; padding: 3px 6px;
   border-radius: 6px;
   background: linear-gradient(180deg, #f0d8a4, #c9a15c);
   color: #1a1206;
