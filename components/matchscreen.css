@@ -173,12 +173,14 @@
 }
 .msc-man { margin: 0; display: flex; align-items: center; gap: 7px; flex: none; }
 .msc-man img {
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   object-fit: cover;
+  object-position: 50% 15%;
   border-radius: 50%;
-  border: 1px solid var(--line-2);
-  background: #0d1114;
+  /* the portraits are cut-outs, so the circle needs its own light behind the face */
+  border: 2px solid color-mix(in srgb, var(--brass-hi) 55%, transparent);
+  background: radial-gradient(circle at 50% 30%, #46505f, #151b22 70%);
   filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6));
 }
 .msc-man img.is-talking { animation: msc-talk 0.5s ease-in-out infinite alternate; }
@@ -357,7 +359,7 @@
   .msb-score b { font-size: 26px; }
   .msb-min span { font-size: 11px; }
   .msc-caption { padding: 5px 8px; gap: 8px; }
-  .msc-man img { width: 26px; height: 26px; }
+  .msc-man img { width: 34px; height: 34px; }
   .msc-man figcaption { display: none; }
   .msc-line { font-size: 10.5px; padding: 4px 8px; }
   .msc-line p { -webkit-line-clamp: 2; }

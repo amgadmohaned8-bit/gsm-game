@@ -17,12 +17,12 @@ import { foulLine, pick } from "@/lib/football/commentary";
 
 export type CommentatorId = "medhat" | "bilal" | "essam";
 
-export type Commentator = { id: CommentatorId; name: string; english: string; photo: string };
+export type Commentator = { id: CommentatorId; name: string; english: string; photo: string; /** head-and-shoulders crop for the small caption avatar */ face: string };
 
 export const COMMENTATORS: Record<CommentatorId, Commentator> = {
-  medhat: { id: "medhat", name: "مدحت شلبي", english: "Medhat Shelbi", photo: "/commentators/medhat.webp" },
-  bilal: { id: "bilal", name: "بلال علام", english: "Bilal Allam", photo: "/commentators/bilal.webp" },
-  essam: { id: "essam", name: "عصام الشوالي", english: "Essam El Shawali", photo: "/commentators/essam.webp" },
+  medhat: { id: "medhat", name: "مدحت شلبي", english: "Medhat Shelbi", photo: "/commentators/medhat.webp", face: "/commentators/medhat-face.webp" },
+  bilal: { id: "bilal", name: "بلال علام", english: "Bilal Allam", photo: "/commentators/bilal.webp", face: "/commentators/bilal-face.webp" },
+  essam: { id: "essam", name: "عصام الشوالي", english: "Essam El Shawali", photo: "/commentators/essam.webp", face: "/commentators/essam-face.webp" },
 };
 
 const BIG_EGYPT = new Set(["al-ahly", "zamalek", "pyramids"]);

@@ -752,7 +752,7 @@ export function Match({
             <div className="msc-caption">
               <figure className="msc-man">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img className={`${now ? "is-talking" : ""} ${now?.tone === "goal" ? "is-goal" : ""}`} src={com.photo} alt="" />
+                <img className={`${now ? "is-talking" : ""} ${now?.tone === "goal" ? "is-goal" : ""}`} src={com.face} alt="" />
                 <figcaption lang="ar" dir="rtl">{com.name}</figcaption>
               </figure>
               <div className={`msc-line is-${now?.tone ?? "plain"}`} key={now?.id ?? 0} dir="rtl" lang="ar" role="status">
