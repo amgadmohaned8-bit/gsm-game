@@ -980,3 +980,29 @@ html .mt-slot .mt-comp {
   cursor: pointer;
 }
 .load-stuck button.is-quiet { border-color: rgba(255, 255, 255, 0.18); background: transparent; color: #b9b2a4; }
+
+/* ============================================================================
+   Part 12 - the bench lives in the SUBS sheet, so there is no rail column
+   (2026-12-12). Until today the lineup page kept a second grid column for the
+   bench strip. The strip is gone, the sheet raises over the pitch instead, so
+   that column held nothing and the pitch stopped 196px short of the stage edge
+   at the phone size (646 of 866) and short of it on desktop too.
+   One column at every landscape size. The pitch takes the whole stage and is
+   sized from its own 120:58 drawing, so it grows to the largest true-to-shape
+   box instead of being squeezed into a narrower cell.
+   ========================================================================== */
+@media (orientation: landscape) {
+  html .gsm-teal > main.lu {
+    grid-template-columns: minmax(0, 1fr) !important;
+    column-gap: 0 !important;
+  }
+  html .gsm-teal .lu .lu-pitch {
+    grid-column: 1 / -1 !important;
+    width: min(100%, calc((100dvh - 56px) * 120 / 58)) !important;
+    height: auto !important;
+    max-height: 100% !important;
+    aspect-ratio: 120 / 58 !important;
+    justify-self: center !important;
+    align-self: center !important;
+  }
+}
