@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { allClubs as clubs, clubsOfLeague } from "@/lib/football/leagueClubs";
 import { getTier } from "@/lib/football/finance";
 import { activeSeason, seasonLabel } from "@/lib/football/season";
-import { simulateFixture, type SimulationResult } from "@/lib/football/matchSim";
+import { getRating, simulateFixture, type SimulationResult } from "@/lib/football/matchSim";
 import { FRIENDLIES_PER_ROUND, loadFriendlies, sendFriendNotice, type Friendly } from "@/lib/football/friendlies";
 import { myRoom } from "@/lib/football/rooms";
 import { friendlyOnServer, ownPrefs } from "@/lib/football/serverPlay";
@@ -116,11 +116,11 @@ export default function FriendliesPage() {
           8000
         );
         const live = sim.squads?.[contract.selected_club] ?? squadOf(contract.selected_club);
-        // the same number the Lineups page shows: the average rating of the eleven he fields
+        // Use the same XI and tactical contribution as the match engine.
         const lu = currentLineup(user.id, contract.selected_club, live, { key: contract.room_id ?? user.id, season: s, matchday: openSlot ?? 1, noAbsence: true });
-        const avg = lu.starters.length ? Math.round(lu.starters.reduce((sum, p) => sum + p.rating, 0) / lu.starters.length) : 0;
+        const strength = Math.round(getRating(contract.selected_club) + (sim.bonus[contract.selected_club] ?? 0));
         if (!cancelled) {
-          setMyStrength(avg);
+          setMyStrength(strength);
           setMyXi(lu.formation);
         }
       } catch {

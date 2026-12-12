@@ -201,8 +201,13 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   );
 
   const pool = key.squads ?? baseSquads;
-  const homeBonus = key.homeBonus ?? injuryBonus(key.homeClub, pool[key.homeClub] ?? [], key.leagueKey, key.season, key.matchday);
-  const awayBonus = key.awayBonus ?? injuryBonus(key.awayClub, pool[key.awayClub] ?? [], key.leagueKey, key.season, key.matchday);
+  const friendly = key.leagueKey.startsWith("friendly");
+  const eligible = (club: string) => {
+    const squad = pool[club] ?? [];
+    return friendly ? squad : availableSquad(squad, key.leagueKey, key.season, key.matchday);
+  };
+  const homeBonus = key.homeBonus ?? (friendly ? 0 : injuryBonus(key.homeClub, pool[key.homeClub] ?? [], key.leagueKey, key.season, key.matchday));
+  const awayBonus = key.awayBonus ?? (friendly ? 0 : injuryBonus(key.awayClub, pool[key.awayClub] ?? [], key.leagueKey, key.season, key.matchday));
   const homeForm = key.homeBonus === undefined ? formOf(key.homeClub, key.season) : 0;
   const awayForm = key.awayBonus === undefined ? formOf(key.awayClub, key.season) : 0;
   const homeRating = getRating(key.homeClub) + 2 + homeBonus + homeForm; // home advantage
@@ -228,7 +233,7 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   type Side = (typeof sides)[number];
   const other = (s: Side): Side => (s === "home" ? "away" : "home");
   const nameOfSide = (s: Side) => (s === "home" ? homeName : awayName);
-  const outfield = (s: Side) => availableSquad(pool[s === "home" ? key.homeClub : key.awayClub] ?? [], key.leagueKey, key.season, key.matchday).filter((p) => p.position !== "GK");
+  const outfield = (s: Side) => eligible(s === "home" ? key.homeClub : key.awayClub).filter((p) => p.position !== "GK");
   // defenders and midfielders pick up more cards than forwards
   const CARD_W = { DF: 1.35, MF: 1.2, FW: 0.75, GK: 0 } as const;
   const someone = (s: Side, roll = er()) => {
@@ -243,8 +248,7 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   const adjust = { home: 0, away: 0 };
   const penalty = { home: false, away: false };
 
-  // a friendly has no cards: nobody is booked or sent off, so nothing carries over to the league
-  const friendly = key.leagueKey.startsWith("friendly");
+  // a friendly has no cards: nobody is booked or sent off
   for (const s of sides) {
     if (!friendly && er() < 0.04) {
       const minute = 20 + Math.floor(er() * 65);
@@ -289,8 +293,8 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   // who scores depends on how the club plays: the style it used (my club) or its usual one (the computer clubs)
   const homePlay = key.homeStyle ?? loggedStyle(key.season, key.matchday, key.homeClub) ?? aiStyle(key.homeClub);
   const awayPlay = key.awayStyle ?? loggedStyle(key.season, key.matchday, key.awayClub) ?? aiStyle(key.awayClub);
-  const homeAvail = availableSquad(pool[key.homeClub] ?? [], key.leagueKey, key.season, key.matchday);
-  const awayAvail = availableSquad(pool[key.awayClub] ?? [], key.leagueKey, key.season, key.matchday);
+  const homeAvail = eligible(key.homeClub);
+  const awayAvail = eligible(key.awayClub);
   const homeLu = lineupFor(key.homeClub, homeAvail, key.homeXi);
   const awayLu = lineupFor(key.awayClub, awayAvail, key.awayXi);
   const homeWho = pickScorers(homeAvail, homeGoals, `${seedKey}|h`, homeLu.xi, homePlay);
@@ -316,7 +320,7 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
     const g = events.find((e) => e.type === "goal" && e.team === s);
     const takerId = s === "home" ? key.homePen : key.awayPen;
     const taker = takerId ? (pool[s === "home" ? key.homeClub : key.awayClub] ?? []).find((x) => x.id === takerId) : undefined;
-    const takerOk = taker && !absenceOn(key.leagueKey, key.season, taker.id, key.matchday) && taker.position !== "GK";
+    const takerOk = taker && (friendly || !absenceOn(key.leagueKey, key.season, taker.id, key.matchday)) && taker.position !== "GK";
     if (g && takerOk) { g.player = taker.name; g.playerId = taker.id; }
     if (g) { g.pen = true; g.assist = undefined; g.assistId = undefined; g.text = `GOAL from the penalty spot! ${g.player ?? ""} (${nameOfSide(s)})`.replace("!  ", "! "); }
   }
@@ -344,7 +348,7 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   const vr = createRng(seedFromString([key.leagueKey, key.season, key.matchday, key.homeClub, key.awayClub, "var"].join("|")));
   if (vr() < 0.14) {
     const s: Side = vr() < 0.5 ? "home" : "away";
-    const attackers = availableSquad(pool[s === "home" ? key.homeClub : key.awayClub] ?? [], key.leagueKey, key.season, key.matchday).filter((p) => p.position === "FW" || p.position === "MF");
+    const attackers = eligible(s === "home" ? key.homeClub : key.awayClub).filter((p) => p.position === "FW" || p.position === "MF");
     const who = attackers.length ? attackers[Math.floor(vr() * attackers.length)] : undefined;
     const why = vr() < 0.7 ? "offside" : "a foul in the build-up";
     events.push({ minute: 8 + Math.floor(vr() * 78), type: "disallowed", team: s, player: who?.name, playerId: who?.id, text: `Goal disallowed by VAR for ${why}${who ? `: ${who.name}` : ""} (${nameOfSide(s)}).` });
@@ -364,7 +368,7 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
     const weakest = [...lu.xi].filter((p) => p.id !== sent?.id && p.position !== "GK").sort((a, b) => a.rating - b.rating)[0];
     if (weakest) forced.push({ minute: inc.minute, side, out: weakest, why: "red" });
   }
-  for (const side of ["home", "away"] as const) {
+  for (const side of friendly ? [] : (["home", "away"] as const)) {
     const lu = side === "home" ? homeLu : awayLu;
     for (const p of lu.xi) {
       if (rng() >= IN_MATCH_INJURY) continue;
