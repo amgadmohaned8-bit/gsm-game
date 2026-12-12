@@ -37,6 +37,7 @@ export default function RoomCups() {
   const [error, setError] = useState("");
   const [sheet, setSheet] = useState<{ squad: ReturnType<typeof squadOf>; fitness: Record<string, number>; tie: SharedTie; compId: string } | null>(null);
   const [playing, setPlaying] = useState<Played | null>(null);
+  const [open, setOpen] = useState(false);
 
   const myClub = manager?.selected_club ?? "";
   const roomId = manager?.room_id ?? null;
@@ -107,11 +108,22 @@ export default function RoomCups() {
 
   if (!roomId) return null;
 
+  const live = Object.values(comps).some((c) => (c?.competition?.status ?? "open") !== "open");
+
   return (
-    <section className="af-room" aria-label="African competitions">
+    <>
+      <button type="button" className="af-open" onClick={() => setOpen(true)}>
+        <span>Your room&rsquo;s African cups</span>
+        <small>{live ? "Played together by everyone in the room" : "Opens when the last season finishes"}</small>
+      </button>
+
+      {open && (
+      <div className="af-room-modal" role="dialog" aria-modal="true" aria-label="African competitions">
+    <section className="af-room">
       <header className="af-room-head">
         <h2>The African cups</h2>
         <p>Your room plays these together · {season ? seasonLabel(season) : ""}</p>
+        <button type="button" className="af-close" onClick={() => setOpen(false)} aria-label="Close">×</button>
       </header>
 
       {error && <p className="af-error" role="alert">{error}</p>}
@@ -217,5 +229,8 @@ export default function RoomCups() {
         />
       )}
     </section>
+      </div>
+      )}
+    </>
   );
 }
