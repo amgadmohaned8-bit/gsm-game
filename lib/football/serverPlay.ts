@@ -26,7 +26,8 @@ export async function playOnServer(client: SupabaseClient, season: string, match
 }
 
 /** A cup, European or CAF round played by the server ("play-round"): the scores it saved, by match id. */
-export type ServerCompRound = { scores: Map<string, { home: number; away: number }>; playedAt: string };
+export type CompetitionResult = SimulationResult & { pens_home: number | null; pens_away: number | null; winner: string | null };
+export type ServerCompRound = { scores: Map<string, { home: number; away: number }>; results?: Map<string, CompetitionResult>; playedAt: string };
 
 export async function playRoundOnServer(
   client: SupabaseClient,
@@ -45,7 +46,8 @@ export async function playRoundOnServer(
     throw new Error(message);
   }
   const rows = (data?.scores ?? []) as { id: string; hs: number; as: number }[];
-  return { scores: new Map(rows.map((r) => [r.id, { home: r.hs, away: r.as }])), playedAt: String(data?.playedAt ?? new Date().toISOString()) };
+  const results = new Map<string, CompetitionResult>(Object.entries(data?.results ?? {}));
+  return { scores: new Map(rows.map((r) => [r.id, { home: r.hs, away: r.as }])), results, playedAt: String(data?.playedAt ?? new Date().toISOString()) };
 }
 
 /** The lineups and tactics of this manager kept on the device: sent along so the server plays with the latest ones. */

@@ -165,11 +165,7 @@ export default function FriendliesPage() {
         awayClub = served.away;
         result = served.result;
       } else {
-        const sim = await withTimeout(loadSim(supabase, { userId, clubId: myClub, roomId: null, season, matchday: slot, leagueId, friendly: true }), 8000).catch(() => ({
-          bonus: {} as Record<string, number>,
-          squads: undefined,
-          style: undefined,
-        }));
+        const sim = await loadSim(supabase, { userId, clubId: myClub, roomId: null, season, matchday: slot, leagueId, friendly: true });
         const home = Math.random() < 0.5; // only the venue is random
         const shine = 4 + Math.floor(Math.random() * 4);
         homeClub = home ? myClub : target;

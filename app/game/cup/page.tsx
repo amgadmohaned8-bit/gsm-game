@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { loadSim, withTimeout } from "@/lib/football/strength";
@@ -164,7 +164,7 @@ export default function CupPage() {
   }, [rows, status, rounds]);
 
   /** the team sheet comes first, like a league match */
-  async function openSheet() {
+  const openSheet = useCallback(async () => {
     if (!next || !ready || saving) return;
     setSaving(true);
     setError("");
@@ -172,7 +172,7 @@ export default function CupPage() {
       let squad = squadOf(myClub);
       let fitness: Record<string, number> = {};
       try {
-        const sim = await withTimeout(loadSim(supabase, { userId, clubId: myClub, roomId: manager?.room_id, season, matchday: null, leagueId: manager?.selected_league }), 8000);
+        const sim = await withTimeout(loadSim(supabase, { userId, clubId: myClub, roomId: manager?.room_id, season, matchday: null, leagueId: manager?.selected_league, readOnly: true }), 8000);
         squad = sim.squads?.[myClub] ?? squad;
         fitness = sim.fitness ?? {};
       } catch {
@@ -182,7 +182,7 @@ export default function CupPage() {
     } finally {
       setSaving(false);
     }
-  }
+  }, [next, ready, saving, manager, userId, myClub, season]);
 
   async function startMatch() {
     if (!next || !ready || saving) return;
@@ -200,6 +200,18 @@ export default function CupPage() {
       setSaving(false);
     }
   }
+
+  // The dashboard can open the sheet, but only its explicit Kick off button plays the round.
+  const openedFromHub = useRef(false);
+  useEffect(() => {
+    if (loading || !now || openedFromHub.current) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("play") !== "1") return;
+    openedFromHub.current = true;
+    url.searchParams.delete("play");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    if (ready) void openSheet();
+  }, [loading, now, ready, openSheet]);
 
   async function closeMatch() {
     setPlaying(null);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { CSSProperties } from "react";
 import GameHud from "@/components/GameHud";
@@ -24,7 +24,6 @@ export default function LeaguesPage() {
   const [loading, setLoading] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
   const [joinCode, setJoinCode] = useState("");
-  const rail = useRef<HTMLDivElement>(null);
   // leagues this manager already runs a club in (only filled when adding another league)
   const [owned, setOwned] = useState<string[]>([]);
   const [adding, setAdding] = useState(false);
@@ -64,23 +63,12 @@ export default function LeaguesPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [leagues.length]);
 
-  // on a phone the cards sit in a swipe row: keep the chosen one in view
-  useEffect(() => {
-    const el = rail.current?.children[centerIndex] as HTMLElement | undefined;
-    if (el && window.matchMedia("(max-width: 860px)").matches) el.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-  }, [centerIndex]);
-
   // coming back from a league must not leave this screen on "Loading..." or half scrolled
   useEffect(() => {
     const clear = () => {
       setLoading(false);
       window.scrollTo(0, 0);
-      // the rail and the stage can be scrolled by scrollIntoView, which the window reset misses
-      document.querySelectorAll<HTMLElement>(".lg, .lg-rail, .lg-stage").forEach((el) => {
-        el.scrollLeft = 0;
-        el.scrollTop = 0;
-      });
-    };
+      };
     clear();
     window.addEventListener("popstate", clear);
     window.addEventListener("pageshow", clear);
@@ -135,10 +123,10 @@ export default function LeaguesPage() {
               <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setCenterIndex(0); }}>{m === "leagues" ? "Leagues" : "Cups"}</button>
             ))}
           </div>
-          <p>{mode === "cups" ? "Play a continental cup on its own: pick the Egyptian clubs you want in it, then choose your club from the 16. Finish top 4 in the Egyptian league and you qualify automatically too." : adding ? "Adding a league to your career. The leagues you already run stay as they are, and you can switch between them from your manager page." : "Swipe, tap or use the arrow keys. Your whole career plays out in the one you choose."}</p>
+          <p>{mode === "cups" ? "Play a continental cup on its own: pick the Egyptian clubs you want in it, then choose your club from the 16. Finish top 4 in the Egyptian league and you qualify automatically too." : adding ? "Adding a league to your career. The leagues you already run stay as they are, and you can switch between them from your manager page." : "Tap a league or use the arrow keys. Your whole career plays out in the one you choose."}</p>
         </div>
 
-        <div className="lg-rail" role="group" aria-label="Leagues" ref={rail}>
+        <div className="lg-rail" role="group" aria-label={mode === "cups" ? "Cups" : "Leagues"}>
           {leagues.map((league, index) => {
             const active = index === centerIndex;
             return (
@@ -180,7 +168,6 @@ export default function LeaguesPage() {
                 <span className="lg-body">
                   <span className="lg-country">{league.country}</span>
                   <strong>{league.name}</strong>
-                  <span className="lg-blurb">{league.blurb}</span>
                   <span className="lg-facts">
                     {league.facts ? (
                       league.facts.map(([v, l]) => <span key={l}><b>{v}</b> {l}</span>)
@@ -208,6 +195,7 @@ export default function LeaguesPage() {
             );
           })}
         </div>
+        <p className="lg-fit-blurb">{currentLeague.blurb}</p>
       </section>
 
       <footer className="lg-bar">

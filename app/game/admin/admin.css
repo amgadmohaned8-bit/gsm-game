@@ -84,7 +84,7 @@ button.ad-row:hover { background: #241536; border-color: #4A2F6B; }
 
 .ad-mtable { display: grid; gap: 3px; }
 .ad-mbody { display: grid; gap: 3px; min-height: 0; }
-.ad-mrow { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(5, minmax(0, 1fr)) minmax(0, 1.05fr); gap: 8px; align-items: center; padding: 5px 12px; border-radius: 9px; background: #160E22; font: 500 13.5px var(--font-text), sans-serif; }
+.ad-mrow { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(6, minmax(0, 1fr)) minmax(0, 1.05fr); gap: 8px; align-items: center; padding: 5px 12px; border-radius: 9px; background: #160E22; font: 500 13.5px var(--font-text), sans-serif; }
 .ad-mrow > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ad-mrow > span:nth-child(n + 2) { text-align: right; font-variant-numeric: tabular-nums; }
 .ad-mrow b { display: block; font-weight: 700; }
@@ -131,7 +131,7 @@ button.ad-row:hover { background: #241536; border-color: #4A2F6B; }
   .ad-mwho p { font-size: 11px; }
   .ad-mtable { gap: 2px; }
   .ad-mbody { max-height: calc(100dvh - 206px); overflow-y: auto; gap: 2px; scrollbar-width: thin; overscroll-behavior: contain; }
-  .ad-mrow { grid-template-columns: minmax(0, 1fr) 70px 70px 76px 70px 70px 64px; gap: 6px; padding: 2px 10px; font-size: 12px; border-radius: 7px; }
+  .ad-mrow { grid-template-columns: minmax(0, 1fr) repeat(6, minmax(55px, 1fr)) 62px; gap: 6px; padding: 2px 10px; font-size: 12px; border-radius: 7px; }
   .ad-mrow > span:first-child b { display: inline; }
   .ad-mrow > span:first-child small { display: inline; font-size: 10.5px; }
   .ad-mrow > span:first-child small::before { content: " · "; }
@@ -151,7 +151,7 @@ button.ad-row:hover { background: #241536; border-color: #4A2F6B; }
 /* a phone upright: the same table, one step smaller, still no sideways scroll */
 @media (max-width: 560px) {
   .ad-money { gap: 9px; }
-  .ad-mrow { grid-template-columns: minmax(0, 1fr) 40px 40px 44px 40px 40px 38px; gap: 3px; padding: 5px 7px; font-size: 10.5px; }
+  .ad-mrow { grid-template-columns: minmax(0, 1fr) repeat(6, minmax(34px, 1fr)) 36px; gap: 3px; padding: 5px 7px; font-size: 10.5px; }
   .ad-mrow small { font-size: 9.5px; }
   .ad-mhead { padding: 0 7px 2px; font-size: 9px; letter-spacing: 0; text-transform: none; }
   .ad-mhead > span { overflow: visible; text-overflow: clip; }

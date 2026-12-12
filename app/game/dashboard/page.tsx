@@ -523,7 +523,7 @@ export default function DashboardPage() {
           if (window.history.length > 1) router.back();
           else router.push("/game/myteams");
         }}
-        onPlay={() => router.push(nextMatch ? (nextMatch.cup ? "/game/cup" : "/game/fixtures?play=1") : "/game/fixtures")}
+        onPlay={() => router.push(nextMatch ? (nextMatch.cup ? "/game/cup?play=1" : "/game/fixtures?play=1") : "/game/fixtures")}
         onTactics={() => router.push("/game/tactics")}
         onSquad={() => router.push("/game/squad")}
         onLeague={() => router.push("/game/standings")}

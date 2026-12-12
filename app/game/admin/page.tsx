@@ -323,8 +323,9 @@ function clubBooks(c: MoneyClub) {
   const bought = c.deals.filter((d) => d.to_club === c.club).reduce((s, d) => s + Number(d.fee), 0);
   const income = b.finance.totalIncome / 1_000_000;
   const spent = b.finance.totalExpenses / 1_000_000;
-  const borrowed = b.loanCash; // the bank's money still sitting in the club
-  return { c, b, sold, bought, income, spent, borrowed, net: sold + income + borrowed - bought - spent };
+  const borrowed = c.loans.reduce((total, loan) => total + Number(loan.principal), 0);
+  const repaid = c.loans.reduce((total, loan) => total + Number(loan.paid), 0);
+  return { c, b, sold, bought, income, spent, borrowed, repaid, net: sold + income + borrowed - bought - spent - repaid };
 }
 
 /** Every figure on the screen is in the same unit, so the table itself carries no currency signs. */
@@ -355,11 +356,11 @@ function MoneyTab({ clubs, busy, error, focus, onRetry }: {
   if (rows.length === 0) return <p className="ad-empty">No manager has picked a club yet, so there are no books to read.</p>;
 
   const sum = rows.reduce(
-    (t, r) => ({ sold: t.sold + r.sold, income: t.income + r.income, borrowed: t.borrowed + r.borrowed, bought: t.bought + r.bought, spent: t.spent + r.spent, net: t.net + r.net }),
-    { sold: 0, income: 0, borrowed: 0, bought: 0, spent: 0, net: 0 },
+    (t, r) => ({ sold: t.sold + r.sold, income: t.income + r.income, borrowed: t.borrowed + r.borrowed, bought: t.bought + r.bought, spent: t.spent + r.spent, repaid: t.repaid + r.repaid, net: t.net + r.net }),
+    { sold: 0, income: 0, borrowed: 0, bought: 0, spent: 0, repaid: 0, net: 0 },
   );
   const inTotal = sum.sold + sum.income + sum.borrowed;
-  const outTotal = sum.bought + sum.spent;
+  const outTotal = sum.bought + sum.spent + sum.repaid;
   const gap = outTotal - inTotal;
   const deficit = gap > 0.05;
 
@@ -380,6 +381,7 @@ function MoneyTab({ clubs, busy, error, focus, onRetry }: {
           <span className="in">Borrowed<small>استلف</small></span>
           <span className="out">Bought<small>اشترى</small></span>
           <span className="out">Spent<small>اتصرف</small></span>
+          <span className="out">Repaid<small>سدّد</small></span>
           <span className="net">Net<small>الصافي</small></span>
         </div>
 
@@ -392,6 +394,7 @@ function MoneyTab({ clubs, busy, error, focus, onRetry }: {
               <span className="in">{million(r.borrowed)}</span>
               <span className="out">{million(r.bought)}</span>
               <span className="out">{million(r.spent)}</span>
+              <span className="out">{million(r.repaid)}</span>
               <span className={`net ${r.net < 0 ? "neg" : r.net > 0 ? "pos" : ""}`}>{signed(r.net)}</span>
             </div>
           ))}
@@ -404,6 +407,7 @@ function MoneyTab({ clubs, busy, error, focus, onRetry }: {
           <span className="in">{million(sum.borrowed)}</span>
           <span className="out">{million(sum.bought)}</span>
           <span className="out">{million(sum.spent)}</span>
+          <span className="out">{million(sum.repaid)}</span>
           <span className={`net ${sum.net < 0 ? "neg" : sum.net > 0 ? "pos" : ""}`}>{signed(sum.net)}</span>
         </div>
       </div>
@@ -413,14 +417,14 @@ function MoneyTab({ clubs, busy, error, focus, onRetry }: {
         <div>
           <b>{deficit ? `${money(gap)} more went out than came in` : "The field took in at least what it spent"}</b>
           <p>
-            In <b>{money(inTotal)}</b> (sold + income + borrowed) · Out <b>{money(outTotal)}</b> (bought + spent) · Difference{" "}
+            In <b>{money(inTotal)}</b> (sold + income + borrowed) · Out <b>{money(outTotal)}</b> (bought + spent + repaid) · Difference{" "}
             <b>{sum.net < 0 ? "-" : ""}{money(sum.net)}</b>
           </p>
         </div>
       </div>
 
       <p className="ad-note">
-        <b>What counts:</b> sold and bought are transfer fees · income is the game&apos;s own TV, sponsors, gate and prize money · spent is wages, running the club and win bonuses · borrowed is the bank&apos;s money still in the club. The opening balance is not income, so a club spending its savings shows a deficit.
+        <b>What counts:</b> sold and bought are transfer fees · income is the game&apos;s own TV, sponsors, gate and prize money · spent is wages, running the club and win bonuses · borrowed is the total principal issued · repaid is the cash paid back, including any interest and fees already paid. The opening balance is not income, so a club spending its savings shows a deficit.
       </p>
     </section>
   );

@@ -283,7 +283,7 @@ export async function playCupRound(
   seed: string,
   sim?: SimContext,
   /** scores the server already decided and saved (match id -> score): shown here, nothing is rolled or written */
-  authority?: { scores: Map<string, { home: number; away: number }>; playedAt: string }
+  authority?: { scores: Map<string, { home: number; away: number }>; results?: Map<string, Omit<CupResult, "winner"> & { winner: string | null }>; playedAt: string }
 ): Promise<PlayedCupRound> {
   const ties = all.filter((m) => m.round_no === roundNo && m.status === "scheduled");
   const playedAt = authority?.playedAt ?? new Date().toISOString();
@@ -291,7 +291,11 @@ export async function playCupRound(
 
   await Promise.all(
     ties.map(async (match) => {
-      const entry = await saveTie(client, match, seed, playedAt, sim, authority?.scores.get(match.id));
+      const exact = authority?.results?.get(match.id);
+      const entry = exact?.winner ? {
+        match: { ...match, home_score: exact.home_score, away_score: exact.away_score, pens_home: exact.pens_home, pens_away: exact.pens_away, winner: exact.winner, status: "completed" as const, played_at: playedAt },
+        result: { ...exact, winner: exact.winner },
+      } : await saveTie(client, match, seed, playedAt, sim, authority?.scores.get(match.id));
       if (match.home_club === myClub || match.away_club === myClub) out.mine = entry;
       else out.others.push(entry);
     })

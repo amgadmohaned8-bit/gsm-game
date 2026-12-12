@@ -131,7 +131,7 @@ export default function AnalystPage() {
         </div>
       </header>
 
-      <div className="an-wrap">
+      <div className={`an-wrap${report ? " has-report" : ""}`}>
         {!looked ? (
           <section className="an-card"><p>Looking for your next match...</p></section>
         ) : !oppClub || slot === null ? (

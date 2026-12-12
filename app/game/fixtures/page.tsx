@@ -338,18 +338,18 @@ export default function FixturesPage() {
   const round = Math.min(lastRound, Math.max(1, pickedRound || latestPlayed || next?.matchday || 1));
   const roundMatches = useMemo(() => matches.filter((m) => m.matchday === round).sort((a, b) => (a.home_club < b.home_club ? -1 : 1)), [matches, round]);
 
-  async function openSheet() {
+  const openSheet = useCallback(async () => {
     if (!next || !ready || saving || !manager) return;
     setSaving(true);
     try {
-      const sim = await withTimeout(loadSim(supabase, { userId, clubId: myClub, roomId: manager?.room_id ?? null, season, matchday: next.matchday, leagueId: manager?.selected_league }), 8000);
+      const sim = await withTimeout(loadSim(supabase, { userId, clubId: myClub, roomId: manager?.room_id ?? null, season, matchday: next.matchday, leagueId: manager?.selected_league, readOnly: true }), 8000);
       setSheet({ squad: sim.squads?.[myClub] ?? squadOf(myClub), fitness: sim.fitness ?? {} });
     } catch {
       setSheet({ squad: squadOf(myClub), fitness: {} });
     } finally {
       setSaving(false);
     }
-  }
+  }, [next, ready, saving, manager, userId, myClub, season]);
 
   async function startMatch() {
     if (!next || !ready || saving || !manager) return;
@@ -387,16 +387,17 @@ export default function FixturesPage() {
     }
   }
 
-  // Arriving with ?play=1 used to kick the match off on its own. A round is never written
-  // without a deliberate kickoff from the team sheet, so the flag is only cleared here.
-  const autoPlay = useRef(false);
+  // The dashboard can open the sheet, but only its explicit Kick off button plays the round.
+  const openedFromHub = useRef(false);
   useEffect(() => {
-    if (autoPlay.current) return;
-    autoPlay.current = true;
-    if (new URLSearchParams(window.location.search).get("play") === "1") {
-      window.history.replaceState(null, "", window.location.pathname);
-    }
-  }, []);
+    if (loading || !now || openedFromHub.current) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("play") !== "1") return;
+    openedFromHub.current = true;
+    url.searchParams.delete("play");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    if (ready) void openSheet();
+  }, [loading, now, ready, openSheet]);
 
   /** what the manager can change at half-time, and how it is saved */
   function halftimeProps(match: StoredMatch) {

@@ -75,7 +75,8 @@ async function handle(req: Request): Promise<Response> {
   if (done.some((f) => f.home_club === opponent || f.away_club === opponent)) return reply(409, { error: "You already played this club this round." });
 
   store.clear();
-  const { data: prefs } = await asUser.from("manager_prefs").select("k, v").eq("user_id", user.id);
+  const { data: prefs, error: prefsError } = await asUser.from("manager_prefs").select("k, v").eq("user_id", user.id);
+  if (prefsError) return reply(500, { error: "Could not load your saved lineup and tactics." });
   for (const r of prefs ?? []) store.set(r.k, r.v);
   // the lineup and the tactic the page has now win over the saved ones
   const own = (k: string) => k.startsWith(`gsm-lineup:${user.id}:`) || k.startsWith(`gsm-tactic:${user.id}:`);

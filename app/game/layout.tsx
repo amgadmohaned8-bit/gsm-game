@@ -10,6 +10,7 @@ import "./teal.css";
 import "./polish.css";
 import "./shell.css";
 import "./final-pass.css";
+import "./fit-screens.css";
 
 // Pages and the notifier read the URL (params, pathname, search). Next needs those under a Suspense boundary.
 export default function GameLayout({ children }: { children: ReactNode }) {

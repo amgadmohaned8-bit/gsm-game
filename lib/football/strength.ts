@@ -210,14 +210,14 @@ export function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
 /** Everything a match needs to know about squad strength. Never throws: the base ratings are the fallback. */
 export async function loadSim(
   client: SupabaseClient,
-  opts: { userId: string; clubId: string; roomId?: string | null; season: string; matchday: number | null; leagueId?: string | null; friendly?: boolean }
+  opts: { userId: string; clubId: string; roomId?: string | null; season: string; matchday: number | null; leagueId?: string | null; friendly?: boolean; readOnly?: boolean }
 ): Promise<SimContext> {
   const bonus: Record<string, number> = {};
   let xi: { formation: string; ids: string[]; bench?: string[] } | undefined;
   let squads: Squads | undefined;
   let fitness: Record<string, number> = {};
   try {
-    const state = await withTimeout(loadTransferState(client, opts.userId, opts.clubId, opts.season, opts.matchday, opts.leagueId ?? undefined), 8000);
+    const state = await withTimeout(loadTransferState(client, opts.userId, opts.clubId, opts.season, opts.matchday, opts.leagueId ?? undefined, false, !opts.readOnly), 8000);
     if (opts.matchday !== null) {
       squads = squadsAt(state.deals, opts.season, opts.matchday, state.training, { club: opts.clubId, renewals: state.renewals });
       // the other clubs as they really are: a player a friend or a computer club sold is no longer there
@@ -230,12 +230,21 @@ export async function loadSim(
     const lu = currentLineup(opts.userId, opts.clubId, mySquad, day);
     xi = { formation: lu.formation, ids: lu.starters.map((p) => p.id), bench: lu.bench.map((p) => p.id) };
   } catch {
-    bonus[opts.clubId] = 0;
+    // Even when the transfer lookup fails, preserve the saved formation, players and style
+    // on the club's base roster rather than falling back to the simulator's default XI.
+    const base = squadOf(opts.clubId);
+    if (base.length >= 11) {
+      const day = opts.matchday === null ? undefined : { key: opts.roomId ?? opts.userId, season: opts.season, matchday: opts.matchday, noAbsence: !!opts.friendly };
+      const lu = currentLineup(opts.userId, opts.clubId, base, day);
+      bonus[opts.clubId] = strengthBonus(opts.userId, opts.clubId, base, day);
+      squads = { ...(squads ?? {}), [opts.clubId]: base };
+      xi = { formation: lu.formation, ids: lu.starters.map((p) => p.id), bench: lu.bench.map((p) => p.id) };
+    } else bonus[opts.clubId] = 0;
   }
 
   if (opts.roomId) {
     try {
-      await withTimeout(Promise.resolve(client.from("room_members").update({ strength: bonus[opts.clubId] }).eq("room_id", opts.roomId).eq("user_id", opts.userId)), 6000);
+      if (!opts.readOnly) await withTimeout(Promise.resolve(client.from("room_members").update({ strength: bonus[opts.clubId] }).eq("room_id", opts.roomId).eq("user_id", opts.userId)), 6000);
       const { data } = await withTimeout(Promise.resolve(client.from("room_members").select("club_id, strength").eq("room_id", opts.roomId)), 6000);
       for (const m of (data ?? []) as { club_id: string; strength: number | null }[]) {
         if (m.club_id !== opts.clubId) bonus[m.club_id] = Number(m.strength ?? 0);

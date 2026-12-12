@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { GAME_BACK, gameBackFallback, hasGameBack } from "@/lib/gameBack";
 
 
 // The game is designed as a 720-tall stage. A phone held sideways gets that stage at the
@@ -58,6 +59,9 @@ export default function StageFrame({ children }: { children: ReactNode }) {
   // the page the stage shows is the page the player is on, not the one he arrived on:
   // rotating mid-game must never drop him back where he started
   const router = useRouter();
+  const path = usePathname();
+  const resizeCurrent = useRef<() => void>(() => {});
+  const frameHistory = useRef<string[]>([]);
   const [src, setSrc] = useState("");
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const currentKind = useRef<Layout["kind"]>("native");
@@ -80,7 +84,7 @@ export default function StageFrame({ children }: { children: ReactNode }) {
       try { next = pickLayout(); } catch { next = { kind: "native" }; }
       const here = window.location.pathname + window.location.search + window.location.hash;
       if (currentKind.current !== next.kind) {
-        if (next.kind === "frame") setSrc(here);
+        if (next.kind === "frame") { frameHistory.current = [here]; setSrc(here); }
         else {
           const route = frameRoute();
           if (route && route !== here) router.replace(route, { scroll: false });
@@ -99,16 +103,48 @@ export default function StageFrame({ children }: { children: ReactNode }) {
       measure();
       timers = [window.setTimeout(measure, 120), window.setTimeout(measure, 400)];
     };
+    resizeCurrent.current = settle;
     window.addEventListener("resize", settle);
+    window.addEventListener("pageshow", settle);
+    window.addEventListener("popstate", settle);
     window.addEventListener("orientationchange", settle);
     window.visualViewport?.addEventListener("resize", settle);
     return () => {
       timers.forEach(window.clearTimeout);
+      resizeCurrent.current = () => {};
       window.removeEventListener("resize", settle);
+      window.removeEventListener("pageshow", settle);
+      window.removeEventListener("popstate", settle);
       window.removeEventListener("orientationchange", settle);
       window.visualViewport?.removeEventListener("resize", settle);
     };
   }, []);
+
+  // Next client routing does not remount the stage. Refresh the viewport on re-entry too.
+  useEffect(() => { resizeCurrent.current(); }, [path]);
+
+  useEffect(() => {
+    if (!active || inFrame || layout.kind !== "frame") return;
+    function onBack(event: Event) {
+      const inner = frameRef.current?.contentWindow;
+      if (!inner || !frameRoute()) return;
+      const fallback = gameBackFallback(inner.location.pathname);
+      if (!fallback) return;
+      event.preventDefault();
+      if (hasGameBack(inner)) {
+        inner.history.back();
+        return;
+      }
+      // WEBVIEWs without the Navigation API still have the route journal below.
+      const history = frameHistory.current;
+      const current = frameRoute();
+      if (current && history.at(-1) !== current) history.push(current);
+      history.pop();
+      inner.location.replace(history.at(-1) ?? fallback);
+    }
+    window.addEventListener(GAME_BACK, onBack);
+    return () => window.removeEventListener(GAME_BACK, onBack);
+  }, [active, inFrame, layout.kind]);
 
   // Keep the address current, but do not change the iframe src while it is mounted.
   // At rotation the measurement reads the inner route synchronously as well.
@@ -117,6 +153,14 @@ export default function StageFrame({ children }: { children: ReactNode }) {
     const tick = () => {
       const route = frameRoute();
       const here = window.location.pathname + window.location.search + window.location.hash;
+      if (route) {
+        const entries = frameHistory.current;
+        if (entries.at(-1) !== route) {
+          const existing = entries.lastIndexOf(route);
+          if (existing === entries.length - 2 && existing >= 0) entries.length -= 1;
+          else entries.push(route);
+        }
+      }
       if (route && route !== here) router.replace(route, { scroll: false });
     };
     const id = window.setInterval(tick, 400);

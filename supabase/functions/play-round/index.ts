@@ -123,11 +123,12 @@ async function handle(req: Request): Promise<Response> {
     return reply(403, { error: "Your club does not play this round." });
   }
 
-  const answer = (list: any[], playedAt: string | null, already = false) =>
+  const answer = (list: any[], playedAt: string | null, already = false, results: Record<string, unknown> = {}) =>
     reply(200, {
       scores: list.map((m) => ({ id: m.id, hs: m.home_score, as: m.away_score })),
       playedAt,
       already,
+      results,
     });
 
   if (!round.some((m) => m.status === "scheduled")) {
@@ -207,6 +208,8 @@ async function handle(req: Request): Promise<Response> {
   return answer(
     playedMatches,
     playedMatches[0]?.played_at ?? new Date().toISOString(),
+    false,
+    played.mine ? { [played.mine.match.id]: played.mine.result } : {},
   );
 }
 
