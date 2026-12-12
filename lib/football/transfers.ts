@@ -407,59 +407,56 @@ export async function loadTransferState(
   const dealRows = mineOnly(dealRows0 as Deal[] | null);
   const listingRows = mineOnly(listingRows0 as Listing[] | null);
 
-  const friendlyMoney = (await loadFriendlies(client, userId, undefined, { leagueId }))
+  // These reads do not depend on each other, so they go out together: six round trips in series
+  // cost the page about three seconds on a phone. Each keeps its own catch, so one slow or
+  // missing table still leaves the rest of the page standing, exactly as before.
+  const read = async <T,>(run: () => Promise<T>, fallback: T): Promise<T> => {
+    try {
+      return await run();
+    } catch {
+      return fallback;
+    }
+  };
+  const league = leagueId || leagueOfClub(myClub);
+  const day = gameDay(season, matchday);
+
+  const [friendlyRows, trainingRows, renewalRows, analystRows, awardRows, roomRow, bankLoaded] = await Promise.all([
+    read(() => loadFriendlies(client, userId, undefined, { leagueId }), []),
+    read(async () => ((await client.from("training_sessions").select("season, matchday, player_id, gain, created_at, league_id").eq("user_id", userId)).data ?? []) as (TrainingRow & { league_id?: string | null })[], []),
+    read(async () => ((await client.from("contract_renewals").select("club_id, player_id, season, end_year, wage, fee").eq("user_id", userId).order("created_at", { ascending: true })).data ?? []) as Renewal[], []),
+    read(async () => ((await client.from("analyst_reports").select("fee").eq("user_id", userId).eq("club_id", myClub)).data ?? []) as { fee: number }[], []),
+    read(async () => ((await client.from("season_awards").select("prize, league_id").eq("user_id", userId).eq("club_id", myClub)).data ?? []) as { prize: number; league_id?: string | null }[], []),
+    read(async () => (await client.from("manager_contracts").select("room_id").eq("user_id", userId).maybeSingle()).data as { room_id?: string | null } | null, null),
+    read(() => loadBank(client, userId, league, season), null),
+  ]);
+
+  const friendlyMoney = friendlyRows
     .filter((f) => f.home_club === myClub || f.away_club === myClub)
     .reduce((sum, f) => sum + Number(f.income), 0);
-  let training: TrainingRow[] = [];
-  try {
-    const { data: t } = await client.from("training_sessions").select("season, matchday, player_id, gain, created_at, league_id").eq("user_id", userId);
-    training = mineOnly((t ?? []) as (TrainingRow & { league_id?: string | null })[]);
-  } catch {
-    /* no training yet */
-  }
-  let renewals: Renewal[] = [];
-  try {
-    const { data: r } = await client.from("contract_renewals").select("club_id, player_id, season, end_year, wage, fee").eq("user_id", userId).order("created_at", { ascending: true });
-    renewals = (r ?? []) as Renewal[];
-  } catch {
-    /* no renewals yet */
-  }
+  const training: TrainingRow[] = mineOnly(trainingRows);
+  const renewals: Renewal[] = renewalRows;
   // the performance analyst is paid for every match report this club ordered
-  let analystFees = 0;
-  try {
-    const { data: a } = await client.from("analyst_reports").select("fee").eq("user_id", userId).eq("club_id", myClub);
-    analystFees = (a ?? []).reduce((sum: number, r: { fee: number }) => sum + Number(r.fee), 0);
-  } catch {
-    /* no analyst yet */
-  }
+  const analystFees = analystRows.reduce((sum, r) => sum + Number(r.fee), 0);
   // the prize money of each finished season
-  let awardMoney = 0;
-  try {
-    const { data: w } = await client.from("season_awards").select("prize, league_id").eq("user_id", userId).eq("club_id", myClub);
-    awardMoney = mineOnly((w ?? []) as { prize: number; league_id?: string | null }[]).reduce((sum, r) => sum + Number(r.prize), 0);
-  } catch {
-    /* no awards yet */
-  }
+  const awardMoney = mineOnly(awardRows).reduce((sum, r) => sum + Number(r.prize), 0);
+
   const renewalFees = renewals.filter((r) => r.club_id === myClub).reduce((sum, r) => sum + Number(r.fee), 0) + analystFees;
-  const league = leagueId || leagueOfClub(myClub);
+
   // the other managers of a shared league: their clubs do not trade by themselves, and their deals count
   let human: string[] = [];
   let friendDeals: Deal[] = [];
   /** who owns a player in a shared league, as the server records it (it decides every sale) */
   let owners: { player_id: string; club_id: string }[] = [];
-  try {
-    const { data: c } = await client.from("manager_contracts").select("room_id").eq("user_id", userId).maybeSingle();
-    const rid = (c?.room_id as string | null) ?? null;
-    if (rid) {
-      const { data: mem } = await client.from("room_members").select("club_id, user_id").eq("room_id", rid);
-      human = (mem ?? []).filter((m: { user_id: string }) => m.user_id !== userId).map((m: { club_id: string }) => m.club_id);
-      const { data: ro } = await client.from("room_player_owner").select("player_id, club_id").eq("room_id", rid);
-      owners = (ro ?? []) as { player_id: string; club_id: string }[];
-      const { data: fd } = await client.rpc("room_member_deals");
-      friendDeals = ((fd ?? []) as Deal[]).filter((d) => !leagueId || inCareer(d.league_id, leagueId)).map((d) => ({ ...d, fee: Number(d.fee), created_at: String(d.created_at) }));
-    }
-  } catch {
-    /* playing alone, or supabase/020 has not been run */
+  const rid = roomRow?.room_id ?? null;
+  if (rid) {
+    const [mem, ro, fd] = await Promise.all([
+      read(async () => ((await client.from("room_members").select("club_id, user_id").eq("room_id", rid)).data ?? []) as { club_id: string; user_id: string }[], []),
+      read(async () => ((await client.from("room_player_owner").select("player_id, club_id").eq("room_id", rid)).data ?? []) as { player_id: string; club_id: string }[], []),
+      read(async () => ((await client.rpc("room_member_deals")).data ?? []) as Deal[], []),
+    ]);
+    human = mem.filter((m) => m.user_id !== userId).map((m) => m.club_id);
+    owners = ro;
+    friendDeals = fd.filter((d) => !leagueId || inCareer(d.league_id, leagueId)).map((d) => ({ ...d, fee: Number(d.fee), created_at: String(d.created_at) }));
   }
   const others = aiDealsAt(aiDeals(userId, league, myClub, season, human), season, matchday);
   const view = (list: Deal[]) => {
@@ -484,8 +481,7 @@ export async function loadTransferState(
   let squads = view(deals);
 
   // the bank: late stages come due with the game calendar, and a club in crisis has to sell
-  const day = gameDay(season, matchday);
-  let bank = await loadBank(client, userId, league, season);
+  let bank = bankLoaded ?? (await loadBank(client, userId, league, season));
   if (bank.ready && syncTheBank && matchday !== null) {
     try {
       // fines stamped with a day that has not come yet were a mistake: take them back
