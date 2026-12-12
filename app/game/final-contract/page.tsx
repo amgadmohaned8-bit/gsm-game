@@ -6,6 +6,7 @@ import { resetCareerData } from "@/lib/football/careerReset";
 import { egyptClubs } from "@/lib/football/egypt";
 import { africanClubs, isCafCup } from "@/lib/football/africa";
 import { europeanClubs } from "@/lib/football/europeClubs";
+import { bundesligaClubs } from "@/lib/football/bundesliga";
 import { defaultEnglish, isEuroComp, saveEuroSetup } from "@/lib/football/europe";
 import { saveContSetup } from "@/lib/football/continental";
 import { activeSeason } from "@/lib/football/season";
@@ -117,7 +118,7 @@ const premierClubs: Record<string, Club> = {
   },
 };
 
-const clubs: Record<string, Club> = { ...premierClubs, ...Object.fromEntries(egyptClubs.map((c) => [c.id, c])), ...Object.fromEntries(africanClubs.map((c) => [c.id, c])), ...Object.fromEntries(europeanClubs.map((c) => [c.id, c])) };
+const clubs: Record<string, Club> = { ...premierClubs, ...Object.fromEntries(egyptClubs.map((c) => [c.id, c])), ...Object.fromEntries(africanClubs.map((c) => [c.id, c])), ...Object.fromEntries(europeanClubs.map((c) => [c.id, c])), ...Object.fromEntries(bundesligaClubs.map((c) => [c.id, c])) };
 
 const experienceTitles: Record<string, string> = {
   C: "Beginner Coach",
