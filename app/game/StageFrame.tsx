@@ -14,8 +14,8 @@ import { useEffect, useState, type ReactNode } from "react";
    fill the device, so every screen gets the larger type by laying itself out in
    a smaller box rather than by being zoomed on top of a fitted frame. Nothing
    is ever drawn outside the stage, so nothing is sliced at an edge. */
-const STAGE_H = 576;
-const STAGE_MIN_W = 1024;
+const STAGE_MAX_H = 576;
+const STAGE_MIN_H = 400;
 
 type Insets = { t: number; r: number; b: number; l: number };
 
@@ -46,8 +46,11 @@ function pickLayout(): Layout {
   // asks the player to turn the phone, which is how the game used to behave
   if (vw < vh) return { kind: "native" };
 
-  const w = Math.max(STAGE_MIN_W, (STAGE_H * vw) / vh);
-  return { kind: "frame", w, h: STAGE_H, scale: Math.min(vw / w, vh / STAGE_H), rotate: false };
+  // a short viewport (a small phone in landscape) gets a shorter design box, so
+  // the type is never scaled down below the size it was drawn at
+  const h = Math.max(STAGE_MIN_H, Math.min(STAGE_MAX_H, Math.round(vh / 1.25)));
+  const w = (h * vw) / vh;
+  return { kind: "frame", w, h, scale: Math.min(vw / w, vh / h), rotate: false };
 }
 
 export default function StageFrame({ children }: { children: ReactNode }) {

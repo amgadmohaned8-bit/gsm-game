@@ -1,6 +1,7 @@
 "use client";
 
 import Icon from "@/components/Icon";
+import { fm } from "@/components/BankModals";
 
 /** one line of the league table */
 export type ZdRow = {
@@ -48,6 +49,8 @@ export type ZdViewProps = {
   meOutside: boolean;
   myRank: number | null;
   squadRating: number;
+  /** the club balance, in millions, from the same source the Bank page reads */
+  balance: number | null;
   formWord: string;
   president: string;
   menuOpen: boolean;
@@ -124,6 +127,11 @@ export default function DashboardView(p: ZdViewProps) {
           <i aria-hidden="true" />
           <small>{p.pillLabel}</small>
           <b>{p.pillValue}</b>
+        </span>
+        <span className="zd-md zd-bal" title="Club balance">
+          <i aria-hidden="true" />
+          <small>Balance</small>
+          <b>{p.balance === null ? "—" : fm(Math.round(p.balance * 10) / 10)}</b>
         </span>
       </header>
 

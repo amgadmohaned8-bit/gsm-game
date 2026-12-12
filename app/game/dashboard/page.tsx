@@ -513,6 +513,7 @@ export default function DashboardPage() {
         meOutside={meOutside}
         myRank={myIndex >= 0 ? myIndex + 1 : null}
         squadRating={strength}
+        balance={balance}
         formWord={formWord}
         president={president}
         menuOpen={menuOpen}
