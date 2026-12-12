@@ -35,7 +35,7 @@ export type SimContext = {
   /** the penalty taker the manager chose (player id) */
   penalty?: string;
   /** the formation and eleven the manager fields */
-  xi?: { formation: string; ids: string[] };
+  xi?: { formation: string; ids: string[]; bench?: string[] };
 };
 
 export const MAX_BONUS = 20;
@@ -169,7 +169,7 @@ export async function loadSim(
   opts: { userId: string; clubId: string; roomId?: string | null; season: string; matchday: number | null; leagueId?: string | null; friendly?: boolean }
 ): Promise<SimContext> {
   const bonus: Record<string, number> = {};
-  let xi: { formation: string; ids: string[] } | undefined;
+  let xi: { formation: string; ids: string[]; bench?: string[] } | undefined;
   let squads: Squads | undefined;
   let fitness: Record<string, number> = {};
   try {
@@ -184,7 +184,15 @@ export async function loadSim(
     const day = opts.matchday !== null ? { key: opts.roomId ?? opts.userId, season: opts.season, matchday: opts.matchday, fit: fitness, noAbsence: !!opts.friendly } : undefined;
     bonus[opts.clubId] = strengthBonus(opts.userId, opts.clubId, state.squads[opts.clubId] ?? [], day);
     const lu = currentLineup(opts.userId, opts.clubId, mySquad, day);
-    xi = { formation: lu.formation, ids: lu.starters.map((p) => p.id) };
+    // the seven he picked, kept in the same lineup object the page saves and sends
+    let bench: string[] = [];
+    try {
+      const row = JSON.parse(localStorage.getItem(`gsm-lineup:${opts.userId}:${opts.clubId}`) ?? "null");
+      if (Array.isArray(row?.bench)) bench = (row.bench as unknown[]).filter((id): id is string => typeof id === "string");
+    } catch {
+      /* the engine derives one */
+    }
+    xi = { formation: lu.formation, ids: lu.starters.map((p) => p.id), bench };
   } catch {
     bonus[opts.clubId] = 0;
   }

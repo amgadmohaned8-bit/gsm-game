@@ -22,7 +22,7 @@ import { absenceOn, availableSquad, injuryBonus } from "./availability.ts";
 export type MatchEvent = {
   minute: number;
   text: string;
-  type: "goal" | "chance" | "save" | "whistle" | "foul" | "pen_miss" | "disallowed";
+  type: "goal" | "chance" | "save" | "whistle" | "foul" | "pen_miss" | "disallowed" | "sub";
   /** goals, chances: who attacks. fouls: the side that was fouled */
   team?: "home" | "away";
   /** a goal scored from the penalty spot */
@@ -31,6 +31,9 @@ export type MatchEvent = {
   card?: "yellow" | "red";
   /** pen_miss: true when the keeper saved it */
   saved?: boolean;
+  /** a substitution: the man going off */
+  out?: string;
+  outId?: string;
   /** goals: who scored and who set it up */
   player?: string;
   playerId?: string;
@@ -152,7 +155,7 @@ export type SimOptions = {
   squads?: Squads;
 };
 
-export type LineupInfo = { formation: string; ids: string[] };
+export type LineupInfo = { formation: string; ids: string[]; /** the seven behind the eleven */ bench?: string[] };
 
 /** the eleven that actually played, with the numbers the report shows, so nobody is left out of the ratings */
 export type PlayedLineup = { formation: string; ids: string[]; players?: { id: string; name: string; position: Player["position"]; rating: number }[] };
@@ -160,14 +163,31 @@ export type PlayedLineup = { formation: string; ids: string[]; players?: { id: s
 const AI_FORMATIONS: FormationName[] = ["4-3-3", "4-4-2", "4-2-3-1", "3-5-2", "4-3-3", "4-4-2"];
 
 /** The eleven that plays: the manager's own, or the usual one of a computer club. Scorers and ratings come from it. */
-function lineupFor(club: string, avail: Player[], given?: LineupInfo): { formation: string; xi: Player[] } {
+/** one goalkeeper and two of every other line, which is the bench this game plays with */
+const BENCH_SHAPE: Record<Player["position"], number> = { GK: 1, DF: 2, MF: 2, FW: 2 };
+
+/** the seven behind an eleven, best first, when nobody picked them */
+function derivedBench(avail: Player[], xi: Player[]): Player[] {
+  const inXi = new Set(xi.map((p) => p.id));
+  const rest = avail.filter((p) => !inXi.has(p.id)).sort((a, b) => b.rating - a.rating);
+  const out: Player[] = [];
+  for (const pos of ["GK", "DF", "MF", "FW"] as Player["position"][]) out.push(...rest.filter((p) => p.position === pos).slice(0, BENCH_SHAPE[pos]));
+  return out;
+}
+
+function lineupFor(club: string, avail: Player[], given?: LineupInfo): { formation: string; xi: Player[]; bench: Player[] } {
   if (given) {
     const byId = new Map(avail.map((p) => [p.id, p]));
     const xi = given.ids.map((id) => byId.get(id)).filter(Boolean) as Player[];
-    if (xi.length === 11) return { formation: given.formation, xi };
+    if (xi.length === 11) {
+      const inXi = new Set(xi.map((p) => p.id));
+      const picked = (given.bench ?? []).map((id) => byId.get(id)).filter((p): p is Player => !!p && !inXi.has(p.id));
+      return { formation: given.formation, xi, bench: picked.length ? picked : derivedBench(avail, xi) };
+    }
   }
   const formation = AI_FORMATIONS[seedFromString(`${club}|formation`) % AI_FORMATIONS.length];
-  return { formation, xi: bestEleven(avail, formation) };
+  const xi = bestEleven(avail, formation);
+  return { formation, xi, bench: derivedBench(avail, xi) };
 }
 
 export type FixtureKey = SimOptions & {
@@ -333,6 +353,56 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
     const who = attackers.length ? attackers[Math.floor(vr() * attackers.length)] : undefined;
     const why = vr() < 0.7 ? "offside" : "a foul in the build-up";
     events.push({ minute: 8 + Math.floor(vr() * 78), type: "disallowed", team: s, player: who?.name, playerId: who?.id, text: `Goal disallowed by VAR for ${why}${who ? `: ${who.name}` : ""} (${nameOfSide(s)}).` });
+  }
+
+  /* ---- substitutions -------------------------------------------------------
+     An injured man makes way, and so does one sacrificed after a red card. The rate is the season
+     model's own: 1.5% for one player in one match. Three at most, which is what a bench of seven is for. */
+  const IN_MATCH_INJURY = 0.015;
+  const SUB_LIMIT = 3;
+  const forced: { minute: number; side: "home" | "away"; out: Player; why: "injury" | "red" }[] = [];
+  for (const inc of incidents) {
+    if (inc.card !== "red" || !inc.team) continue;
+    const side: "home" | "away" = inc.team === "home" ? "away" : "home";
+    const lu = side === "home" ? homeLu : awayLu;
+    const sent = lu.xi.find((p) => p.id === inc.playerId);
+    const weakest = [...lu.xi].filter((p) => p.id !== sent?.id && p.position !== "GK").sort((a, b) => a.rating - b.rating)[0];
+    if (weakest) forced.push({ minute: inc.minute, side, out: weakest, why: "red" });
+  }
+  for (const side of ["home", "away"] as const) {
+    const lu = side === "home" ? homeLu : awayLu;
+    for (const p of lu.xi) {
+      if (rng() >= IN_MATCH_INJURY) continue;
+      forced.push({ minute: 8 + Math.floor(rng() * 70), side, out: p, why: "injury" });
+      break;
+    }
+  }
+  const changed: Record<"home" | "away", Set<string>> = { home: new Set(), away: new Set() };
+  for (const f of forced.sort((a, b) => a.minute - b.minute)) {
+    if (changed[f.side].size >= SUB_LIMIT * 2) continue;
+    const lu = f.side === "home" ? homeLu : awayLu;
+    if (changed[f.side].has(f.out.id)) continue;
+    const spare = lu.bench.filter((p) => !changed[f.side].has(p.id));
+    const on =
+      f.out.position === "GK"
+        ? spare.find((p) => p.position === "GK")
+        : spare.find((p) => p.position === f.out.position) ?? spare.find((p) => p.position !== "GK");
+    if (!on) continue;
+    changed[f.side].add(on.id);
+    changed[f.side].add(f.out.id);
+    events.push({
+      minute: f.minute,
+      type: "sub",
+      team: f.side,
+      player: on.name,
+      playerId: on.id,
+      out: f.out.name,
+      outId: f.out.id,
+      text:
+        f.why === "injury"
+          ? `${on.name} comes on for ${f.out.name}, who cannot carry on (${nameOfSide(f.side)}).`
+          : `${on.name} comes on for ${f.out.name} as ${nameOfSide(f.side)} reorganise after the red card.`,
+    });
   }
 
   events.sort((a, b) => a.minute - b.minute);
