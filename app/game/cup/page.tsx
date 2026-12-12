@@ -30,6 +30,7 @@ import { LEAGUE_OVERRIDES } from "@/lib/football/trophyCatalog";
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
 import Icon from "@/components/Icon";
+import SuperCups from "@/components/SuperCups";
 import MatchOverlay from "@/components/MatchOverlay";
 import TeamSheet from "@/components/TeamSheet";
 import "../fixtures/fixtures.css";
@@ -366,6 +367,15 @@ export default function CupPage() {
               </div>
             ))}
           </div>
+
+          {userId && season && (
+            <SuperCups
+              userId={userId}
+              season={season}
+              leagueId={manager?.selected_league || "premier-league"}
+              myClub={myClub}
+            />
+          )}
         </section>
       </div>
 
