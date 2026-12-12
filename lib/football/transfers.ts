@@ -18,8 +18,7 @@ import { publishSquadValue } from "@/lib/football/squadValues";
 import { marketValue, squads as baseSquads, type Player, type Position } from "@/lib/football/squads";
 import { marketPlayers, originOf } from "@/lib/football/market";
 import { contractOf, seasonsLeft, type Renewal } from "@/lib/football/contracts";
-import { ACADEMY_KEPT, INTAKE_MAX_SQUAD, youthOf } from "@/lib/football/youth";
-import { FIRST_YEAR, evolve, gainsAt, startYear, type TrainingRow } from "@/lib/football/development";
+import { evolve, gainsAt, type TrainingRow } from "@/lib/football/development";
 import { inCareer } from "@/lib/football/leagueIds";
 import { loadFriendlies } from "@/lib/football/friendlies";
 import { aiDeals, aiDealsAt } from "@/lib/football/aiTransfers";
@@ -30,8 +29,6 @@ export const MARKET = "market";
 export const ABROAD = "abroad";
 export const MAX_SQUAD = 35;
 export const MIN_BY_POSITION: Record<Position, number> = { GK: 2, DF: 5, MF: 5, FW: 3 };
-/** a player this old retires at the end of the season, unless the club would be left short */
-export const RETIRE_AGE = 36;
 /** a listed player stays on the market for the rest of the real day (Cairo time): he can sell at any moment between the listing and midnight */
 export const LISTING_DAYS = 0;
 
@@ -143,23 +140,12 @@ export function applyDeals(deals: Deal[], opts: SquadOpts = {}): Squads {
     const club = opts.own.club;
     const mine = out[club];
     if (mine) {
-      // out of contract, or old enough to hang them up. The stored age is his age in the
-      // first season, so his age now is that plus the seasons that have passed.
-      const offset = Math.max(0, startYear(opts.season!) - FIRST_YEAR);
-      const gone = (p: Player) =>
-        seasonsLeft(contractOf(p, club, deals, opts.own!.renewals), opts.season!) < 1 || p.age + offset >= RETIRE_AGE;
+      const gone = (p: Player) => seasonsLeft(contractOf(p, club, deals, opts.own!.renewals), opts.season!) < 1;
       let kept = [...mine];
-      // oldest first: when the floor stops the exits, the men kept are the young ones
-      for (const p of mine.filter(gone).sort((a, b) => b.age - a.age)) {
+      for (const p of mine.filter(gone)) {
         const rest = kept.filter((x) => x.id !== p.id);
-        if (rest.length < 18) continue;
-        const retiring = p.age + offset >= RETIRE_AGE && seasonsLeft(contractOf(p, club, deals, opts.own!.renewals), opts.season!) >= 1;
-        // a man hanging up his boots goes even if the club is thin there: the academy covers him.
-        // A goalkeeper is the exception, because a squad with one keeper cannot play.
-        const short = retiring
-          ? p.position === "GK" && rest.filter((x) => x.position === "GK").length < 2
-          : Object.entries(MIN_BY_POSITION).some(([pos, n]) => rest.filter((x) => x.position === pos).length < n);
-        if (!short) kept = rest;
+        const short = Object.entries(MIN_BY_POSITION).some(([pos, n]) => rest.filter((x) => x.position === pos).length < n);
+        if (!short && rest.length >= 18) kept = rest;
       }
       out[club] = kept;
     }
@@ -170,13 +156,6 @@ export function applyDeals(deals: Deal[], opts: SquadOpts = {}): Squads {
     const all = Object.values(out).flat();
     const gains = gainsAt(opts.training ?? [], opts.season, opts.matchday ?? 99, all);
     for (const club of Object.keys(out)) out[club] = out[club].map((p) => evolve(p, opts.season!, gains[p.id] ?? 0));
-
-    // the academy: every club brings young players through, so a squad refills itself
-    // instead of thinning out season after season. Only up to a full squad.
-    for (const club of Object.keys(out)) {
-      const room = Math.max(0, Math.min(ACADEMY_KEPT, INTAKE_MAX_SQUAD - out[club].length));
-      if (room > 0) out[club] = [...out[club], ...youthOf(club, opts.season!).slice(0, room)];
-    }
   }
   return out;
 }
