@@ -424,3 +424,14 @@
   flex: none;
   align-self: center;
 }
+
+/* ---- variant B: the bench keeps its column, widened to fit real cards ---- */
+.lu {
+  grid-template-columns: minmax(0, 1fr) 320px !important;
+}
+.lu .lu-bscroll .fc-card {
+  --cs: 150px !important;
+  width: 150px !important;
+  height: auto !important;
+  flex: none;
+}
