@@ -52,6 +52,10 @@ export function useTransfers() {
       if (!contract?.selected_club) return router.replace("/game/leagues");
 
       const leagueId = contract.selected_league || "premier-league";
+      // the server's settlement of due sales does not depend on anything read below, and it is the
+      // slowest single call on the way to the first paint (about 1.7s), so it runs beside the reads
+      // instead of in front of them; the answer is still awaited before the state is loaded
+      const settling = settleOnServer(supabase);
       const season = await activeSeason(supabase, user.id, leagueId);
 
       const { data: matches } = await supabase
@@ -63,7 +67,7 @@ export function useTransfers() {
 
       const rows = matches ?? [];
       const matchday = currentMatchday(rows);
-      const served = await settleOnServer(supabase);
+      const served = await settling;
       const state = await loadTransferState(supabase, user.id, contract.selected_club, season, matchday, leagueId, true, !served);
       const finance = buildFinance(contract.selected_club, rows, state.net * 1_000_000);
 
