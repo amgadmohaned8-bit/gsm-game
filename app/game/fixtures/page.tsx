@@ -721,7 +721,7 @@ export default function FixturesPage() {
               ) : (
                 <div className="fx-done-actions" role="group" aria-label="Confirm a new season">
                   <p className="fx-done-warn">
-                    A new 38-round season starts tomorrow at 8 pm. This season stays in your history and
+                    A new 38-round season starts tomorrow at {KICKOFF_LABEL}. This season stays in your history and
                     the club balance starts again.
                   </p>
                   <button type="button" className="gx-btn" onClick={startNewSeason} disabled={restarting}>

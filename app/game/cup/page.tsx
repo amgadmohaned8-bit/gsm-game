@@ -37,6 +37,7 @@ import "../fixtures/fixtures.css";
 import "./cup.css";
 
 import { nowMs } from "@/lib/serverTime";
+import { trophyTitle } from "@/lib/football/trophyCatalog";
 import "@/app/game/scale.css";
 type ManagerData = { manager_name?: string | null; selected_club: string; selected_league: string; room_id?: string | null };
 
@@ -144,6 +145,8 @@ export default function CupPage() {
   }, []);
 
   const myClub = manager?.selected_club ?? "";
+  // the cup wears its league's own name, the same one the trophy cabinet uses
+  const cupName = trophyTitle("league_cup", manager?.selected_league ?? "premier-league");
   const status = useMemo(() => cupStatus(rows, myClub), [rows, myClub]);
   const next = status.next;
   const ready = !!next && new Date(next.kickoff_at).getTime() <= now;
@@ -249,8 +252,8 @@ export default function CupPage() {
         <section className="fx-hero">
           <div className="fx-title">
             <h1>
-              <span className="gx-slant">League</span>
-              <span className="gx-slant">cup</span>
+              <span className="gx-slant">{cupName.split(" ")[0]}</span>
+              <span className="gx-slant">{cupName.split(" ").slice(1).join(" ") || "Cup"}</span>
             </h1>
             <p>
               Eight clubs fight through a qualifying round, then 16 clubs play knockout football.
@@ -410,7 +413,7 @@ export default function CupPage() {
               : null
           }
           myClub={myClub}
-          label={`League Cup · ${roundLabel(playing.mine.match.round_no)}`}
+          label={`${cupName} · ${roundLabel(playing.mine.match.round_no)}`}
           press={{ userId, season: playing.mine.match.season, matchday: playing.mine.match.round_no, kind: "cup", roomId: manager?.room_id, managerName: manager?.manager_name }}
           othersTitle={`Other ties, ${roundLabel(playing.mine.match.round_no)}`}
           others={playing.others.map(({ match }) => ({

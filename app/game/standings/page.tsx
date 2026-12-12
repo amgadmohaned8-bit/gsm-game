@@ -313,8 +313,8 @@ export default function StandingsPage() {
         )}
 
         <div className="standings-legend">
-          <span><i className="legend-champions" /> Champions League</span>
-          <span><i className="legend-europa" /> Europa League</span>
+          <span><i className="legend-champions" /> {leagueId === "egyptian-premier-league" ? "CAF Champions League" : "Champions League"}</span>
+          <span><i className="legend-europa" /> {leagueId === "egyptian-premier-league" ? "CAF Confederation Cup" : "Europa League"}</span>
           <span><i className="legend-relegation" /> Relegation</span>
           <span><i className="legend-manager" /> Your club</span>
         </div>
