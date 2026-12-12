@@ -13,6 +13,7 @@ import { bonusFor, currentLineup, loadSim, withTimeout } from "@/lib/football/st
 import { playOnServer, playRoundOnServer, halftimeOnServer, ownPrefs } from "@/lib/football/serverPlay";
 import { activeSeason, nextSeason, previousSeason, seasonLabel } from "@/lib/football/season";
 import { loadClosingBalance, saveClosingBalance } from "@/lib/football/awards";
+import { ensureSeasonAwards } from "@/lib/football/seasonAwards";
 import { honourIncome } from "@/lib/football/honours";
 import { buildFinance } from "@/lib/football/finance";
 import { loadTransferState } from "@/lib/football/transfers";
@@ -568,6 +569,20 @@ export default function FixturesPage() {
         season,
         summarizeSeason(manager.selected_club, matches as never[])
       );
+
+      // the season's awards row is the home of its money: the rollover writes it when the awards page never did
+      try {
+        await ensureSeasonAwards(supabase, {
+          userId,
+          leagueId: manager.selected_league,
+          clubId: manager.selected_club,
+          leagueKey: manager.room_id ?? userId,
+          fromSeason: season,
+          seasonsBack: 1,
+        });
+      } catch (err) {
+        console.error("Season awards error:", err);
+      }
 
       // what he ends this season with is what he starts the next one with
       try {

@@ -145,7 +145,8 @@ export async function saveClosingBalance(
     .eq("user_id", args.userId)
     .eq("league_id", args.leagueId)
     .eq("club_id", args.clubId)
-    .eq("season", args.season);
+    .eq("season", args.season)
+    .is("closing_balance", null);
   return !error;
 }
 

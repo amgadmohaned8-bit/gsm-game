@@ -8,14 +8,10 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { inCareer } from "@/lib/football/leagueIds";
-import { loadDeductions } from "@/lib/football/bank";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { activeSeason, seasonLabel } from "@/lib/football/season";
-import { calculateStandings, type Match } from "@/lib/football/table";
-import { summarizeSeason } from "@/lib/football/achievements";
-import { buildAwards, loadAwardRows, prevSeason, prizeFor, saveAwards, type AwardPlayer, type AwardRow } from "@/lib/football/awards";
-import type { StatMatch } from "@/lib/football/stats";
+import { loadAwardRows, prizeFor, type AwardPlayer, type AwardRow } from "@/lib/football/awards";
+import { ensureSeasonAwards } from "@/lib/football/seasonAwards";
 import type { Deal } from "@/lib/football/transfers";
 import type { TrainingRow } from "@/lib/football/development";
 import type { Renewal } from "@/lib/football/contracts";
@@ -88,46 +84,9 @@ export default function AwardsPage() {
         const now = await activeSeason(supabase, uid, league);
 
         let saved = await loadAwardRows(supabase, uid, league, club);
-        const have = new Set(saved.map((r) => r.season));
 
-        // every finished season that has no awards yet: work them out and save them (this pays the prize once)
-        let deals: Deal[] | null = null;
-        let training: TrainingRow[] = [];
-        let renewals: Renewal[] = [];
-        const added: string[] = [];
-        let failed = "";
-        let season: string | null = now;
-        let guard = 0;
-        while (season && guard++ < 12) {
-          const { data } = await supabase.from("league_matches").select("id, home_club, away_club, home_score, away_score, status, matchday, season").eq("user_id", uid).eq("league_id", league).eq("season", season);
-          const matches = (data ?? []) as Match[];
-          if (!matches.length) break;
-          const summary = summarizeSeason(club, matches);
-          if (summary.complete && !have.has(season)) {
-            try {
-              if (!deals) {
-                const [d, t, r] = await Promise.all([
-                  supabase.from("transfers").select("*").eq("user_id", uid),
-                  supabase.from("training_sessions").select("season, matchday, player_id, gain, created_at, league_id").eq("user_id", uid),
-                  supabase.from("contract_renewals").select("club_id, player_id, season, end_year, wage, fee").eq("user_id", uid).order("created_at", { ascending: true }),
-                ]);
-                deals = ((d.data ?? []) as Deal[]).filter((x) => inCareer(x.league_id, league));
-                training = ((t.data ?? []) as TrainingRow[]).filter((x) => inCareer(x.league_id, league));
-                renewals = (r.data ?? []) as Renewal[];
-              }
-              const cut = await loadDeductions(supabase, uid, league, season);
-              const table = calculateStandings(matches, undefined, { [club]: cut });
-              const position = table.findIndex((s) => s.clubId === club) + 1;
-              const awards = buildAwards({ matches: matches as unknown as StatMatch[], table, deals, training, renewals, leagueKey, myClub: club, season });
-              const result = await saveAwards(supabase, { userId: uid, leagueId: league, clubId: club, season, position, awards });
-              if (result === "saved") added.push(season);
-            } catch (e) {
-              failed = e instanceof Error ? e.message : "Could not save the season awards.";
-              break;
-            }
-          }
-          season = prevSeason(season);
-        }
+        // every finished season that has no awards yet: worked out and saved once, by the one shared function
+        const { added, failed } = await ensureSeasonAwards(supabase, { userId: uid, leagueId: league, clubId: club, leagueKey, fromSeason: now });
         if (added.length) saved = await loadAwardRows(supabase, uid, league, club);
 
         if (!cancelled) {
