@@ -5,6 +5,7 @@ import StageFrame from "./StageFrame";
 import KickoffNotifier from "@/components/KickoffNotifier";
 import FriendNotices from "@/components/FriendNotices";
 import PresidentBans from "@/components/PresidentBans";
+import PresidentNoticeBanner from "@/components/PresidentNoticeBanner";
 import PushRegister from "@/components/PushRegister";
 import PrefsSync from "@/components/PrefsSync";
 import "./teal.css";
@@ -30,6 +31,7 @@ export default function GameLayout({ children }: { children: ReactNode }) {
       <Suspense fallback={null}>
         <FriendNotices />
         <PresidentBans />
+        <PresidentNoticeBanner />
       </Suspense>
       <PushRegister />
       <PrefsSync />

@@ -154,19 +154,20 @@ export async function isPresident(client: SupabaseClient): Promise<boolean> {
   return data === true;
 }
 
-/** The leagues this president has already opened, newest first. */
+/** The leagues this president has already opened, newest first.
+ *
+ *  Read through president_rooms() (supabase/054_president_rooms.sql) rather than a
+ *  joined select: the rooms table is only readable by its own members, so a
+ *  president joining it directly gets a null row and a blank line on the page. */
 export async function loadPresidentRooms(client: SupabaseClient): Promise<PresidentRoom[]> {
-  const { data, error } = await client
-    .from("president_rooms")
-    .select("room_id, joined_at, rooms(code, league_id, season)")
-    .order("joined_at", { ascending: false });
+  const { data, error } = await client.rpc("president_rooms");
   if (error) throw error;
-  const rows = (data ?? []) as unknown as { room_id: string; rooms: { code: string; league_id: string; season: string } | null }[];
+  const rows = (data ?? []) as { room_id: string; code: string; league_id: string; season: string }[];
   return rows.map((r) => ({
     room_id: r.room_id,
-    code: r.rooms?.code ?? "",
-    league_id: r.rooms?.league_id ?? "",
-    season: r.rooms?.season ?? "",
+    code: r.code ?? "",
+    league_id: r.league_id ?? "",
+    season: r.season ?? "",
   }));
 }
 

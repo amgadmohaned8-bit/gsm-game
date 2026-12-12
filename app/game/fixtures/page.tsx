@@ -157,7 +157,7 @@ export default function FixturesPage() {
         const current = await activeSeason(supabase, user.id, contract.selected_league);
         let rows = await fetchMatches(user.id, contract.selected_league, current);
 
-        setCut(await loadDeductions(supabase, user.id, contract.selected_league, current));
+        setCut(await loadDeductions(supabase, user.id, contract.selected_league, current, false));
         setRoomPts(
           contract.room_id ? await loadRoomPoints(supabase, contract.room_id, current) : {}
         );

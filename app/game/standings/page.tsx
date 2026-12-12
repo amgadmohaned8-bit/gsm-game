@@ -102,7 +102,7 @@ export default function StandingsPage() {
           /* base squads are the fallback */
         }
 
-        const taken = await loadDeductions(supabase, authData.user.id, league, season);
+        const taken = await loadDeductions(supabase, authData.user.id, league, season, false);
 
         const points = contract.room_id ? await loadRoomPoints(supabase, contract.room_id, season) : {};
 

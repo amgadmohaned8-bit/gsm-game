@@ -16,6 +16,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { calculateStandings, type Match } from "@/lib/football/table";
+import { clubsOfLeague } from "@/lib/football/leagueClubs";
 import { formatMoney } from "@/lib/football/finance";
 import { squadOf } from "@/lib/football/squads";
 import { clubNameAr } from "@/lib/football/egyptAr";
@@ -201,9 +202,12 @@ export default function PresidentApp() {
   /* ---------- the league, worked out ---------- */
   const matches = (state?.matches ?? []) as unknown as Match[];
   const deductions = useMemo(() => deductionsOf(state?.actions ?? []), [state?.actions]);
+  // a room whose league the club list does not know would draw another league's
+  // clubs; in that case let the table read the league from the matches themselves
+  const leagueKey = state?.league_id && clubsOfLeague(state.league_id).length ? state.league_id : undefined;
   const standings = useMemo(
-    () => calculateStandings(matches, state?.league_id, deductions),
-    [matches, state?.league_id, deductions]
+    () => calculateStandings(matches, leagueKey, deductions),
+    [matches, leagueKey, deductions]
   );
   const byClub = useMemo(() => {
     const map = new Map<string, { name: string; manager: string; logo: string }>();

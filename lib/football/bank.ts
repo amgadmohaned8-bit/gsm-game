@@ -371,7 +371,14 @@ export function spendable(balanceM: number, bank: Bank | undefined): number {
 }
 
 /** League points taken away by the bank this season, for the club's table row. */
-export async function loadDeductions(client: SupabaseClient, userId: string, leagueId: string, season: string): Promise<number> {
+export async function loadDeductions(
+  client: SupabaseClient,
+  userId: string,
+  leagueId: string,
+  season: string,
+  /** false when the caller adds the room's president points itself (they would be counted twice) */
+  withPresident = true
+): Promise<number> {
   let bank = 0;
   try {
     const { data } = await client.from("bank_events").select("points").eq("user_id", userId).eq("league_id", leagueId).eq("season", season).gt("points", 0);
@@ -379,6 +386,8 @@ export async function loadDeductions(client: SupabaseClient, userId: string, lea
   } catch {
     bank = 0;
   }
+
+  if (!withPresident) return bank;
 
   /* the FIFA president's deduction, when this manager plays in a league he governs.
      Read here so every page that already asks the bank for its deduction gets the
