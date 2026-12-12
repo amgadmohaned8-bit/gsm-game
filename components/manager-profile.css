@@ -69,14 +69,14 @@
 .mpf-back:hover { border-color: rgba(227, 178, 88, 0.5); color: var(--brass-hi); }
 .mpf-id { display: flex; align-items: baseline; gap: 10px; min-width: 0; flex: 1 1 auto; }
 .mpf-kicker {
-  font: 800 9px/1 var(--font-display);
+  font: 800 10.5px/1 var(--font-display);
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--brass);
   white-space: nowrap;
 }
 .mpf-sub {
-  font: 800 9px/1 var(--font-display);
+  font: 800 10.5px/1 var(--font-display);
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--chalk-3);
@@ -152,7 +152,7 @@
 .mpf-club { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .mpf-club img { width: 26px; height: 26px; object-fit: contain; flex: none; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6)); }
 .mpf-club b { display: block; font: 800 12px/1.2 var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--chalk); }
-.mpf-club small { color: var(--chalk-3); font-size: 10px; }
+.mpf-club small { color: var(--chalk-3); font-size: 10.5px; }
 
 /* the coach level: a brass ring with the number inside */
 .mpf-level { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
@@ -163,8 +163,8 @@
 .mpf-ring .fg { stroke: var(--brass); stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(227, 178, 88, 0.45)); }
 .mpf-ring b { font: 900 30px/1 var(--font-display); color: var(--brass-hi); font-variant-numeric: tabular-nums; }
 .mpf-lv { display: grid; gap: 1px; }
-.mpf-lv small { font: 800 8px/1 var(--font-display); letter-spacing: 0.18em; text-transform: uppercase; color: var(--chalk-3); }
-.mpf-lv em { font-style: normal; font-size: 10px; color: var(--chalk-2); line-height: 1.3; white-space: nowrap; }
+.mpf-lv small { font: 800 10.5px/1 var(--font-display); letter-spacing: 0.18em; text-transform: uppercase; color: var(--chalk-3); }
+.mpf-lv em { font-style: normal; font-size: 10.5px; color: var(--chalk-2); line-height: 1.3; white-space: nowrap; }
 
 /* ---------- the record ---------- */
 .mpf-stats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
@@ -176,7 +176,7 @@
   background: linear-gradient(180deg, rgba(15, 23, 40, 0.9), rgba(8, 12, 21, 0.95));
 }
 .mpf-stats b { display: block; font: 900 clamp(18px, 4.6vh, 26px)/1 var(--font-display); color: var(--brass-hi); font-variant-numeric: tabular-nums; }
-.mpf-stats span { display: block; margin-top: 2px; font: 800 7.5px/1 var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--chalk-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mpf-stats span { display: block; margin-top: 2px; font: 800 10.5px/1 var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--chalk-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- the tabs ---------- */
 .mpf-nav { display: flex; gap: 6px; }
@@ -188,7 +188,7 @@
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.03);
   color: var(--chalk-2);
-  font: 800 8.5px/1 var(--font-display);
+  font: 800 10.5px/1 var(--font-display);
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
@@ -208,7 +208,7 @@
 .mpf-sec { display: grid; gap: 8px; scroll-margin-top: 10px; }
 .mpf-sh { display: flex; align-items: end; justify-content: space-between; gap: 12px; padding: 2px 2px 0; }
 .mpf-sh h2 { margin: 1px 0 0; font: 900 clamp(18px, 3.4vh, 26px)/1 var(--font-display); letter-spacing: 0.05em; text-transform: uppercase; }
-.mpf-more { display: inline-flex; align-items: center; gap: 5px; color: var(--brass-hi); font: 800 9px/1 var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none; white-space: nowrap; }
+.mpf-more { display: inline-flex; align-items: center; gap: 5px; color: var(--brass-hi); font: 800 10.5px/1 var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none; white-space: nowrap; }
 .mpf-more:hover { color: var(--chalk); }
 
 .mpf-panel {
@@ -220,7 +220,7 @@
 }
 .mpf-panel h3 {
   margin: 0 0 7px;
-  font: 800 9px/1 var(--font-display);
+  font: 800 10.5px/1 var(--font-display);
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--chalk-3);
@@ -247,7 +247,7 @@
 .mpf-ico { font-size: 17px; text-align: center; line-height: 1; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Noto Emoji", sans-serif; }
 .mpf-nx { display: grid; gap: 3px; min-width: 0; }
 .mpf-nx strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 11px/1.2 var(--font-text), system-ui, sans-serif; color: var(--chalk); }
-.mpf-nx small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9.5px; color: var(--chalk-3); }
+.mpf-nx small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; color: var(--chalk-3); }
 .mpf-nx i { display: block; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
 .mpf-nx em { display: block; height: 100%; background: linear-gradient(90deg, var(--brass-lo), var(--brass-hi)); }
 .mpf-next b { font: 900 12px/1 var(--font-display); color: var(--brass-hi); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -301,14 +301,14 @@
   padding: 4px;
   background: rgba(4, 6, 10, 0.82);
   color: var(--chalk-2);
-  font: 800 8px/1 var(--font-display);
+  font: 800 10.5px/1 var(--font-display);
   font-style: normal;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 .mpf-photo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .mpf-field { display: grid; gap: 6px; max-width: 420px; }
-.mpf-field > label { font: 800 8px/1 var(--font-display); letter-spacing: 0.18em; text-transform: uppercase; color: var(--chalk-3); }
+.mpf-field > label { font: 800 10.5px/1 var(--font-display); letter-spacing: 0.18em; text-transform: uppercase; color: var(--chalk-3); }
 .mpf-field input {
   min-height: 34px;
   padding: 0 10px;
@@ -327,13 +327,13 @@
   border-radius: 3px;
   background: linear-gradient(180deg, var(--brass-hi), var(--brass) 60%, var(--brass-lo));
   color: var(--brass-ink);
-  font: 900 10px/1 var(--font-display);
+  font: 900 10.5px/1 var(--font-display);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
 }
 .mpf-btn:disabled { filter: grayscale(0.8) brightness(0.6); cursor: not-allowed; }
-.mpf-field small { color: var(--chalk-3); font-size: 9.5px; }
+.mpf-field small { color: var(--chalk-3); font-size: 10.5px; }
 
 /* ---------- upright phone ---------- */
 @media (orientation: portrait) {
