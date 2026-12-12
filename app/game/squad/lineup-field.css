@@ -416,11 +416,11 @@
   padding-right: 2px;
 }
 .lu .lu-bscroll .fc-card {
-  width: 100%;
+  --cs: 104px;
+  width: var(--cs);
   height: auto;
   aspect-ratio: 86 / 100;
   min-width: 0;
   flex: none;
+  align-self: center;
 }
-.lu .lu-bscroll .fc-card .fc-name { font-size: 8.5px; }
-.lu .lu-bscroll .fc-card .fc-rate { font-size: 12px; }
