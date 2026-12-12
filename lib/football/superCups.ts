@@ -16,7 +16,8 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { simulateTie, tieSimOptions, type CupMatch } from "@/lib/football/cup";
+import type { CupMatch } from "@/lib/football/cup";
+import { simulateContMatch, simOptions } from "@/lib/football/continental";
 import type { SimContext } from "@/lib/football/strength";
 
 export const EGY_SUPER_CUP = "egyptian-super-cup";
@@ -54,7 +55,7 @@ async function record(client: SupabaseClient, row: Record<string, unknown>) {
 async function saveResult(
   client: SupabaseClient,
   id: string,
-  result: { home_score: number; away_score: number; pens_home: number | null; pens_away: number | null; winner: string }
+  result: { home_score: number; away_score: number; pens_home: number | null; pens_away: number | null; winner: string | null }
 ) {
   const { error } = await client
     .from("cup_matches")
@@ -126,7 +127,7 @@ export async function playEgyptianSuper(
   if (!rows.length) return rows;
 
   for (const tie of rows.filter((r) => r.round_no === 0 && r.status === "scheduled")) {
-    const result = simulateTie(userId, season, tie.round_no, tie.home_club, tie.away_club, tieSimOptions(tie, sim));
+    const result = simulateContMatch(userId, season, EGY_SUPER_CUP, tie.round_no, tie.home_club, tie.away_club, simOptions(tie.home_club, tie.away_club, sim));
     await saveResult(client, tie.id, result);
   }
   rows = await fetchSuper(client, userId, EGY_SUPER_CUP, season);
@@ -150,7 +151,7 @@ export async function playEgyptianSuper(
 
   const decider = rows.find((r) => r.round_no === 1 && r.status === "scheduled");
   if (decider) {
-    const result = simulateTie(userId, season, decider.round_no, decider.home_club, decider.away_club, tieSimOptions(decider, sim));
+    const result = simulateContMatch(userId, season, EGY_SUPER_CUP, decider.round_no, decider.home_club, decider.away_club, simOptions(decider.home_club, decider.away_club, sim));
     await saveResult(client, decider.id, result);
     rows = await fetchSuper(client, userId, EGY_SUPER_CUP, season);
   }
@@ -245,7 +246,7 @@ export async function playCafSuper(
 
   const match = rows.find((r) => r.status === "scheduled");
   if (match) {
-    const result = simulateTie(userId, season, CAF_ROUND, match.home_club, match.away_club, tieSimOptions(match, sim));
+    const result = simulateContMatch(userId, season, CAF_SUPER_CUP, CAF_ROUND, match.home_club, match.away_club, simOptions(match.home_club, match.away_club, sim));
     await saveResult(client, match.id, result);
     rows = await fetchSuper(client, userId, CAF_SUPER_CUP, season);
   }
