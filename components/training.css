@@ -386,6 +386,7 @@
   line-height: 1;
 }
 .tcg-filters { display: flex; gap: 6px; order: 3; width: 100%; }
+.tcg-filters.is-age { order: 4; }
 .tcg-filters button {
   flex: 1;
   min-height: 30px;
@@ -457,6 +458,21 @@
   font-style: normal;
   color: var(--chalk-2);
 }
+/* the position is a label on the player now that any player can take any station */
+.tcg-pos {
+  flex: none;
+  padding: 1px 5px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 3px;
+  font: 900 7.5px/1.5 var(--font-display);
+  letter-spacing: 0.1em;
+  font-style: normal;
+  color: var(--chalk-2);
+}
+.tcg-pos.is-gk { border-color: rgba(78, 201, 160, 0.45); color: #4ec9a0; }
+.tcg-pos.is-df { border-color: rgba(116, 169, 216, 0.45); color: #74a9d8; }
+.tcg-pos.is-mf { border-color: rgba(227, 178, 88, 0.45); color: #e3b258; }
+.tcg-pos.is-fw { border-color: rgba(221, 143, 107, 0.45); color: #dd8f6b; }
 .tcg-row.ph-rising .tcg-phase { border-color: rgba(63, 215, 154, 0.45); color: var(--pitch); }
 .tcg-row.ph-declining .tcg-phase { border-color: rgba(238, 106, 96, 0.45); color: var(--card-red); }
 .tcg-who .tcg-prog { margin-top: 2px; width: 100%; height: 4px; }
