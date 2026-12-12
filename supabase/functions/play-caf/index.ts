@@ -9,6 +9,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { CONT_ROUNDS, cafCup, drawGroups, groupPairs, simulateContMatch, simOptions } from "../_shared/src/lib/football/continental.ts";
 import { loadSim } from "../_shared/src/lib/football/strength.ts";
+import { PLACES_FROM } from "../_shared/src/lib/football/cafShared.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -86,14 +87,16 @@ async function handle(req: Request): Promise<Response> {
 
     if (action === "ensure" && field.length === 0) {
       // the places come from this season's final table, once every matchday is played
-      const { data: table, error: tableError } = await admin.rpc("caf_final_table", { p_room_id: roomId, p_league_id: leagueId, p_season: season });
+      const { data: fixtures } = await admin.from("room_fixtures").select("matchday").eq("room_id", roomId).eq("season", season);
+      const totalRounds = new Set((fixtures ?? []).map((f) => f.matchday)).size;
+      // the places come from the halfway table by default; PLACES_FROM in lib/football/cafShared.ts is the switch
+      const upto = PLACES_FROM === "halfway" ? Math.ceil(totalRounds / 2) : totalRounds;
+      const { data: table, error: tableError } = await admin.rpc("caf_final_table", { p_room_id: roomId, p_league_id: leagueId, p_season: season, p_upto_matchday: upto });
       if (tableError) return reply(500, { error: "Could not read the room's table." });
       const rows = (table ?? []) as { club_id: string; played: number; points: number; goal_difference: number }[];
       const cup = cafCup(compId);
       const played = rows.length ? rows[0].played : 0;
-      const { data: fixtures } = await admin.from("room_fixtures").select("matchday").eq("room_id", roomId).eq("season", season);
-      const totalRounds = new Set((fixtures ?? []).map((f) => f.matchday)).size;
-      if (!rows.length || played < totalRounds) return reply(409, { error: "The league season is not finished yet." });
+      if (!rows.length || played < upto) return reply(409, { error: PLACES_FROM === "halfway" ? "The first half of the season is not finished yet." : "The league season is not finished yet." });
 
       const places = SHARED[compId] ?? [];
       const humans = places.map((p) => rows[p - 1]?.club_id).filter(Boolean) as string[];

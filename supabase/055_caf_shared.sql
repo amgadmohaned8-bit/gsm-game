@@ -93,7 +93,7 @@ create policy "room reads caf ties" on public.caf_ties
 -- The frozen final table a season's places come from: one row per club, with the
 -- room's shared points and the president's deduction already applied by the caller.
 -- Kept as a function so the snapshot rule lives in one place.
-create or replace function public.caf_final_table(p_room_id uuid, p_league_id text, p_season text)
+create or replace function public.caf_final_table(p_room_id uuid, p_league_id text, p_season text, p_upto_matchday int default null)
 returns table (club_id text, played int, points int, goal_difference int)
 language sql
 stable
@@ -103,10 +103,12 @@ as $$
     select m.home_club as club, m.home_score as gf, m.away_score as ga
     from public.room_results m
     where m.room_id = p_room_id and m.season = p_season
+      and (p_upto_matchday is null or m.matchday <= p_upto_matchday)
     union all
     select m.away_club as club, m.away_score as gf, m.home_score as ga
     from public.room_results m
     where m.room_id = p_room_id and m.season = p_season
+      and (p_upto_matchday is null or m.matchday <= p_upto_matchday)
   )
   select club as club_id,
          count(*)::int as played,

@@ -15,6 +15,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CONT_ROUNDS, cafCup, drawGroups, groupPairs, knockoutPairs, type ContMatch } from "./continental";
 
+/** Where a season's African places come from. Change this one value to switch. */
+export const PLACES_FROM: "halfway" | "final" = "halfway";
+
+/** The matchday the places are read after: the halfway point, or the last round. */
+export function placesMatchday(totalRounds: number): number {
+  return PLACES_FROM === "halfway" ? Math.ceil(totalRounds / 2) : totalRounds;
+}
+
 export type SharedComp = {
   compId: string;
   name: string;
