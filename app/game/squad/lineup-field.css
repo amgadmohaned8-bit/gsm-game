@@ -583,13 +583,32 @@
 }
 
 /* ---- the header: one row, one accent (2026-12-12) ------------------------
-   His words: the bar reads heavy, six pills of three different weights. So the
-   rating and the effect become one unit, the formation is a quiet setting, the
-   tactics control keeps the weight of every other control, and the only gold
-   thing on the row is the button that does something on this screen. */
+   His words: the bar reads heavy, six pills of three different weights, and
+   SUBS belongs where the three lines are. So: the menu moves beside the back
+   arrow, SUBS takes the far right, the rating and the effect become one unit,
+   the formation is a quiet setting, and every control sits on the same pill
+   height, radius and label size. The only gold is the button that acts. */
 .lu .lu-top { gap: 10px; }
+.lu .lu-top > *:nth-child(3) { margin-left: 0; }
 .lu .lu-title small { color: #98a4ad; }
+
+/* one pill: 32px tall, 10px radius, for the icon buttons and the controls */
+.lu .lu-icon,
+.lu .gm-burger {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+.lu .lu-btn {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 10px;
+  font: 800 8.5px/1 "Manrope", sans-serif;
+  letter-spacing: .16em;
+}
+/* the readouts: one unit, one size, told apart by weight */
 .lu .lu-kpis {
+  margin-left: auto;
   height: 32px;
   padding: 0 2px;
   border-radius: 10px;
@@ -599,7 +618,7 @@
 }
 .lu .lu-kpis > div,
 .gsm-teal .lu .lu-kpis > div {
-  padding: 0 11px;
+  padding: 0 12px;
   align-items: baseline;
   gap: 6px;
   border: 0;
@@ -608,21 +627,21 @@
   text-align: left;
 }
 .lu .lu-kpis div + div,
-.gsm-teal .lu .lu-kpis div + div { margin-left: 0; padding-left: 11px; border-left: 1px solid rgba(255, 255, 255, .09); }
-.lu .lu-kpis dt { font-size: 6.5px; color: #77838c; }
-.lu .lu-kpis dd { font-size: 18px; color: #eef2f4; }
-.lu .lu-kpis div + div dd { font-size: 13px; font-weight: 700; }
-.lu .lu-kpis .is-up, .lu .lu-kpis .is-down { color: #cfd8dd; }
+.gsm-teal .lu .lu-kpis div + div { margin-left: 0; padding-left: 12px; border-left: 1px solid rgba(255, 255, 255, .09); }
+.lu .lu-kpis dt { font: 700 6.5px/1 "Manrope", sans-serif; letter-spacing: .18em; color: #77838c; }
+.lu .lu-kpis dd { margin: 0; font: 800 15px/1 "Big Shoulders Display", sans-serif; color: #f2f4f5; }
+.lu .lu-kpis div + div dd { font-weight: 500; color: #b9c3c9; }
+.lu .lu-kpis .is-up, .lu .lu-kpis .is-down { font-weight: 500; color: #b9c3c9; }
 /* the formation is a setting, not a headline: no pill, no border */
 .lu .lu-formwrap .lu-btn {
   background: none;
   border-color: transparent;
-  padding: 0 6px;
+  padding: 0 4px;
   color: #aab4bb;
   box-shadow: none;
 }
 .lu .lu-formwrap .lu-btn svg { opacity: .65; }
-.lu .lu-formwrap .lu-btn span { font-size: 15px; }
+.lu .lu-formwrap .lu-btn span { font: 700 12px/1 "Big Shoulders Display", sans-serif; letter-spacing: .04em; }
 /* tactics keeps the weight of an ordinary control */
 .lu .lu-formwrap + .lu-btn {
   background: rgba(255, 255, 255, .05);
@@ -631,7 +650,8 @@
   color: #dfe5e8;
 }
 .lu .lu-formwrap + .lu-btn svg { color: #aab4bb; }
-/* the one accent: the action on this screen */
+.lu .lu-actions { gap: 8px; }
+/* the one accent, and it holds the far right of the row */
 .lu .lu-subs {
   background: linear-gradient(180deg, #f7db96, #dcab4d);
   border: 1px solid #f7db96;

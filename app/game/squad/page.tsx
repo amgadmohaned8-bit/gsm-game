@@ -270,6 +270,7 @@ export default function SquadPage() {
         <button type="button" className="lu-icon" onClick={() => router.push("/game/dashboard")} aria-label="Back to the dashboard">
           <Icon name="arrow-left" size={22} />
         </button>
+        <GameMenu />
         <div className="lu-title">
           {club?.logo && (
             <span className="lu-crest">
@@ -308,7 +309,6 @@ export default function SquadPage() {
           <button type="button" className="lu-btn lu-subs" onClick={() => { setSheetStep("bench"); setSubsOpen(true); }} aria-haspopup="dialog">
             <span>Subs</span><b>{bench.length}</b>
           </button>
-          <GameMenu />
         </div>
       </header>
 
