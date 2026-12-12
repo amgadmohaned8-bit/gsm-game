@@ -26,6 +26,7 @@ import {
   formatKickoffDay,
   splitDuration,
   CUP_AFTER_MATCHDAYS,
+  KICKOFF_LABEL,
 } from "@/lib/football/schedule";
 import {
   canKickOff,
@@ -629,7 +630,7 @@ export default function FixturesPage() {
               <span className="gx-slant">centre</span>
             </h1>
             <p>
-              Every matchday kicks off at 7:00 pm Cairo time. A match is only played when you
+              Every matchday kicks off at {KICKOFF_LABEL} Cairo time. A match is only played when you
               press start.
             </p>
             <p className="fx-progress">

@@ -1,5 +1,6 @@
 "use client";
 
+import { KICKOFF_LABEL } from "@/lib/football/schedule";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { allClubs as clubs, leagueOfClub } from "@/lib/football/leagueClubs";
 import type { MatchEvent } from "@/lib/football/matchSim";
@@ -195,7 +196,7 @@ function Studio({ homeClub, awayClub, myClub, label = "Today's match", press, te
             {away && <img src={away.logo} alt="" />}
           </div>
           <p><span>{home?.name}</span><span>{away?.name}</span></p>
-          <em>LIVE · 8:00 PM</em>
+          <em>LIVE · {KICKOFF_LABEL.toUpperCase()}</em>
         </div>
         <div className="bc-live" aria-hidden="true"><i /> LIVE</div>
         {egypt && <p className="bc-guests" dir="rtl" lang="ar">في الاستوديو: سيف زاهر · إبراهيم عبد الجواد</p>}

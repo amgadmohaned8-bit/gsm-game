@@ -11,7 +11,9 @@ import { clubsOfLeague } from "@/lib/football/leagueClubs";
 
 import { nowMs } from "@/lib/serverTime";
 export const KICKOFF_TIME_ZONE = "Africa/Cairo";
-export const KICKOFF_HOUR = 20;
+export const KICKOFF_HOUR = 19;
+/** the one place the kickoff time is written for people to read: "7:00 pm" */
+export const KICKOFF_LABEL = `${((KICKOFF_HOUR + 11) % 12) + 1}:00 ${KICKOFF_HOUR < 12 ? "am" : "pm"}`;
 export const MATCHDAYS = 38;
 
 export type ScheduledFixture = {
@@ -195,7 +197,7 @@ export function buildSeasonFixtures(
   return [...firstHalf, ...secondHalf];
 }
 
-/** "Sat 8 Nov, 8:00 pm" in Cairo time. */
+/** "Sat 8 Nov, 7:00 pm" in Cairo time. */
 export function formatKickoff(iso: string): string {
   return new Intl.DateTimeFormat("en-GB", {
     timeZone: KICKOFF_TIME_ZONE,
