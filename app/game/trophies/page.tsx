@@ -58,9 +58,10 @@ export default function TrophiesPage() {
   /** the cabinet of one club, or of every club the manager has run */
   const cabWins = useMemo(() => (clubTab === "all" ? wins : wins.filter((w) => w.club_id === clubTab)), [wins, clubTab]);
   const cabinet = useMemo(() => buildCabinet(cabWins, careers.map((c) => c.league_id)), [cabWins, careers]);
-  /** every slot of every league, put on four shelves: titles, domestic cups, continental cups, board objectives */
+  /** every won slot of every league, put on four shelves: titles, domestic cups, continental cups, board objectives */
   const shelves = useMemo(() => {
-    const all = cabinet.flatMap((c) => c.slots);
+    // the cabinet shows what he has lifted, not what is still out there: an unwon trophy is left off the shelf
+    const all = cabinet.flatMap((c) => c.slots).filter((s) => s.wins.length > 0);
     // the board objective is one medal for the whole cabinet, however many leagues have it
     const medals = all.filter((s) => s.kind === "objective");
     const medal = medals.length ? [{ ...medals[0], leagueId: "all", title: "Board objective", wins: medals.flatMap((m) => m.wins) }] : [];
@@ -118,7 +119,10 @@ export default function TrophiesPage() {
             </div>
           )}
 
-          {/* one cabinet, four glass shelves: every trophy in the game, lit when won */}
+          {/* one cabinet, four glass shelves: the trophies he has won, and nothing else */}
+          {shelves.length === 0 ? (
+            <p className="mgr-empty">Nothing on the shelf yet. The first trophy you lift goes here.</p>
+          ) : (
           <div className="tc-frame">
             <div className="tc-crown"><strong>Trophy cabinet</strong></div>
             <div className="tc-glass">
@@ -147,6 +151,7 @@ export default function TrophiesPage() {
             </div>
             <div className="tc-feet" aria-hidden="true"><i /><i /></div>
           </div>
+          )}
 
           {picked && (
             <div className="mgr-detail tc-detail">
