@@ -7,7 +7,7 @@
 //
 // Before deploying run: node scripts/build-edge.mjs
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
-import { CONT_ROUNDS, cafCup, drawGroups, groupPairs, knockoutPairs, simulateContMatch, simOptions } from "../_shared/src/lib/football/continental.ts";
+import { CONT_ROUNDS, cafCup, drawGroups, groupPairs, isGroupRound, knockoutPairs, simulateContMatch, simOptions } from "../_shared/src/lib/football/continental.ts";
 import { loadSim } from "../_shared/src/lib/football/strength.ts";
 import { PLACES_FROM, placesSeason } from "../_shared/src/lib/football/cafShared.ts";
 
@@ -219,9 +219,12 @@ async function handle(req: Request): Promise<Response> {
     // keep the bracket moving: the next round exists only once this one is finished
     const { data: afterPlay } = await admin.from("caf_ties").select("*").eq("room_id", roomId).eq("comp_id", compId).eq("season", season).order("round_no").order("slot");
     const rowsNow = afterPlay ?? [];
+    // a group match can end level, and the group table is built to carry the draw, so a
+    // group round is done once every tie in it is completed, winner or not. A knockout
+    // tie is always decided (a shoot-out settles a level one), so those still need a winner.
     const roundDone = (no: number) => {
       const list = rowsNow.filter((t) => t.round_no === no);
-      return list.length > 0 && list.every((t) => t.status === "completed" && t.winner);
+      return list.length > 0 && list.every((t) => t.status === "completed" && (isGroupRound(no) || !!t.winner));
     };
 
     if (compId === "egypt-super-cup") {
