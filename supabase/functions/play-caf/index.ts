@@ -7,7 +7,7 @@
 //
 // Before deploying run: node scripts/build-edge.mjs
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
-import { CONT_ROUNDS, cafCup, drawGroups, groupPairs, simulateContMatch, simOptions } from "../_shared/src/lib/football/continental.ts";
+import { CONT_ROUNDS, cafCup, drawGroups, groupPairs, knockoutPairs, simulateContMatch, simOptions } from "../_shared/src/lib/football/continental.ts";
 import { loadSim } from "../_shared/src/lib/football/strength.ts";
 import { PLACES_FROM, placesSeason } from "../_shared/src/lib/football/cafShared.ts";
 import { leagueRounds } from "../_shared/src/lib/football/leagueGate.ts";
@@ -86,6 +86,37 @@ async function handle(req: Request): Promise<Response> {
     const { data: entrants } = await admin.from("caf_entrants").select("club_id, manager_id, seed, source").eq("room_id", roomId).eq("comp_id", compId).eq("season", season).order("seed");
     let field = entrants ?? [];
 
+    // the two Super Cups are single matches seeded from results, not from a draw
+    if (action === "ensure" && field.length === 0 && (compId === "egypt-super-cup" || compId === "caf-super-cup")) {
+      const managerOf = (club: string) => (members ?? []).find((m) => m.club_id === club)?.user_id ?? null;
+      let seeds: { club: string; source: string }[] = [];
+      if (compId === "egypt-super-cup") {
+        // the top four at the halfway point: 1v4 and 2v3, then the final
+        const half = Math.ceil(leagueRounds(leagueId) / 2);
+        const { data: table, error: tableError } = await admin.rpc("caf_final_table", { p_room_id: roomId, p_league_id: leagueId, p_season: season, p_upto_matchday: half });
+        if (tableError) return reply(500, { error: "Could not read the room's table." });
+        const rows = (table ?? []) as { club_id: string; played: number }[];
+        if (rows.length < 4 || Math.min(...rows.map((r) => r.played)) < half) return reply(409, { error: "The first half of the season is not finished yet." });
+        seeds = rows.slice(0, 4).map((r, i) => ({ club: r.club_id, source: "halfway" }));
+        const pairs: [string, string][] = [[seeds[0].club, seeds[3].club], [seeds[1].club, seeds[2].club]];
+        await admin.from("caf_entrants").upsert(seeds.map((s2, i) => ({ room_id: roomId, comp_id: compId, season, club_id: s2.club, manager_id: managerOf(s2.club), seed: i + 1, source: s2.source })), { onConflict: "room_id,comp_id,season,club_id", ignoreDuplicates: true });
+        await admin.from("caf_ties").upsert(pairs.map(([home, away], slot) => ({ room_id: roomId, comp_id: compId, season, round_no: 0, slot, home_club: home, away_club: away, status: "scheduled" })), { onConflict: "room_id,comp_id,season,round_no,slot", ignoreDuplicates: true });
+      } else {
+        // the two winners of last season's African cups, paired automatically
+        const prev = placesSeason(season);
+        const { data: comps } = await admin.from("caf_competitions").select("comp_id, winner_club").eq("room_id", roomId).eq("season", prev).in("comp_id", ["caf-champions-league", "caf-confederation-cup"]);
+        const cl = (comps ?? []).find((c) => c.comp_id === "caf-champions-league")?.winner_club;
+        const cc = (comps ?? []).find((c) => c.comp_id === "caf-confederation-cup")?.winner_club;
+        if (!cl || !cc) return reply(409, { error: "Both African cups have to be won first." });
+        seeds = [{ club: cl, source: "champions" }, { club: cc, source: "confederation" }];
+        await admin.from("caf_entrants").upsert(seeds.map((s2, i) => ({ room_id: roomId, comp_id: compId, season, club_id: s2.club, manager_id: managerOf(s2.club), seed: i + 1, source: s2.source })), { onConflict: "room_id,comp_id,season,club_id", ignoreDuplicates: true });
+        await admin.from("caf_ties").upsert([{ room_id: roomId, comp_id: compId, season, round_no: 0, slot: 0, home_club: cl, away_club: cc, status: "scheduled" }], { onConflict: "room_id,comp_id,season,round_no,slot", ignoreDuplicates: true });
+      }
+      await admin.from("caf_competitions").update({ status: "running", seeded_at: new Date().toISOString() }).eq("id", comp.id);
+      const { data: made } = await admin.from("caf_ties").select("*").eq("room_id", roomId).eq("comp_id", compId).eq("season", season);
+      return reply(200, { seeded: seeds.length, ties: made ?? [] });
+    }
+
     if (action === "ensure" && field.length === 0) {
       // the places come from this season's final table, once every matchday is played
       // the places come from the last finished season by default; PLACES_FROM in lib/football/cafShared.ts is the switch
@@ -136,7 +167,8 @@ async function handle(req: Request): Promise<Response> {
 
     if (action !== "play") return reply(200, { competition: comp, entrants: field, ties: all });
 
-    if (roundNo === null || roundNo < 0 || roundNo > CONT_ROUNDS.length - 1) return reply(400, { error: "Bad round." });
+    const lastRound = compId === "egypt-super-cup" ? 1 : compId === "caf-super-cup" ? 0 : CONT_ROUNDS.length - 1;
+    if (roundNo === null || roundNo < 0 || roundNo > lastRound) return reply(400, { error: "Bad round." });
     const mine = all.filter((t) => t.round_no === roundNo && t.status === "scheduled");
     if (!mine.length) return reply(200, { scores: [], results: {} });
 
@@ -183,6 +215,42 @@ async function handle(req: Request): Promise<Response> {
         results[tie.id] = result;
       }
     }
+    // keep the bracket moving: the next round exists only once this one is finished
+    const { data: afterPlay } = await admin.from("caf_ties").select("*").eq("room_id", roomId).eq("comp_id", compId).eq("season", season).order("round_no").order("slot");
+    const rowsNow = afterPlay ?? [];
+    const roundDone = (no: number) => {
+      const list = rowsNow.filter((t) => t.round_no === no);
+      return list.length > 0 && list.every((t) => t.status === "completed" && t.winner);
+    };
+
+    if (compId === "egypt-super-cup") {
+      if (roundDone(0) && !rowsNow.some((t) => t.round_no === 1)) {
+        const semis = rowsNow.filter((t) => t.round_no === 0).sort((a, b) => a.slot - b.slot);
+        await admin.from("caf_ties").upsert([{ room_id: roomId, comp_id: compId, season, round_no: 1, slot: 0, home_club: semis[0].winner, away_club: semis[1].winner, status: "scheduled" }], { onConflict: "room_id,comp_id,season,round_no,slot", ignoreDuplicates: true });
+      }
+      const final = rowsNow.find((t) => t.round_no === 1 && t.status === "completed");
+      if (final?.winner) await admin.from("caf_competitions").update({ status: "done", winner_club: final.winner, finished_at: new Date().toISOString() }).eq("id", comp.id);
+    } else if (compId === "caf-super-cup") {
+      const only = rowsNow.find((t) => t.round_no === 0);
+      if (only?.status === "completed" && only.winner) await admin.from("caf_competitions").update({ status: "done", winner_club: only.winner, finished_at: new Date().toISOString() }).eq("id", comp.id);
+    } else {
+      const groups = drawGroups(roomId, season, compId, field.filter((e) => e.source === "league").map((e) => e.club_id));
+      const nextNo = roundNo + 1;
+      const groupOver = [0, 1, 2, 3, 4, 5].every(roundDone);
+      if ((roundNo === 5 && groupOver) || roundNo >= 6) {
+        if (roundDone(roundNo) && !rowsNow.some((t) => t.round_no === nextNo) && nextNo <= CONT_ROUNDS.length - 1) {
+          const pairs = knockoutPairs(nextNo, rowsNow as never, groups);
+          if (pairs) {
+            await admin.from("caf_ties").upsert(pairs.map(([home, away], slot) => ({ room_id: roomId, comp_id: compId, season, round_no: nextNo, slot, home_club: home, away_club: away, status: "scheduled" })), { onConflict: "room_id,comp_id,season,round_no,slot", ignoreDuplicates: true });
+          }
+        }
+      }
+      if (roundDone(CONT_ROUNDS.length - 1)) {
+        const final = rowsNow.find((t) => t.round_no === CONT_ROUNDS.length - 1);
+        if (final?.winner) await admin.from("caf_competitions").update({ status: "done", winner_club: final.winner, finished_at: new Date().toISOString() }).eq("id", comp.id);
+      }
+    }
+
     return reply(200, { scores, results, playedAt: new Date().toISOString() });
   });
 }

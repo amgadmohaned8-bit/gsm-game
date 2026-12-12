@@ -44,7 +44,13 @@ export type SharedComp = {
 export const SHARED_COMPS: SharedComp[] = [
   { compId: "caf-champions-league", name: "CAF Champions League", places: [1, 2], opensAfter: 0 },
   { compId: "caf-confederation-cup", name: "CAF Confederation Cup", places: [3, 4], opensAfter: 0 },
+  // the two Super Cups: one match each, seeded from what already happened
+  { compId: "egypt-super-cup", name: "Egyptian Super Cup", places: [], opensAfter: 0 },
+  { compId: "caf-super-cup", name: "CAF Super Cup", places: [], opensAfter: 0 },
 ];
+
+/** The Super Cups are one-match cups, so they are drawn from their own seeds. */
+export const isSuperCup = (compId: string) => compId === "egypt-super-cup" || compId === "caf-super-cup";
 
 /** the top four at the halfway point play the Egyptian Super Cup: 1v4 and 2v3, then the final */
 export const EGYPT_SUPER_PLACES = [1, 2, 3, 4];
