@@ -9,6 +9,7 @@
  */
 
 import { clubsOfLeague, leagueOfClub } from "@/lib/football/leagueClubs";
+import { leagueRounds } from "@/lib/football/leagueGate";
 import { getRating } from "@/lib/football/matchSim";
 
 export type BoardMatch = {
@@ -43,7 +44,7 @@ export function objectivesFor(clubId: string): Objective[] {
   const rank = strengthRank(clubId) || 10;
   const total = clubsOfLeague(leagueOfClub(clubId)).length || 20;
   const target = Math.max(1, Math.min(total - 3, rank - 1));
-  const wins = Math.max(10, Math.round(38 * (0.76 - (target - 1) * 0.026)));
+  const wins = Math.max(10, Math.round(leagueRounds(leagueOfClub(clubId)) * (0.76 - (target - 1) * 0.026)));
   const title =
     target === 1 ? "Win the league"
     : target <= 4 ? `Finish in the top ${target}`
@@ -152,7 +153,7 @@ export function evaluateBoard(all: BoardMatch[], clubId: string, appointedAt?: s
       return { ...o, value: position, status } as BoardReport["objectives"][number];
     }
     if (o.kind === "wins") {
-      const left = 38 - mine.length;
+      const left = leagueRounds(leagueOfClub(clubId)) - mine.length;
       const status = wins >= winsGoal ? "done" : seasonOver ? "failed" : wins + left < winsGoal ? "failed" : wins + left * 0.55 < winsGoal ? "at-risk" : "on-track";
       return { ...o, value: wins, status } as BoardReport["objectives"][number];
     }

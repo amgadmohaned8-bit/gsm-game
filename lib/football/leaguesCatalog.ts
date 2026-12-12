@@ -26,7 +26,7 @@ export const LEAGUES: League[] = [
   { id: "egyptian-premier-league", name: "Egyptian Premier League", country: "Egypt", logo: "/league-logos/egyptian-premier-league.png", color: "#c9a227", color2: "#8a6a12", available: true, clubs: 20, rounds: 38, blurb: "Cairo derbies, packed stadiums and a title race that goes to the last day." },
   { id: "la-liga", name: "La Liga", country: "Spain", logo: "/league-logos/la-liga.png", color: "#f97316", color2: "#facc15", available: true, clubs: 20, rounds: 38, blurb: "Technical football and two giants at the top." },
   { id: "serie-a", name: "Serie A", country: "Italy", logo: "/league-logos/serie-a.png", color: "#2563eb", color2: "#22d3ee", available: true, clubs: 20, rounds: 38, blurb: "Tactical, patient, unforgiving." },
-  { id: "bundesliga", name: "Bundesliga", country: "Germany", logo: "/league-logos/bundesliga.png", color: "#dc2626", color2: "#fb7185", available: false, clubs: 18, rounds: 34, blurb: "Full stadiums, fast attacks, big pressing." },
+  { id: "bundesliga", name: "Bundesliga", country: "Germany", logo: "/league-logos/bundesliga.png", color: "#dc2626", color2: "#fb7185", available: true, clubs: 18, rounds: 34, blurb: "Full stadiums, fast attacks, big pressing. Eighteen clubs, thirty-four matchdays. There is no German cup in the game yet, so the cup route into Europe is not here: the top four go to the Champions League and fifth to the Europa League." },
 ];
 
 /** Continental cups. Shown in the picker as "Coming soon" until they are built. */

@@ -28,7 +28,8 @@ export function prevSeason(season: string): string | null {
 /** Millions of prize money for a finishing position. The database uses the same table (supabase/033). */
 export function prizeFor(position: number, leagueId: string): number {
   const base = position === 1 ? 25 : position === 2 ? 18 : position === 3 ? 14 : position === 4 ? 10 : position === 5 ? 8 : position === 6 ? 6 : position <= 10 ? 4 : position <= 15 ? 2 : 1;
-  const scale = baseLeague(leagueId) === "egyptian-premier-league" ? 0.4 : 1;
+  const base0 = baseLeague(leagueId);
+  const scale = base0 === "egyptian-premier-league" ? 0.4 : base0 === "bundesliga" ? 0.5 : 1;
   return Math.round(base * scale * 10) / 10;
 }
 

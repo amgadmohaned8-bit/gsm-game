@@ -68,6 +68,24 @@ export const EURO_STAGES = [
 
 /** In a league career round N opens after this many of your league matches. */
 export const EURO_UNLOCK = [4, 8, 12, 16, 19, 22, 25, 28, 30, 31, 32, 33, 34, 35, 36, 37, 38];
+/**
+ * In a league career, the matchdays after which a European round opens.
+ *
+ * A 38-matchday league keeps the ladder it has always had, so England and Egypt do not move.
+ * Any other length is derived: the same four early openings, then the remaining thirteen spread
+ * evenly to two matchdays before the end, so the last European round lands while the league run-in
+ * is still live rather than after the domestic season is over.
+ */
+export function euroUnlock(rounds: number): number[] {
+  if (rounds === 38) return [...EURO_UNLOCK];
+  const early = [4, 8, 12, 16];
+  const tail = EURO_UNLOCK.length - early.length; // thirteen
+  const last = Math.max(early[early.length - 1] + tail, rounds - 2);
+  const out = [...early];
+  for (let i = 0; i < tail; i++) out.push(Math.round(19 + (i * (last - 19)) / (tail - 1)));
+  return [...new Set(out)].sort((a, b) => a - b);
+}
+
 
 export type EuroMatch = {
   id: string;
@@ -476,6 +494,21 @@ export async function euroLeagueProgress(client: SupabaseClient, userId: string,
 }
 
 /** Which competition a final Premier League position leads to, if any. */
+/** Each league's own route into Europe: England 1st-4th to the Champions League and 5th-6th to the Europa,
+ *  Germany 1st-4th and 5th only, because there is no German cup in the game. */
+export const EURO_ROUTE: Record<string, Record<string, number[]>> = {
+  "premier-league": { ucl: [1, 2, 3, 4], uel: [5, 6] },
+  bundesliga: { ucl: [1, 2, 3, 4], uel: [5] },
+};
+
+export function compForPositionIn(position: number, leagueId: string): EuroComp | null {
+  const route = EURO_ROUTE[leagueId] ?? EURO_ROUTE["premier-league"];
+  for (const comp of EURO_COMPS) {
+    if ((route[comp.id] ?? []).includes(position)) return comp;
+  }
+  return null;
+}
+
 export function compForPosition(position: number): EuroComp | null {
   return EURO_COMPS.find((c) => c.english.includes(position)) ?? null;
 }
@@ -504,9 +537,11 @@ export async function qualifyFromEngland(client: SupabaseClient, userId: string,
     if (!ms.length || ms.some((m) => m.status !== "completed")) continue;
     const table = calculateStandings(ms, leagueId);
     const position = table.findIndex((r) => r.clubId === clubId) + 1;
-    const comp = position ? compForPosition(position) : null;
+    const league = leagueId.split("~")[0];
+    const comp = position ? compForPositionIn(position, league) : null;
     if (!comp) continue;
-    const english = comp.english.map((p) => table[p - 1]?.clubId).filter(Boolean) as string[];
+    const places = (EURO_ROUTE[league] ?? EURO_ROUTE["premier-league"])[comp.id] ?? comp.english;
+    const english = places.map((p) => table[p - 1]?.clubId).filter(Boolean) as string[];
     found.push({ comp_id: comp.id, season: nextSeason(season), club_id: clubId, english, source: "league" });
   }
 
