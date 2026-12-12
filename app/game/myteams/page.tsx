@@ -12,7 +12,6 @@ import { EGYPT_LEAGUE, contStatus, drawGroups, fetchCont, fetchContSetup, qualif
 import { careerStats, stashCareer, switchCareer, syncCareers, type Career } from "@/lib/football/careers";
 import { MAX_LEVEL, coachLevelFromXp, loadBadgeData, loadUnlocked, measure, progressOf, xpForLevel, xpOf } from "@/lib/football/badges";
 import GsmMark from "@/components/GsmMark";
-import OrientationButton from "@/components/OrientationButton";
 import Icon from "@/components/Icon";
 import "@/components/dx-theme.css";
 import "./myteams.css";
@@ -190,7 +189,6 @@ export default function MyTeamsPage() {
       <header className="mt-top">
         <span className="mt-brand"><GsmMark size={34} /><b>GSM</b></span>
         <div className="mt-top-r">
-          <OrientationButton />
           <button type="button" onClick={() => router.push("/game/manager")}><Icon name="user" size={18} /><span>Profile</span></button>
           <button type="button" onClick={signOut}><Icon name="logout" size={18} /><span>Sign out</span></button>
         </div>
