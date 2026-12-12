@@ -52,6 +52,14 @@ export const LEAGUE_OVERRIDES: Record<string, Record<string, { image?: string; t
     league: { image: "/trophies/egyptian-premier-league.png", title: "Egyptian League champion" },
     league_cup: { image: "/trophies/egypt-cup.png", title: "Egypt Cup" },
   },
+  "la-liga": {
+    league: { image: "/trophies/la-liga.png" },
+    league_cup: { image: "/trophies/copa-del-rey.png", title: "Copa del Rey" },
+  },
+  "serie-a": {
+    league: { image: "/trophies/serie-a.png" },
+    league_cup: { image: "/trophies/coppa-italia.png", title: "Coppa Italia" },
+  },
 };
 
 const FALLBACK: Kind = { title: "Trophy", note: "A trophy for the cabinet", image: "/trophies/league-cup.png", rank: 5 };

@@ -25,6 +25,8 @@ import {
   type CupMatch,
   type PlayedCupRound,
 } from "@/lib/football/cup";
+import { baseLeague } from "@/lib/football/leagueIds";
+import { LEAGUE_OVERRIDES } from "@/lib/football/trophyCatalog";
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
 import Icon from "@/components/Icon";
@@ -306,7 +308,14 @@ export default function CupPage() {
             <article className="fx-next fx-done gx-cut" aria-label="Your cup run">
               {status.champion ? (
                 <>
-                  <img className="cp-win" src="/trophies/league-cup.png" alt="" />
+                  <img
+                    className="cp-win"
+                    src={
+                      LEAGUE_OVERRIDES[baseLeague(manager?.selected_league ?? "premier-league")]?.league_cup?.image ??
+                      "/trophies/league-cup.png"
+                    }
+                    alt=""
+                  />
                   <h2>Cup winners</h2>
                   <p>The trophy is in your cabinet.</p>
                 </>
