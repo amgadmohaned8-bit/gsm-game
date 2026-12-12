@@ -8,16 +8,18 @@
 
 import { calculateStandings, type Match } from "@/lib/football/table";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getTier } from "@/lib/football/finance";
+import { objectivesFor } from "@/lib/football/board";
 
 export type Objective = { position: number; label: string };
 
-/** The board sets a different target for strong, middle and small clubs. */
+/**
+ * The board's objective for this club. This is the same objective the board page and the
+ * sack check use (objectivesFor in board.ts): one source, so a season cannot be a success
+ * for a trophy and a failure for the board at the same time.
+ */
 export function boardObjective(clubId: string): Objective {
-  const tier = getTier(clubId);
-  if (tier === "elite") return { position: 1, label: "Win the league" };
-  if (tier === "mid") return { position: 8, label: "Finish in the top 8" };
-  return { position: 16, label: "Stay up, finish 16th or higher" };
+  const o = objectivesFor(clubId)[0];
+  return { position: o.target, label: o.title };
 }
 
 export type SeasonSummary = {

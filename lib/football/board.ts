@@ -107,43 +107,48 @@ export function evaluateBoard(all: BoardMatch[], clubId: string, appointedAt?: s
     .filter((m) => !since || (m.played_at ? new Date(m.played_at).getTime() >= since : false))
     .sort((a, b) => a.matchday - b.matchday);
 
-  let confidence = START_CONFIDENCE;
   let lossStreak = 0;
   let wins = 0;
   let sackedAt: string | null = null;
   const form: Result[] = [];
   const history: BoardReport["history"] = [];
 
+  // a win is a win, a draw is worth less than half of one, a defeat is nothing
+  const worth = (r: Result) => (r === "W" ? 1 : r === "D" ? 0.35 : 0);
+
   for (const m of mine) {
     const home = m.home_club === clubId;
     const f = (home ? m.home_score : m.away_score) as number;
     const a = (home ? m.away_score : m.home_score) as number;
-    if (f > a) { confidence += 4; lossStreak = 0; wins++; form.push("W"); }
-    else if (f === a) { confidence -= 1; lossStreak = 0; form.push("D"); }
-    else {
-      confidence -= 5;
-      lossStreak++;
-      form.push("L");
-      if (lossStreak >= 3) confidence -= 2 * (lossStreak - 2);
-      if (a - f >= 3) confidence -= 2;
-    }
-    if (m.matchday >= 6) {
-      const gap = positionAfter(all, m.matchday, clubId) - target;
-      confidence += gap > 6 ? -3 : gap > 2 ? -1 : gap <= 0 ? 1 : 0;
-    }
-    confidence = Math.max(0, Math.min(100, confidence));
-    history.push({ matchday: m.matchday, confidence });
+    const result: Result = f > a ? "W" : f === a ? "D" : "L";
+    form.push(result);
+    if (result === "W") wins++;
+    lossStreak = result === "L" ? lossStreak + 1 : 0;
+
+    // the mood follows the last five results, the newest weighing most, so a season
+    // that turns around is seen to have turned around instead of staying buried
+    const recent = form.slice(-5);
+    const weights = recent.map((_, i) => i + 1);
+    const formScore = recent.reduce((sum, r, i) => sum + weights[i] * worth(r), 0) / weights.reduce((x, y) => x + y, 0);
+    const place = m.matchday >= 6 ? Math.max(-20, Math.min(15, (target - positionAfter(all, m.matchday, clubId)) * 4)) : 0;
+    const confidence = Math.max(0, Math.min(100, 25 + 55 * formScore + place));
+    history.push({ matchday: m.matchday, confidence: Math.round(confidence) });
+
     if (!sackedAt && lossStreak >= LOSSES_TO_SACK) sackedAt = `You lost ${LOSSES_TO_SACK} matches in a row.`;
-    if (!sackedAt && confidence <= SACK_BELOW) sackedAt = "The board has lost all confidence in you.";
   }
+
+  const confidence = history.length ? history[history.length - 1].confidence : START_CONFIDENCE;
 
   const lastDay = mine.length ? mine[mine.length - 1].matchday : 0;
   const position = positionAfter(all, lastDay || 99, clubId);
   const scheduledLeft = all.some((m) => m.status === "scheduled" && (m.home_club === clubId || m.away_club === clubId));
   const seasonOver = !scheduledLeft && mine.length >= 30;
 
-  // the season is over: a miss by far costs the job
-  if (!sackedAt && seasonOver && position > target + 5) sackedAt = `You finished ${position}th. The board expected ${target === 1 ? "the title" : `${target}th or better`}.`;
+  // the season is judged on where he actually finished against the objective, not on a
+  // number that latched months ago. One place short is a warning; further back costs the job.
+  if (!sackedAt && seasonOver && position > target + 1) {
+    sackedAt = `You finished ${position}th. The board expected ${target === 1 ? "the title" : `${target}th or better`}.`;
+  }
 
   const winsGoal = objectives[1].target;
   const withStatus = objectives.map((o) => {
@@ -160,7 +165,8 @@ export function evaluateBoard(all: BoardMatch[], clubId: string, appointedAt?: s
   });
 
   let warning = "";
-  if (!sackedAt) {
+  if (!sackedAt && seasonOver && position === target + 1) warning = `You finished ${position}th, one place short of the board's target.`;
+  else if (!sackedAt) {
     if (lossStreak === LOSSES_TO_SACK - 1) warning = "Final warning: one more defeat and you are sacked.";
     else if (lossStreak === LOSSES_TO_SACK - 2) warning = `${lossStreak} defeats in a row. The board is meeting about your future.`;
     else if (confidence < 30) warning = "The board is losing patience. You need results.";
