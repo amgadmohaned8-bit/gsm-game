@@ -14,6 +14,7 @@ import { clubs as premierClubs } from "./clubs.ts";
 import { egyptClubs } from "./egypt.ts";
 import { laligaClubs } from "./laliga.ts";
 import { serieaClubs } from "./seriea.ts";
+import { bundesligaClubs } from "./bundesliga.ts";
 import { africanClubs } from "./africa.ts";
 import { europeanClubs } from "./europeClubs.ts";
 import { baseLeague } from "./leagueIds.ts";
@@ -25,6 +26,7 @@ const LEAGUE_CLUBS: Record<string, LeagueClub[]> = {
   "egyptian-premier-league": egyptClubs,
   "la-liga": laligaClubs,
   "serie-a": serieaClubs,
+  "bundesliga": bundesligaClubs,
 };
 
 // the African cup clubs belong to no league: they are only here so names and logos can be looked up
