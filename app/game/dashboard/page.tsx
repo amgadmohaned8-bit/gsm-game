@@ -15,6 +15,7 @@ import { buildFinance } from "@/lib/football/finance";
 import { evaluateBoard } from "@/lib/football/board";
 import { presidentName } from "@/lib/football/president";
 import { calculateStandings } from "@/lib/football/table";
+import { loadRoomPoints } from "@/lib/football/fifa";
 import { teamRating, type Player } from "@/lib/football/squads";
 import { loadTransferState } from "@/lib/football/transfers";
 import { settleOnServer } from "@/lib/football/serverPlay";
@@ -268,7 +269,12 @@ export default function DashboardPage() {
           clubBalance = buildFinance(data.selected_club, matchData ?? [], ts.net * 1_000_000).balance;
           setMySquad(ts.squads[data.selected_club] ?? []);
 
-          tableRows = calculateStandings((matchData ?? []) as never[], undefined, { [data.selected_club]: ts.bank.deduction }) as Row[];
+          const roomPoints = data.room_id
+            ? await loadRoomPoints(supabase, data.room_id, season)
+            : {};
+          const deductions: Record<string, number> = { ...roomPoints };
+          deductions[data.selected_club] = (deductions[data.selected_club] ?? 0) + ts.bank.deduction;
+          tableRows = calculateStandings((matchData ?? []) as never[], undefined, deductions) as Row[];
           formRows = (matchData ?? [])
             .filter((m) => m.status === "completed" && m.home_score !== null && m.away_score !== null && (m.home_club === data.selected_club || m.away_club === data.selected_club))
             .sort((a, b) => b.matchday - a.matchday)

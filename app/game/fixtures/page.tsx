@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { loadDeductions } from "@/lib/football/bank";
+import { loadRoomPoints } from "@/lib/football/fifa";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { myRoom, seasonRows } from "@/lib/football/rooms";
 import { sendFriendNotice } from "@/lib/football/friendlies";
@@ -82,6 +83,7 @@ export default function FixturesPage() {
   const [season, setSeason] = useState("");
   const [cupRows, setCupRows] = useState<CupRow[]>([]);
   const [seasonPlayed, setSeasonPlayed] = useState<Record<string, number>>({});
+  const [roomPts, setRoomPts] = useState<Record<string, number>>({});
   const [confirmRestart, setConfirmRestart] = useState(false);
   const [restarting, setRestarting] = useState(false);
   const [error, setError] = useState("");
@@ -156,6 +158,9 @@ export default function FixturesPage() {
         let rows = await fetchMatches(user.id, contract.selected_league, current);
 
         setCut(await loadDeductions(supabase, user.id, contract.selected_league, current));
+        setRoomPts(
+          contract.room_id ? await loadRoomPoints(supabase, contract.room_id, current) : {}
+        );
 
         // first visit: build the whole season with its dates
         if (rows.length === 0) {
@@ -310,7 +315,11 @@ export default function FixturesPage() {
     next?.kickoff_at ? new Date(next.kickoff_at).getTime() - now : 0;
   const t = splitDuration(remaining);
 
-  const standings = useMemo(() => calculateStandings(matches, undefined, myClub ? { [myClub]: cut } : undefined), [matches, cut, myClub]);
+  const standings = useMemo(() => {
+    const out: Record<string, number> = { ...roomPts };
+    if (myClub) out[myClub] = (out[myClub] ?? 0) + cut;
+    return calculateStandings(matches, undefined, Object.keys(out).length ? out : undefined);
+  }, [matches, cut, myClub, roomPts]);
   const position = standings.findIndex((s) => s.clubId === myClub) + 1;
 
   const visible = mine.filter((m) =>

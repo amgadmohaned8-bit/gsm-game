@@ -1,0 +1,1320 @@
+"use client";
+
+/**
+ * مكتب رئيس الاتحاد — the FIFA president's office.
+ *
+ * A separate sign-in from the game: the president is not a manager, has no club
+ * and no career, and this screen never touches the game shell. He enters the code
+ * of a shared league and governs the clubs in it.
+ *
+ * One page, eight sections, each one act of the office: the overview, the table,
+ * the money, a ruling, a fine, a points deduction, a registration ban, and the
+ * register that records all of them. Nothing here is a mock: every number comes
+ * from the league's own rows, and every act is written to president_actions.
+ */
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { supabase } from "@/lib/supabase";
+import { calculateStandings, type Match } from "@/lib/football/table";
+import { formatMoney } from "@/lib/football/finance";
+import { squadOf } from "@/lib/football/squads";
+import { clubNameAr } from "@/lib/football/egyptAr";
+import {
+  ACT_LABEL,
+  capFine,
+  clubFinance,
+  isPresident,
+  loadPresidentMoney,
+  loadPresidentRooms,
+  loadPresidentState,
+  presidentAct,
+  presidentJoin,
+  type PresidentActKind,
+  type PresidentAction,
+  type PresidentMoneyClub,
+  type PresidentRoom,
+  type PresidentState,
+} from "@/lib/football/fifa";
+
+type Section = "overview" | "table" | "money" | "rulings" | "fine" | "points" | "reg" | "log";
+
+const SECTIONS: { id: Section; no: string; label: string }[] = [
+  { id: "overview", no: "01", label: "نظرة عامة" },
+  { id: "table", no: "02", label: "الترتيب" },
+  { id: "money", no: "03", label: "المال" },
+  { id: "rulings", no: "04", label: "الأحكام" },
+  { id: "fine", no: "05", label: "الغرامة" },
+  { id: "points", no: "06", label: "خصم النقاط" },
+  { id: "reg", no: "07", label: "القيد" },
+  { id: "log", no: "08", label: "السجل" },
+];
+
+const PRESIDENT_NAME = "محمد وليد";
+
+/** "2.5" typed in millions becomes 2500000 euros. */
+const toEuros = (millions: string) => Math.round((Number(millions.replace(/[^\d.]/g, "")) || 0) * 1_000_000);
+/** euros back to a short millions figure for the input. */
+const toMillions = (euros: number) => (euros / 1_000_000).toFixed(1).replace(/\.0$/, "");
+
+/** Points the president took off each club, the shape calculateStandings wants. */
+function deductionsOf(actions: PresidentAction[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const a of actions) {
+    if (a.act !== "points" || !a.club_id) continue;
+    out[a.club_id] = (out[a.club_id] ?? 0) + (Number(a.points) || 0);
+  }
+  return out;
+}
+
+function when(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+  } catch {
+    return "";
+  }
+}
+
+export default function PresidentApp() {
+  const [ready, setReady] = useState(false);
+  const [allowed, setAllowed] = useState<boolean | null>(null);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [rooms, setRooms] = useState<PresidentRoom[]>([]);
+  const [roomId, setRoomId] = useState<string | null>(null);
+  const [state, setState] = useState<PresidentState | null>(null);
+  const [money, setMoney] = useState<PresidentMoneyClub[]>([]);
+  const [section, setSection] = useState<Section>("overview");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [flash, setFlash] = useState("");
+
+  /* ---------- who is signed in ---------- */
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data } = await supabase.auth.getUser();
+        const user = data.user;
+        if (!user) {
+          if (!cancelled) setAllowed(null);
+          return;
+        }
+        const ok = await isPresident(supabase);
+        if (cancelled) return;
+        setAllowed(ok);
+        if (ok) setRooms(await loadPresidentRooms(supabase));
+      } catch {
+        if (!cancelled) setAllowed(false);
+      } finally {
+        if (!cancelled) setReady(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const loadRoom = useCallback(async (id: string) => {
+    setBusy(true);
+    setError("");
+    try {
+      const [s, m] = await Promise.all([loadPresidentState(supabase, id), loadPresidentMoney(supabase, id)]);
+      setState(s);
+      setMoney(m.clubs ?? []);
+      setRoomId(id);
+    } catch (err) {
+      console.error(err);
+      setError("تعذر فتح ملف الدوري. أعد المحاولة.");
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  const reload = useCallback(async () => {
+    if (roomId) await loadRoom(roomId);
+  }, [roomId, loadRoom]);
+
+  const signIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const { error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (err) {
+        setError("البريد أو كلمة المرور غير صحيحة.");
+        return;
+      }
+      const ok = await isPresident(supabase);
+      setAllowed(ok);
+      if (ok) setRooms(await loadPresidentRooms(supabase));
+      else setError("هذا الحساب ليس حساب رئيس الاتحاد.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const signOut = async () => {
+    await supabase.auth.signOut();
+    setAllowed(null);
+    setState(null);
+    setRoomId(null);
+    setRooms([]);
+  };
+
+  const join = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const res = await presidentJoin(supabase, code);
+      if (!res.ok || !res.room_id) {
+        setError("لا يوجد دوري بهذا الكود.");
+        return;
+      }
+      setRooms(await loadPresidentRooms(supabase));
+      await loadRoom(res.room_id);
+    } catch (err) {
+      console.error(err);
+      setError("تعذر الدخول إلى الدوري. أعد المحاولة.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const runAct = async (input: Parameters<typeof presidentAct>[1], done: string) => {
+    setBusy(true);
+    setError("");
+    setFlash("");
+    try {
+      await presidentAct(supabase, input);
+      setFlash(done);
+      await reload();
+    } catch (err) {
+      console.error(err);
+      setError("لم يُسجَّل القرار. أعد المحاولة.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /* ---------- the league, worked out ---------- */
+  const matches = (state?.matches ?? []) as unknown as Match[];
+  const deductions = useMemo(() => deductionsOf(state?.actions ?? []), [state?.actions]);
+  const standings = useMemo(
+    () => calculateStandings(matches, state?.league_id, deductions),
+    [matches, state?.league_id, deductions]
+  );
+  const byClub = useMemo(() => {
+    const map = new Map<string, { name: string; manager: string; logo: string }>();
+    for (const row of standings) map.set(row.clubId, { name: clubNameAr(row.clubId, row.name), manager: "", logo: row.logo });
+    for (const c of state?.clubs ?? []) {
+      const hit = map.get(c.club_id);
+      if (hit) hit.manager = c.manager_name ?? "—";
+    }
+    return map;
+  }, [standings, state?.clubs]);
+
+  const nameOf = (id: string | null | undefined) => (id ? byClub.get(id)?.name ?? clubNameAr(id, id) : "—");
+  const logoOf = (id: string | null | undefined) => (id ? byClub.get(id)?.logo ?? "" : "");
+
+  const finances = useMemo(() => {
+    const out = new Map<string, ReturnType<typeof clubFinance>>();
+    for (const row of money) out.set(row.club_id, clubFinance(row, state?.actions ?? []));
+    return out;
+  }, [money, state?.actions]);
+
+  const played = matches.filter((m) => m.status === "completed").length;
+  const totalIn = [...finances.values()].reduce((s, f) => s + f.totalIncome, 0);
+  const totalOut = [...finances.values()].reduce((s, f) => s + f.totalExpenses, 0);
+  const clubCount = state?.clubs.length ?? 0;
+  const currentMatchday = matches.reduce((max, m) => Math.max(max, Number(m.matchday) || 0), 0) || 1;
+
+  /* ---------- gates ---------- */
+  if (!ready) {
+    return (
+      <div className="president-root" dir="rtl" lang="ar">
+        <div className="stage full">
+          <div className="col">
+            <div className="body">
+              <div className="note">جارٍ التحميل…</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (allowed === null) {
+    return (
+      <div className="president-root" dir="rtl" lang="ar">
+        <div className="stage full">
+          <div className="col">
+            <div className="mast">
+              <span className="mark lg">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/fifa-wordmark.svg" alt="FIFA" />
+              </span>
+              <div className="office">
+                <b>رئيس الاتحاد</b>
+                <span>مكتب الرئيس · الفيفا</span>
+              </div>
+            </div>
+            <div className="body">
+              <div className="auth">
+                <div className="panel">
+                  <header>
+                    <b>دخول مكتب الرئيس</b>
+                    <em>حساب الاتحاد</em>
+                  </header>
+                  <form className="auth-form" onSubmit={signIn}>
+                    <label className="field">
+                      <span>البريد</span>
+                      <input className="inp" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
+                    </label>
+                    <label className="field">
+                      <span>كلمة المرور</span>
+                      <input className="inp" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
+                    </label>
+                    {error && <div className="note bad">{error}</div>}
+                    <button className="btn" type="submit" disabled={busy}>
+                      {busy ? "جارٍ الدخول…" : "دخول"}
+                    </button>
+                  </form>
+                  <div className="docfoot">هذا الحساب لا يلعب في الدوري ولا يملك ناديًا. صلاحيته الحكم فقط.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (allowed === false) {
+    return (
+      <div className="president-root" dir="rtl" lang="ar">
+        <div className="stage full">
+          <div className="col">
+            <div className="body">
+              <div className="note bad">هذا الحساب ليس حساب رئيس الاتحاد.</div>
+              <button className="btn quiet" onClick={signOut}>
+                خروج
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!state) {
+    return (
+      <div className="president-root" dir="rtl" lang="ar">
+        <div className="stage full">
+          <div className="col">
+            <div className="mast">
+              <span className="mark lg">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/fifa-wordmark.svg" alt="FIFA" />
+              </span>
+              <div className="office">
+                <b>رئيس الاتحاد</b>
+                <span>مكتب الرئيس · الفيفا</span>
+              </div>
+              <div className="grow" />
+              <div className="mast-end">
+                <span className="who">
+                  <b>{PRESIDENT_NAME}</b>
+                </span>
+                <button className="out" onClick={signOut}>
+                  خروج
+                </button>
+              </div>
+            </div>
+            <div className="body">
+              <div className="runhead">
+                <h1>الدوري</h1>
+                <div className="meta">أدخل كود الدوري لفتح ملفه</div>
+              </div>
+              <div className="cols">
+                <div className="stack">
+                  <div className="panel">
+                    <header>
+                      <b>كود الدوري</b>
+                      <em>ستة أحرف</em>
+                    </header>
+                    <form className="auth-form" onSubmit={join}>
+                      <input
+                        className="inp code-inp"
+                        value={code}
+                        onChange={(e) => setCode(e.target.value.toUpperCase())}
+                        placeholder="G7K2QD"
+                        maxLength={8}
+                        required
+                      />
+                      {error && <div className="note bad">{error}</div>}
+                      <button className="btn" type="submit" disabled={busy}>
+                        {busy ? "جارٍ الفتح…" : "افتح الدوري"}
+                      </button>
+                    </form>
+                  </div>
+                </div>
+                <div className="stack">
+                  <div className="sect">
+                    <span>دوريات فتحتها</span>
+                    <i />
+                    <em>{rooms.length}</em>
+                  </div>
+                  <div className="list">
+                    {rooms.length === 0 && <div className="note">لا دوري بعد. الكود يأتي من مالك الدوري.</div>}
+                    {rooms.map((r) => (
+                      <button key={r.room_id} className="item as-button" onClick={() => loadRoom(r.room_id)}>
+                        <div>
+                          <b>{r.league_id}</b>
+                          <small>
+                            موسم {r.season} · كود <span className="num" dir="ltr">{r.code}</span>
+                          </small>
+                        </div>
+                        <div className="side">
+                          <b>افتح</b>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const leagueName = state.league_id === "egypt" || state.league_id.includes("egypt") ? "الدوري المصري" : state.league_id;
+  const roomCode = rooms.find((r) => r.room_id === state.room_id)?.code ?? "";
+
+  return (
+    <div className="president-root" dir="rtl" lang="ar">
+      <div className="stage">
+        <aside className="rail">
+          {SECTIONS.map((s) => (
+            <a key={s.id} className={section === s.id ? "on" : ""} href="#" onClick={(e) => { e.preventDefault(); setSection(s.id); setFlash(""); setError(""); }}>
+              <b>{s.no}</b>
+              {s.label}
+            </a>
+          ))}
+          <div className="foot">
+            ملف الاتحاد
+            <br />
+            {state.season}
+          </div>
+        </aside>
+
+        <div className="col">
+          <div className="mast">
+            <span className="mark">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/fifa-wordmark.svg" alt="FIFA" />
+            </span>
+            <div className="office">
+              <b>رئيس الاتحاد</b>
+              <span>مكتب الرئيس · الفيفا</span>
+            </div>
+            <div className="grow" />
+            <div className="comp">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/league-logos/egyptian-premier-league.png" alt="" />
+              <div>
+                <b>{leagueName}</b>
+                <span>
+                  موسم {state.season} · الجولة <i>{currentMatchday}</i> من 38
+                </span>
+              </div>
+            </div>
+            <div className="mast-end">
+              <span className="who">
+                <b>{PRESIDENT_NAME}</b>
+              </span>
+              <span className="code">{roomCode}</span>
+              <button className="out" onClick={signOut}>
+                خروج
+              </button>
+            </div>
+          </div>
+
+          <nav className="tabs">
+            {SECTIONS.map((s) => (
+              <a key={s.id} className={section === s.id ? "on" : ""} href="#" onClick={(e) => { e.preventDefault(); setSection(s.id); setFlash(""); setError(""); }}>
+                <b>{s.no}</b>
+                {s.label}
+              </a>
+            ))}
+          </nav>
+
+          <div className="body">
+            {flash && <div className="note good">{flash}</div>}
+            {error && <div className="note bad">{error}</div>}
+
+            {section === "overview" && (
+              <>
+                <div className="runhead">
+                  <h1>{leagueName}</h1>
+                  <div className="meta">
+                    موسم {state.season} · الجولة <b>{currentMatchday}</b> من 38
+                  </div>
+                  <div className="grow" />
+                  <div className="tags">
+                    <span className="tag">
+                      <b>{clubCount}</b> ناديًا
+                    </span>
+                    <span className="tag">
+                      <b>{state.actions.length}</b> قرارًا
+                    </span>
+                    <span className="tag hot">
+                      <b>{state.actions.filter((a) => a.act === "fine").length}</b> غرامة
+                    </span>
+                  </div>
+                </div>
+
+                <div className="figs">
+                  <div className="fig">
+                    <small>مباريات لعبت</small>
+                    <b>{played}</b>
+                    <i>هذا الموسم</i>
+                  </div>
+                  <div className="fig">
+                    <small>إجمالي الداخل</small>
+                    <b dir="ltr">{formatMoney(totalIn)}</b>
+                    <i className="up">تذاكر وجوائز وبيع لاعبين</i>
+                  </div>
+                  <div className="fig">
+                    <small>إجمالي الخارج</small>
+                    <b dir="ltr">{formatMoney(totalOut)}</b>
+                    <i className="dn">أجور ومصاريف وشراء</i>
+                  </div>
+                  <div className="fig">
+                    <small>قرارات الاتحاد</small>
+                    <b>{state.actions.length}</b>
+                    <i>مسجلة في السجل</i>
+                  </div>
+                </div>
+
+                <div className="cols">
+                  <div className="stack">
+                    <div className="sect">
+                      <span>الترتيب</span>
+                      <i />
+                      <em>أول 8 من {standings.length}</em>
+                    </div>
+                    <div className="tbl t5">
+                      <div className="row head">
+                        <span />
+                        <span>النادي</span>
+                        <span className="n">لعب</span>
+                        <span className="n">نقاط</span>
+                      </div>
+                      {standings.slice(0, 8).map((row, i) => (
+                        <div key={row.clubId} className={`row ${i < 3 ? "top" : ""}`}>
+                          <span className="pos">{i + 1}</span>
+                          <span className="club">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={row.logo} alt="" />
+                            <b>{clubNameAr(row.clubId, row.name)}</b>
+                          </span>
+                          <span className="n">{row.played}</span>
+                          <span className="pts">{row.points}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="stack">
+                    <div className="sect">
+                      <span>آخر قراراتك</span>
+                      <i />
+                      <em />
+                    </div>
+                    <div className="list">
+                      {state.actions.length === 0 && <div className="note">لم تصدر قرارًا بعد.</div>}
+                      {state.actions.slice(0, 4).map((a) => (
+                        <div key={a.id} className="item">
+                          <div>
+                            <b>
+                              {ACT_LABEL[a.act]} · {nameOf(a.club_id)}
+                              {a.amount ? ` ${formatMoney(a.amount)}` : ""}
+                            </b>
+                            <small>
+                              <span className={`mark-dot ${a.act === "fine" ? "" : "good"}`} />
+                              {a.reason || "بدون نص"} · الجولة {a.matchday ?? currentMatchday}
+                            </small>
+                          </div>
+                          <div className="side">
+                            <b>{when(a.created_at)}</b>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {section === "table" && (
+              <>
+                <div className="runhead">
+                  <h1>الترتيب</h1>
+                  <div className="meta">
+                    {leagueName} · موسم {state.season}
+                  </div>
+                </div>
+                <div className="tbl stand">
+                  <div className="row head">
+                    <span />
+                    <span>النادي</span>
+                    <span className="n">لعب</span>
+                    <span className="n">ف</span>
+                    <span className="n">ت</span>
+                    <span className="n">خ</span>
+                    <span className="n">له</span>
+                    <span className="n">عليه</span>
+                    <span className="n">+/-</span>
+                    <span className="n">نقاط</span>
+                  </div>
+                  {standings.map((row, i) => {
+                    const cut = deductions[row.clubId] ?? 0;
+                    return (
+                      <div key={row.clubId} className={`row ${i < 3 ? "top" : ""} ${cut ? "sel" : ""}`}>
+                        <span className="pos">{i + 1}</span>
+                        <span className="club">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={row.logo} alt="" />
+                          <b>{clubNameAr(row.clubId, row.name)}</b>
+                          {cut > 0 && <i className="hm" />}
+                        </span>
+                        <span className="n">{row.played}</span>
+                        <span className="n">{row.won}</span>
+                        <span className="n">{row.drawn}</span>
+                        <span className="n">{row.lost}</span>
+                        <span className="n">{row.gf}</span>
+                        <span className="n">{row.ga}</span>
+                        <span className="n">{row.gd}</span>
+                        <span className="pts">{row.points}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="note">
+                  النقطة الذهبية تعني أن الاتحاد خصم نقاطًا من النادي. الخصم مسجل في السجل بالجولة والسبب.
+                </div>
+              </>
+            )}
+
+            {section === "money" && (
+              <MoneySection
+                state={state}
+                money={money}
+                finances={finances}
+                nameOf={nameOf}
+                logoOf={logoOf}
+                currentMatchday={currentMatchday}
+                busy={busy}
+                onAct={runAct}
+              />
+            )}
+
+            {section === "fine" && (
+              <FineSection
+                state={state}
+                money={money}
+                finances={finances}
+                nameOf={nameOf}
+                logoOf={logoOf}
+                currentMatchday={currentMatchday}
+                busy={busy}
+                onAct={runAct}
+              />
+            )}
+
+            {section === "points" && (
+              <PointsSection
+                state={state}
+                standings={standings}
+                deductions={deductions}
+                matches={matches}
+                nameOf={nameOf}
+                logoOf={logoOf}
+                currentMatchday={currentMatchday}
+                busy={busy}
+                onAct={runAct}
+              />
+            )}
+
+            {section === "rulings" && (
+              <RulingSection state={state} nameOf={nameOf} logoOf={logoOf} currentMatchday={currentMatchday} busy={busy} onAct={runAct} />
+            )}
+
+            {section === "reg" && (
+              <RegistrationSection state={state} nameOf={nameOf} logoOf={logoOf} currentMatchday={currentMatchday} busy={busy} onAct={runAct} />
+            )}
+
+            {section === "log" && <LogSection actions={state.actions} nameOf={nameOf} />}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================ sections ============================ */
+
+type ActFn = (input: Parameters<typeof presidentAct>[1], done: string) => Promise<void>;
+
+function ClubPicker({
+  state,
+  value,
+  onChange,
+  nameOf,
+  logoOf,
+  withAll,
+}: {
+  state: PresidentState;
+  value: string;
+  onChange: (v: string) => void;
+  nameOf: (id: string | null | undefined) => string;
+  logoOf: (id: string | null | undefined) => string;
+  withAll?: boolean;
+}) {
+  return (
+    <div className="chips">
+      {withAll && (
+        <button type="button" className={`chip ${value === "" ? "on" : ""}`} onClick={() => onChange("")}>
+          كل الأندية
+        </button>
+      )}
+      {state.clubs.map((c) => (
+        <button key={c.club_id} type="button" className={`chip ${value === c.club_id ? "on" : ""}`} onClick={() => onChange(c.club_id)}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={logoOf(c.club_id)} alt="" />
+          {nameOf(c.club_id)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function MoneySection({
+  state,
+  money,
+  finances,
+  nameOf,
+  logoOf,
+  currentMatchday,
+  busy,
+  onAct,
+}: {
+  state: PresidentState;
+  money: PresidentMoneyClub[];
+  finances: Map<string, ReturnType<typeof clubFinance>>;
+  nameOf: (id: string | null | undefined) => string;
+  logoOf: (id: string | null | undefined) => string;
+  currentMatchday: number;
+  busy: boolean;
+  onAct: ActFn;
+}) {
+  const [club, setClub] = useState("");
+  const [amount, setAmount] = useState("");
+  const [reason, setReason] = useState("");
+  const [act, setAct] = useState<PresidentActKind>("award");
+
+  const euros = toEuros(amount);
+  const balance = club ? finances.get(club)?.balance ?? 0 : 0;
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!club || euros <= 0) return;
+    let taken = euros;
+    let debt = 0;
+    if (act === "lower" && euros > balance) {
+      const cap = capFine(balance, euros);
+      taken = cap.taken;
+      debt = cap.debt;
+    }
+    await onAct(
+      { roomId: state.room_id, act, clubId: club, amount: taken, debt, reason, matchday: currentMatchday },
+      `${ACT_LABEL[act]} على ${nameOf(club)} بمبلغ ${formatMoney(taken)}${debt ? ` ومتبقٍ ${formatMoney(debt)} دينًا` : ""}`
+    );
+    setAmount("");
+    setReason("");
+  };
+
+  return (
+    <>
+      <div className="runhead">
+        <h1>المال</h1>
+        <div className="meta">ما يملكه كل نادٍ، وما فعله الاتحاد به</div>
+      </div>
+
+      <div className="tbl money">
+        <div className="row head">
+          <span>النادي</span>
+          <span className="n">مدير</span>
+          <span className="n">الرصيد</span>
+          <span className="n">داخل</span>
+          <span className="n">خارج</span>
+          <span className="n">قرارات</span>
+        </div>
+        {money.map((row) => {
+          const f = finances.get(row.club_id);
+          const acts = state.actions.filter((a) => a.club_id === row.club_id && ["fine", "lower", "award", "raise", "payout"].includes(a.act)).length;
+          return (
+            <div key={row.club_id} className={`row ${club === row.club_id ? "sel" : ""}`}>
+              <span className="club">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={logoOf(row.club_id)} alt="" />
+                <b>{nameOf(row.club_id)}</b>
+              </span>
+              <span className="n">{row.manager_name ?? "—"}</span>
+              <span className="pts" dir="ltr">
+                {formatMoney(f?.balance ?? 0)}
+              </span>
+              <span className="n" dir="ltr">
+                {formatMoney(f?.totalIncome ?? 0)}
+              </span>
+              <span className="n" dir="ltr">
+                {formatMoney(f?.totalExpenses ?? 0)}
+              </span>
+              <span className="n">{acts}</span>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="sect">
+        <span>قرار مالي</span>
+        <i />
+        <em>يُضاف إلى دفتر النادي في الحال</em>
+      </div>
+
+      <form className="panel" onSubmit={submit}>
+        <div className="chips">
+          {(["award", "raise", "payout", "lower"] as PresidentActKind[]).map((k) => (
+            <button key={k} type="button" className={`chip ${act === k ? "on" : ""}`} onClick={() => setAct(k)}>
+              {ACT_LABEL[k]}
+            </button>
+          ))}
+        </div>
+        <ClubPicker state={state} value={club} onChange={setClub} nameOf={nameOf} logoOf={logoOf} />
+        <div className="field">
+          <span>المبلغ بالمليون يورو</span>
+          <input className="inp" dir="ltr" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="2.0" />
+        </div>
+        {club && (
+          <div className="note">
+            رصيد {nameOf(club)} الآن <b dir="ltr">{formatMoney(balance)}</b>
+            {act === "lower" && balance <= 0 && " — لا رصيد، فلا شيء يُخصم. الدين يُسجل في الغرامة."}
+          </div>
+        )}
+        <div className="field">
+          <span>السبب</span>
+          <textarea className="inp" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="سبب القرار، كما سيقرأه المدير" />
+        </div>
+        <button className={`btn ${act === "lower" ? "punish" : ""}`} type="submit" disabled={busy || !club || euros <= 0}>
+          {busy ? "جارٍ التسجيل…" : `${ACT_LABEL[act]}${club ? ` على ${nameOf(club)}` : ""}`}
+        </button>
+      </form>
+    </>
+  );
+}
+
+function FineSection({
+  state,
+  money,
+  finances,
+  nameOf,
+  logoOf,
+  currentMatchday,
+  busy,
+  onAct,
+}: {
+  state: PresidentState;
+  money: PresidentMoneyClub[];
+  finances: Map<string, ReturnType<typeof clubFinance>>;
+  nameOf: (id: string | null | undefined) => string;
+  logoOf: (id: string | null | undefined) => string;
+  currentMatchday: number;
+  busy: boolean;
+  onAct: ActFn;
+}) {
+  const [club, setClub] = useState("");
+  const [amount, setAmount] = useState("");
+  const [reason, setReason] = useState("");
+
+  const asked = toEuros(amount);
+  const balance = club ? finances.get(club)?.balance ?? 0 : 0;
+  const cap = capFine(balance, asked);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!club || asked <= 0) return;
+    await onAct(
+      { roomId: state.room_id, act: "fine", clubId: club, amount: cap.taken, debt: cap.debt, reason, matchday: currentMatchday },
+      cap.debt > 0
+        ? `غرامة على ${nameOf(club)}: أُخذ ${formatMoney(cap.taken)} والباقي ${formatMoney(cap.debt)} دينًا على النادي`
+        : `غرامة على ${nameOf(club)} بمبلغ ${formatMoney(cap.taken)}`
+    );
+    setAmount("");
+    setReason("");
+  };
+
+  return (
+    <>
+      <div className="runhead">
+        <h1>غرامة</h1>
+        <div className="meta">تُخصم من رصيد النادي وتُسجل في دفتره وفي سجلك</div>
+      </div>
+
+      <form className="panel" onSubmit={submit}>
+        <ClubPicker state={state} value={club} onChange={setClub} nameOf={nameOf} logoOf={logoOf} />
+        <div className="field">
+          <span>المبلغ بالمليون يورو</span>
+          <input className="inp" dir="ltr" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="2.0" />
+        </div>
+        {club && asked > 0 && (
+          <div className="effect">
+            <div className="fxrow">
+              <span className="t">الرصيد</span>
+              <div className="m">{formatMoney(balance)}</div>
+            </div>
+            <div className="fxrow">
+              <span className="t">يُؤخذ</span>
+              <div className="m">{formatMoney(cap.taken)}</div>
+            </div>
+            {cap.debt > 0 && (
+              <div className="fxrow">
+                <span className="t">دين</span>
+                <div className="m">
+                  {formatMoney(cap.debt)} <i>الباقي الذي لا يغطيه الرصيد</i>
+                </div>
+              </div>
+            )}
+            <div className="fxrow">
+              <span className="t">بعد</span>
+              <div className="m">{formatMoney(Math.max(0, balance - cap.taken))}</div>
+            </div>
+          </div>
+        )}
+        <div className="field">
+          <span>السبب</span>
+          <textarea className="inp" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="سبب الغرامة" />
+        </div>
+        <div className="note">حد معلن: الغرامة لا تنزل بالرصيد تحت الصفر. تأخذ ما في الخزينة، والباقي يُسجل دينًا على النادي.</div>
+        <button className="btn punish" type="submit" disabled={busy || !club || asked <= 0}>
+          {busy ? "جارٍ التسجيل…" : "أصدر الغرامة"}
+        </button>
+      </form>
+
+      <div className="sect">
+        <span>غرامات هذا الموسم</span>
+        <i />
+        <em>{state.actions.filter((a) => a.act === "fine").length}</em>
+      </div>
+      <div className="list">
+        {state.actions
+          .filter((a) => a.act === "fine")
+          .slice(0, 6)
+          .map((a) => (
+            <div key={a.id} className="item">
+              <div>
+                <b>
+                  {nameOf(a.club_id)} · {formatMoney(a.amount)}
+                  {a.debt > 0 ? ` + ${formatMoney(a.debt)} دينًا` : ""}
+                </b>
+                <small>{a.reason || "بدون نص"}</small>
+              </div>
+              <div className="side">
+                <b>{when(a.created_at)}</b>
+              </div>
+            </div>
+          ))}
+        {state.actions.filter((a) => a.act === "fine").length === 0 && <div className="note">لا غرامات بعد.</div>}
+      </div>
+    </>
+  );
+}
+
+function PointsSection({
+  state,
+  standings,
+  deductions,
+  matches,
+  nameOf,
+  logoOf,
+  currentMatchday,
+  busy,
+  onAct,
+}: {
+  state: PresidentState;
+  standings: ReturnType<typeof calculateStandings>;
+  deductions: Record<string, number>;
+  matches: Match[];
+  nameOf: (id: string | null | undefined) => string;
+  logoOf: (id: string | null | undefined) => string;
+  currentMatchday: number;
+  busy: boolean;
+  onAct: ActFn;
+}) {
+  const [club, setClub] = useState("");
+  const [points, setPoints] = useState("3");
+  const [reason, setReason] = useState("");
+
+  const cut = Number(points) || 0;
+  const after = useMemo(() => {
+    if (!club || cut <= 0) return null;
+    const next = { ...deductions, [club]: (deductions[club] ?? 0) + cut };
+    const rows = calculateStandings(matches, state.league_id, next);
+    const pos = rows.findIndex((r) => r.clubId === club);
+    const before = standings.findIndex((r) => r.clubId === club);
+    return {
+      position: pos + 1,
+      beforePosition: before + 1,
+      points: rows[pos]?.points ?? 0,
+      beforePoints: standings[before]?.points ?? 0,
+      moved: before - pos,
+    };
+  }, [club, cut, deductions, matches, state.league_id, standings]);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!club || cut <= 0) return;
+    await onAct(
+      { roomId: state.room_id, act: "points", clubId: club, points: cut, reason, matchday: currentMatchday },
+      `خصم ${cut} نقاط من ${nameOf(club)}`
+    );
+    setReason("");
+  };
+
+  return (
+    <>
+      <div className="runhead">
+        <h1>خصم نقاط</h1>
+        <div className="meta">يُطبَّق على الجدول في الحال، ويظهر للمديرين في صفحاتهم</div>
+      </div>
+
+      <form className="panel" onSubmit={submit}>
+        <ClubPicker state={state} value={club} onChange={setClub} nameOf={nameOf} logoOf={logoOf} />
+        <div className="field">
+          <span>عدد النقاط</span>
+          <input className="inp" dir="ltr" inputMode="numeric" value={points} onChange={(e) => setPoints(e.target.value)} />
+        </div>
+        <div className="field">
+          <span>السبب</span>
+          <textarea className="inp" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="سبب الخصم" />
+        </div>
+        {after && (
+          <div className="effect">
+            <div className="fxrow">
+              <span className="t">قبل</span>
+              <div className="m">
+                المركز {after.beforePosition} · {after.beforePoints} نقطة
+              </div>
+            </div>
+            <div className="fxrow">
+              <span className="t">بعد</span>
+              <div className="m">
+                المركز {after.position} · {after.points} نقطة
+                {after.moved !== 0 && <i>{after.moved > 0 ? `يصعد ${after.moved}` : `ينزل ${-after.moved}`} مركزًا</i>}
+              </div>
+            </div>
+          </div>
+        )}
+        <button className="btn punish" type="submit" disabled={busy || !club || cut <= 0}>
+          {busy ? "جارٍ التسجيل…" : "اخصم النقاط"}
+        </button>
+      </form>
+
+      <div className="sect">
+        <span>خصومات هذا الموسم</span>
+        <i />
+        <em>{state.actions.filter((a) => a.act === "points").length}</em>
+      </div>
+      <div className="list">
+        {state.actions
+          .filter((a) => a.act === "points")
+          .slice(0, 6)
+          .map((a) => (
+            <div key={a.id} className="item">
+              <div>
+                <b>
+                  {nameOf(a.club_id)} · {a.points} نقاط
+                </b>
+                <small>{a.reason || "بدون نص"}</small>
+              </div>
+              <div className="side">
+                <b>{when(a.created_at)}</b>
+              </div>
+            </div>
+          ))}
+        {state.actions.filter((a) => a.act === "points").length === 0 && <div className="note">لا خصم نقاط بعد.</div>}
+      </div>
+    </>
+  );
+}
+
+function RulingSection({
+  state,
+  nameOf,
+  logoOf,
+  currentMatchday,
+  busy,
+  onAct,
+}: {
+  state: PresidentState;
+  nameOf: (id: string | null | undefined) => string;
+  logoOf: (id: string | null | undefined) => string;
+  currentMatchday: number;
+  busy: boolean;
+  onAct: ActFn;
+}) {
+  const [club, setClub] = useState("");
+  const [reason, setReason] = useState("");
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reason.trim()) return;
+    await onAct(
+      { roomId: state.room_id, act: "ruling", clubId: club || null, reason, matchday: currentMatchday },
+      "سُجل القرار وأُرسل إلى مدير النادي"
+    );
+    setReason("");
+  };
+
+  return (
+    <>
+      <div className="runhead">
+        <h1>حكم</h1>
+        <div className="meta">قرار مكتوب لا يغيّر مالًا ولا نقاطًا، ويصل إلى المدير في إشعاره</div>
+      </div>
+
+      <form className="panel" onSubmit={submit}>
+        <ClubPicker state={state} value={club} onChange={setClub} nameOf={nameOf} logoOf={logoOf} withAll />
+        <div className="field">
+          <span>نص القرار</span>
+          <textarea className="inp" rows={4} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="ما قرره الاتحاد، بالتفصيل" />
+        </div>
+        <button className="btn" type="submit" disabled={busy || !reason.trim()}>
+          {busy ? "جارٍ التسجيل…" : "أصدر القرار"}
+        </button>
+      </form>
+
+      <div className="sect">
+        <span>الأحكام</span>
+        <i />
+        <em>{state.actions.filter((a) => a.act === "ruling").length}</em>
+      </div>
+      <div className="list">
+        {state.actions
+          .filter((a) => a.act === "ruling")
+          .slice(0, 8)
+          .map((a) => (
+            <div key={a.id} className="item">
+              <div>
+                <b>{a.club_id ? nameOf(a.club_id) : "الدوري"}</b>
+                <small>{a.reason}</small>
+              </div>
+              <div className="side">
+                <b>{when(a.created_at)}</b>
+              </div>
+            </div>
+          ))}
+        {state.actions.filter((a) => a.act === "ruling").length === 0 && <div className="note">لا أحكام بعد.</div>}
+      </div>
+    </>
+  );
+}
+
+function RegistrationSection({
+  state,
+  nameOf,
+  logoOf,
+  currentMatchday,
+  busy,
+  onAct,
+}: {
+  state: PresidentState;
+  nameOf: (id: string | null | undefined) => string;
+  logoOf: (id: string | null | undefined) => string;
+  currentMatchday: number;
+  busy: boolean;
+  onAct: ActFn;
+}) {
+  const [club, setClub] = useState("");
+  const [player, setPlayer] = useState("");
+  const [length, setLength] = useState("3");
+  const [reason, setReason] = useState("");
+
+  const squad = useMemo(() => {
+    if (!club) return [];
+    try {
+      return squadOf(club);
+    } catch {
+      return [];
+    }
+  }, [club]);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!club || !player) return;
+    await onAct(
+      {
+        roomId: state.room_id,
+        act: "suspend",
+        clubId: club,
+        playerId: player,
+        matches: Number(length) || 0,
+        reason,
+        matchday: currentMatchday,
+      },
+      `أُوقف قيد لاعب ${nameOf(club)} لـ ${length} مباريات`
+    );
+    setPlayer("");
+    setReason("");
+  };
+
+  const lift = async () => {
+    if (!club || !player) return;
+    await onAct(
+      { roomId: state.room_id, act: "lift", clubId: club, playerId: player, reason, matchday: currentMatchday },
+      `رُفع إيقاف القيد عن لاعب ${nameOf(club)}`
+    );
+  };
+
+  return (
+    <>
+      <div className="runhead">
+        <h1>القيد</h1>
+        <div className="meta">إيقاف قيد لاعب يمنعه من الدخول في قائمة المباراة</div>
+      </div>
+
+      <form className="panel" onSubmit={submit}>
+        <ClubPicker state={state} value={club} onChange={setClub} nameOf={nameOf} logoOf={logoOf} />
+        {club && (
+          <div className="field">
+            <span>اللاعب</span>
+            <select className="inp" value={player} onChange={(e) => setPlayer(e.target.value)}>
+              <option value="">اختر لاعبًا</option>
+              {squad.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.number ? `${p.number} · ` : ""}
+                  {p.name} ({p.position})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        <div className="field">
+          <span>عدد المباريات</span>
+          <input className="inp" dir="ltr" inputMode="numeric" value={length} onChange={(e) => setLength(e.target.value)} />
+        </div>
+        <div className="field">
+          <span>السبب</span>
+          <textarea className="inp" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="سبب إيقاف القيد" />
+        </div>
+        <div className="note">حد معلن: الإيقاف يمنع اللاعب من قائمة المباراة لعدد المباريات المذكور، ولا يمسّ الانتقالات ولا العقد.</div>
+        <div className="chips">
+          <button className="btn punish" type="submit" disabled={busy || !club || !player}>
+            {busy ? "جارٍ التسجيل…" : "أوقف القيد"}
+          </button>
+          <button className="btn quiet" type="button" onClick={lift} disabled={busy || !club || !player}>
+            ارفع الإيقاف
+          </button>
+        </div>
+      </form>
+
+      <div className="sect">
+        <span>قرارات القيد</span>
+        <i />
+        <em>{state.actions.filter((a) => a.act === "suspend" || a.act === "lift").length}</em>
+      </div>
+      <div className="list">
+        {state.actions
+          .filter((a) => a.act === "suspend" || a.act === "lift")
+          .slice(0, 8)
+          .map((a) => (
+            <div key={a.id} className="item">
+              <div>
+                <b>
+                  {ACT_LABEL[a.act]} · {nameOf(a.club_id)}
+                  {a.matches ? ` · ${a.matches} مباريات` : ""}
+                </b>
+                <small>{a.reason || "بدون نص"}</small>
+              </div>
+              <div className="side">
+                <b>{when(a.created_at)}</b>
+              </div>
+            </div>
+          ))}
+        {state.actions.filter((a) => a.act === "suspend" || a.act === "lift").length === 0 && <div className="note">لا قرارات قيد بعد.</div>}
+      </div>
+    </>
+  );
+}
+
+function LogSection({ actions, nameOf }: { actions: PresidentAction[]; nameOf: (id: string | null | undefined) => string }) {
+  return (
+    <>
+      <div className="runhead">
+        <h1>السجل</h1>
+        <div className="meta">كل قرار صادر عن المكتب، بالترتيب، لا يُعدَّل ولا يُحذف</div>
+        <div className="grow" />
+        <div className="tags">
+          <span className="tag">
+            <b>{actions.length}</b> قرارًا
+          </span>
+        </div>
+      </div>
+
+      <div className="reg">
+        <div className="regrow head">
+          <span>#</span>
+          <span>النوع والنادي</span>
+          <span>التفصيل</span>
+          <span>السبب</span>
+          <span>الجولة والوقت</span>
+        </div>
+        {actions.map((a, i) => (
+          <div key={a.id} className="regrow">
+            <span className="no" dir="ltr">
+              #{String(actions.length - i).padStart(3, "0")}
+            </span>
+            <span className="what">
+              <i />
+              {ACT_LABEL[a.act]}
+              <em>·</em>
+              {a.club_id ? nameOf(a.club_id) : "الدوري"}
+            </span>
+            <span className="val">
+              {a.amount ? (
+                <span className="num" dir="ltr">
+                  {formatMoney(a.amount)}
+                </span>
+              ) : a.points ? (
+                <span className="num">{a.points} نقاط</span>
+              ) : a.matches ? (
+                <span className="num">{a.matches} مباريات</span>
+              ) : (
+                <span className="num">—</span>
+              )}
+            </span>
+            <span className="why">{a.reason || "بدون نص"}</span>
+            <span className="when">
+              الجولة {a.matchday ?? "—"} · {when(a.created_at)}
+            </span>
+          </div>
+        ))}
+        {actions.length === 0 && <div className="note">السجل فارغ.</div>}
+      </div>
+      <div className="docfoot">السجل يُكتب مرة واحدة. لا يستطيع الرئيس ولا المدير تعديل قرار بعد صدوره.</div>
+    </>
+  );
+}

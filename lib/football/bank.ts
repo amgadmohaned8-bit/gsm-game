@@ -372,11 +372,33 @@ export function spendable(balanceM: number, bank: Bank | undefined): number {
 
 /** League points taken away by the bank this season, for the club's table row. */
 export async function loadDeductions(client: SupabaseClient, userId: string, leagueId: string, season: string): Promise<number> {
+  let bank = 0;
   try {
     const { data } = await client.from("bank_events").select("points").eq("user_id", userId).eq("league_id", leagueId).eq("season", season).gt("points", 0);
-    return (data ?? []).reduce((s: number, e: { points: number }) => s + Number(e.points), 0);
+    bank = (data ?? []).reduce((s: number, e: { points: number }) => s + Number(e.points), 0);
   } catch {
-    return 0;
+    bank = 0;
+  }
+
+  /* the FIFA president's deduction, when this manager plays in a league he governs.
+     Read here so every page that already asks the bank for its deduction gets the
+     president's as well, and the two can never be shown apart. */
+  try {
+    const { data: contract } = await client.from("manager_contracts").select("room_id, selected_club").eq("user_id", userId).maybeSingle();
+    const room = (contract as { room_id?: string | null; selected_club?: string | null } | null)?.room_id;
+    const club = (contract as { room_id?: string | null; selected_club?: string | null } | null)?.selected_club;
+    if (!room || !club) return bank;
+    const { data: acts } = await client
+      .from("president_actions")
+      .select("points, club_id")
+      .eq("room_id", room)
+      .eq("season", season)
+      .eq("act", "points")
+      .eq("club_id", club);
+    const extra = (acts ?? []).reduce((s: number, a: { points: number }) => s + Number(a.points || 0), 0);
+    return bank + extra;
+  } catch {
+    return bank;
   }
 }
 

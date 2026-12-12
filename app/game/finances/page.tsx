@@ -11,6 +11,7 @@ import {
   type FinanceMatch,
 } from "@/lib/football/finance";
 import { loadTransferState } from "@/lib/football/transfers";
+import { loadFederationNet } from "@/lib/football/fifa";
 import { currentMatchday } from "@/lib/football/useTransfers";
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
@@ -59,6 +60,7 @@ export default function FinancesPage() {
   const [manager, setManager] = useState<ManagerData | null>(null);
   const [matches, setMatches] = useState<FinanceMatch[]>([]);
   const [net, setNet] = useState(0);
+  const [fedNet, setFedNet] = useState(0);
   const [error, setError] = useState("");
   const [barsReady, setBarsReady] = useState(false);
 
@@ -79,7 +81,7 @@ export default function FinancesPage() {
 
         const { data: contract, error: contractError } = await supabase
           .from("manager_contracts")
-          .select("selected_club, selected_league")
+          .select("selected_club, selected_league, room_id")
           .eq("user_id", user.id)
           .maybeSingle();
 
@@ -106,6 +108,14 @@ export default function FinancesPage() {
           setManager(contract as ManagerData);
           setMatches((matchData ?? []) as FinanceMatch[]);
           setNet(ts.net);
+          setFedNet(
+            await loadFederationNet(
+              supabase,
+              (contract as { room_id?: string | null }).room_id ?? null,
+              season,
+              contract.selected_club
+            )
+          );
         }
       } catch (err) {
         console.error("Finances loading error:", err);
@@ -132,8 +142,8 @@ export default function FinancesPage() {
   const club = clubs.find((item) => item.id === manager?.selected_club);
 
   const finance = useMemo(
-    () => (manager ? buildFinance(manager.selected_club, matches, net * 1_000_000) : null),
-    [manager, matches, net]
+    () => (manager ? buildFinance(manager.selected_club, matches, net * 1_000_000, fedNet) : null),
+    [manager, matches, net, fedNet]
   );
 
   const animatedBalance = useCountUp(finance?.balance ?? 0);

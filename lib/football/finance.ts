@@ -145,6 +145,8 @@ export type FinanceSummary = {
   opening: number;
   /** sales minus signings, already inside opening */
   transfersNet: number;
+  /** what the FIFA president took from or gave to the club, already inside opening */
+  federationNet: number;
   balance: number;
   totalIncome: number;
   totalExpenses: number;
@@ -160,7 +162,9 @@ export function buildFinance(
   clubId: string,
   matches: FinanceMatch[],
   /** money in or out of the club through transfers (sales minus signings) */
-  transfersNet = 0
+  transfersNet = 0,
+  /** money in or out of the club through the FIFA president's acts, in euros */
+  federationNet = 0
 ): FinanceSummary {
   const tier = getTier(clubId);
   const p = tierProfiles[tier];
@@ -180,7 +184,7 @@ export function buildFinance(
   const opening = clubId && clubId in egyptTiers
     ? egyptOpening[egyptTiers[clubId]]
     : p.openingBalance + openingBonusAll + (openingExtra[clubId] ?? 0);
-  let balance = opening + transfersNet;
+  let balance = opening + transfersNet + federationNet;
   const incomeByType = { tv: 0, sponsors: 0, gate: 0, prize: 0 };
   const expensesByType = { wages: 0, operations: 0, bonuses: 0 };
 
@@ -240,8 +244,9 @@ export function buildFinance(
   return {
     tier,
     profile: p,
-    opening: opening + transfersNet,
+    opening: opening + transfersNet + federationNet,
     transfersNet,
+    federationNet,
     balance,
     totalIncome,
     totalExpenses,

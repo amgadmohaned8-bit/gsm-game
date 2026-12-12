@@ -1,13 +1,14 @@
 "use client";
 
 import { inCareer } from "@/lib/football/leagueIds";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { loadDeductions } from "@/lib/football/bank";
 import { leagueOf } from "@/lib/football/leaguesCatalog";
 import { activeSeason, seasonLabel } from "@/lib/football/season";
 import { calculateStandings, Match } from "@/lib/football/table";
+import { loadRoomPoints } from "@/lib/football/fifa";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import Link from "next/link";
 import GsmMark from "@/components/GsmMark";
@@ -27,6 +28,7 @@ export default function StandingsPage() {
   const [loading, setLoading] = useState(true);
   const [managerClub, setManagerClub] = useState("");
   const [roomId, setRoomId] = useState<string | null>(null);
+  const [roomPts, setRoomPts] = useState<Record<string, number>>({});
   const [matches, setMatches] = useState<Match[]>([]);
   const [cut, setCut] = useState(0);
   const [error, setError] = useState("");
@@ -102,8 +104,11 @@ export default function StandingsPage() {
 
         const taken = await loadDeductions(supabase, authData.user.id, league, season);
 
+        const points = contract.room_id ? await loadRoomPoints(supabase, contract.room_id, season) : {};
+
         if (!cancelled) {
           setCut(taken);
+          setRoomPts(points);
           setDeals(dealRows);
           setTraining(trainingRows);
           setRenewals(renewalRows);
@@ -146,7 +151,12 @@ export default function StandingsPage() {
     };
   }, [router]);
 
-  const standings = calculateStandings(matches, undefined, managerClub ? { [managerClub]: cut } : undefined);
+  const deductions = useMemo(() => {
+    const out: Record<string, number> = { ...roomPts };
+    if (managerClub) out[managerClub] = (out[managerClub] ?? 0) + cut;
+    return out;
+  }, [roomPts, managerClub, cut]);
+  const standings = calculateStandings(matches, undefined, Object.keys(deductions).length ? deductions : undefined);
   const completedMatches = matches.filter(
     (match) => match.status === "completed"
   ).length;
