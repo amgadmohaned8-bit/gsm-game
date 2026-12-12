@@ -166,7 +166,7 @@ export async function loadSim(
     bonus[opts.clubId] = strengthBonus(opts.userId, opts.clubId, state.squads[opts.clubId] ?? [], day);
     const lu = currentLineup(opts.userId, opts.clubId, mySquad, day);
     // the seven he picked, kept in the same lineup object the page saves and sends
-    let bench: string[] = [];
+    let bench: string[] | undefined;
     try {
       const row = JSON.parse(localStorage.getItem(`gsm-lineup:${opts.userId}:${opts.clubId}`) ?? "null");
       if (Array.isArray(row?.bench)) bench = (row.bench as unknown[]).filter((id): id is string => typeof id === "string");

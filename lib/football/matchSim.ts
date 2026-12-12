@@ -166,14 +166,14 @@ const AI_FORMATIONS: FormationName[] = ["4-3-3", "4-4-2", "4-2-3-1", "3-5-2", "4
 const BENCH_SHAPE: Record<Player["position"], number> = { GK: 1, DF: 2, MF: 2, FW: 2 };
 
 /** the seven behind an eleven, best first, when nobody picked them */
-function derivedBench(avail: Player[], xi: Player[], chosen: string[] = []): Player[] {
+function derivedBench(avail: Player[], xi: Player[], chosen?: string[]): Player[] {
   const inXi = new Set(xi.map((p) => p.id));
   const rest = avail.filter((p) => !inXi.has(p.id)).sort((a, b) => b.rating - a.rating);
   const out: Player[] = [];
   for (const pos of ["GK", "DF", "MF", "FW"] as Player["position"][]) {
     const candidates = rest.filter((p) => p.position === pos);
-    const picked = candidates.filter((p) => chosen.includes(p.id)).sort((a, b) => chosen.indexOf(a.id) - chosen.indexOf(b.id));
-    out.push(...[...picked, ...candidates.filter((p) => !picked.includes(p))].slice(0, BENCH_SHAPE[pos]));
+    const picked = chosen ? candidates.filter((p) => chosen.includes(p.id)).sort((a, b) => chosen.indexOf(a.id) - chosen.indexOf(b.id)) : candidates;
+    out.push(...picked.slice(0, BENCH_SHAPE[pos]));
   }
   return out;
 }

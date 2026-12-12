@@ -981,35 +981,47 @@ html .mt-slot .mt-comp {
 }
 .load-stuck button.is-quiet { border-color: rgba(255, 255, 255, 0.18); background: transparent; color: #b9b2a4; }
 
-/* The bench lives behind SUBS; the pitch uses the remaining stage. */
-html .gsm-teal .lu .lu-subs { white-space: nowrap; }
-html .gsm-teal .lu .lu-subs b { font-size: .9em; color: #14181c; background: #f0d797; }
-html .gsm-teal .lu .lu-subs-content { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-html .gsm-teal .lu .lu-subs-content .lu-bench { overflow: visible; }
-html .gsm-teal .lu .lu-subs-content > p { color: #f2ede0; }
-html .gsm-teal .lu .lu-subs-content .fc-name { white-space: normal; overflow-wrap: anywhere; text-overflow: unset; }
-@media (orientation: landscape) and (max-height: 430px) {
-  html .gsm-teal > main.lu { grid-template-columns: minmax(0, 1fr) !important; }
-  html .gsm-teal .lu .lu-sheet { margin-top: 42px; max-height: calc(100dvh - 48px); }
-  html .gsm-teal .lu .lu-subs-content .lu-bench { grid-template-columns: repeat(7, minmax(0, 1fr)); }
-}
-@media (orientation: portrait) and (max-width: 560px) {
-  html .gsm-teal .lu .lu-subs-content .lu-bench { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  html .gsm-teal .lu .lu-sheet > header { flex-wrap: wrap; }
-  html .gsm-teal .lu .lu-sheet > header span { flex: 1 1 100%; order: 5; }
+/* ============================================================================
+   Part 12 - the bench lives in the SUBS sheet, so there is no rail column
+   (2026-12-12). Until today the lineup page kept a second grid column for the
+   bench strip. The strip is gone, the sheet raises over the pitch instead, so
+   that column held nothing and the pitch stopped 196px short of the stage edge
+   at the phone size (646 of 866) and short of it on desktop too.
+   One column at every landscape size. The pitch takes the whole stage and is
+   sized from its own 120:58 drawing, so it grows to the largest true-to-shape
+   box instead of being squeezed into a narrower cell.
+   ========================================================================== */
+@media (orientation: landscape) {
+  html .gsm-teal > main.lu {
+    grid-template-columns: minmax(0, 1fr) !important;
+    column-gap: 0 !important;
+  }
+  html .gsm-teal .lu .lu-pitch {
+    grid-column: 1 / -1 !important;
+    height: auto !important;
+    max-height: 100% !important;
+    aspect-ratio: 120 / 58 !important;
+    justify-self: center !important;
+    align-self: center !important;
+  }
 }
 
-html .gsm-teal .lu:has(.lu-sheet) .lu-top { position: relative; z-index: 41; }
-html .gsm-teal .lu:has(.lu-sheet) .lu-top .lu-subs[aria-expanded="true"] {
-  background: #272317;
-  border-color: #d7b46b;
-}
-html .gsm-teal .lu .lu-veil { backdrop-filter: none !important; background: linear-gradient(transparent 132px, rgba(4, 5, 10, .64) 132px); }
+/* the width the pitch may take is the room its own row actually has:
+   52px of header, padding and row gap on the short stage where the hint is
+   hidden, plus the 30px hint row and the wider padding on the taller one.
+   Two pixels of slack so the max-height never has to clamp and stretch it. */
 @media (orientation: landscape) and (max-height: 430px) {
-  html .gsm-teal .lu .lu-veil { background: linear-gradient(transparent 43px, rgba(4, 5, 10, .64) 43px); }
+  html .gsm-teal .lu .lu-pitch {
+    width: min(100%, calc((100dvh - 54px) * 120 / 58)) !important;
+  }
+  /* the sheet is as tall as its cards: seven bench cards are two rows here,
+     and 56svh cut the second row in half at the phone stage */
+  html .gsm-teal .lu .lu-sheet {
+    max-height: calc(100dvh - 100px) !important;
+  }
 }
-html .gsm-teal .lu:has(.lu-sheet) .lu-top .lu-subs {
-  position: relative;
-  z-index: 42;
-  color: #fff;
+@media (orientation: landscape) and (min-height: 431px) {
+  html .gsm-teal .lu .lu-pitch {
+    width: min(100%, calc((100dvh - 104px) * 120 / 58)) !important;
+  }
 }

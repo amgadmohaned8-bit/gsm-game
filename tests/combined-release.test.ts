@@ -48,6 +48,10 @@ for (const engine of [simulateFixture, serverFixture]) {
     }
   }
   assert(used > 0);
+  const empty = engine({ leagueKey: "league|test", season: "2026-2027", matchday: 1, homeClub: "arsenal", awayClub: "chelsea", homeXi: { formation: "4-3-3", ids: starters, bench: [] } });
+  assert.deepEqual(empty.events.at(-1)?.lineups?.home.bench, []);
+  const short = engine({ leagueKey: "league|test", season: "2026-2027", matchday: 1, homeClub: "arsenal", awayClub: "chelsea", homeXi: { formation: "4-3-3", ids: starters, bench: bench.slice(0, 6) } });
+  assert.deepEqual(short.events.at(-1)?.lineups?.home.bench, bench.slice(0, 6));
   console.log(`${used} automatic home substitutions used a selected reserve`);
 }
 console.log("Combined regression: bank rollover, five fixture schedules, saved bench selection, and 400 injury/card-free friendlies.");

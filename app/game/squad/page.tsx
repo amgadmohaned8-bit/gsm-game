@@ -90,9 +90,10 @@ export default function SquadPage() {
   const [showAll, setShowAll] = useState(false);
   const [formsOpen, setFormsOpen] = useState(false);
   const [subsOpen, setSubsOpen] = useState(false);
-  const [sheetStep, setSheetStep] = useState<"bench" | "edit">("bench");
+  /** which list the sheet shows: the bench, or the eleven when a substitute needs a starter to replace */
+  const [sheetStep, setSheetStep] = useState<"bench" | "eleven" | "edit">("bench");
   /** the seven on the bench, his choice; empty means the game works them out for him */
-  const [benchPick, setBenchPick] = useState<string[]>([]);
+  const [benchPick, setBenchPick] = useState<string[] | null>(null);
   const [note, setNote] = useState("");
   const [captain, setCaptain] = useState<string | undefined>();
   const [penalty, setPenalty] = useState<string | undefined>();
@@ -145,7 +146,7 @@ export default function SquadPage() {
     try {
       const savedRow = JSON.parse(localStorage.getItem(`gsm-lineup:${ctx.userId}:${ctx.clubId}`) ?? "null");
       const seven = cleanBench(savedRow?.bench, players, ids);
-      if (seven.length) setBenchPick(seven);
+      if (Array.isArray(savedRow?.bench)) setBenchPick(seven);
     } catch {
       /* the game's own seven is fine */
     }
@@ -163,8 +164,8 @@ export default function SquadPage() {
     const pen = extra ? extra.penalty : penalty;
     setFormation(name);
     setStarters(ids);
-    const bench = cleanBench(seven ?? benchPick, players, ids);
-    setBenchPick(bench);
+    const bench = seven !== undefined || benchPick !== null ? cleanBench(seven ?? benchPick, players, ids) : undefined;
+    setBenchPick(bench ?? null);
     try {
       localStorage.setItem(`gsm-lineup:${userId}:${clubId}`, JSON.stringify({ formation: name, starters: ids, slots: true, captain: cap, penalty: pen, bench }));
       pushPref(`gsm-lineup:${userId}:${clubId}`);
@@ -208,11 +209,11 @@ export default function SquadPage() {
     const cameOn = next.find((id) => !starters.includes(id));
     const wentOff = starters.find((id) => !next.includes(id));
     const seven = cleanBench(
-      [...benchPick.filter((id) => id !== cameOn), ...(wentOff ? [wentOff] : [])],
+      [...(benchPick ?? []).filter((id) => id !== cameOn), ...(wentOff ? [wentOff] : [])],
       players,
       next
     );
-    save(formation, next, undefined, seven.length ? seven : undefined);
+    save(formation, next, undefined, benchPick !== null ? seven : undefined);
     setPicked(null);
     const slots = slotPositions(formation);
     const msgs = next
@@ -229,13 +230,12 @@ export default function SquadPage() {
   // the same number the tactics board and the match itself use: this eleven plus this tactic
   const effect = matchEffect(userId, clubId, eleven, formation);
   // the bench: one goalkeeper and two of every other line, his choice when he has made one
-  const eligible = bench.filter((p) => !outOf(p));
-  const chosen = ORDER.map((g) => {
-    const saved = benchPick.map((id) => byId.get(id)).filter((p): p is Player => !!p && p.position === g && eligible.includes(p));
-    return { g, list: [...saved, ...eligible.filter((p) => p.position === g && !saved.includes(p))].slice(0, BENCH_SIZE[g]) };
-  });
+  const derived = ORDER.map((g) => ({ g, list: bench.filter((p) => p.position === g && !outOf(p)).slice(0, BENCH_SIZE[g]) }));
+  const chosen = benchPick !== null
+    ? ORDER.map((g) => ({ g, list: benchPick.map((id) => byId.get(id)).filter((p): p is Player => !!p && p.position === g) }))
+    : derived;
   const onBench = new Set(chosen.flatMap(({ list }) => list).map((p) => p.id));
-  const offBench = eligible.filter((p) => !onBench.has(p.id) && (sheetStep !== "edit" || !picked || !onBench.has(picked) || p.position === byId.get(picked)?.position));
+  const offBench = players.filter((p) => !starters.includes(p.id) && !onBench.has(p.id));
   const everyone = filter === "ALL" ? bench : bench.filter((p) => p.position === filter);
 
   if (loading || !ctx || !ready) {
@@ -260,10 +260,25 @@ export default function SquadPage() {
   const roleName: Record<Position, string> = { GK: "Goalkeeper", DF: "Defender", MF: "Midfielder", FW: "Forward" };
   const groupName: Record<Position, string> = { GK: "Goalkeepers", DF: "Defenders", MF: "Midfielders", FW: "Forwards" };
 
-  /** a substitute was tapped in the sheet: swap with the picked starter, or pick him and go back to the pitch */
-  function tapSub(p: Player) {
+  /** a card tapped inside the sheet. A tap that pairs a starter with a substitute finishes the swap and the
+   *  sheet closes; picking a substitute on his own keeps the sheet open and turns it to the eleven, so the
+   *  second tap of the pair happens in the same place instead of behind the sheet. */
+  function tapSubSheet(p: Player) {
+    const beforeIsStarter = !!picked && starters.includes(picked);
+    const isStarter = starters.includes(p.id);
     tapPlayer(p);
+    if (isStarter || beforeIsStarter) {
+      setSubsOpen(false);
+      setSheetStep("bench");
+      return;
+    }
+    setSheetStep("eleven");
+  }
+
+  function closeSheet() {
     setSubsOpen(false);
+    setSheetStep("bench");
+    setShowAll(false);
   }
 
   const badges = (p: Player, cls = "lu") => {
@@ -313,6 +328,7 @@ export default function SquadPage() {
         <button type="button" className="lu-icon" onClick={() => router.push("/game/dashboard")} aria-label="Back to the dashboard">
           <Icon name="arrow-left" size={22} />
         </button>
+        <GameMenu />
         <div className="lu-title">
           {club?.logo && (
             <span className="lu-crest">
@@ -348,12 +364,9 @@ export default function SquadPage() {
           <button type="button" className="lu-btn" onClick={() => router.push("/game/tactics")}>
             <Icon name="tactics" size={18} /><span>Tactics</span>
           </button>
-          <button type="button" className="lu-btn lu-subs" aria-haspopup="dialog" aria-expanded={subsOpen} aria-controls="chosen-bench" onClick={() => {
-            setShowAll(false);
-            setSheetStep(picked && starters.includes(picked) ? "bench" : "edit");
-            setSubsOpen(true);
-          }}><span>Subs</span><b>{onBench.size}/7</b></button>
-          <GameMenu />
+          <button type="button" className="lu-btn lu-subs" onClick={() => { setShowAll(false); setSheetStep(picked && starters.includes(picked) ? "bench" : "edit"); setSubsOpen(true); }} aria-haspopup="dialog" aria-expanded={subsOpen}>
+            <span>Subs</span><b>{onBench.size}</b>
+          </button>
         </div>
       </header>
 
@@ -391,49 +404,47 @@ export default function SquadPage() {
           : "Tap a player, then another, to change their places.")}
       </p>
 
-
-
       {subsOpen && (
-        <div className="lu-veil" onClick={() => setSubsOpen(false)}>
-          <section className="lu-sheet" id="chosen-bench" role="dialog" aria-modal="true" aria-label="Substitutes" onClick={(e) => e.stopPropagation()}>
+        <div className="lu-veil" onClick={closeSheet}>
+          <section className="lu-sheet" role="dialog" aria-label="Substitutes" onClick={(e) => e.stopPropagation()}>
             <header>
               <strong>Substitutes</strong>
               <span>{sheetStep === "edit"
-                ? "Pick a reserve to replace him with someone in the same position."
+                ? "Tap a player to put him on the bench, or one of the seven to take him off"
                 : pickedPlayer && starters.includes(pickedPlayer.id)
                 ? `Pick who replaces ${pickedPlayer.name}`
+                : sheetStep === "eleven" && pickedPlayer
+                ? `Pick the starter ${pickedPlayer.name} replaces`
                 : "Pick a substitute, then the starter he replaces"}</span>
               <button type="button" className="lu-toggle" aria-pressed={showAll} onClick={() => { setShowAll((v) => !v); setSheetStep("bench"); }}>{showAll ? "Chosen bench" : "All players"}</button>
               <button type="button" className="lu-toggle" aria-pressed={sheetStep === "edit"} onClick={() => setSheetStep(sheetStep === "edit" ? "bench" : "edit")}>{sheetStep === "edit" ? "Done" : "Edit the seven"}</button>
-              <button type="button" className="lu-icon" onClick={() => { setSubsOpen(false); setSheetStep("bench"); }} aria-label="Close"><Icon name="close" size={20} /></button>
+              <button type="button" className="lu-icon" onClick={closeSheet} aria-label="Close"><Icon name="close" size={20} /></button>
             </header>
 
             {sheetStep === "edit" ? (
-              <div className="lu-subs-content">
+              <div className="lu-bench-editor">
                 <p className="lu-none">On the bench: {chosen.flatMap(({ list }) => list).length} of 7</p>
                 <div className="lu-bench lu-selected-seven" aria-label="Chosen substitutes">
-                  {chosen.flatMap(({ list }) => list).map((p) => card(p, { small: true, onTap: () => setPicked(picked === p.id ? null : p.id) }))}
+                  {chosen.flatMap(({ list }) => list).map((p) => card(p, { small: true, onTap: () => saveBench([...onBench].filter((id) => id !== p.id)) }))}
                 </div>
-                <p className="lu-none">Everyone else</p>
+                <p className="lu-none">Everyone else{note && <span role="status"> · {note}</span>}</p>
                 <div className="lu-bench lu-other-reserves" aria-label="Other reserves">
                   {offBench.map((p) => card(p, { small: true, onTap: () => {
                     if (outOf(p)) return setNote(`${p.name} cannot play the next match.`);
                     const same = chosen.find(({ g }) => g === p.position)?.list ?? [];
-                    const drop = picked && same.some((x) => x.id === picked) ? picked : same.length >= BENCH_SIZE[p.position] ? same.at(-1)?.id : undefined;
-                    saveBench([...chosen.flatMap(({ list }) => list).filter((x) => x.id !== drop).map((x) => x.id), p.id]);
-                    setPicked(null);
+                    if (same.length >= BENCH_SIZE[p.position]) return setNote(`Take a ${roleName[p.position].toLowerCase()} off the bench first.`);
+                    saveBench([...onBench, p.id]);
+                    setNote("");
                   } }))}
                 </div>
               </div>
+            ) : sheetStep === "eleven" ? (
+              <div className="lu-bench lu-eleven">
+                {eleven.map((p) => card(p, { small: true, onTap: () => tapSubSheet(p) }))}
+              </div>
             ) : !showAll ? (
               <div className="lu-bench">
-                {chosen.map(({ g, list }) => (
-                  <div key={g} className="lu-col">
-                    <h3>{groupName[g]}</h3>
-                    {list.map((p) => card(p, { small: true, onTap: () => tapSub(p) }))}
-                    {Array.from({ length: BENCH_SIZE[g] - list.length }, (_, k) => <div key={k} className="lu-empty">{roleName[g]}</div>)}
-                  </div>
-                ))}
+                {chosen.flatMap(({ list }) => list).map((p) => card(p, { small: true, onTap: () => tapSubSheet(p) }))}
               </div>
             ) : (
               <>
@@ -443,7 +454,7 @@ export default function SquadPage() {
                   ))}
                 </div>
                 <div className="lu-all">
-                  {everyone.map((p) => card(p, { small: true, onTap: () => tapSub(p) }))}
+                  {everyone.map((p) => card(p, { small: true, onTap: () => tapSubSheet(p) }))}
                   {everyone.length === 0 && <p className="lu-none">No substitutes in this position.</p>}
                 </div>
               </>

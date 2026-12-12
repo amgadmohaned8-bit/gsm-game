@@ -90,7 +90,7 @@ function benchFor(userId: string, clubId: string, squad: Player[], starters: Pla
   const shape: Record<Position, number> = { GK: 1, DF: 2, MF: 2, FW: 2 };
   const inXi = new Set(starters.map((p) => p.id));
   const canPlay = new Map(pool.map((p) => [p.id, p]));
-  let saved: string[] = [];
+  let saved: string[] | undefined;
   try {
     const row = JSON.parse(localStorage.getItem(`gsm-lineup:${userId}:${clubId}`) ?? "null");
     if (Array.isArray(row?.bench)) saved = (row.bench as unknown[]).filter((id): id is string => typeof id === "string");
@@ -99,14 +99,14 @@ function benchFor(userId: string, clubId: string, squad: Player[], starters: Pla
   }
   const count: Record<Position, number> = { GK: 0, DF: 0, MF: 0, FW: 0 };
   const out: Player[] = [];
-  for (const id of saved) {
+  for (const id of saved ?? []) {
     const p = canPlay.get(id);
     if (!p || inXi.has(p.id) || out.includes(p)) continue;
     if (count[p.position] >= shape[p.position]) continue;
     count[p.position] += 1;
     out.push(p);
   }
-  if (out.length >= 7) return out.slice(0, 7);
+  if (saved) return out;
   const rest = squad
     .filter((p) => canPlay.has(p.id) && !inXi.has(p.id) && !out.includes(p))
     .sort((a, b) => b.rating - a.rating);
