@@ -15,3 +15,29 @@
 @media (max-width: 560px) {
   .scp .scp-emblem { height: 68px; }
 }
+
+/* the picker: two slots, then every club of both African cups, nothing sliced */
+.scp-slots { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: center; padding: 0 22px; }
+.scp-slots > i { font-family: var(--font-display); font-size: 22px; font-style: italic; color: var(--scp1); }
+.scp-slot { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 12px; border: 1px dashed rgba(216, 224, 232, 0.34); background: rgba(255, 255, 255, 0.03); }
+.scp-slot.is-set { border-style: solid; border-color: rgba(216, 224, 232, 0.6); background: rgba(216, 224, 232, 0.08); }
+.scp-slot img { width: 30px; height: 30px; object-fit: contain; flex: none; }
+.scp-slot span { display: grid; min-width: 0; }
+.scp-slot small { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--chalk-3); }
+.scp-slot b { font-size: 14px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.scp-dot { width: 30px; height: 30px; border-radius: 50%; background: rgba(255, 255, 255, 0.06); flex: none; }
+.scp-field { display: grid; gap: 14px; padding: 0 22px; }
+.scp-field h3 { margin: 0 0 6px; font-family: var(--font-display); font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--scp1); }
+.scp-clubs { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
+.scp-club { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.03); color: var(--chalk-2); font: inherit; font-size: 13px; font-weight: 700; text-align: left; cursor: pointer; }
+.scp-club img { width: 22px; height: 22px; object-fit: contain; flex: none; }
+.scp-club b { font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.scp-club small { margin-left: auto; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--scp1); flex: none; }
+.scp-club.is-on { border-color: var(--scp1); background: rgba(216, 224, 232, 0.14); color: var(--chalk); box-shadow: inset 0 0 0 1px var(--scp1); }
+
+@media (max-width: 560px) {
+  .scp-slots { grid-template-columns: minmax(0, 1fr); padding: 0 16px; }
+  .scp-slots > i { display: none; }
+  .scp-field { padding: 0 16px; }
+  .scp-clubs { grid-template-columns: 1fr; }
+}
