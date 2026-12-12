@@ -5,12 +5,10 @@
    longer fits its stage scrolls instead of cutting the row that overflowed. */
 
 @media (min-width: 761px) {
-  html { zoom: 1.25; }
-
-  /* the desk rule was "a screen fits the window exactly". With the larger
-     type it does not always fit, so the window scrolls instead of cutting. */
-  html, html body { height: auto !important; overflow: visible !important; }
-  html .gsm-teal > main { height: auto !important; max-height: none !important; overflow-y: visible !important; overflow-x: clip !important; }
+  /* The size comes from the stage itself: it is drawn 576 tall and scaled up to
+     the device, so a page lays itself out a quarter larger without a zoom being
+     stacked on top of a fitted frame. Nothing here may grow the document past
+     the stage; a screen that is genuinely longer scrolls in its own column. */
   html .gsm-teal > main .zd-card,
   html .gsm-teal > main .bk-hero,
   html .gsm-teal > main .lg-card { min-height: min-content !important; }

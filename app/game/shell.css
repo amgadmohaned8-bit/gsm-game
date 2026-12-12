@@ -101,3 +101,32 @@ html, body { background: #05070a; }
   background: #1d232a;
   border-color: rgba(201, 161, 92, .5);
 }
+
+/* ============================================================================
+   The stage is the screen (2026-12-12). The document itself never scrolls:
+   html and body are pinned to the stage, and the page's main column is the one
+   scroller, under a header that stays put. A screen whose whole working area
+   fits simply never scrolls, because there is nothing below it.
+   ========================================================================== */
+
+html, html body {
+  height: 100% !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+}
+
+.gsm-teal > main {
+  height: 100% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overscroll-behavior: contain;
+}
+
+/* the bar that names the screen stays where the player can see it */
+.gsm-teal > main > header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 30 !important;
+}
