@@ -82,7 +82,7 @@ export default function PresidentOfficeRoom({ president, club, crest, status, re
             <small>{club}</small>
           </span>
         </div>
-        <p className="por-hint">{status} · دوس على الرئيس عشان تبدأ</p>
+        <p className="por-hint">{status} · دوس على الرئيس عشان {returning ? "تكمّل" : "تبدأ"}</p>
       </div>
     </div>
   );
