@@ -279,7 +279,7 @@ export default function ContinentalPage() {
               {status.champion ? (
                 <>
                   <img className="cp-win" src={`/trophies/${cup.id}.png`} alt="" />
-                  <h2>{superCup ? "Super Cup winners" : "Champions of Africa"}</h2>
+                  <h2>{superCup ? "You won the Super Cup." : "Champions of Africa"}</h2>
                   <p>The trophy is in your cabinet.</p>
                 </>
               ) : status.eliminated ? (
