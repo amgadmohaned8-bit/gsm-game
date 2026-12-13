@@ -18,6 +18,7 @@ import { europeRaw } from "@/lib/football/europeSquads";
 import { laligaRaw } from "@/lib/football/laliga";
 import { serieaRaw } from "@/lib/football/seriea";
 import { bundesligaRaw } from "@/lib/football/bundesliga";
+import { frozenIdFor } from "@/lib/football/playerIds";
 
 export type Position = "GK" | "DF" | "MF" | "FW";
 
@@ -602,12 +603,13 @@ function parse(clubId: string, text: string): Player[] {
     .trim()
     .split("\n")
     .map((line, i) => {
-      const [num, name, position, nationality, age, rating] = line.trim().split(/\s+/);
+      const [num, name, position, nationality, age, rating, token] = line.trim().split(/\s+/);
+      const shown = name.replace(/_/g, " ");
       return {
-        id: `${clubId}-${i}`,
+        id: frozenIdFor(clubId, i, shown, token),
         club: clubId,
         number: num === "-" ? null : Number(num),
-        name: name.replace(/_/g, " "),
+        name: shown,
         position: position as Position,
         nationality: nationality === "XX" ? "" : nationality,
         age: Number(age),

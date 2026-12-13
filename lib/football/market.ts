@@ -17,6 +17,7 @@ import type { Player, Position } from "@/lib/football/squads";
 import { nowMs } from "@/lib/serverTime";
 import { REGIONAL_LINES } from "@/lib/football/marketRegional";
 import { baseLeague } from "@/lib/football/leagueIds";
+import { frozenIdFor } from "@/lib/football/playerIds";
 export type Origin = "LaLiga" | "Bundesliga" | "SerieA" | "Ligue1" | "Saudi" | "Portugal" | "Netherlands" | "Turkey" | "Brazil" | "MLS" | "England" | "Egypt" | "Belgium" | "Scotland" | "Austria" | "Greece" | "Ukraine" | "Czech" | "Croatia" | "Argentina" | "Mexico" | "Japan" | "Korea" | "Icon" | "Star" | "Prospect" | "Free" | "CAFCL" | "CAFCC" | "Arab" | "Africa";
 
 export const originLabel: Record<Origin, string> = {
@@ -1277,12 +1278,15 @@ const WORLD_COUNT = WORLD_LINES.split("\n").length;
 export const marketPlayers: (Player & { origin: Origin })[] = (WORLD_LINES + "\n" + REGIONAL_LINES + "\n" + LEGENDS.trim())
   .split("\n")
   .map((line, i) => {
-    const [name, position, nationality, age, rating, origin, club] = line.trim().split(/\s+/);
+    const [name, position, nationality, age, rating, origin, seventh, eighth] = line.trim().split(/\s+/);
+    const token = seventh && seventh.startsWith("#") ? seventh : eighth;
+    const club = seventh && !seventh.startsWith("#") ? seventh : undefined;
     const shown = name.replace(/_/g, " ");
     const real = club ? club.replace(/_/g, " ") : OLD_CLUBS[shown];
-    if (real) clubByPlayer.set(`mk-${i}`, real);
+    const id = frozenIdFor("market", i, shown, token);
+    if (real) clubByPlayer.set(id, real);
     return {
-      id: `mk-${i}`,
+      id,
       club: "market",
       number: null,
       name: shown,

@@ -88,6 +88,26 @@ function build() {
 const PINNED: Record<string, string | null> = {
   // the Modern Sport forward: the Al Ittihad forward's photograph was landing on him
   "modern-sport-26": null,
+
+  // the 2026-12 legends pass: these six carry the club they really played for, which is not the
+  // record's club (they are market cards), so each is pinned to the file made for him.
+  "mk-1341": "ahmed-hassan-al-ahly.png",
+  // the same man twice: one market card and one club squad, so both wear the one picture
+  "mk-1173": "mohamed-amoura-wolfsburg.png",
+  "union-saint-gilloise-13": "mohamed-amoura-wolfsburg.png",
+  "mk-1178": "sofyan-amrabat-fenerbahce.png",
+  "fenerbahce-13": "sofyan-amrabat-fenerbahce.png",
+  "mk-1189": "montassar-talbi.png",
+
+  // the Iraqi keeper who shares the legend's name: without this the legend's picture lands on him
+  "mk-1307": null,
+
+  // the ten new pictures perturb the greedy name match for four players who have nothing to do
+  // with them; these pins hold those four exactly where they were before the pass
+  "bournemouth-3": "aarons-bournemouth.webp",
+  "mk-567": "max-aarons-bournemouth-2026-27-portrait-footylogos.png",
+  "cr-belouizdad-10": "abderrahmane-meziane-cr-belouizdad.webp",
+  "lyon-7": "abner-lyon.webp",
 };
 
 /** the picture of a player, or null when there is none */
