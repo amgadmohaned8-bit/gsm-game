@@ -152,6 +152,9 @@ const PINNED: Record<string, string | null> = {
   "mk-1452": "khaled-el-ghandour-zamalek.png",
   "mk-1338": "essam-el-hadary-al-ahly.png",
   "mk-1359": "mohamed-nagy-gedo-al-ahly.png",
+  // Ahmed Shobair: his son Mostafa is the current Ahly keeper, so the name match is a trap. Pinned to
+  // the playing-era file cut for the father.
+  "mk-1463": "ahmed-shobair-al-ahly.png",
 };
 
 /** the picture of a player, or null when there is none */
