@@ -113,7 +113,7 @@ export default function ContinentalPage() {
         if (!found && superSetup) found = superSetup;
         // the Egyptian Super Cup happens inside the league season, at the halfway point
         if (!found && contract?.selected_club && contract.selected_league === EGYPT_LEAGUE) {
-          found = await egyptSuperSetup(supabase, user.id, contract.selected_club);
+          found = await egyptSuperSetup(supabase, user.id, contract.selected_club, contract.room_id ?? null);
         }
 
         if (cancelled) return;

@@ -498,7 +498,11 @@ export async function qualifyFromLeague(client: SupabaseClient, userId: string, 
  * first half of the season is in, saved the first time it applies. The competition happens
  * inside that season, so it carries the season it was played in, not the next one.
  */
-export async function egyptSuperSetup(client: SupabaseClient, userId: string, clubId: string): Promise<ContSetup | null> {
+export async function egyptSuperSetup(client: SupabaseClient, userId: string, clubId: string, roomId?: string | null): Promise<ContSetup | null> {
+  // in a shared league the room's own Super Cup is the one that counts, seeded by play-caf:
+  // a personal copy would give the same four clubs a second competition and a second trophy
+  const inRoom = roomId ?? (await client.from("manager_contracts").select("room_id").eq("user_id", userId).maybeSingle()).data?.room_id ?? null;
+  if (inRoom) return null;
   const { data } = await client
     .from("league_matches")
     .select("home_club, away_club, home_score, away_score, status, season, matchday, id")
