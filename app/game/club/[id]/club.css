@@ -48,3 +48,86 @@
   .cl .tr-name strong .flag { width: 17px; height: 13px; }
   .cl .tr-row.cl-row .tr-offer { font-size: 13px; padding: 0 6px; }
 }
+
+/* ---------- the squad list ----------
+   The reference's table, in this game's clothes: one row per player, position groups with
+   their own band, and the numbers in their own aligned columns - portrait, name, OVR,
+   apps, goals, assists, cards, average, value and a Sell button carrying the price.
+   On a phone the row keeps every column and folds into two lines rather than scrolling
+   sideways: who he is and the way out on the first, his season on the second. */
+.cl .tr-list { gap: 6px; }
+.cl-group { display: flex; align-items: center; gap: 10px; margin: 14px 0 8px; font: 800 12px/1 var(--font-display); letter-spacing: 0.18em; text-transform: uppercase; color: var(--brass-hi); }
+.cl-group span { color: var(--chalk-3); font-size: 10.5px; letter-spacing: 0.14em; }
+.cl-group::after { content: ""; flex: 1 1 auto; height: 1px; background: linear-gradient(90deg, rgba(227, 178, 88, 0.28), transparent); }
+
+.cl-card {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto auto auto;
+  grid-template-areas:
+    "face id ovr ovr sell"
+    "line line line line cards";
+  align-items: center;
+  gap: 7px 9px;
+  padding: 9px 10px 8px;
+  background: linear-gradient(180deg, rgba(15, 23, 40, 0.92), rgba(8, 12, 21, 0.96));
+  border: 1px solid rgba(227, 178, 88, 0.12);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.18s, background 0.18s;
+}
+.cl-card:hover { border-color: rgba(227, 178, 88, 0.42); background: linear-gradient(180deg, rgba(20, 30, 50, 0.95), rgba(10, 15, 26, 0.98)); }
+.cl-card:focus-visible { outline: 2px solid var(--brass-hi); outline-offset: 2px; }
+.cl-card.is-listed { border-color: rgba(227, 178, 88, 0.34); }
+
+.cl-card .cl-face { grid-area: face; width: 46px; height: 54px; border-radius: 6px; border: 1px solid rgba(227, 178, 88, 0.22); }
+.cl-id { grid-area: id; display: grid; gap: 2px; min-width: 0; }
+.cl-id strong { font: 800 14px/1.2 var(--font-display); letter-spacing: 0.01em; text-transform: uppercase; color: var(--chalk); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-id small { display: flex; align-items: center; gap: 6px; color: var(--chalk-3); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-id small .flag { flex: none; }
+
+.cl-ovr { grid-area: ovr; display: grid; justify-items: center; min-width: 40px; padding: 3px 5px 4px; border: 1px solid rgba(227, 178, 88, 0.26); border-top: 2px solid rgba(227, 178, 88, 0.5); border-radius: 6px; background: rgba(8, 12, 21, 0.7); font: 900 17px/1 var(--font-display); color: var(--chalk); font-variant-numeric: tabular-nums; }
+.cl-ovr small { margin-top: 2px; font: 800 7.5px/1 var(--font-display); letter-spacing: 0.14em; color: var(--chalk-3); }
+.cl-ovr.is-high { color: var(--brass-hi); }
+.cl-ovr.is-elite { color: var(--brass-hi); text-shadow: 0 0 12px rgba(247, 219, 150, 0.4); }
+
+.cl-line { grid-area: line; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding-top: 7px; border-top: 1px solid rgba(236, 228, 208, 0.09); }
+.cl-cell { display: grid; gap: 2px; min-width: 0; }
+.cl-cell small { font: 700 8.5px/1 var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--chalk-3); }
+.cl-cell b { font: 900 14px/1 var(--font-display); color: var(--chalk); font-variant-numeric: tabular-nums; }
+.cl-cell:last-child b { color: var(--brass-hi); }
+
+.cl-cards { grid-area: cards; display: flex; gap: 3px; align-items: center; justify-content: flex-end; }
+.cl-cards i { display: grid; place-items: center; width: 18px; height: 22px; border-radius: 3px; font: 800 10px/1 var(--font-display); font-style: normal; color: #10131a; }
+.cl-cards i.is-y { background: #e8c53f; }
+.cl-cards i.is-r { background: #e0566a; color: #fff; }
+
+.cl-val { display: none; font: 800 13px/1 var(--font-display); color: var(--chalk-2); text-align: right; font-variant-numeric: tabular-nums; }
+.cl-sell { grid-area: sell; display: grid; justify-items: center; gap: 1px; min-height: 34px; padding: 4px 9px; font: 800 10px/1 var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--brass-hi); background: rgba(227, 178, 88, 0.1); border: 1px solid rgba(227, 178, 88, 0.42); border-radius: 6px; cursor: pointer; }
+.cl-sell small { font: 800 9.5px/1 var(--font-display); letter-spacing: 0.02em; color: var(--chalk-2); }
+.cl-sell:hover { background: rgba(227, 178, 88, 0.2); }
+.cl-sell:disabled { opacity: 0.4; cursor: not-allowed; }
+.cl-listed { grid-area: sell; font: 800 9.5px/1 var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--chalk-3); }
+
+/* ---------- wide screens: the reference's real table ---------- */
+@media (min-width: 900px) {
+  .cl-card {
+    grid-template-columns: 48px minmax(160px, 250px) 50px 72px 72px 72px 70px 64px 104px 128px;
+    grid-template-areas: "face id ovr apps goals ast cards avg val sell";
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 14px;
+  }
+  .cl-card .cl-face { width: 48px; height: 52px; }
+  .cl-line { display: contents; }
+  .cl-cell:nth-child(1) { grid-area: apps; }
+  .cl-cell:nth-child(2) { grid-area: goals; }
+  .cl-cell:nth-child(3) { grid-area: ast; }
+  .cl-cell:nth-child(4) { grid-area: avg; }
+  .cl-cell small { font-size: 8px; letter-spacing: 0.08em; }
+  .cl-cell b { font-size: 15px; }
+  .cl-cards { justify-content: center; }
+  .cl-val { display: block; grid-area: val; }
+  .cl-sell { min-height: 30px; padding: 3px 8px; }
+  .cl-id strong { font-size: 14.5px; }
+  .cl-ovr { min-width: 42px; }
+}

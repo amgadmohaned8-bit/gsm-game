@@ -177,41 +177,56 @@ export default function ClubPage() {
             <section key={g.key} className="tr-panel gx-cut" aria-label={g.label}>
               <h2 className="cl-group">{g.label} <span>{list.length}</span></h2>
               <ul className="tr-list">
-                {list.map((p) => (
-                  <li key={p.id}>
-                    {/* the whole row opens his statistics: the photo, the numbers, and what he has done this season */}
-                    <div
-                      className="tr-row cl-row cl-rowbtn"
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => setLook(p)}
-                      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setLook(p); } }}
-                      aria-label={`${p.name}, open his statistics`}
-                    >
-                      <span className="cl-face" aria-hidden="true"><PlayerPhoto player={p} /></span>
-                      <b className={`tr-rate ${p.rating >= 85 ? "is-elite" : p.rating >= 78 ? "is-high" : ""}`}>{p.rating}</b>
-                      <span className="tr-name">
-                        <strong><Flag code={p.nationality} />{p.name}</strong>
-                        <small>{p.position} · {p.age} · {p.nationality || "-"}</small>
-                        <small className="cl-stats">{form(p)}</small>
-                      </span>
-                      <span className="tr-val cl-val">{money(marketValue(p))}</span>
-                      {own ? (
-                        listedIds.has(p.id)
-                          ? <span className="tr-val">On sale</span>
-                          : <button type="button" className="tr-offer" onClick={(e) => { e.stopPropagation(); setSell(p); }}>Sell</button>
-                      ) : managed ? <span /> : (
-                        <button
-                          type="button"
-                          className="tr-offer"
-                          disabled={!window.open || squad.filter((x) => x.position === p.position).length - 1 < MIN_BY_POSITION[p.position]}
-                          title={squad.filter((x) => x.position === p.position).length - 1 < MIN_BY_POSITION[p.position] ? `${club.name} cannot sell their last ${p.position} players.` : undefined}
-                          onClick={(e) => { e.stopPropagation(); setBid(p); }}
-                        >Offer</button>
-                      )}
-                    </div>
-                  </li>
-                ))}
+                {list.map((p) => {
+                  const st = season.get(p.id);
+                  const keeper = p.position === "GK";
+                  const cells: [string, string][] = keeper
+                    ? [["Apps", String(st?.played ?? 0)], ["Conceded", String(st?.conceded ?? 0)], ["CS", String(st?.cleanSheets ?? 0)], ["Avg", st?.rating ? st.rating.toFixed(1) : "—"]]
+                    : [["Apps", String(st?.played ?? 0)], ["Goals", String(st?.goals ?? 0)], ["Ast", String(st?.assists ?? 0)], ["Avg", st?.rating ? st.rating.toFixed(1) : "—"]];
+                  const price = money(marketValue(p));
+                  return (
+                    <li key={p.id}>
+                      <div
+                        className="cl-card cl-rowbtn"
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setLook(p)}
+                        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setLook(p); } }}
+                        aria-label={`${p.name}, open his statistics`}
+                      >
+                        <span className="cl-face" aria-hidden="true"><PlayerPhoto player={p} /></span>
+                        <span className="cl-id">
+                          <strong>{p.name}</strong>
+                          <small><Flag code={p.nationality} />{keeper ? "GK" : p.position} · {p.age}</small>
+                        </span>
+                        <span className={`cl-ovr ${p.rating >= 85 ? "is-elite" : p.rating >= 78 ? "is-high" : ""}`}>{p.rating}<small>OVR</small></span>
+                        <span className="cl-line">
+                          {cells.map(([label, value]) => (
+                            <span key={label} className="cl-cell"><small>{label}</small><b>{value}</b></span>
+                          ))}
+                        </span>
+                        <span className="cl-cards" title={`${st?.yellow ?? 0} yellow, ${st?.red ?? 0} red this season`}>
+                          <i className="is-y">{st?.yellow ?? 0}</i>
+                          <i className="is-r">{st?.red ?? 0}</i>
+                        </span>
+                        <span className="cl-val">{price}</span>
+                        {own ? (
+                          listedIds.has(p.id)
+                            ? <span className="cl-listed">Listed</span>
+                            : <button type="button" className="cl-sell" onClick={(e) => { e.stopPropagation(); setSell(p); }}>Sell<small>{price}</small></button>
+                        ) : managed ? <span /> : (
+                          <button
+                            type="button"
+                            className="cl-sell"
+                            disabled={!window.open || squad.filter((x) => x.position === p.position).length - 1 < MIN_BY_POSITION[p.position]}
+                            title={squad.filter((x) => x.position === p.position).length - 1 < MIN_BY_POSITION[p.position] ? `${club.name} cannot sell their last ${p.position} players.` : undefined}
+                            onClick={(e) => { e.stopPropagation(); setBid(p); }}
+                          >Offer<small>{price}</small></button>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           );
