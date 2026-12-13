@@ -305,8 +305,67 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   const awayAvail = eligible(key.awayClub);
   const homeLu = lineupFor(key.homeClub, homeAvail, key.homeXi);
   const awayLu = lineupFor(key.awayClub, awayAvail, key.awayXi);
-  const homeWho = pickScorers(friendly ? homeLu.xi : homeAvail, homeGoals, `${seedKey}|h`, homeLu.xi, homePlay);
-  const awayWho = pickScorers(friendly ? awayLu.xi : awayAvail, awayGoals, `${seedKey}|a`, awayLu.xi, awayPlay);
+  /* ---- substitutions -------------------------------------------------------
+     An injured man makes way, and so does one sacrificed after a red card. The rate is the season
+     model's own: 1.5% for one player in one match, so a side is hurt in about one match in six and a
+     manager uses a change now and then rather than every week. Three at most, which is what a bench of
+     seven is for. */
+  const IN_MATCH_INJURY = 0.015;
+  const SUB_LIMIT = 3;
+  const forced: { minute: number; side: "home" | "away"; out: Player; why: "injury" | "red" }[] = [];
+  for (const inc of incidents) {
+    if (inc.card !== "red" || !inc.team) continue;
+    // the carded player is on the other side from the one that was fouled
+    const side: "home" | "away" = inc.team === "home" ? "away" : "home";
+    const lu = side === "home" ? homeLu : awayLu;
+    const sent = lu.xi.find((p) => p.id === inc.playerId);
+    const weakest = [...lu.xi]
+      .filter((p) => p.id !== sent?.id && p.position !== "GK")
+      .sort((a, b) => a.rating - b.rating)[0];
+    if (weakest) forced.push({ minute: inc.minute, side, out: weakest, why: "red" });
+  }
+  for (const side of friendly ? [] : (["home", "away"] as const)) {
+    const lu = side === "home" ? homeLu : awayLu;
+    for (const p of lu.xi) {
+      if (rng() >= IN_MATCH_INJURY) continue;
+      forced.push({ minute: 8 + Math.floor(rng() * 70), side, out: p, why: "injury" });
+      break;
+    }
+  }
+  const changed: Record<"home" | "away", Set<string>> = { home: new Set(), away: new Set() };
+  // the men who actually came on: they can score, a substitute left on the bench cannot
+  const cameOn: Record<"home" | "away", Player[]> = { home: [], away: [] };
+  for (const f of forced.sort((a, b) => a.minute - b.minute)) {
+    if (changed[f.side].size >= SUB_LIMIT * 2) continue;
+    const lu = f.side === "home" ? homeLu : awayLu;
+    if (changed[f.side].has(f.out.id)) continue;
+    const spare = lu.bench.filter((p) => !changed[f.side].has(p.id));
+    const on =
+      f.out.position === "GK"
+        ? spare.find((p) => p.position === "GK")
+        : spare.find((p) => p.position === f.out.position) ?? spare.find((p) => p.position !== "GK");
+    if (!on) continue;
+    changed[f.side].add(on.id);
+    changed[f.side].add(f.out.id);
+    events.push({
+      minute: f.minute,
+      type: "sub",
+      team: f.side,
+      player: on.name,
+      playerId: on.id,
+      out: f.out.name,
+      outId: f.out.id,
+      text:
+        f.why === "injury"
+          ? `${on.name} comes on for ${f.out.name}, who cannot carry on (${nameOfSide(f.side)}).`
+          : `${on.name} comes on for ${f.out.name} as ${nameOfSide(f.side)} reorganise after the red card.`,
+    });
+    cameOn[f.side].push(on);
+  }
+
+  // goals go to the eleven that played and to the substitutes who actually came on
+  const homeWho = pickScorers([...homeLu.xi, ...cameOn.home], homeGoals, `${seedKey}|h`, homeLu.xi, homePlay);
+  const awayWho = pickScorers([...awayLu.xi, ...cameOn.away], awayGoals, `${seedKey}|a`, awayLu.xi, awayPlay);
 
   const goalEvent = (team: "home" | "away", name: string, who: ReturnType<typeof pickScorers>[number] | undefined): MatchEvent => ({
     minute: 5 + Math.floor(rng() * 85),
@@ -362,61 +421,6 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
     events.push({ minute: 8 + Math.floor(vr() * 78), type: "disallowed", team: s, player: who?.name, playerId: who?.id, text: `Goal disallowed by VAR for ${why}${who ? `: ${who.name}` : ""} (${nameOfSide(s)}).` });
   }
 
-  /* ---- substitutions -------------------------------------------------------
-     An injured man makes way, and so does one sacrificed after a red card. The rate is the season
-     model's own: 1.5% for one player in one match, so a side is hurt in about one match in six and a
-     manager uses a change now and then rather than every week. Three at most, which is what a bench of
-     seven is for. */
-  const IN_MATCH_INJURY = 0.015;
-  const SUB_LIMIT = 3;
-  const forced: { minute: number; side: "home" | "away"; out: Player; why: "injury" | "red" }[] = [];
-  for (const inc of incidents) {
-    if (inc.card !== "red" || !inc.team) continue;
-    // the carded player is on the other side from the one that was fouled
-    const side: "home" | "away" = inc.team === "home" ? "away" : "home";
-    const lu = side === "home" ? homeLu : awayLu;
-    const sent = lu.xi.find((p) => p.id === inc.playerId);
-    const weakest = [...lu.xi]
-      .filter((p) => p.id !== sent?.id && p.position !== "GK")
-      .sort((a, b) => a.rating - b.rating)[0];
-    if (weakest) forced.push({ minute: inc.minute, side, out: weakest, why: "red" });
-  }
-  for (const side of friendly ? [] : (["home", "away"] as const)) {
-    const lu = side === "home" ? homeLu : awayLu;
-    for (const p of lu.xi) {
-      if (rng() >= IN_MATCH_INJURY) continue;
-      forced.push({ minute: 8 + Math.floor(rng() * 70), side, out: p, why: "injury" });
-      break;
-    }
-  }
-  const changed: Record<"home" | "away", Set<string>> = { home: new Set(), away: new Set() };
-  for (const f of forced.sort((a, b) => a.minute - b.minute)) {
-    if (changed[f.side].size >= SUB_LIMIT * 2) continue;
-    const lu = f.side === "home" ? homeLu : awayLu;
-    if (changed[f.side].has(f.out.id)) continue;
-    const spare = lu.bench.filter((p) => !changed[f.side].has(p.id));
-    const on =
-      f.out.position === "GK"
-        ? spare.find((p) => p.position === "GK")
-        : spare.find((p) => p.position === f.out.position) ?? spare.find((p) => p.position !== "GK");
-    if (!on) continue;
-    changed[f.side].add(on.id);
-    changed[f.side].add(f.out.id);
-    events.push({
-      minute: f.minute,
-      type: "sub",
-      team: f.side,
-      player: on.name,
-      playerId: on.id,
-      out: f.out.name,
-      outId: f.out.id,
-      text:
-        f.why === "injury"
-          ? `${on.name} comes on for ${f.out.name}, who cannot carry on (${nameOfSide(f.side)}).`
-          : `${on.name} comes on for ${f.out.name} as ${nameOfSide(f.side)} reorganise after the red card.`,
-    });
-  }
-
   events.sort((a, b) => a.minute - b.minute);
 
   events.push({
@@ -430,4 +434,4 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   });
 
   return { home_score: homeGoals, away_score: awayGoals, events };
-    }
+}
