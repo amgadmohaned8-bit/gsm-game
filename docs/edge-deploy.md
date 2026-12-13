@@ -1,0 +1,43 @@
+# Deploying an Edge Function without the Supabase CLI
+
+There is no CLI in this environment, and the repo has no workflow that ships functions, so a
+function goes out through the Management API directly. It is the same request the CLI makes.
+
+## The shape of it
+
+`POST https://api.supabase.com/v1/projects/<ref>/functions/deploy?slug=<slug>` with
+`Authorization: Bearer <management token>` and `multipart/form-data`:
+
+- one part named `metadata` holding the JSON
+  `{"entrypoint_path":"index.ts","name":"<slug>","verify_jwt":true}`
+- one `file` part per source file, the part's filename being the path inside the function
+
+Keep `verify_jwt` the same as the deployed version or the browser's calls start failing.
+
+## The thing that costs an hour
+
+**The entrypoint must be `index.ts` at the root of the source.** A part named
+`functions/play-caf/index.ts` is rejected with `Entrypoint path does not exist`, because the
+API unpacks the parts into a folder and looks for `index.ts` in it.
+
+Our functions import the shared engine as `../_shared/...`, which points one level above that
+folder, so for the upload only:
+
+1. copy the function's `index.ts` to a temp folder as `index.ts`,
+2. rewrite `"../_shared/` to `"./_shared/` in that copy,
+3. copy `supabase/functions/_shared` into the same temp folder,
+4. upload those files, each named by its path inside the temp folder (`index.ts`,
+   `_shared/src/lib/football/continental.ts`, ...).
+
+The repo keeps the real `../_shared` paths. Run `node scripts/build-edge.mjs` first so the
+shared tree matches `lib/` exactly, and commit that if it changed.
+
+## Proving it, not assuming it
+
+- `GET /v1/projects/<ref>/functions` → the new `version` and `status: ACTIVE`.
+- `GET /v1/projects/<ref>/functions/<slug>/body` → the eszip bundle. The source text is in
+  there, so search the bytes for a string only the new version contains.
+- Call the deployed function with the project's publishable key (it is in the client bundle,
+  `sb_publishable_...`) and a body it will refuse. A `401 {"error":"Sign in first."}` is the
+  function's own line: the module loaded, its imports resolved and the handler ran. A broken
+  bundle answers with a boot error instead.
