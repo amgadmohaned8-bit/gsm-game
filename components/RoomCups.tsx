@@ -29,7 +29,9 @@ const clubOf = (id: string) => allClubs.find((c) => c.id === id);
 type Manager = { manager_name?: string | null; selected_club: string; selected_league: string; room_id?: string | null };
 type Played = { tie: SharedTie; result: { home_score: number; away_score: number; pens_home: number | null; pens_away: number | null; winner: string; events?: unknown[] } };
 
-export default function RoomCups() {
+type Props = { open: boolean; onOpenChange: (open: boolean) => void };
+
+export default function RoomCups({ open, onOpenChange }: Props) {
   const { ctx } = useTransfers();
   const [manager, setManager] = useState<Manager | null>(null);
   const [season, setSeason] = useState("");
@@ -38,7 +40,6 @@ export default function RoomCups() {
   const [error, setError] = useState("");
   const [sheet, setSheet] = useState<{ squad: ReturnType<typeof squadOf>; fitness: Record<string, number>; tie: SharedTie; compId: string } | null>(null);
   const [playing, setPlaying] = useState<Played | null>(null);
-  const [open, setOpen] = useState(false);
 
   const myClub = manager?.selected_club ?? "";
   const roomId = manager?.room_id ?? null;
@@ -109,22 +110,16 @@ export default function RoomCups() {
 
   if (!roomId) return null;
 
-  const live = Object.values(comps).some((c) => (c?.competition?.status ?? "open") !== "open");
 
   return (
     <>
-      <button type="button" className="af-open" onClick={() => setOpen(true)}>
-        <span>Your room&rsquo;s cups</span>
-        <small>{live ? "Played together by everyone in the room" : "The African cups open when last season finishes · the Super Cup opens at the halfway point"}</small>
-      </button>
-
       {open && (
       <div className="af-room-modal" role="dialog" aria-modal="true" aria-label="African competitions">
     <section className="af-room">
       <header className="af-room-head">
         <h2>The room&rsquo;s cups</h2>
         <p>Your room plays these together · {season ? seasonLabel(season) : ""}</p>
-        <button type="button" className="af-close" onClick={() => setOpen(false)} aria-label="Close">×</button>
+        <button type="button" className="af-close" onClick={() => onOpenChange(false)} aria-label="Close">×</button>
       </header>
 
       {error && <p className="af-error" role="alert">{error}</p>}

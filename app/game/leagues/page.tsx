@@ -19,6 +19,8 @@ import "@/app/game/scale.css";
 export default function LeaguesPage() {
   const router = useRouter();
   const [mode, setMode] = useState<"leagues" | "cups">("leagues");
+  /** the room's own cups, in a panel over the picker */
+  const [roomOpen, setRoomOpen] = useState(false);
   // Africa is the Egyptian league's competition: a career in another league never sees those cards
   const [careerLeague, setCareerLeague] = useState("");
   const showAfrican = !careerLeague || careerLeague === "egyptian-premier-league";
@@ -129,10 +131,16 @@ export default function LeaguesPage() {
       <section className="lg-stage">
         <div className="lg-title">
           <h1>{mode === "cups" ? "Continental cups" : "Pick your league"}</h1>
-          <div className="lg-mode" role="tablist" aria-label="Competition type">
-            {(["leagues", "cups"] as const).map((m) => (
-              <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setCenterIndex(0); }}>{m === "leagues" ? "Leagues" : "Cups"}</button>
-            ))}
+          <div className="lg-tabs">
+            <div className="lg-mode" role="tablist" aria-label="Competition type">
+              {(["leagues", "cups"] as const).map((m) => (
+                <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setCenterIndex(0); }}>{m === "leagues" ? "Leagues" : "Cups"}</button>
+              ))}
+            </div>
+            {/* the room's cups live beside the tabs, where nothing can cover them */}
+            {mode === "cups" && (
+              <button type="button" className="lg-room" onClick={() => setRoomOpen(true)}>Your room&rsquo;s cups</button>
+            )}
           </div>
           <p>{mode === "cups" ? "Play a continental cup on its own: pick the Egyptian clubs you want in it, then choose your club from the 16. Finish top 4 in the Egyptian league and you qualify automatically too." : adding ? "Adding a league to your career. The leagues you already run stay as they are, and you can switch between them from your manager page." : "Tap a league or use the arrow keys. Your whole career plays out in the one you choose."}</p>
         </div>
@@ -209,9 +217,9 @@ export default function LeaguesPage() {
         <p className="lg-fit-blurb">{currentLeague.blurb}</p>
       </section>
 
-      {mode === "cups" && <RoomCups />}
+      {mode === "cups" && <RoomCups open={roomOpen} onOpenChange={setRoomOpen} />}
 
-      <footer className="lg-bar">
+      <footer className={`lg-bar${roomOpen ? " is-under-panel" : ""}`}>
         <div className="lg-bar-pick">
           <span className="lg-bar-dot" />
           <div>

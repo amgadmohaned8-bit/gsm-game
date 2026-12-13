@@ -84,7 +84,7 @@
   .lg { overflow: visible; overflow-x: clip; }
   .lg-stage { justify-content: flex-start; padding-inline: 0; gap: 20px; }
   .lg-title { padding-inline: 20px; } .lg-title h1 { font-size: 38px; } .lg-title p { font-size: 14px; } .lg-stage { gap: 12px; }
-  .lg-rail { height: clamp(330px, 44svh, 420px); overflow-x: auto; scroll-snap-type: x mandatory; padding: 14px 20px 18px; gap: 14px; scrollbar-width: none; }
+  .lg-rail { height: clamp(150px, 44svh, 420px); overflow-x: auto; scroll-snap-type: x mandatory; padding: 14px 20px 18px; gap: 14px; scrollbar-width: none; }
   .lg-rail::-webkit-scrollbar { display: none; }
   .lg-card { flex: 0 0 min(78vw, 340px); scroll-snap-align: center; }
   .lg-card.is-active { flex-grow: 0; transform: none; }
@@ -101,6 +101,12 @@
   .lg-stage { padding-bottom: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .lg-beams i { animation: none; } .lg-card, .lg-disc, .lg-mark, .lg-aura { transition: none; } }
+
+.lg-tabs { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lg-room { min-height: 42px; padding: 0 18px; border: 1px solid var(--line-2); background: rgba(8,12,22,.6); color: var(--chalk-2); font: 800 13px var(--font-text), sans-serif; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; backdrop-filter: blur(10px); }
+.lg-room:hover { color: var(--brass-hi); border-color: var(--brass); }
+.lg-room:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.lg-bar.is-under-panel { visibility: hidden; }
 
 .lg-mode { display: inline-flex; width: fit-content; border: 1px solid var(--line-2); background: rgba(8,12,22,.6); backdrop-filter: blur(10px); }
 .lg-mode button { min-height: 42px; padding: 0 22px; border: 0; background: transparent; color: var(--chalk-2); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; font-size: 13px; transition: background .2s, color .2s; }
