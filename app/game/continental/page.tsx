@@ -106,6 +106,8 @@ export default function ContinentalPage() {
           router.replace("/game/dashboard");
           return;
         }
+        // a standalone Super Cup is its own competition: fall back to it when the career qualifies for nothing
+        if (!found && superSetup) found = superSetup;
 
         if (cancelled) return;
         setUserId(user.id);
