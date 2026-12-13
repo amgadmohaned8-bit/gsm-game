@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { useTransfers } from "@/lib/football/useTransfers";
@@ -26,22 +26,37 @@ import Icon from "@/components/Icon";
 import "./bank.css";
 import "@/app/game/scale.css";
 
-/** numbers roll up to their value (instant if motion is reduced) */
-function useCount(target: number, duration = 1000) {
+/** Numbers roll up to their value, and only between two numbers that were both true.
+    The first real balance is painted at once rather than counted to: counting from zero
+    walked the figure through values he never had, and he read one of them as money gone. */
+function useCount(target: number, ready: boolean, duration = 700) {
   const [v, setV] = useState(0);
+  const shown = useRef(0);
+  const first = useRef(true);
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setV(target);
+    if (!ready) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (first.current || reduced) {
+      first.current = false;
+      shown.current = target;
+      setV(target);
+      return;
+    }
     let frame = 0;
     let start = 0;
+    const from = shown.current;
     const tick = (t: number) => {
       if (!start) start = t;
       const p = Math.min(1, (t - start) / duration);
-      setV(target * (1 - Math.pow(1 - p, 4)));
+      const eased = 1 - Math.pow(1 - p, 4);
+      shown.current = from + (target - from) * eased;
+      setV(shown.current);
       if (p < 1) frame = requestAnimationFrame(tick);
+      else shown.current = target;
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [target, duration]);
+  }, [target, ready, duration]);
   return v;
 }
 
@@ -63,7 +78,7 @@ export default function BankPage() {
   const { ctx, loading, error, reload } = useTransfers();
   const [modal, setModal] = useState<null | { kind: "loan" } | { kind: "repay" | "move"; loan: Loan }>(null);
 
-  const balance = useCount(ctx?.balanceM ?? 0);
+  const balance = useCount(ctx?.balanceM ?? 0, Boolean(ctx));
 
   if (loading) {
     return (

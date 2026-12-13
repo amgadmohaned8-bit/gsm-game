@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { GAME_BACK, gameBackFallback } from "@/lib/gameBack";
+import { readViewMode } from "@/components/viewMode";
 
 
 // The game is designed as a 720-tall stage. A phone held sideways gets that stage at the
@@ -36,21 +37,38 @@ function safeInsets(): Insets {
   return out;
 }
 
+/** the design box for a viewport of this shape: a short one gets a shorter box, so the
+    type is never scaled down below the size it was drawn at */
+function stageBox(vw: number, vh: number) {
+  const h = Math.max(STAGE_MIN_H, Math.min(STAGE_MAX_H, Math.round(vh / 1.25)));
+  const w = (h * vw) / vh;
+  return { w, h, scale: Math.min(vw / w, vh / h) };
+}
+
 function pickLayout(): Layout {
   const pad = safeInsets();
   const vw = Math.max(1, window.innerWidth - pad.l - pad.r);
   const vh = Math.max(1, window.innerHeight - pad.t - pad.b);
+  const upright = vw < vh;
 
-  // an upright screen: the same document, drawn in a box the shape of the screen. The page is
-  // never moved between the frame and the window, because that swap reloads it and a reload
-  // in the middle of a match throws the player out of the match.
-  if (vw < vh) return { kind: "frame", w: vw, h: vh, scale: 1, rotate: false };
+  // what he asked for from the header; "auto" follows the phone. A locked phone never
+  // turns, so the stage turns itself instead.
+  const mode = readViewMode();
+  const wantLandscape = mode === "landscape" ? true : mode === "portrait" ? false : !upright;
 
-  // a short viewport (a small phone in landscape) gets a shorter design box, so
-  // the type is never scaled down below the size it was drawn at
-  const h = Math.max(STAGE_MIN_H, Math.min(STAGE_MAX_H, Math.round(vh / 1.25)));
-  const w = (h * vw) / vh;
-  return { kind: "frame", w, h, scale: Math.min(vw / w, vh / h), rotate: false };
+  // the page is never moved between the frame and the window: that swap reloads it, and a
+  // reload in the middle of a match throws the player out of the match.
+  if (wantLandscape === !upright) {
+    // the phone is already the shape he wants: draw it straight
+    if (!wantLandscape) return { kind: "frame", w: vw, h: vh, scale: 1, rotate: false };
+    return { kind: "frame", ...stageBox(vw, vh), rotate: false };
+  }
+
+  // the phone is the other way round: draw the shape he wants, turned to fit this screen
+  const lw = vh;
+  const lh = vw;
+  const box = wantLandscape ? stageBox(lw, lh) : { w: lw, h: lh, scale: 1 };
+  return { kind: "frame", w: box.w, h: box.h, scale: Math.min(vw / box.h, vh / box.w), rotate: true };
 }
 
 export default function StageFrame({ children }: { children: ReactNode }) {
@@ -113,6 +131,14 @@ export default function StageFrame({ children }: { children: ReactNode }) {
     window.addEventListener("popstate", settle);
     window.addEventListener("orientationchange", settle);
     window.visualViewport?.addEventListener("resize", settle);
+    // the header's orientation control asks the stage for the other shape
+    const onView = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      const data = event.data as { type?: string } | null;
+      if (data?.type !== "gsm-view") return;
+      settle();
+    };
+    window.addEventListener("message", onView);
     return () => {
       timers.forEach(window.clearTimeout);
       resizeCurrent.current = () => {};
@@ -121,6 +147,7 @@ export default function StageFrame({ children }: { children: ReactNode }) {
       window.removeEventListener("popstate", settle);
       window.removeEventListener("orientationchange", settle);
       window.visualViewport?.removeEventListener("resize", settle);
+      window.removeEventListener("message", onView);
     };
   }, []);
 
