@@ -2633,6 +2633,7 @@ export const PHOTO_FILES: string[] = [
  "tapelo-xoki-orlando-pirates.webp",
  "taras-romanczuk-jagiellonia.webp",
  "tarek-bousseder-cr-belouizdad.webp",
+ "tarek-hamed-zamalek.png",
  "tarek-yehia-zamalek.png",
  "targett-hull-city.webp",
  "tarik-muharemovic-leeds-united-2026-27-portrait-footylogos.png",
