@@ -126,6 +126,14 @@ const PINNED: Record<string, string | null> = {
   "mk-1417": null,
   "mk-1457": null,
 
+  // Raul: the matcher hands him public/players/raul-asencio-real-madrid.webp, which is the
+  // current Real Madrid defender Raul Asencio, not the legend. No picture yet, so a blank card.
+  "mk-1424": null,
+
+  // Ahmed El-Mohamady: the file is written with the "El-" the market record keeps, so pin it
+  // rather than leave him to the word match.
+  "mk-1394": "ahmed-el-mohamady-hull-city.png",
+
   // two more legends, same reason: the picture carries the club they really played for
   "mk-1343": "mido-zamalek.png",
   "mk-1366": "hassan-shehata-zamalek.png",

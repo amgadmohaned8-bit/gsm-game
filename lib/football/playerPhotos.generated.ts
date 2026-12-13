@@ -89,6 +89,7 @@ export const PHOTO_FILES: string[] = [
  "ahmed-eid-al-ahly.png",
  "ahmed-el-armouty-al-masry.png",
  "ahmed-el-kass-zamalek.png",
+ "ahmed-el-mohamady-hull-city.png",
  "ahmed-el-shenawy-pyramids.png",
  "ahmed-el-shimi-wadi-degla.webp",
  "ahmed-farouk-wadi-degla.webp",
