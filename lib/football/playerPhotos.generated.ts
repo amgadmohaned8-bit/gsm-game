@@ -1998,6 +1998,7 @@ export const PHOTO_FILES: string[] = [
  "mohamed-drager-esperance-tunis.webp",
  "mohamed-el-gabbas-pyramids.png",
  "mohamed-el-sayed-zamalek.webp",
+ "mohamed-elneny-arsenal.png",
  "mohamed-fadl-al-ahly.png",
  "mohamed-gherbi-usm-alger.webp",
  "mohamed-hamdy-pyramids.png",
