@@ -203,7 +203,7 @@ export default function SettingsPage() {
             <span>
               <strong>Kickoff alerts</strong>
               <small>
-                {perm === "granted" ? "On. You hear when a matchday is ready, when the transfer market refreshes and when your club needs you. In the installed app they arrive even when the game is closed." : perm === "denied" ? "Blocked in your browser. Allow notifications for this site in the browser's site settings, then come back." : perm === "none" ? "This browser does not support notifications." : "Off. Turn them on to hear when a matchday kicks off."}
+                {perm === "granted" ? `On. You hear when a matchday is ready, when the transfer market refreshes and when your club needs you. ${alertMode() === "app" ? "They arrive even when the game is closed." : "In a browser they only arrive while this page is open."}` : perm === "denied" ? "Blocked in your browser. Allow notifications for this site in the browser's site settings, then come back." : perm === "none" ? "This browser does not support notifications." : "Off. Turn them on to hear when a matchday kicks off."}
               </small>
             </span>
             {perm === "default" && <button type="button" className="st-btn" onClick={alerts}>Turn on</button>}

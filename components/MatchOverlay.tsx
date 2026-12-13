@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { KICKOFF_CLOCK } from "@/lib/football/schedule";
 import { allClubs as clubs, leagueOfClub } from "@/lib/football/leagueClubs";
 import type { MatchEvent, PlayedLineup } from "@/lib/football/matchSim";
 import { egyptStudioScript, pick, studioScript, type Line } from "@/lib/football/commentary";
@@ -193,7 +194,7 @@ function Studio({ homeClub, awayClub, myClub, label = "Today's match", press, te
             {away && <img src={away.logo} alt="" />}
           </div>
           <p><span>{home?.name}</span><span>{away?.name}</span></p>
-          <em>LIVE · 8:00 PM</em>
+          <em>LIVE · {KICKOFF_CLOCK}</em>
         </div>
         <div className="bc-live" aria-hidden="true"><i /> LIVE</div>
         {egypt && <p className="bc-guests" dir="rtl" lang="ar">في الاستوديو: سيف زاهر · إبراهيم عبد الجواد</p>}
