@@ -112,6 +112,7 @@ const PINNED: Record<string, string | null> = {
   // two more legends, same reason: the picture carries the club they really played for
   "mk-1343": "mido-zamalek.png",
   "mk-1366": "hassan-shehata-zamalek.png",
+  "mk-1349": "hazem-emam-zamalek.png",
 };
 
 /** the picture of a player, or null when there is none */

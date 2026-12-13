@@ -1095,6 +1095,7 @@ export const PHOTO_FILES: string[] = [
  "havertz-arsenal.webp",
  "hayden-hackney-everton-2026-27-portrait-footylogos.png",
  "haytam-manaout-rs-berkane.webp",
+ "hazem-emam-zamalek.png",
  "hazem-mastouri-esperance-tunis.webp",
  "heaven-manchester-united.webp",
  "hector-bellerin-real-betis.webp",
