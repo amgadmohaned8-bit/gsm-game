@@ -134,6 +134,15 @@ const PINNED: Record<string, string | null> = {
   // rather than leave him to the word match.
   "mk-1394": "ahmed-el-mohamady-hull-city.png",
 
+  // the legends filled on the night of 2026-12-13: pinned by id so a later file with a similar
+  // name cannot move them off the man they were cut for
+  "mk-1345": "ahmed-faras-far-rabat.png",
+  "mk-1405": "mbark-boussoufa-anzhi.png",
+  "mk-1352": "mustapha-hadji-deportivo.png",
+  "mk-1403": "rafik-saifi-troyes.png",
+  "mk-1398": "younis-mahmoud-al-gharafa.png",
+  "mk-1425": "steven-gerrard-liverpool.png",
+
   // two more legends, same reason: the picture carries the club they really played for
   "mk-1343": "mido-zamalek.png",
   "mk-1366": "hassan-shehata-zamalek.png",
