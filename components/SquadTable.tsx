@@ -50,7 +50,6 @@ export default function SquadTable({ squad, stats, onOpen, value, action, groups
             <div className="cl-head" aria-hidden="true">
               <span className="cl-h-face" />
               <span className="cl-h-name">Player</span>
-              <span className="cl-h-ovr">Ovr</span>
               {heads.map(([key, label]) => <span key={key} className={`cl-h-num cl-h-${key}`}>{label}</span>)}
               <span className="cl-h-val">Value</span>
               <span className="cl-h-gap" />
@@ -73,14 +72,16 @@ export default function SquadTable({ squad, stats, onOpen, value, action, groups
                       onClick={() => onOpen(p)}
                       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(p); } }}
                     >
-                      <span className="cl-face" aria-hidden="true"><PlayerPhoto player={p} /></span>
+                      <span className="cl-face">
+                        <span className="cl-face-img" aria-hidden="true"><PlayerPhoto player={p} /></span>
+                        <span
+                          className={`cl-ovr ${p.rating >= 85 ? "is-elite" : p.rating >= 78 ? "is-high" : ""}`}
+                          aria-label={`${p.rating} overall`}
+                        >{p.rating}</span>
+                      </span>
                       <span className="cl-id">
                         <strong>{p.name}</strong>
                         <small><Flag code={p.nationality} />{p.position} · {p.age}</small>
-                      </span>
-                      <span className={`cl-ovr ${p.rating >= 85 ? "is-elite" : p.rating >= 78 ? "is-high" : ""}`}>
-                        {p.rating}
-                        <small>OVR</small>
                       </span>
                       <span className="cl-nums">
                         {cells.map(([key, num]) => (

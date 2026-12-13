@@ -35,7 +35,7 @@
 .cl-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: center; column-gap: 0; padding: 0 14px; }
 .cl-head { padding-top: 7px; padding-bottom: 6px; border-bottom: 1px solid rgba(236, 228, 208, 0.07); font: 800 8.5px/1 var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--chalk-3); }
 /* on a phone the header belongs to the second line: five labels for the five numbers */
-.cl-head .cl-h-face, .cl-head .cl-h-name, .cl-head .cl-h-ovr, .cl-head .cl-h-val, .cl-head .cl-h-gap, .cl-head .cl-h-act { display: none; }
+.cl-head .cl-h-face, .cl-head .cl-h-name, .cl-head .cl-h-val, .cl-head .cl-h-gap, .cl-head .cl-h-act { display: none; }
 .cl-head .cl-h-num { text-align: center; }
 .cl-gap { display: none; }
 
@@ -43,7 +43,7 @@
 .cl-rows li + li .cl-row { border-top: 1px solid rgba(236, 228, 208, 0.055); }
 
 .cl-row {
-  grid-template-areas: "face id id id id ovr" "apps goals ast cards avg act";
+  grid-template-areas: "face id id id id id" "apps goals ast cards avg act";
   row-gap: 7px;
   padding: 9px 14px 10px;
   cursor: pointer;
@@ -52,19 +52,19 @@
 .cl-row:hover { background: rgba(247, 219, 150, 0.045); }
 .cl-row:focus-visible { outline: 2px solid var(--brass-hi); outline-offset: -2px; }
 
-.cl-face { grid-area: face; position: relative; display: block; width: 34px; height: 40px; overflow: hidden; border-radius: 4px; border: 1px solid rgba(236, 228, 208, 0.13); background: linear-gradient(170deg, #1b2233, #0a0f19); }
-.cl-face .pf, .cl-face .pp { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; border: 0; border-radius: 0; }
+.cl-face { grid-area: face; position: relative; display: block; width: 34px; height: 40px; }
+.cl-face-img { position: absolute; inset: 0; display: block; overflow: hidden; border-radius: 4px; border: 1px solid rgba(236, 228, 208, 0.13); background: linear-gradient(170deg, #1b2233, #0a0f19); }
+.cl-face-img .pf, .cl-face-img .pp { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; border: 0; border-radius: 0; }
 
 .cl-id { grid-area: id; display: grid; gap: 3px; min-width: 0; }
 .cl-id strong { font: 800 13.5px/1.15 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; color: var(--chalk); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cl-id small { display: flex; align-items: center; gap: 6px; color: var(--chalk-3); font-size: 10.5px; white-space: nowrap; }
 .cl-id small .flag { flex: none; }
 
-/* the rating is the one brass numeral on the row, so it leads without a box to fight with */
-.cl-ovr { grid-area: ovr; display: grid; justify-items: center; gap: 1px; font: 900 17px/1 var(--font-display); color: var(--chalk); font-variant-numeric: tabular-nums; }
-.cl-ovr small { font: 800 6.5px/1 var(--font-display); letter-spacing: 0.14em; color: var(--chalk-3); }
-.cl-ovr.is-high { color: var(--brass-hi); }
-.cl-ovr.is-elite { color: var(--brass-hi); text-shadow: 0 0 14px rgba(247, 219, 150, 0.45); }
+/* the rating rides on the portrait's bottom edge: small, but the one brass numeral on the row */
+.cl-ovr { position: absolute; right: -2px; bottom: -4px; z-index: 1; display: grid; place-items: center; min-width: 21px; padding: 1px 4px 2px; border-radius: 3px; border: 1px solid rgba(227, 178, 88, 0.5); background: #0a0f19; box-shadow: 0 2px 7px rgba(0, 0, 0, 0.6); font: 900 10.5px/1 var(--font-display); color: var(--chalk); font-variant-numeric: tabular-nums; }
+.cl-ovr.is-high { color: var(--brass-hi); border-color: rgba(227, 178, 88, 0.7); }
+.cl-ovr.is-elite { color: var(--brass-hi); border-color: var(--brass-hi); text-shadow: 0 0 10px rgba(247, 219, 150, 0.55); }
 
 .cl-nums { display: contents; }
 .cl-cell { display: grid; justify-items: center; min-width: 0; }
@@ -104,14 +104,13 @@
   .cl-band { padding: 11px 16px 10px; }
   .cl-head,
   .cl-row {
-    grid-template-columns: 42px minmax(180px, 340px) 50px minmax(50px, 68px) minmax(50px, 68px) minmax(50px, 68px) minmax(56px, 76px) minmax(50px, 68px) minmax(96px, 120px) minmax(0, 1fr) 104px;
-    grid-template-areas: "face name ovr apps goals ast cards avg val gap act";
+    grid-template-columns: 42px minmax(180px, 340px) minmax(50px, 68px) minmax(50px, 68px) minmax(50px, 68px) minmax(56px, 76px) minmax(50px, 68px) minmax(96px, 120px) minmax(0, 1fr) 104px;
+    grid-template-areas: "face name apps goals ast cards avg val gap act";
     column-gap: 9px;
   }
-  .cl-row { grid-template-areas: "face id ovr apps goals ast cards avg val gap act"; row-gap: 0; min-height: 46px; padding: 4px 16px; }
+  .cl-row { grid-template-areas: "face id apps goals ast cards avg val gap act"; row-gap: 0; min-height: 48px; padding: 4px 16px; }
   .cl-head { padding-left: 16px; padding-right: 16px; }
   .cl-head .cl-h-name { display: block; grid-area: name; text-align: left; }
-  .cl-head .cl-h-ovr { display: block; grid-area: ovr; text-align: center; }
   .cl-head .cl-h-val { display: block; grid-area: val; text-align: right; }
   .cl-head .cl-h-num { text-align: right; }
   .cl-head .cl-h-apps { grid-area: apps; }
@@ -122,13 +121,10 @@
   .cl-gap { display: block; grid-area: gap; }
   .cl-face { width: 34px; height: 40px; }
   .cl-id strong { font-size: 14px; }
-  .cl-ovr small { display: none; }
   .cl-cell { justify-items: end; }
   .cl-cell b { font-size: 13.5px; }
   .cl-cell.is-cards { justify-items: end; }
   .cl-cards { justify-content: flex-end; }
-  .cl-cell.is-ovr,
-  .cl-ovr { justify-items: center; }
   .cl-val { display: block; }
   .cl-act { justify-content: flex-end; }
   .cl-sell { flex-direction: row; align-items: baseline; gap: 6px; padding: 5px 9px; }
