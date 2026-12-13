@@ -1,6 +1,7 @@
 "use client";
 
 import { leaveCurrentRoom } from "@/lib/football/careers";
+import { boardStart } from "@/lib/football/careers";
 import { resetCareerData } from "@/lib/football/careerReset";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -44,7 +45,8 @@ export default function SackedPage() {
         .eq("user_id", auth.user.id)
         .eq("league_id", lg)
         .eq("season", s);
-      const r = evaluateBoard((rows ?? []) as BoardMatch[], c.selected_club, c.club_appointed_at);
+      const start = await boardStart(supabase, auth.user.id, c.club_appointed_at);
+      const r = evaluateBoard((rows ?? []) as BoardMatch[], c.selected_club, start);
       if (cancelled) return;
       if (!r.sacked) return router.replace("/game/dashboard");
       setUserId(auth.user.id);

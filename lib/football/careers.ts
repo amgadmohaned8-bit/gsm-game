@@ -60,13 +60,35 @@ export async function switchCareer(client: SupabaseClient, userId: string, activ
   if (error) throw error;
 }
 
-/** Saves the current career (and its room) before the manager picks another league. */
-export async function stashCareer(client: SupabaseClient, userId: string, active: Active) {
+/** Saves the current career (and its room) before the manager picks another league. */export async function stashCareer(client: SupabaseClient, userId: string, active: Active) {
   const league = active.selected_league || "premier-league";
   if (!active.selected_club) return;
   await client
     .from("manager_careers")
     .upsert({ user_id: userId, league_id: league, club_id: active.selected_club, room_id: active.room_id ?? null, appointed_at: active.club_appointed_at ?? new Date().toISOString() }, { onConflict: "user_id,league_id" });
+}
+
+/**
+ * When his time at the club he manages now really began.
+ *
+ * club_appointed_at is written every time someone joins a room, so a manager who re-enters
+ * the room he already runs gets a fresh date and his board forgets every match before it.
+ * The room membership keeps the original join, so the earlier of the two is the real start.
+ */
+export async function boardStart(client: SupabaseClient, userId: string, appointedAt?: string | null): Promise<string | null> {
+  const appointed = appointedAt ?? null;
+  try {
+    const { data } = await client.from("manager_contracts").select("room_id").eq("user_id", userId).maybeSingle();
+    const roomId = (data as { room_id?: string | null } | null)?.room_id ?? null;
+    if (!roomId) return appointed;
+    const { data: member } = await client.from("room_members").select("joined_at").eq("room_id", roomId).eq("user_id", userId).maybeSingle();
+    const joined = (member as { joined_at?: string | null } | null)?.joined_at ?? null;
+    if (!joined) return appointed;
+    if (!appointed) return joined;
+    return new Date(joined).getTime() <= new Date(appointed).getTime() ? joined : appointed;
+  } catch {
+    return appointed;
+  }
 }
 
 type M = { league_id?: string | null; season: string; home_club: string; away_club: string; home_score: number | null; away_score: number | null; status: string };

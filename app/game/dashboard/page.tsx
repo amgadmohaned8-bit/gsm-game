@@ -27,6 +27,7 @@ import PresidentTalkPanel from "@/components/president-chat/PresidentTalkPanel";
 import { presidentFacts, type PresMatch } from "@/lib/football/presidentTalk";
 import type { Quote } from "@/lib/football/press";
 import { syncCareers } from "@/lib/football/careers";
+import { boardStart } from "@/lib/football/careers";
 import { isCafCup } from "@/lib/football/africa";
 import { qualifyFromLeague } from "@/lib/football/continental";
 import { qualifyFromEurope, isEuroComp } from "@/lib/football/europe";
@@ -260,7 +261,8 @@ export default function DashboardPage() {
           seasonMatches = (matchData ?? []) as PresMatch[];
 
           // the board has the last word: a sacked manager goes to the offers
-          if (evaluateBoard((matchData ?? []) as never[], data.selected_club, (data as { club_appointed_at?: string | null }).club_appointed_at).sacked) {
+          const boardFrom = await boardStart(supabase, authData.user.id, (data as { club_appointed_at?: string | null }).club_appointed_at);
+          if (evaluateBoard((matchData ?? []) as never[], data.selected_club, boardFrom).sacked) {
             router.replace("/game/sacked");
             return;
           }

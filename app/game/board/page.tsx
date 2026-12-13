@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { activeSeason, seasonLabel } from "@/lib/football/season";
 import { evaluateBoard, type BoardMatch, type BoardReport } from "@/lib/football/board";
+import { boardStart } from "@/lib/football/careers";
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
 import "./board.css";
@@ -53,7 +54,8 @@ export default function BoardPage() {
         .eq("user_id", auth.user.id)
         .eq("league_id", league)
         .eq("season", s);
-      const r = evaluateBoard((rows ?? []) as BoardMatch[], c.selected_club, c.club_appointed_at);
+      const start = await boardStart(supabase, auth.user.id, c.club_appointed_at);
+      const r = evaluateBoard((rows ?? []) as BoardMatch[], c.selected_club, start);
       if (cancelled) return;
       if (r.sacked) return router.replace("/game/sacked");
       setClub(c.selected_club);

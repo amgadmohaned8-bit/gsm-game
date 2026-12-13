@@ -5,6 +5,7 @@ import { alertState, askAlerts } from "@/lib/notify";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { boardStart } from "@/lib/football/careers";
 import { loadDeductions } from "@/lib/football/bank";
 import { loadRoomPoints } from "@/lib/football/fifa";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
@@ -529,7 +530,8 @@ export default function FixturesPage() {
         setMatches(fresh);
         void tellFriend(played, fresh);
         // the board has the last word after every result
-        if (evaluateBoard(fresh as unknown as BoardMatch[], manager.selected_club, (manager as { club_appointed_at?: string | null }).club_appointed_at).sacked) {
+        const boardFrom = await boardStart(supabase, userId, (manager as { club_appointed_at?: string | null }).club_appointed_at);
+        if (evaluateBoard(fresh as unknown as BoardMatch[], manager.selected_club, boardFrom).sacked) {
           router.replace("/game/sacked");
         }
       } catch {

@@ -148,7 +148,11 @@ begin
   insert into public.room_members (room_id, user_id, club_id) values (r.id, auth.uid(), p_club)
     on conflict (room_id, user_id) do update set club_id = excluded.club_id;
   update public.manager_contracts
-    set room_id = r.id, selected_league = r.league_id, selected_club = p_club, club_appointed_at = now()
+    set room_id = r.id, selected_league = r.league_id, selected_club = p_club,
+        club_appointed_at = case
+          when selected_club is distinct from p_club or club_appointed_at is null then now()
+          else club_appointed_at
+        end
     where user_id = auth.uid();
   return r.id;
 end $$;

@@ -104,8 +104,8 @@ export function evaluateBoard(all: BoardMatch[], clubId: string, appointedAt?: s
 
   const mine = all
     .filter((m) => m.status === "completed" && m.home_score !== null && m.away_score !== null && (m.home_club === clubId || m.away_club === clubId))
-    // matches played before he took charge are not his
-    .filter((m) => !since || (m.played_at ? new Date(m.played_at).getTime() >= since : false))
+    // matches played before he took charge are not his; a completed match with no timestamp is his
+    .filter((m) => !since || !m.played_at || new Date(m.played_at).getTime() >= since)
     .sort((a, b) => a.matchday - b.matchday);
 
   let confidence = START_CONFIDENCE;
