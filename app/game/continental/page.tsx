@@ -286,7 +286,7 @@ export default function ContinentalPage() {
                 <>
                   <Icon name="close" size={30} />
                   <h2>{status.last?.round_no === 8 ? "Runners-up" : "Knocked out"}</h2>
-                  <p>{status.outInGroup ? "Your run ended in the group stage." : status.last?.round_no === 8 ? "You lost the final. So close." : `Your run ended in the ${status.last ? roundLabel(status.last.round_no, setup.comp_id) : "knockouts"}.`}</p>
+                  <p>{superCup ? "You lost the Super Cup." : status.outInGroup ? "Your run ended in the group stage." : status.last?.round_no === 8 ? "You lost the final. So close." : `Your run ended in the ${status.last ? roundLabel(status.last.round_no, setup.comp_id) : "knockouts"}.`}</p>
                 </>
               ) : (
                 <>
