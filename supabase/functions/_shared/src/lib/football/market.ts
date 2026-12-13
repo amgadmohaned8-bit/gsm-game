@@ -1261,7 +1261,16 @@ Tamer_Abdel-Hamid MF EG 30 84 Arab Zamalek #mk-1454
 Bashir_El-Tabei DF EG 30 84 Arab Zamalek #mk-1455
 Mohamed_Abdel-Shafy DF EG 30 84 Arab Zamalek #mk-1456
 Mohamed_Sabry MF EG 30 83 Arab Zamalek #mk-1457
-Hussein_Yasser_El-Mohamady MF QA 30 85 Arab Zamalek #mk-1458`;
+Hussein_Yasser_El-Mohamady MF QA 30 85 Arab Zamalek #mk-1458
+Ayman_Younes MF EG 30 84 Arab Zamalek #mk-1459
+Ibrahim_Youssef DF EG 30 84 Arab Zamalek #mk-1460
+Hamada_Emam FW EG 30 84 Arab Zamalek #mk-1461
+Emad_El-Nahhas DF EG 30 84 Arab Al_Ahly #mk-1462
+Ahmed_Shobair GK EG 30 84 Arab Al_Ahly #mk-1463
+Mohamed_Abdel_Wahab DF EG 30 84 Arab Al_Ahly #mk-1464
+Rifaat_El-Fanagily MF EG 30 84 Arab Al_Ahly #mk-1465
+Abdo_Noshy MF EG 30 84 Arab Zamalek #mk-1466
+`;
 const LEG_PER_PERIOD = 6; // how many legends arrive in the Egyptian market per refresh
 
 const clubByPlayer = new Map<string, string>();

@@ -1077,6 +1077,7 @@ export const PHOTO_FILES: string[] = [
  "hakon-haraldsson-lille.webp",
  "hakon-valdimarsson-brentford-2026-27-portrait-footylogos.png",
  "hall-newcastle-united.webp",
+ "hamada-emam-zamalek.png",
  "hamdy-alaa-zed.webp",
  "hamed-el-gabry-tala3-el-gaish.webp",
  "hamed-hamdan-pyramids.png",

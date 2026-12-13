@@ -5866,4 +5866,12 @@ mk-1455|Bashir El-Tabei|DF|30|84|Arab
 mk-1456|Mohamed Abdel-Shafy|DF|30|84|Arab
 mk-1457|Mohamed Sabry|MF|30|83|Arab
 mk-1458|Hussein Yasser El-Mohamady|MF|30|85|Arab
+mk-1459|Ayman Younes|MF|30|84|Arab
+mk-1460|Ibrahim Youssef|DF|30|84|Arab
+mk-1461|Hamada Emam|FW|30|84|Arab
+mk-1462|Emad El-Nahhas|DF|30|84|Arab
+mk-1463|Ahmed Shobair|GK|30|84|Arab
+mk-1464|Mohamed Abdel Wahab|DF|30|84|Arab
+mk-1465|Rifaat El-Fanagily|MF|30|84|Arab
+mk-1466|Abdo Noshy|MF|30|84|Arab
 `;
