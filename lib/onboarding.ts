@@ -1,12 +1,20 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { isPresident } from "@/lib/football/fifa";
 
 /**
- * Where a signed-in manager belongs:
+ * Where a signed-in account belongs:
+ * - the league's president         -> the president page, never the club side
  * - no signed contract yet        -> contract
  * - contract signed, no club yet  -> league choice
  * - club chosen                   -> my teams home (never repeat the steps)
  */
 export async function nextRoute(client: SupabaseClient, userId: string): Promise<string> {
+  // whoever runs the league signs in to run the league
+  try {
+    if (await isPresident(client)) return "/president";
+  } catch {
+    /* the club side still works if the check fails */
+  }
   const { data, error } = await client
     .from("manager_contracts")
     .select("signed_at, signature_data, selected_club")
