@@ -31,7 +31,7 @@ export type PresNext = {
   matchday: number;
 };
 
-export type PresObjective = { kind: "position" | "wins" | "streak"; target: number; status: string };
+export type PresObjective = { kind: "position" | "streak"; target: number; floor?: number; status: string };
 
 export type PresFacts = {
   president: string;
@@ -59,7 +59,7 @@ export type PresFacts = {
     best: { name: string; rating: number; position: string; age: number }[];
   };
   money: { balance: number | null; wage: number | null; tier: string; transferNet: number };
-  board: { confidence: number; mood: string; warning: string; objectives: PresObjective[] };
+  board: { confidence: number; mood: string; warning: string; objectives: PresObjective[]; runIn?: boolean };
 };
 
 export type PresReply = { lines: string[]; mood: PresMood; intent: string };
@@ -208,12 +208,16 @@ export function moneyWords(f: PresFacts): string {
 export function boardWords(f: PresFacts): string {
   const o = f.board.objectives;
   if (!o.length) return "مفيش أهداف محددة على الورق";
-  const parts = o.slice(0, 2).map((x) => {
-    if (x.kind === "position") return x.target === 1 ? "اللقب" : `المركز ${x.target} أو أحسن`;
-    if (x.kind === "wins") return `تكسب ${matchesWord(x.target)}`;
-    return `متخسرش ${x.target} ورا بعض`;
-  });
-  return `المطلوب منك: ${parts.join("، ")}`;
+  const band = o.find((x) => x.kind === "position");
+  const parts: string[] = [];
+  if (band) {
+    parts.push(band.target === 1 ? "اللقب" : `المركز ${band.target} أو أحسن`);
+    if (band.floor) parts.push(`متقلش عن المركز ${band.floor}`);
+  }
+  const streak = o.find((x) => x.kind === "streak");
+  if (streak) parts.push(`متخسرش ${matchesWord(streak.target)} ورا بعض`);
+  const runIn = f.board.runIn && band ? ` والدور الأخير بدأ، فالنطاق ضاق: ${band.floor ? `متقلش عن المركز ${band.floor}` : `المركز ${band.target} أو أحسن`}.` : "";
+  return `المطلوب منك: ${parts.join("، ")}.${runIn}`;
 }
 
 /** the single thing that is wrong, or the single thing that is right */

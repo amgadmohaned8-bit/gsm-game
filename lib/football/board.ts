@@ -34,26 +34,47 @@ export type Objective = {
   id: string;
   title: string;
   detail: string;
-  /** league position to reach, or wins to reach */
+  /** the league position he has to reach */
   target: number;
-  kind: "position" | "wins" | "streak";
+  /** the position he must not fall below */
+  floor: number;
+  kind: "position" | "streak";
 };
+
+/** The band a club is judged against: reach `target`, never fall below `floor`. */
+export function bandFor(clubId: string, total?: number): { target: number; floor: number } {
+  const rank = strengthRank(clubId) || 10;
+  const teams = total || clubsOfLeague(leagueOfClub(clubId)).length || 20;
+  const target = Math.max(1, Math.min(teams - 3, rank - 1));
+  // a relegation candidate is asked to clear the drop zone, not to climb to its own rank
+  const asked = target > Math.round(teams * 0.6) ? teams - 4 : target;
+  const floor = asked === 1 ? 3 : asked <= Math.round(teams * 0.6) ? Math.min(teams - 2, asked + 4) : teams - 2;
+  return { target: asked, floor: Math.max(asked, Math.min(teams, floor)) };
+}
+
+/** The last five matchdays: the target closes in and the floor rises. */
+export const RUN_IN = 5;
+export const runInBand = (target: number, floor: number) => ({ target: Math.max(1, target - 1), floor: Math.max(Math.max(1, target - 1), floor - 2) });
 
 /** What the board expects of this club this season. */
 export function objectivesFor(clubId: string): Objective[] {
-  const rank = strengthRank(clubId) || 10;
   const total = clubsOfLeague(leagueOfClub(clubId)).length || 20;
-  const target = Math.max(1, Math.min(total - 3, rank - 1));
-  const wins = Math.max(10, Math.round(leagueRounds(leagueOfClub(clubId)) * (0.76 - (target - 1) * 0.026)));
+  const { target, floor } = bandFor(clubId, total);
   const title =
     target === 1 ? "Win the league"
     : target <= 4 ? `Finish in the top ${target}`
     : target <= Math.floor(total / 2) ? "Finish in the top half"
     : "Stay up: finish above the drop zone";
   return [
-    { id: "position", title, detail: `Finish ${target === 1 ? "first" : `${target}th or better`}`, target, kind: "position" },
-    { id: "wins", title: `Win ${wins} matches`, detail: `${wins} league wins this season`, target: wins, kind: "wins" },
-    { id: "streak", title: "Never lose five in a row", detail: "Five straight defeats and you are sacked", target: LOSSES_TO_SACK, kind: "streak" },
+    {
+      id: "position",
+      title,
+      detail: `Finish ${target === 1 ? "first" : `${target}th or better`}, never below ${floor}th`,
+      target,
+      floor,
+      kind: "position",
+    },
+    { id: "streak", title: "Never lose five in a row", detail: "Five straight defeats and you are sacked", target: LOSSES_TO_SACK, floor: 0, kind: "streak" },
   ];
 }
 
@@ -86,7 +107,15 @@ export type BoardReport = {
   mood: "delighted" | "happy" | "patient" | "worried" | "angry";
   played: number;
   wins: number;
+  points: number;
+  teams: number;
+  rounds: number;
   position: number;
+  /** the band he is judged against right now, already tightened for the run-in */
+  band: { target: number; floor: number };
+  runIn: boolean;
+  /** matchdays in a row below the floor */
+  below: number;
   lossStreak: number;
   form: Result[];
   seasonOver: boolean;
@@ -99,8 +128,10 @@ export type BoardReport = {
 
 export function evaluateBoard(all: BoardMatch[], clubId: string, appointedAt?: string | null): BoardReport {
   const objectives = objectivesFor(clubId);
-  const target = objectives[0].target;
   const since = appointedAt ? new Date(appointedAt).getTime() : 0;
+  const teams = clubsOfLeague(leagueOfClub(clubId)).length || 20;
+  const rounds = leagueRounds(leagueOfClub(clubId));
+  const base = bandFor(clubId, teams);
 
   const mine = all
     .filter((m) => m.status === "completed" && m.home_score !== null && m.away_score !== null && (m.home_club === clubId || m.away_club === clubId))
@@ -111,6 +142,8 @@ export function evaluateBoard(all: BoardMatch[], clubId: string, appointedAt?: s
   let confidence = START_CONFIDENCE;
   let lossStreak = 0;
   let wins = 0;
+  let points = 0;
+  let below = 0;
   let sackedAt: string | null = null;
   const form: Result[] = [];
   const history: BoardReport["history"] = [];
@@ -119,8 +152,8 @@ export function evaluateBoard(all: BoardMatch[], clubId: string, appointedAt?: s
     const home = m.home_club === clubId;
     const f = (home ? m.home_score : m.away_score) as number;
     const a = (home ? m.away_score : m.home_score) as number;
-    if (f > a) { confidence += 4; lossStreak = 0; wins++; form.push("W"); }
-    else if (f === a) { confidence -= 1; lossStreak = 0; form.push("D"); }
+    if (f > a) { confidence += 4; lossStreak = 0; wins++; points += 3; form.push("W"); }
+    else if (f === a) { confidence -= 1; lossStreak = 0; points += 1; form.push("D"); }
     else {
       confidence -= 5;
       lossStreak++;
@@ -128,9 +161,18 @@ export function evaluateBoard(all: BoardMatch[], clubId: string, appointedAt?: s
       if (lossStreak >= 3) confidence -= 2 * (lossStreak - 2);
       if (a - f >= 3) confidence -= 2;
     }
+    // the table, not a win tally: inside the band, at the target, or below the floor
     if (m.matchday >= 6) {
-      const gap = positionAfter(all, m.matchday, clubId) - target;
-      confidence += gap > 6 ? -3 : gap > 2 ? -1 : gap <= 0 ? 1 : 0;
+      const band = m.matchday > rounds - RUN_IN ? runInBand(base.target, base.floor) : base;
+      const pos = positionAfter(all, m.matchday, clubId);
+      if (pos > band.floor) {
+        below++;
+        // the further below the floor and the longer he stays there, the faster the patience goes
+        confidence -= 2 + Math.min(6, pos - band.floor) + (below >= 3 ? 2 : 0);
+      } else {
+        below = 0;
+        if (pos <= band.target) confidence += 1;
+      }
     }
     confidence = Math.max(0, Math.min(100, confidence));
     history.push({ matchday: m.matchday, confidence });
@@ -140,22 +182,20 @@ export function evaluateBoard(all: BoardMatch[], clubId: string, appointedAt?: s
 
   const lastDay = mine.length ? mine[mine.length - 1].matchday : 0;
   const position = positionAfter(all, lastDay || 99, clubId);
+  const runIn = lastDay > rounds - RUN_IN;
+  const band = runIn ? runInBand(base.target, base.floor) : base;
   const scheduledLeft = all.some((m) => m.status === "scheduled" && (m.home_club === clubId || m.away_club === clubId));
   const seasonOver = !scheduledLeft && mine.length >= 30;
 
   // the season is over: a miss by far costs the job
-  if (!sackedAt && seasonOver && position > target + 5) sackedAt = `You finished ${position}th. The board expected ${target === 1 ? "the title" : `${target}th or better`}.`;
+  if (!sackedAt && seasonOver && position > band.floor) sackedAt = `You finished ${position}th. The board expected ${band.target === 1 ? "the title" : `${band.target}th or better`}.`;
 
-  const winsGoal = objectives[1].target;
   const withStatus = objectives.map((o) => {
     if (o.kind === "position") {
-      const status = seasonOver ? (position <= o.target ? "done" : "failed") : mine.length < 6 ? "on-track" : position <= o.target ? "on-track" : position <= o.target + 4 ? "at-risk" : "at-risk";
-      return { ...o, value: position, status } as BoardReport["objectives"][number];
-    }
-    if (o.kind === "wins") {
-      const left = leagueRounds(leagueOfClub(clubId)) - mine.length;
-      const status = wins >= winsGoal ? "done" : seasonOver ? "failed" : wins + left < winsGoal ? "failed" : wins + left * 0.55 < winsGoal ? "at-risk" : "on-track";
-      return { ...o, value: wins, status } as BoardReport["objectives"][number];
+      const status = seasonOver
+        ? position <= band.target ? "done" : "failed"
+        : position <= band.floor ? "on-track" : "at-risk";
+      return { ...o, target: band.target, floor: band.floor, value: position, status } as BoardReport["objectives"][number];
     }
     return { ...o, value: lossStreak, status: lossStreak >= 4 ? "at-risk" : lossStreak >= LOSSES_TO_SACK ? "failed" : "on-track" } as BoardReport["objectives"][number];
   });
@@ -174,7 +214,13 @@ export function evaluateBoard(all: BoardMatch[], clubId: string, appointedAt?: s
     mood,
     played: mine.length,
     wins,
+    points,
+    teams,
+    rounds,
     position,
+    band,
+    runIn,
+    below,
     lossStreak,
     form: form.slice(-6),
     seasonOver,

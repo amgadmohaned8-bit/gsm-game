@@ -7,6 +7,7 @@ import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { activeSeason, seasonLabel } from "@/lib/football/season";
 import { evaluateBoard, type BoardMatch, type BoardReport } from "@/lib/football/board";
 import { boardStart } from "@/lib/football/careers";
+import { bandDetailAr, bandTitleAr, progressAr, runInAr, statusAr } from "@/lib/football/boardWords";
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
 import "./board.css";
@@ -19,8 +20,6 @@ const MOODS: Record<BoardReport["mood"], { title: string; quote: string }> = {
   worried: { title: "Worried", quote: "The supporters are asking questions. We need a reaction." },
   angry: { title: "Furious", quote: "One more bad result and we will have to make a change." },
 };
-
-const STATUS = { done: "Achieved", "on-track": "On track", "at-risk": "At risk", failed: "Failed" } as const;
 
 function ordinal(n: number) {
   const s = ["th", "st", "nd", "rd"];
@@ -130,27 +129,30 @@ export default function BoardPage() {
           </section>
         </div>
 
-        <section className="bd-objectives" aria-label="Season objectives">
-          <h2>Season objectives</h2>
+        <section className="bd-objectives" aria-label="أهداف الموسم">
+          <h2>أهداف الموسم</h2>
           <ul>
             {report.objectives.map((o, i) => {
-              const pct = o.kind === "position" ? Math.max(0, Math.min(100, ((21 - o.value) / (21 - o.target)) * 100)) : Math.min(100, (o.value / o.target) * 100);
+              const band = o.kind === "position" ? { target: o.target, floor: o.floor } : null;
+              const pct = band
+                ? Math.max(0, Math.min(100, ((band.floor - o.value) / Math.max(1, band.floor - band.target)) * 100))
+                : Math.min(100, (o.value / o.target) * 100);
               return (
                 <li key={o.id} className={`st-${o.status} gx-cut`} style={{ animationDelay: `${i * 90}ms` }}>
                   <div>
-                    <strong>{o.title}</strong>
-                    <small>{o.detail}</small>
+                    <strong>{band ? bandTitleAr(band) : "متخسرش خمسة ورا بعض"}</strong>
+                    <small>{band ? bandDetailAr(band, report.runIn) : "خمس خساير ورا بعض ومفيش كلام"}</small>
                   </div>
-                  <span className="bd-chip">{STATUS[o.status]}</span>
-                  <p className="bd-val">
-                    {o.kind === "position" ? `Now ${ordinal(o.value)}` : o.kind === "wins" ? `${o.value} of ${o.target}` : `${o.value} of ${o.target - 1} allowed`}
-                  </p>
-                  <span className="bd-meter"><i style={{ width: `${o.kind === "streak" ? (o.value / o.target) * 100 : pct}%` }} /></span>
+                  <span className="bd-chip">{statusAr[o.status]}</span>
+                  <p className="bd-val">{band ? `دلوقتي ${o.value}` : `${o.value} من ${o.target}`}</p>
+                  <span className="bd-meter"><i style={{ width: `${pct}%` }} /></span>
                 </li>
               );
             })}
           </ul>
-          <p className="bd-note">Your objectives follow the size of your club. A weaker club gets easier targets. A manager who falls far short, loses five in a row, or loses the board completely is sacked, and other clubs may then make an offer.</p>
+          <p className="bd-progress">{progressAr(report)}</p>
+          {report.runIn && <p className="bd-runin">{runInAr(report)}</p>}
+          <p className="bd-note">أهدافك على حسب حجم نادي. النادي الأصغر أهدافه أسهل، واللي يبعد عن النطاق كتير أو يخسر خمسة ورا بعض ممكن المجلس يشيله.</p>
         </section>
       </div>
     </main>

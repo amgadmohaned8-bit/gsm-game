@@ -149,7 +149,8 @@ export function presidentFacts(input: {
       confidence: report.confidence,
       mood: report.mood,
       warning: report.warning,
-      objectives: report.objectives.map((o) => ({ kind: o.kind, target: o.target, status: o.status })),
+      objectives: report.objectives.map((o) => ({ kind: o.kind, target: o.target, floor: o.floor, status: o.status })),
+      runIn: report.runIn,
     },
   };
 }
