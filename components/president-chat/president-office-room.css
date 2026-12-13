@@ -329,4 +329,10 @@
     height: 58%;
     bottom: 12%;
   }
+
+  /* the desk plate sits in the middle of the desk, so the pill goes above him */
+  .por-say {
+    bottom: auto;
+    top: -12px;
+  }
 }
