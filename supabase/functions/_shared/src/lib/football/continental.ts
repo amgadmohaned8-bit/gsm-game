@@ -349,7 +349,10 @@ export async function settleCont(client: SupabaseClient, userId: string, setup: 
 
 /** Saves a win of the final for the manager's trophy cabinet (once per season). */
 export async function recordContWin(client: SupabaseClient, userId: string, setup: ContSetup, rows: ContMatch[]) {
-  const final = rows.find((m) => m.round_no === 8 && m.status === "completed");
+  // the Super Cup is decided by its one match; the cups by their final
+  const final = setup.comp_id === SUPER_CUP_ID
+    ? rows.find((m) => m.status === "completed") ?? null
+    : rows.find((m) => m.round_no === 8 && m.status === "completed") ?? null;
   if (!final || final.winner !== setup.club_id) return;
   try {
     await client.from("trophies").upsert([{ user_id: userId, kind: "continental_cup", season: setup.season, club_id: setup.club_id, league_id: setup.comp_id }], { onConflict: "user_id,kind,season,league_id", ignoreDuplicates: true });
