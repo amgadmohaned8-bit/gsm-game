@@ -75,7 +75,9 @@ html .gsm-teal > main.an .an-next img { width: 24px; height: 24px; }
 html .gsm-teal > main.an .an-btn { min-height: 29px; font-size: 12px; }
 
 @media (orientation: portrait) {
-  html .gsm-teal > main.lg .lg-rail { grid-auto-flow: row; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  /* Two columns on a phone, but each row takes the height its card needs, so a
+     tall card never slides under the row beneath it. */
+  html .gsm-teal > main.lg .lg-rail { grid-auto-flow: row; grid-template-columns: repeat(2,minmax(0,1fr)); align-content: start; grid-auto-rows: max-content; overflow-y: auto; }
   html .gsm-teal > main.lg .lg-stage { justify-content: start; padding-inline: 9px; }
   html .gsm-teal > main.lg .lg-bar { grid-template-columns: 1fr 1fr; padding-inline: 9px; }
   html .gsm-teal > main.lg .lg-bar-pick { grid-column: 1/-1; }
