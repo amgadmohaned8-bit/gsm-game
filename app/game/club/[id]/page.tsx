@@ -7,14 +7,14 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
-import { marketValue, type Player, type Position } from "@/lib/football/squads";
+import { marketValue, type Player } from "@/lib/football/squads";
 import { askingPrice, canBuy, canSell, MIN_BY_POSITION, windowStatus } from "@/lib/football/transfers";
 import { listPlayer, signFromClub } from "@/lib/football/dealing";
 import { seasonStats } from "@/lib/football/playerStats";
 import { useTransfers } from "@/lib/football/useTransfers";
 import { myRoom } from "@/lib/football/rooms";
 import { BidModal, SellModal, money } from "@/components/TransferModals";
-import PlayerPhoto from "@/components/PlayerPhoto";
+import SquadTable from "@/components/SquadTable";
 import PlayerStatsPanel from "@/components/PlayerStatsPanel";
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
@@ -22,12 +22,6 @@ import "../../transfers/transfers.css";
 import "./club.css";
 import "@/app/game/scale.css";
 
-const groups: { key: Position; label: string }[] = [
-  { key: "GK", label: "Goalkeepers" },
-  { key: "DF", label: "Defenders" },
-  { key: "MF", label: "Midfielders" },
-  { key: "FW", label: "Forwards" },
-];
 
 export default function ClubPage() {
   const router = useRouter();
@@ -63,17 +57,7 @@ export default function ClubPage() {
     () => (ctx ? seasonStats(squad.map((p) => ({ id: p.id, position: p.position })), { matches: ctx.matches, leagueKey: ctx.leagueKey }) : new Map()),
     [ctx, squad],
   );
-  /** one short line of his season, for the squad list */
-  const form = (p: Player) => {
-    const s = season.get(p.id);
-    if (!s) return null;
-    if (!s.played) return "No matches yet this season";
-    const parts = [`${s.played} apps`];
-    if (p.position === "GK") parts.push(`${s.cleanSheets ?? 0} CS`);
-    else if (s.goals || s.assists) parts.push(`${s.goals}G ${s.assists}A`);
-    if (s.rating !== null) parts.push(s.rating.toFixed(1));
-    return parts.join(" · ").replace(/ · /g, "·");
-  };
+
 
   if (loading) {
     return (
@@ -170,67 +154,35 @@ export default function ClubPage() {
           </section>
         )}
 
-        {groups.map((g) => {
-          const list = sorted.filter((p) => p.position === g.key);
-          if (!list.length) return null;
-          return (
-            <section key={g.key} className="tr-panel gx-cut" aria-label={g.label}>
-              <h2 className="cl-group">{g.label} <span>{list.length}</span></h2>
-              <ul className="tr-list">
-                {list.map((p) => {
-                  const st = season.get(p.id);
-                  const keeper = p.position === "GK";
-                  const cells: [string, string][] = keeper
-                    ? [["Apps", String(st?.played ?? 0)], ["Conceded", String(st?.conceded ?? 0)], ["CS", String(st?.cleanSheets ?? 0)], ["Avg", st?.rating ? st.rating.toFixed(1) : "—"]]
-                    : [["Apps", String(st?.played ?? 0)], ["Goals", String(st?.goals ?? 0)], ["Ast", String(st?.assists ?? 0)], ["Avg", st?.rating ? st.rating.toFixed(1) : "—"]];
-                  const price = money(marketValue(p));
-                  return (
-                    <li key={p.id}>
-                      <div
-                        className="cl-card cl-rowbtn"
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => setLook(p)}
-                        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setLook(p); } }}
-                        aria-label={`${p.name}, open his statistics`}
-                      >
-                        <span className="cl-face" aria-hidden="true"><PlayerPhoto player={p} /></span>
-                        <span className="cl-id">
-                          <strong>{p.name}</strong>
-                          <small><Flag code={p.nationality} />{keeper ? "GK" : p.position} · {p.age}</small>
-                        </span>
-                        <span className={`cl-ovr ${p.rating >= 85 ? "is-elite" : p.rating >= 78 ? "is-high" : ""}`}>{p.rating}<small>OVR</small></span>
-                        <span className="cl-line">
-                          {cells.map(([label, value]) => (
-                            <span key={label} className="cl-cell"><small>{label}</small><b>{value}</b></span>
-                          ))}
-                        </span>
-                        <span className="cl-cards" title={`${st?.yellow ?? 0} yellow, ${st?.red ?? 0} red this season`}>
-                          <i className="is-y">{st?.yellow ?? 0}</i>
-                          <i className="is-r">{st?.red ?? 0}</i>
-                        </span>
-                        <span className="cl-val">{price}</span>
-                        {own ? (
-                          listedIds.has(p.id)
-                            ? <span className="cl-listed">Listed</span>
-                            : <button type="button" className="cl-sell" onClick={(e) => { e.stopPropagation(); setSell(p); }}>Sell<small>{price}</small></button>
-                        ) : managed ? <span /> : (
-                          <button
-                            type="button"
-                            className="cl-sell"
-                            disabled={!window.open || squad.filter((x) => x.position === p.position).length - 1 < MIN_BY_POSITION[p.position]}
-                            title={squad.filter((x) => x.position === p.position).length - 1 < MIN_BY_POSITION[p.position] ? `${club.name} cannot sell their last ${p.position} players.` : undefined}
-                            onClick={(e) => { e.stopPropagation(); setBid(p); }}
-                          >Offer<small>{price}</small></button>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          );
-        })}
+        <SquadTable
+          squad={sorted}
+          stats={season}
+          onOpen={setLook}
+          value={(p) => money(marketValue(p))}
+          action={(p) => {
+            if (!own) {
+              if (managed) return null;
+              const lastOfPosition = squad.filter((x) => x.position === p.position).length - 1 < MIN_BY_POSITION[p.position];
+              return (
+                <button
+                  type="button"
+                  className="cl-sell"
+                  disabled={!window.open || lastOfPosition}
+                  title={lastOfPosition ? `${club.name} cannot sell their last ${p.position} players.` : undefined}
+                  onClick={(e) => { e.stopPropagation(); setBid(p); }}
+                >
+                  Offer<small>{money(marketValue(p))}</small>
+                </button>
+              );
+            }
+            if (listedIds.has(p.id)) return <span className="cl-listed">Listed</span>;
+            return (
+              <button type="button" className="cl-sell" onClick={(e) => { e.stopPropagation(); setSell(p); }}>
+                Sell<small>{money(marketValue(p))}</small>
+              </button>
+            );
+          }}
+        />
       </div>
 
       {look && (
