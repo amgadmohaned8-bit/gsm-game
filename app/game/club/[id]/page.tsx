@@ -72,7 +72,7 @@ export default function ClubPage() {
     if (p.position === "GK") parts.push(`${s.cleanSheets ?? 0} CS`);
     else if (s.goals || s.assists) parts.push(`${s.goals}G ${s.assists}A`);
     if (s.rating !== null) parts.push(s.rating.toFixed(1));
-    return parts.join(" · ");
+    return parts.join(" · ").replace(/ · /g, "·");
   };
 
   if (loading) {
@@ -195,7 +195,7 @@ export default function ClubPage() {
                         <small>{p.position} · {p.age} · {p.nationality || "-"}</small>
                         <small className="cl-stats">{form(p)}</small>
                       </span>
-                      <span className="tr-val">{money(marketValue(p))}</span>
+                      <span className="tr-val cl-val">{money(marketValue(p))}</span>
                       {own ? (
                         listedIds.has(p.id)
                           ? <span className="tr-val">On sale</span>
@@ -218,7 +218,29 @@ export default function ClubPage() {
         })}
       </div>
 
-      {look && <PlayerStatsPanel player={look} source={statsSource} onClose={() => setLook(null)} subtitle={club.name} />}
+      {look && (
+        <PlayerStatsPanel
+          player={look}
+          source={statsSource}
+          onClose={() => setLook(null)}
+          subtitle={club.name}
+          action={
+            own
+              ? listedIds.has(look.id)
+                ? { label: "On the market", note: "He is listed for sale already", onClick: () => {}, disabled: true }
+                : { label: "Sell him", note: `Ask your price for ${look.name}`, onClick: () => { setLook(null); setSell(look); } }
+              : managed
+                ? undefined
+                : {
+                    label: "Make an offer",
+                    note: `${club.name} decide the price`,
+                    onClick: () => { setLook(null); setBid(look); },
+                    disabled: !window.open || squad.filter((x) => x.position === look.position).length - 1 < MIN_BY_POSITION[look.position],
+                    title: !window.open ? "The transfer window is shut." : undefined,
+                  }
+          }
+        />
+      )}
 
       {sell && (
         <SellModal player={sell} warning={canSell(mine, sell)} onClose={() => setSell(null)} onList={(price) => listForSale(sell, price)} />

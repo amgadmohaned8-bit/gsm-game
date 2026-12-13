@@ -11,7 +11,7 @@ import "./transfers.css";
 import "./player-stats.css";
 
 /**
- * A player's statistics panel: his picture, his overall, and the numbers he has put up this season.
+ * A player's statistics panel: his picture, his overall, and what he has done this season.
  * Opened from any screen that lists a player. Everything shown is read from what the game records;
  * the statistics it does not record are named at the bottom instead of being shown as a zero.
  */
@@ -20,12 +20,15 @@ export default function PlayerStatsPanel({
   source,
   onClose,
   subtitle,
+  action,
 }: {
   player: Player;
   source: StatsSource;
   onClose: () => void;
   /** a line under the name, when the screen knows something the record does not (a different club, say) */
   subtitle?: string;
+  /** what can be done with him from here: sell him, or bid for him */
+  action?: { label: string; note?: string; onClick: () => void; disabled?: boolean; title?: string };
 }) {
   const close = useRef<HTMLButtonElement>(null);
   const stats = useMemo(() => playerSeasonStats({ id: player.id, position: player.position }, source), [player.id, player.position, source]);
@@ -42,28 +45,25 @@ export default function PlayerStatsPanel({
     };
   }, [onClose]);
 
-  const club = allClubs.find((c) => c.id === player.club)?.name ?? player.club;
+  const club = allClubs.find((c) => c.id === player.club);
   const keeper = player.position === "GK";
   const hasPlayed = stats.played > 0;
 
-  const tiles: { label: string; value: string; sub?: string; tone?: "hot" | "cool" }[] = [
+  /** the supporting numbers, in the order they matter */
+  const facts: { label: string; value: string; sub?: string }[] = [
     { label: "Appearances", value: String(stats.played), sub: stats.played ? `${stats.starts} starts` : "not yet" },
-    { label: "Goals", value: String(stats.goals), tone: stats.goals > 0 ? "hot" : undefined },
-    { label: "Assists", value: String(stats.assists), tone: stats.assists > 0 ? "hot" : undefined },
-    { label: "Average rating", value: stats.rating === null ? "—" : stats.rating.toFixed(1), sub: hasPlayed ? "per match" : undefined, tone: "cool" },
     {
       label: "Best rating",
       value: stats.best ? stats.best.rating.toFixed(1) : "—",
       sub: stats.best ? `matchday ${stats.best.matchday} ${stats.best.home ? "v" : "at"} ${stats.best.opponent}` : undefined,
-      tone: "cool",
     },
   ];
   if (keeper) {
-    tiles.push({ label: "Clean sheets", value: String(stats.cleanSheets ?? 0), tone: (stats.cleanSheets ?? 0) > 0 ? "hot" : undefined });
-    tiles.push({ label: "Goals conceded", value: String(stats.conceded ?? 0) });
+    facts.push({ label: "Clean sheets", value: String(stats.cleanSheets ?? 0) });
+    facts.push({ label: "Goals conceded", value: String(stats.conceded ?? 0) });
   }
-  tiles.push({ label: "Yellow cards", value: String(stats.yellow) });
-  tiles.push({ label: "Red cards", value: String(stats.red) });
+  facts.push({ label: "Yellow cards", value: String(stats.yellow) });
+  facts.push({ label: "Red cards", value: String(stats.red) });
 
   return (
     <div className="tb" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -75,40 +75,49 @@ export default function PlayerStatsPanel({
         <header className="ps-head">
           <div className="ps-face">
             <PlayerPhoto player={player} />
-            <b className={`ps-ovr ${player.rating >= 85 ? "is-elite" : player.rating >= 78 ? "is-high" : ""}`}>{player.rating}</b>
             <em className="ps-pos">{player.position}</em>
           </div>
           <div className="ps-who">
             <h2><Flag code={player.nationality} />{player.name}</h2>
-            <p className="ps-meta">
-              {player.position} · {player.age} years{player.nationality ? ` · ${player.nationality}` : ""}
-            </p>
-            <p className="ps-club">{subtitle ?? club}</p>
+            <p className="ps-meta">{player.age} years{player.nationality ? ` · ${player.nationality}` : ""}</p>
+            <p className="ps-club">{club?.logo && <img src={club.logo} alt="" />}{subtitle ?? club?.name ?? player.club}</p>
           </div>
+          <p className="ps-ovr"><small>Overall</small><b className={player.rating >= 85 ? "is-elite" : player.rating >= 78 ? "is-high" : ""}>{player.rating}</b></p>
         </header>
 
         <p className="ps-season">{stats.season ? `${stats.season} season` : "This season"}</p>
 
-        <div className="ps-grid">
-          {tiles.map((t) => (
-            <div key={t.label} className={`ps-tile ${t.tone ? `is-${t.tone}` : ""}`}>
-              <small>{t.label}</small>
-              <b>{t.value}</b>
-              {t.sub && <em>{t.sub}</em>}
+        <ul className="ps-lead" aria-label="Season totals">
+          <li><b>{stats.goals}</b><small>Goals</small></li>
+          <li><b>{stats.assists}</b><small>Assists</small></li>
+          <li><b>{stats.rating === null ? "—" : stats.rating.toFixed(1)}</b><small>Avg rating</small></li>
+        </ul>
+
+        <dl className="ps-facts">
+          {facts.map((f) => (
+            <div key={f.label}>
+              <dt>{f.label}</dt>
+              <dd>{f.value}{f.sub && <small>{f.sub}</small>}</dd>
             </div>
           ))}
-        </div>
+        </dl>
 
-        {!hasPlayed && (
-          <p className="ps-note is-warn">He has not been on the pitch this season yet, so there is nothing to judge him on.</p>
-        )}
+        {!hasPlayed && <p className="ps-note is-warn">He has not been on the pitch this season yet, so there is nothing to judge him on.</p>}
         {hasPlayed && stats.replayed > 0 && (
           <p className="ps-note">
             {stats.replayed === 1 ? "One of his matches" : `${stats.replayed} of his matches`} had no saved match detail, so {stats.replayed === 1 ? "its" : "their"} numbers are worked out again from the fixture.
           </p>
         )}
-        <p className="ps-note">
-          Minutes played, shots, passes, tackles and a keeper&apos;s saves are not recorded by the game yet, so they are not shown here.
+
+        {action && (
+          <button type="button" className="ps-action gx-cut" onClick={action.onClick} disabled={action.disabled} title={action.title}>
+            {action.label}
+            {action.note && <small>{action.note}</small>}
+          </button>
+        )}
+
+        <p className="ps-foot">
+          Minutes played, shots, passes, tackles and a keeper&apos;s saves are not recorded by the game yet, so they are not shown.
         </p>
       </div>
     </div>

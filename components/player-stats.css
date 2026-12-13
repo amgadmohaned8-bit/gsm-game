@@ -1,37 +1,87 @@
-/* the player statistics panel: his picture, his overall, and the season's numbers */
-.ps-panel { width: min(560px, 100%); }
+/* =========================================================
+   The player statistics panel.
 
-.ps-head { display: flex; gap: 16px; align-items: stretch; padding-right: 44px; margin-bottom: 14px; }
-.ps-face { position: relative; flex: none; width: 132px; height: 156px; overflow: hidden; background: linear-gradient(170deg, #1b2233, #0a0f19); border: 1px solid var(--brass-lo); clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%); }
-.ps-face .pf, .ps-face .pp { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; border: 0; border-radius: 0; }
-.ps-face::after { content: ""; position: absolute; inset: auto 0 0 0; height: 46%; background: linear-gradient(180deg, transparent, rgba(6, 9, 15, 0.92)); }
-.ps-ovr { position: absolute; left: 8px; bottom: 8px; z-index: 2; display: grid; place-items: center; min-width: 46px; height: 46px; padding: 0 6px; font-family: var(--font-display); font-size: 28px; font-weight: 900; line-height: 1; color: var(--chalk); background: rgba(6, 9, 15, 0.78); border: 2px solid var(--brass-lo); }
-.ps-ovr.is-high { color: var(--brass-hi); border-color: var(--brass); }
-.ps-ovr.is-elite { color: #1b0b2e; background: var(--brass-hi); border-color: var(--brass-hi); }
-.ps-pos { position: absolute; right: 8px; top: 8px; z-index: 2; padding: 3px 8px; font: 800 12px var(--font-text); font-style: normal; letter-spacing: 0.08em; color: var(--chalk); background: rgba(6, 9, 15, 0.72); border: 1px solid var(--line-2); }
+   The same language as the manager profile and the match screen:
+   deep navy, a thin brass edge, condensed brass numerals for what
+   matters, and a quiet hairline grid for everything else. The three
+   numbers a manager judges a player by lead; the rest supports them.
+   ========================================================= */
 
-.ps-who { display: grid; align-content: center; gap: 4px; min-width: 0; }
-.ps-who h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--font-display); font-weight: 900; font-size: clamp(24px, 5vw, 34px); line-height: 1.02; text-transform: uppercase; overflow-wrap: anywhere; }
-.ps-meta { margin: 0; color: var(--chalk-2); font-size: 14px; }
-.ps-club { margin: 0; color: var(--brass-hi); font-weight: 800; font-size: 14px; letter-spacing: 0.04em; text-transform: uppercase; }
+.ps-panel {
+  --brass: #e3b258;
+  --brass-hi: #f7db96;
+  --brass-lo: #a47a2c;
+  --brass-ink: #1a1204;
+  --ink-1: #0d1424;
+  --ink-2: #0a0f1b;
+  --chalk: #f2ede0;
+  --chalk-2: #b4b9c4;
+  --chalk-3: #8a93a3;
+  --line: rgba(236, 228, 208, 0.1);
+  --line-2: rgba(236, 228, 208, 0.18);
+  --pitch: #3fd79a;
+  --card-red: #ee6a60;
+  --bg: linear-gradient(180deg, #0e1526, #06080c 70%);
+  --bd: rgba(227, 178, 88, 0.28);
+  width: min(520px, 100%);
+  padding: 13px 15px 12px;
+  color: var(--chalk);
+}
 
-.ps-season { margin: 0 0 10px; color: var(--chalk-3); font-size: 12px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+/* ---------- who he is ---------- */
+.ps-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding-right: 54px; }
+.ps-face { position: relative; width: 94px; height: 112px; overflow: hidden; border: 1px solid rgba(227, 178, 88, 0.3); border-radius: 8px; background: radial-gradient(circle at 50% 30%, #1b2740, #0a0f1b 70%); }
+.ps-face .pf, .ps-face .pp { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 6%; border: 0; border-radius: 0; }
+.ps-pos { position: absolute; right: 0; top: 0; z-index: 2; padding: 3px 7px; font: 800 10px/1 var(--font-display); font-style: normal; letter-spacing: 0.12em; color: var(--brass-ink); background: var(--brass-hi); border-bottom-left-radius: 6px; }
 
-.ps-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.ps-tile { display: grid; gap: 2px; padding: 10px 12px; background: var(--ink-2); border-left: 3px solid var(--line-2); }
-.ps-tile small { color: var(--chalk-3); font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
-.ps-tile b { font-family: var(--font-display); font-size: 30px; font-weight: 900; line-height: 1; color: var(--chalk); }
-.ps-tile em { color: var(--chalk-3); font-size: 11px; font-style: normal; line-height: 1.3; }
-.ps-tile.is-hot { border-left-color: var(--pitch); }
-.ps-tile.is-hot b { color: var(--pitch); }
-.ps-tile.is-cool { border-left-color: var(--brass); }
-.ps-tile.is-cool b { color: var(--brass-hi); }
+.ps-who { display: grid; gap: 3px; min-width: 0; }
+.ps-who h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--font-display); font-weight: 900; font-size: clamp(24px, 6.4vw, 32px); line-height: 1.02; text-transform: uppercase; letter-spacing: 0.01em; overflow-wrap: anywhere; }
+.ps-meta { margin: 0; color: var(--chalk-2); font-size: 12.5px; }
+.ps-club { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--brass); font: 800 11.5px/1.2 var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; }
+.ps-club img { width: 20px; height: 20px; object-fit: contain; flex: none; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.6)); }
 
-.ps-note { margin: 10px 0 0; color: var(--chalk-3); font-size: 12px; line-height: 1.45; }
+/* the overall: the biggest number on the panel, the one the card is judged by */
+.ps-ovr { display: grid; justify-items: center; gap: 1px; margin: 0; padding: 6px 10px; border: 1px solid rgba(227, 178, 88, 0.3); border-top: 2px solid rgba(227, 178, 88, 0.6); border-radius: 6px; background: linear-gradient(180deg, rgba(15, 23, 40, 0.95), rgba(8, 12, 21, 0.98)); }
+.ps-ovr small { font: 800 9px/1 var(--font-display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--chalk-3); }
+.ps-ovr b { font: 900 34px/1 var(--font-display); color: var(--chalk); font-variant-numeric: tabular-nums; }
+.ps-ovr b.is-high { color: var(--brass-hi); }
+.ps-ovr b.is-elite { color: var(--brass-hi); text-shadow: 0 0 18px rgba(247, 219, 150, 0.45); }
+
+/* ---------- the season ---------- */
+.ps-season { display: flex; align-items: center; gap: 10px; margin: 11px 0 7px; color: var(--brass); font: 800 10.5px/1 var(--font-display); letter-spacing: 0.22em; text-transform: uppercase; }
+.ps-season::after { content: ""; flex: 1 1 auto; height: 1px; background: linear-gradient(90deg, rgba(227, 178, 88, 0.35), transparent); }
+
+/* ---------- the three that lead: goals, assists, rating ---------- */
+.ps-lead { list-style: none; margin: 0 0 10px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.ps-lead li { padding: 9px 12px 10px; border: 1px solid rgba(227, 178, 88, 0.18); border-top: 2px solid rgba(227, 178, 88, 0.55); border-radius: 6px; background: linear-gradient(180deg, rgba(15, 23, 40, 0.92), rgba(8, 12, 21, 0.96)); }
+.ps-lead b { display: block; font: 900 clamp(24px, 7.6vw, 32px)/1 var(--font-display); color: var(--brass-hi); font-variant-numeric: tabular-nums; }
+.ps-lead small { display: block; margin-top: 3px; font: 800 10px/1 var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--chalk-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- everything that supports them ---------- */
+.ps-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; margin: 0; }
+.ps-facts div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 5px 2px; border-bottom: 1px solid var(--line); min-width: 0; }
+.ps-facts dt { color: var(--chalk-3); font: 700 11px/1.2 var(--font-text); }
+.ps-facts dd { margin: 0; text-align: right; font: 900 17px/1 var(--font-display); color: var(--chalk); font-variant-numeric: tabular-nums; }
+.ps-facts dd small { display: block; margin-top: 2px; font: 600 10px/1.2 var(--font-text); color: var(--chalk-3); }
+
+/* ---------- the way out that does something ---------- */
+.ps-action { --bg: linear-gradient(180deg, #f7db96, #e3b258); --bd: #f7db96; display: grid; gap: 2px; width: 100%; margin-top: 12px; min-height: 50px; padding: 9px 18px; color: var(--brass-ink); font-family: var(--font-display); font-size: 19px; font-weight: 900; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; }
+.ps-action small { font-family: var(--font-text); font-size: 11.5px; font-weight: 700; letter-spacing: 0; text-transform: none; opacity: 0.72; }
+.ps-action:hover { filter: brightness(1.05); }
+.ps-action:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ---------- what the game does not record ---------- */
+.ps-foot { margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--line); color: var(--chalk-3); font-size: 11px; line-height: 1.5; }
+.ps-note { margin: 8px 0 0; color: var(--chalk-2); font-size: 11.5px; line-height: 1.45; }
 .ps-note.is-warn { color: var(--brass-hi); }
 
 @media (max-width: 520px) {
-  .ps-face { width: 104px; height: 124px; }
-  .ps-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-  .ps-tile b { font-size: 26px; }
+  .ps-panel { padding: 12px 12px 10px; }
+  .ps-head { gap: 10px; padding-right: 46px; }
+  .ps-face { width: 82px; height: 98px; }
+  .ps-ovr { padding: 5px 8px; }
+  .ps-ovr b { font-size: 28px; }
+  .ps-facts { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .ps-facts div { padding: 6px 2px; }
+  .ps-lead li { padding: 8px 10px 9px; }
 }
