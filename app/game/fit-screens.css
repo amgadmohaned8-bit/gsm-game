@@ -1,5 +1,7 @@
-/* These screens budget space inside the stage, not inside the outer device. */
-html .gsm-teal > main:is(.an,.cl,.lg) { overflow: clip !important; }
+/* These screens budget space inside the stage, not inside the outer device.
+   A club page carries .cl for the landscape treatment and .tr for the transfers shell; it is
+   a long screen, so it keeps its own overflow and scrolls in the stage. */
+html .gsm-teal > main:is(.an,.cl,.lg):not(.tr) { overflow: clip !important; }
 html .gsm-teal > main:is(.an,.cl,.lg) > .gx-hud { flex: none; }
 
 /* Selection: all choices stay on the stage. The selected league's full blurb
