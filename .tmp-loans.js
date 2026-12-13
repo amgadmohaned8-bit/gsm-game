@@ -1,0 +1,10 @@
+const key = Object.keys(localStorage).find(k => k.startsWith("sb-") && k.endsWith("-auth-token"));
+const raw = JSON.parse(localStorage.getItem(key));
+const tok = raw.access_token || (raw.currentSession && raw.currentSession.access_token);
+const H = { apikey: "sb_publishable_ZxIuS-NfMiTyx66QQWbIFA_Fn-xYt6_", Authorization: "Bearer " + tok };
+const base = "https://sjalvvowzcokiyozcwrc.supabase.co/rest/v1/";
+const res = await fetch(base + "bank_loans?select=*&order=created_at.asc", { headers: H });
+const rows = await res.json();
+const mc = await fetch(base + "manager_contracts?select=selected_league,selected_club,room_id", { headers: H });
+const contracts = await mc.json();
+return JSON.stringify({ loans: rows, contracts: contracts });

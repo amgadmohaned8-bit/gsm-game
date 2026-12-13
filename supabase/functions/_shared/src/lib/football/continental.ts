@@ -40,6 +40,13 @@ export const GROUP_NAMES = ["A", "B", "C", "D"];
 /** The one-match Super Cup, played by the two clubs the manager picks. */
 export const SUPER_CUP_ID = "caf-super-cup";
 
+/** The Egyptian Super Cup: the top four of the manager's own league at the halfway point. */
+export const EGYPT_SUPER_ID = "egypt-super-cup";
+export const EGYPT_SUPER_ROUNDS = [
+  { no: 0, label: "Semi-finals", ties: 2 },
+  { no: 1, label: "Final", ties: 1 },
+] as const;
+
 export type ContMatch = {
   id: string;
   user_id: string;
@@ -66,7 +73,8 @@ export type PlayedContRound = { mine: { match: ContMatch; result: ContResult } |
 export type GroupRow = { clubId: string; played: number; won: number; drawn: number; lost: number; gf: number; ga: number; gd: number; points: number };
 
 export const cafCup = (id: string): CafCup | undefined => CAF_CUPS.find((c) => c.id === id);
-export const roundLabel = (no: number, compId?: string) => (compId === SUPER_CUP_ID ? "The match" : CONT_ROUNDS[no]?.label ?? "Match");
+export const roundLabel = (no: number, compId?: string) =>
+  compId === SUPER_CUP_ID ? "The match" : compId === EGYPT_SUPER_ID ? EGYPT_SUPER_ROUNDS[no]?.label ?? "Match" : CONT_ROUNDS[no]?.label ?? "Match";
 export const isGroupRound = (no: number) => no <= 5;
 
 /* ---------- seeded random numbers ---------- */
@@ -199,7 +207,8 @@ export function simOptions(home: string, away: string, sim?: SimContext): SimOpt
 
 export function simulateContMatch(userId: string, season: string, compId: string, roundNo: number, home: string, away: string, options: SimOptions = {}): ContResult {
   const base = simulateFixture({ leagueKey: `${userId}:${compId}`, season, matchday: 200 + roundNo, homeClub: home, awayClub: away, ...options });
-  if (isGroupRound(roundNo)) return { ...base, pens_home: null, pens_away: null, winner: base.home_score === base.away_score ? null : base.home_score > base.away_score ? home : away };
+  // the Egyptian Super Cup's two rounds are numbered 0 and 1, so the group test has to skip it
+  if (isGroupRound(roundNo) && compId !== EGYPT_SUPER_ID) return { ...base, pens_home: null, pens_away: null, winner: base.home_score === base.away_score ? null : base.home_score > base.away_score ? home : away };
 
   if (base.home_score !== base.away_score) {
     return { ...base, pens_home: null, pens_away: null, winner: base.home_score > base.away_score ? home : away };
@@ -299,6 +308,24 @@ export async function settleCont(client: SupabaseClient, userId: string, setup: 
   const groups = superCup ? [] : drawGroups(userId, season, compId, egypt);
   let rows = await fetchCont(client, userId, compId, season);
 
+  // the Egyptian Super Cup: the top four of the manager's own league, 1v4 and 2v3, then the final
+  if (compId === EGYPT_SUPER_ID) {
+    if (rows.length === 0 && egypt.length >= 4) {
+      await insertRound(client, userId, compId, season, 0, [
+        { home: egypt[0], away: egypt[3], group: null },
+        { home: egypt[1], away: egypt[2], group: null },
+      ]);
+      rows = await fetchCont(client, userId, compId, season);
+    }
+    const semis = rows.filter((m) => m.round_no === 0).sort((a, b) => a.slot - b.slot);
+    const decided = semis.length === 2 && semis.every((m) => m.status === "completed" && !!m.winner);
+    if (decided && !rows.some((m) => m.round_no === 1)) {
+      await insertRound(client, userId, compId, season, 1, [{ home: semis[0].winner as string, away: semis[1].winner as string, group: null }]);
+      rows = await fetchCont(client, userId, compId, season);
+    }
+    return rows;
+  }
+
   // the Super Cup is one match between the two clubs the manager picked, nothing to draw
   if (superCup) {
     if (rows.length === 0 && egypt.length >= 2) {
@@ -352,7 +379,9 @@ export async function recordContWin(client: SupabaseClient, userId: string, setu
   // the Super Cup is decided by its one match; the cups by their final
   const final = setup.comp_id === SUPER_CUP_ID
     ? rows.find((m) => m.status === "completed") ?? null
-    : rows.find((m) => m.round_no === 8 && m.status === "completed") ?? null;
+    : setup.comp_id === EGYPT_SUPER_ID
+      ? rows.find((m) => m.round_no === 1 && m.status === "completed") ?? null
+      : rows.find((m) => m.round_no === 8 && m.status === "completed") ?? null;
   if (!final || final.winner !== setup.club_id) return;
   try {
     await client.from("trophies").upsert([{ user_id: userId, kind: "continental_cup", season: setup.season, club_id: setup.club_id, league_id: setup.comp_id }], { onConflict: "user_id,kind,season,league_id", ignoreDuplicates: true });
@@ -363,6 +392,15 @@ export async function recordContWin(client: SupabaseClient, userId: string, setu
 
 /** Where the manager stands. */
 export function contStatus(rows: ContMatch[], myClub: string, groups: string[][], compId?: string) {
+  // two rounds decide the Egyptian Super Cup: the semis, then the final
+  if (compId === EGYPT_SUPER_ID) {
+    const mine = rows.filter((m) => m.home_club === myClub || m.away_club === myClub);
+    const next = mine.find((m) => m.status === "scheduled") ?? null;
+    const last = [...mine].reverse().find((m) => m.status === "completed") ?? null;
+    const final = rows.find((m) => m.round_no === 1 && m.status === "completed");
+    return { next, last, final, champion: !!final && final.winner === myClub, eliminated: !!final && final.winner !== myClub, outInGroup: false, tables: [] as GroupRow[][], myGroup: -1 };
+  }
+
   // one match decides the Super Cup: win it and you are champion, lose it and you are out
   if (compId === SUPER_CUP_ID) {
     const mine = rows.filter((m) => m.home_club === myClub || m.away_club === myClub);
@@ -453,6 +491,47 @@ export async function qualifyFromLeague(client: SupabaseClient, userId: string, 
 
   const { data: stored } = await client.from("continental_seasons").select("comp_id, season, club_id, egypt, source").eq("user_id", userId).eq("source", "league").order("season", { ascending: false });
   return (stored ?? []) as ContSetup[];
+}
+
+/**
+ * The Egyptian Super Cup of a career: the top four of the manager's own league table once the
+ * first half of the season is in, saved the first time it applies. The competition happens
+ * inside that season, so it carries the season it was played in, not the next one.
+ */
+export async function egyptSuperSetup(client: SupabaseClient, userId: string, clubId: string): Promise<ContSetup | null> {
+  const { data } = await client
+    .from("league_matches")
+    .select("home_club, away_club, home_score, away_score, status, season, matchday, id")
+    .eq("user_id", userId)
+    .eq("league_id", EGYPT_LEAGUE)
+    .eq("status", "completed");
+  const bySeason = new Map<string, Match[]>();
+  for (const m of (data ?? []) as (Match & { season: string })[]) {
+    const list = bySeason.get(m.season) ?? [];
+    list.push(m);
+    bySeason.set(m.season, list);
+  }
+  for (const season of [...bySeason.keys()].sort().reverse()) {
+    const all = bySeason.get(season) ?? [];
+    const matchdays = [...new Set(all.map((m) => Number(m.matchday ?? 0)))].sort((a, b) => a - b);
+    // the halfway point is the nineteenth round played
+    if (matchdays.length < 19) continue;
+    const half = matchdays[18];
+    const table = calculateStandings(all.filter((m) => Number(m.matchday ?? 0) <= half), EGYPT_LEAGUE);
+    const place = table.findIndex((r) => r.clubId === clubId) + 1;
+    if (!place || place > 4) continue;
+    const egypt = table.slice(0, 4).map((r) => r.clubId);
+    const have = await fetchContSetup(client, userId, EGYPT_SUPER_ID, season);
+    if (have) return have;
+    const setup: ContSetup = { comp_id: EGYPT_SUPER_ID, season, club_id: clubId, egypt, source: "league" };
+    try {
+      await saveContSetup(client, userId, setup);
+    } catch {
+      /* run the continental SQL; the entry shows again next visit */
+    }
+    return setup;
+  }
+  return null;
 }
 
 export { EGYPT_LEAGUE };

@@ -19,6 +19,9 @@ import {
   CONT_ROUNDS,
   CONT_UNLOCK,
   EGYPT_LEAGUE,
+  EGYPT_SUPER_ID,
+  EGYPT_SUPER_ROUNDS,
+  egyptSuperSetup,
   cafCup,
   contStatus,
   drawGroups,
@@ -64,7 +67,7 @@ export default function ContinentalPage() {
   const [playing, setPlaying] = useState<PlayedContRound | null>(null);
   const [tab, setTab] = useState<Tab>("groups");
   // the Super Cup has no group tables; it opens on its one match
-  useEffect(() => { if (setup?.comp_id === "caf-super-cup") setTab("knockout"); }, [setup?.comp_id]);
+  useEffect(() => { if (setup?.comp_id === "caf-super-cup" || setup?.comp_id === EGYPT_SUPER_ID) setTab("knockout"); }, [setup?.comp_id]);
 
   const settle = useCallback(async (uid: string, s: ContSetup) => {
     const next = await settleCont(supabase, uid, s);
@@ -108,6 +111,10 @@ export default function ContinentalPage() {
         }
         // a standalone Super Cup is its own competition: fall back to it when the career qualifies for nothing
         if (!found && superSetup) found = superSetup;
+        // the Egyptian Super Cup happens inside the league season, at the halfway point
+        if (!found && contract?.selected_club && contract.selected_league === EGYPT_LEAGUE) {
+          found = await egyptSuperSetup(supabase, user.id, contract.selected_club);
+        }
 
         if (cancelled) return;
         setUserId(user.id);
@@ -140,14 +147,15 @@ export default function ContinentalPage() {
 
   const myClub = setup?.club_id ?? "";
   const superCup = setup?.comp_id === "caf-super-cup";
-  const cup = setup ? (superCup ? { id: "caf-super-cup", name: "CAF Super Cup" } : cafCup(setup.comp_id)) : undefined;
+  const egyptSuper = setup?.comp_id === EGYPT_SUPER_ID;
+  const cup = setup ? (superCup ? { id: "caf-super-cup", name: "CAF Super Cup" } : egyptSuper ? { id: EGYPT_SUPER_ID, name: "Egyptian Super Cup" } : cafCup(setup.comp_id)) : undefined;
   const standalone = setup?.source === "standalone";
-  const groups = useMemo(() => (setup && setup.comp_id !== "caf-super-cup" ? drawGroups(userId, setup.season, setup.comp_id, setup.egypt) : []), [setup, userId]);
-  const status = useMemo(() => (setup && (groups.length || setup.comp_id === "caf-super-cup") ? contStatus(rows, myClub, groups, setup.comp_id) : null), [rows, myClub, groups, setup]);
+  const groups = useMemo(() => (setup && setup.comp_id !== "caf-super-cup" && setup.comp_id !== EGYPT_SUPER_ID ? drawGroups(userId, setup.season, setup.comp_id, setup.egypt) : []), [setup, userId]);
+  const status = useMemo(() => (setup && (groups.length || setup.comp_id === "caf-super-cup" || setup.comp_id === EGYPT_SUPER_ID) ? contStatus(rows, myClub, groups, setup.comp_id) : null), [rows, myClub, groups, setup]);
   const next = status?.next ?? null;
   // the CAF rounds open once the league season is over, not on a matchday count
   const unlockAt = leagueRounds(manager?.selected_league);
-  const ready = !!next && (standalone || leagueSeasonOver(progress, manager?.selected_league));
+  const ready = !!next && (standalone || egyptSuper || leagueSeasonOver(progress, manager?.selected_league));
   const finished = !!status?.final;
   const mySquad = useMemo(() => [...(live && live.length ? live : squadOf(myClub))].sort((a, b) => b.rating - a.rating), [myClub, live]);
 
@@ -220,7 +228,7 @@ export default function ContinentalPage() {
 
   const nextHome = next ? clubOf(next.home_club) : null;
   const nextAway = next ? clubOf(next.away_club) : null;
-  const knockout = (superCup ? [{ no: 0, label: "The match", ties: 1 }] : CONT_ROUNDS.filter((r) => r.no >= 6)).map((r) => ({ ...r, matches: rows.filter((m) => m.round_no === r.no) }));
+  const knockout = (superCup ? [{ no: 0, label: "The match", ties: 1 }] : egyptSuper ? EGYPT_SUPER_ROUNDS.map((r) => ({ ...r })) : CONT_ROUNDS.filter((r) => r.no >= 6)).map((r) => ({ ...r, matches: rows.filter((m) => m.round_no === r.no) }));
   const theme = cup.id === "caf-champions-league" ? { "--cn1": "#caa24a", "--cn2": "#5b3a00" } : { "--cn1": "#e5cf2a", "--cn2": "#1d6b3a" };
 
   return (
@@ -238,14 +246,16 @@ export default function ContinentalPage() {
           <div className="fx-title">
             <img className="cn-emblem" src={`/league-logos/${cup.id}.png`} alt="" />
             <h1>
-              <span className="gx-slant">{superCup ? "Super" : cup.id === "caf-champions-league" ? "Champions" : "Confederation"}</span>
-              <span className="gx-slant">{superCup ? "Cup" : cup.id === "caf-champions-league" ? "League" : "Cup"}</span>
+              <span className="gx-slant">{superCup ? "Super" : egyptSuper ? "Egyptian" : cup.id === "caf-champions-league" ? "Champions" : "Confederation"}</span>
+              <span className="gx-slant">{superCup || egyptSuper ? "Cup" : cup.id === "caf-champions-league" ? "League" : "Cup"}</span>
             </h1>
             <p>
-              {superCup
+              {egyptSuper
+                ? "The top four of your league at the halfway point: first against fourth, second against third, then the final. Level after 90 minutes goes to a shoot-out."
+                : superCup
                 ? "One match: the Champions League winner against the Confederation Cup winner. Level after 90 minutes goes to a shoot-out."
                 : "16 clubs in four groups of four, home and away. The top two of each group go through to the quarter-finals, then the semi-finals and the final."}
-              {superCup ? "" : standalone ? " Your own career: play every round when you are ready." : " It runs alongside your Egyptian league season: the CAF rounds open once your league season is over."}
+              {superCup || egyptSuper ? "" : standalone ? " Your own career: play every round when you are ready." : " It runs alongside your Egyptian league season: the CAF rounds open once your league season is over."}
             </p>
           </div>
 
@@ -279,14 +289,14 @@ export default function ContinentalPage() {
               {status.champion ? (
                 <>
                   <img className="cp-win" src={`/trophies/${cup.id}.png`} alt="" />
-                  <h2>{superCup ? "You won the Super Cup." : "Champions of Africa"}</h2>
+                  <h2>{superCup ? "You won the Super Cup." : egyptSuper ? "You won the Egyptian Super Cup." : "Champions of Africa"}</h2>
                   <p>The trophy is in your cabinet.</p>
                 </>
               ) : status.eliminated ? (
                 <>
                   <Icon name="close" size={30} />
                   <h2>{status.last?.round_no === 8 ? "Runners-up" : "Knocked out"}</h2>
-                  <p>{superCup ? "You lost the Super Cup." : status.outInGroup ? "Your run ended in the group stage." : status.last?.round_no === 8 ? "You lost the final. So close." : `Your run ended in the ${status.last ? roundLabel(status.last.round_no, setup.comp_id) : "knockouts"}.`}</p>
+                  <p>{superCup ? "You lost the Super Cup." : egyptSuper ? (status.last?.round_no === 1 ? "You lost the final. So close." : "You went out in the semi-finals.") : status.outInGroup ? "Your run ended in the group stage." : status.last?.round_no === 8 ? "You lost the final. So close." : `Your run ended in the ${status.last ? roundLabel(status.last.round_no, setup.comp_id) : "knockouts"}.`}</p>
                 </>
               ) : (
                 <>
