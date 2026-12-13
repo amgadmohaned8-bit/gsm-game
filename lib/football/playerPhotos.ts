@@ -147,6 +147,11 @@ const PINNED: Record<string, string | null> = {
   "mk-1343": "mido-zamalek.png",
   "mk-1366": "hassan-shehata-zamalek.png",
   "mk-1349": "hazem-emam-zamalek.png",
+
+  // the night of 2026-12-14: three legends, each pinned to the file cut for him
+  "mk-1452": "khaled-el-ghandour-zamalek.png",
+  "mk-1338": "essam-el-hadary-al-ahly.png",
+  "mk-1359": "mohamed-nagy-gedo-al-ahly.png",
 };
 
 /** the picture of a player, or null when there is none */
