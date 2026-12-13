@@ -2393,6 +2393,7 @@ export const PHOTO_FILES: string[] = [
  "rico-henry-brentford-2026-27-portrait-footylogos.png",
  "rico-lewis-manchester-city-2026-27-portrait-footylogos.png",
  "ridle-baku-rb-leipzig.webp",
+ "rifaat-el-fanagily-al-ahly.png",
  "riga-tala3-el-gaish.webp",
  "rigg-sunderland.webp",
  "riki-rodriguez-deportivo-la-coruna.webp",

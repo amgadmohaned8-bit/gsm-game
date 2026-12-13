@@ -109,6 +109,9 @@ const PINNED: Record<string, string | null> = {
   "cr-belouizdad-10": "abderrahmane-meziane-cr-belouizdad.webp",
   "lyon-7": "abner-lyon.webp",
 
+  // Rifaat El-Fanagily: same reason, the file carries the club and the match misses him
+  "mk-1465": "rifaat-el-fanagily-al-ahly.png",
+
   // Abdo Noshy: the file writes him as abdou-noshi, which the word match cannot see
   "mk-1466": "abdou-noshi-zamalek.png",
 
