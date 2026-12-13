@@ -8,6 +8,7 @@ import { buildFinance } from "@/lib/football/finance";
 import { spendable } from "@/lib/football/bank";
 import { loadTransferState, type TransferState } from "@/lib/football/transfers";
 import { settleOnServer } from "@/lib/football/serverPlay";
+import { withTimeout } from "@/lib/football/strength";
 
 export type TransferContext = {
   userId: string;
@@ -31,6 +32,9 @@ export function currentMatchday(matches: { matchday: number; status: string }[])
   return open.length ? Math.min(...open) : null;
 }
 
+/** nothing on this hook may hang: a stalled request would leave every page on a spinner */
+const LOAD_TIMEOUT_MS = 20000;
+
 export function useTransfers() {
   const router = useRouter();
   const [ctx, setCtx] = useState<TransferContext | null>(null);
@@ -38,33 +42,37 @@ export function useTransfers() {
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       const {
         data: { user },
-      } = await supabase.auth.getUser();
+      } = await withTimeout(Promise.resolve(supabase.auth.getUser()), LOAD_TIMEOUT_MS);
       if (!user) return router.replace("/");
 
-      const { data: contract } = await supabase
+      const { data: contract } = await withTimeout(Promise.resolve(supabase
         .from("manager_contracts")
         .select("selected_club, selected_league, room_id")
         .eq("user_id", user.id)
-        .maybeSingle();
+        .maybeSingle()), LOAD_TIMEOUT_MS);
       if (!contract?.selected_club) return router.replace("/game/leagues");
 
       const leagueId = contract.selected_league || "premier-league";
-      const season = await activeSeason(supabase, user.id, leagueId);
+      const season = await withTimeout(activeSeason(supabase, user.id, leagueId), LOAD_TIMEOUT_MS);
 
-      const { data: matches } = await supabase
+      const { data: matches } = await withTimeout(Promise.resolve(supabase
         .from("league_matches")
         .select("*")
         .eq("user_id", user.id)
         .eq("league_id", leagueId)
-        .eq("season", season);
+        .eq("season", season)), LOAD_TIMEOUT_MS);
 
       const rows = matches ?? [];
       const matchday = currentMatchday(rows);
-      const served = await settleOnServer(supabase);
-      const state = await loadTransferState(supabase, user.id, contract.selected_club, season, matchday, leagueId, true, !served);
+      const served = await withTimeout(settleOnServer(supabase), LOAD_TIMEOUT_MS);
+      const state = await withTimeout(
+        loadTransferState(supabase, user.id, contract.selected_club, season, matchday, leagueId, true, !served),
+        LOAD_TIMEOUT_MS,
+      );
       const finance = buildFinance(contract.selected_club, rows, state.net * 1_000_000);
 
       setCtx({
@@ -81,7 +89,11 @@ export function useTransfers() {
       setError("");
     } catch (err) {
       console.error("Transfer load error:", err);
-      setError("Could not load the transfer market. Run supabase/004_transfers.sql first, then try again.");
+      setError(
+        err instanceof Error && /timeout/i.test(err.message)
+          ? "The club took too long to load. Check your connection and try again."
+          : "Could not load the transfer market. Run supabase/004_transfers.sql first, then try again.",
+      );
     } finally {
       setLoading(false);
     }
@@ -89,6 +101,13 @@ export function useTransfers() {
 
   useEffect(() => {
     load();
+  }, [load]);
+
+  // the loading bar's Try again runs this load again instead of reloading the page
+  useEffect(() => {
+    const retry = () => { void load(); };
+    window.addEventListener("gsm:retry", retry);
+    return () => window.removeEventListener("gsm:retry", retry);
   }, [load]);
 
   return { ctx, loading, error, reload: load };

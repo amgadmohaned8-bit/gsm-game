@@ -80,7 +80,7 @@ function cleanBench(raw: unknown, players: Player[], starters: string[]): string
 
 export default function SquadPage() {
   const router = useRouter();
-  const { ctx, loading } = useTransfers();
+  const { ctx, loading, error: loadError, reload: reloadClub } = useTransfers();
   const [formation, setFormation] = useState<FormationName>("4-3-3");
   /** the eleven in slot order: goalkeeper, then the defenders, midfielders and forwards of the formation */
   const [starters, setStarters] = useState<string[]>([]);
@@ -239,6 +239,16 @@ export default function SquadPage() {
   const everyone = filter === "ALL" ? bench : bench.filter((p) => p.position === filter);
 
   if (loading || !ctx || !ready) {
+    // a load that failed says so and offers the retry, instead of spinning forever
+    if (!loading && loadError) {
+      return (
+        <main className="fx-loading">
+          <GsmMark size={60} />
+          <p>{loadError}</p>
+          <button type="button" className="gx-btn" onClick={() => void reloadClub()}>Try again</button>
+        </main>
+      );
+    }
     return (
       <main className="fx-loading">
         <GsmMark size={60} />

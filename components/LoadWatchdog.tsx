@@ -6,17 +6,30 @@ import { useEffect, useState } from "react";
  * A loading screen must never be a dead end.
  *
  * Several pages sit on "Loading your squad...", "Preparing your club..." and the
- * like while a chain of server calls runs. When one of those calls is slow, or
- * throws into an alert() that blocks the page, the screen spins forever and the
- * only way out is a manual reload. This watches for that: if a loading screen is
- * still the only thing on the page after a while, it offers a way out and says
- * so plainly instead of leaving a spinner running.
+ * like while a chain of server calls runs. When one of those calls is slow, the
+ * screen spins and the only way out is a manual reload. This watches for that: if
+ * a loading screen is still the only thing on the page after a while, it offers a
+ * way out and says so plainly.
+ *
+ * It stays out of the way of anything the manager is doing: a dialog on top of the
+ * page is never covered by this bar, and Try again re-runs the page's own loader
+ * instead of reloading the document.
  */
 
 const LOADING = /^(Loading|Preparing|Opening|Creating|Saving|Signing|Building|Setting up)\b[^\n]{0,60}$/i;
 
 /** how long a loading screen may stay the only thing on the page */
 const GRACE_MS = 20000;
+
+/** the page is showing something to the manager, not just a spinner */
+function somethingToUse() {
+  const dialogs = document.querySelectorAll('[aria-modal="true"], [role="dialog"]');
+  for (const el of Array.from(dialogs)) {
+    const box = el.getBoundingClientRect();
+    if (box.width > 0 && box.height > 0) return true;
+  }
+  return false;
+}
 
 function looksLikeLoadingScreen() {
   const text = (document.body?.innerText ?? "").trim();
@@ -37,7 +50,8 @@ export default function LoadWatchdog() {
     const check = () => {
       tries += 1;
       if (looksLikeLoadingScreen()) {
-        setStuck(true);
+        // never over a dialog: the manager is in the middle of something
+        setStuck(!somethingToUse());
         return;
       }
       if (tries < 400) timer = window.setTimeout(check, 500);
@@ -52,7 +66,14 @@ export default function LoadWatchdog() {
     <div className="load-stuck" role="status">
       <b>Still loading</b>
       <span>This is taking longer than it should.</span>
-      <button type="button" onClick={() => window.location.reload()}>
+      <button
+        type="button"
+        onClick={() => {
+          setStuck(false);
+          // the pages and the transfer hook listen for this and run their own load again
+          window.dispatchEvent(new Event("gsm:retry"));
+        }}
+      >
         Try again
       </button>
       <button type="button" className="is-quiet" onClick={() => setStuck(false)}>
