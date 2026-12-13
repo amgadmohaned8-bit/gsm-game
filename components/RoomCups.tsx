@@ -17,8 +17,9 @@ import { loadSim, withTimeout } from "@/lib/football/strength";
 import { activeSeason, seasonLabel } from "@/lib/football/season";
 import { fetchShared, sharedCompName, sharedRoundLabel, sharedRounds, SHARED_COMPS, type SharedTie } from "@/lib/football/cafShared";
 
-/** the African cups that belong to the room; the Egyptian Super Cup sits beside the Egypt Cup */
-const ROOM_COMPS = SHARED_COMPS.filter((c) => c.compId !== "egypt-super-cup");
+/** every cup that belongs to the room, the Egyptian Super Cup included: it is played at
+    the halfway point of the room's own season, so it belongs with the rest of them */
+const ROOM_COMPS = SHARED_COMPS;
 import TeamSheet from "@/components/TeamSheet";
 import MatchOverlay from "@/components/MatchOverlay";
 import "./room-cups.css";
@@ -113,15 +114,15 @@ export default function RoomCups() {
   return (
     <>
       <button type="button" className="af-open" onClick={() => setOpen(true)}>
-        <span>Your room&rsquo;s African cups</span>
-        <small>{live ? "Played together by everyone in the room" : "Opens when the last season finishes"}</small>
+        <span>Your room&rsquo;s cups</span>
+        <small>{live ? "Played together by everyone in the room" : "The African cups open when last season finishes · the Super Cup opens at the halfway point"}</small>
       </button>
 
       {open && (
       <div className="af-room-modal" role="dialog" aria-modal="true" aria-label="African competitions">
     <section className="af-room">
       <header className="af-room-head">
-        <h2>The African cups</h2>
+        <h2>The room&rsquo;s cups</h2>
         <p>Your room plays these together · {season ? seasonLabel(season) : ""}</p>
         <button type="button" className="af-close" onClick={() => setOpen(false)} aria-label="Close">×</button>
       </header>

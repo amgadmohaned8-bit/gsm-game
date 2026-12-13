@@ -100,8 +100,13 @@ async function handle(req: Request): Promise<Response> {
         if (rows.length < 4 || Math.min(...rows.map((r) => r.played)) < half) return reply(409, { error: "The first half of the season is not finished yet." });
         seeds = rows.slice(0, 4).map((r, i) => ({ club: r.club_id, source: "halfway" }));
         const pairs: [string, string][] = [[seeds[0].club, seeds[3].club], [seeds[1].club, seeds[2].club]];
+        // it happens at the halfway point, so the semis sit the day after the halfway
+        // matchday and the final the day after that: the calendar says when it is
+        const { data: halfFixture } = await admin.from("room_fixtures").select("kickoff_at").eq("room_id", roomId).eq("season", season).eq("matchday", half).limit(1).maybeSingle();
+        const base = halfFixture?.kickoff_at ? new Date(halfFixture.kickoff_at).getTime() : null;
+        const dayAfter = (n: number) => (base === null ? null : new Date(base + n * 86400000).toISOString());
         await admin.from("caf_entrants").upsert(seeds.map((s2, i) => ({ room_id: roomId, comp_id: compId, season, club_id: s2.club, manager_id: managerOf(s2.club), seed: i + 1, source: s2.source })), { onConflict: "room_id,comp_id,season,club_id", ignoreDuplicates: true });
-        await admin.from("caf_ties").upsert(pairs.map(([home, away], slot) => ({ room_id: roomId, comp_id: compId, season, round_no: 0, slot, home_club: home, away_club: away, status: "scheduled" })), { onConflict: "room_id,comp_id,season,round_no,slot", ignoreDuplicates: true });
+        await admin.from("caf_ties").upsert(pairs.map(([home, away], slot) => ({ room_id: roomId, comp_id: compId, season, round_no: 0, slot, home_club: home, away_club: away, kickoff_at: dayAfter(1), status: "scheduled" })), { onConflict: "room_id,comp_id,season,round_no,slot", ignoreDuplicates: true });
       } else {
         // the two winners of last season's African cups, paired automatically
         const prev = placesSeason(season);
@@ -222,21 +227,43 @@ async function handle(req: Request): Promise<Response> {
     // a group match can end level, and the group table is built to carry the draw, so a
     // group round is done once every tie in it is completed, winner or not. A knockout
     // tie is always decided (a shoot-out settles a level one), so those still need a winner.
+    // the cup lands in the cabinet of whoever manages the club that won it. The server
+    // writes it because nobody has write access to these tables, which is also what
+    // stops a manager awarding himself a trophy.
+    const awardTrophy = async (winnerClub: string) => {
+      const owners = (members ?? []).filter((m) => m.club_id === winnerClub);
+      if (!owners.length) return;
+      await admin.from("trophies").upsert(owners.map((m) => ({ user_id: m.user_id, kind: "continental_cup", season, club_id: winnerClub, league_id: compId })), { onConflict: "user_id,kind,season,league_id", ignoreDuplicates: true });
+    };
+
     const roundDone = (no: number) => {
       const list = rowsNow.filter((t) => t.round_no === no);
       return list.length > 0 && list.every((t) => t.status === "completed" && (isGroupRound(no) || !!t.winner));
     };
 
     if (compId === "egypt-super-cup") {
+      const { data: seasonFixtures } = await admin.from("room_fixtures").select("matchday").eq("room_id", roomId).eq("season", season);
+      const halfMatchday = Math.ceil(new Set((seasonFixtures ?? []).map((f) => f.matchday)).size / 2);
       if (roundDone(0) && !rowsNow.some((t) => t.round_no === 1)) {
         const semis = rowsNow.filter((t) => t.round_no === 0).sort((a, b) => a.slot - b.slot);
-        await admin.from("caf_ties").upsert([{ room_id: roomId, comp_id: compId, season, round_no: 1, slot: 0, home_club: semis[0].winner, away_club: semis[1].winner, status: "scheduled" }], { onConflict: "room_id,comp_id,season,round_no,slot", ignoreDuplicates: true });
+        // the final is two days after the halfway matchday, so the whole thing sits in
+        // one short block at the middle of the season
+        const { data: firstLeg } = await admin.from("room_fixtures").select("kickoff_at").eq("room_id", roomId).eq("season", season).eq("matchday", halfMatchday).limit(1).maybeSingle();
+        const finalBase = firstLeg?.kickoff_at ? new Date(firstLeg.kickoff_at).getTime() : null;
+        const finalKickoff = finalBase === null ? null : new Date(finalBase + 2 * 86400000).toISOString();
+        await admin.from("caf_ties").upsert([{ room_id: roomId, comp_id: compId, season, round_no: 1, slot: 0, home_club: semis[0].winner, away_club: semis[1].winner, kickoff_at: finalKickoff, status: "scheduled" }], { onConflict: "room_id,comp_id,season,round_no,slot", ignoreDuplicates: true });
       }
       const final = rowsNow.find((t) => t.round_no === 1 && t.status === "completed");
-      if (final?.winner) await admin.from("caf_competitions").update({ status: "done", winner_club: final.winner, finished_at: new Date().toISOString() }).eq("id", comp.id);
+      if (final?.winner) {
+        await admin.from("caf_competitions").update({ status: "done", winner_club: final.winner, finished_at: new Date().toISOString() }).eq("id", comp.id);
+        await awardTrophy(final.winner);
+      }
     } else if (compId === "caf-super-cup") {
       const only = rowsNow.find((t) => t.round_no === 0);
-      if (only?.status === "completed" && only.winner) await admin.from("caf_competitions").update({ status: "done", winner_club: only.winner, finished_at: new Date().toISOString() }).eq("id", comp.id);
+      if (only?.status === "completed" && only.winner) {
+        await admin.from("caf_competitions").update({ status: "done", winner_club: only.winner, finished_at: new Date().toISOString() }).eq("id", comp.id);
+        await awardTrophy(only.winner);
+      }
     } else {
       const groups = drawGroups(roomId, season, compId, field.filter((e) => e.source === "league").map((e) => e.club_id));
       const writeRound = async (no: number) => {
@@ -256,7 +283,10 @@ async function handle(req: Request): Promise<Response> {
       }
       if (roundDone(CONT_ROUNDS.length - 1)) {
         const final = rowsNow.find((t) => t.round_no === CONT_ROUNDS.length - 1);
-        if (final?.winner) await admin.from("caf_competitions").update({ status: "done", winner_club: final.winner, finished_at: new Date().toISOString() }).eq("id", comp.id);
+        if (final?.winner) {
+          await admin.from("caf_competitions").update({ status: "done", winner_club: final.winner, finished_at: new Date().toISOString() }).eq("id", comp.id);
+          await awardTrophy(final.winner);
+        }
       }
     }
 
