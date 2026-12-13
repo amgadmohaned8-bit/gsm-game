@@ -1,0 +1,12 @@
+const sql = "select polname, pg_get_expr(polqual, polrelid) as using_expr, pg_get_expr(polwithcheck, polrelid) as check_expr, polcmd, polroles::text as roles from pg_policy where polrelid = 'public.training_sessions'::regclass;";
+const m = window.monaco;
+const model = m.editor.getModels()[0];
+model.setValue(sql);
+await new Promise(r=>setTimeout(r,300));
+const run = [...document.querySelectorAll("button")].find(b=>/^Run/.test(b.innerText.trim()));
+if(!run) return JSON.stringify({err:"no run button"});
+run.click();
+await new Promise(r=>setTimeout(r,4000));
+const t = document.body.innerText;
+const i = t.indexOf("Results");
+return JSON.stringify({tail: t.slice(Math.max(0,i-200), i+900)});
