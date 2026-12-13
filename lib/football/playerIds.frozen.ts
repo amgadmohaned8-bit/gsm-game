@@ -5798,13 +5798,7 @@ mk-1379|Mohamed Shawky|MF|30|84|Arab
 mk-1380|Mohamed Abu Greisha|FW|30|85|Arab
 mk-1381|Flavio Amado|FW|30|86|Arab
 mk-1382|Ali Maaloul|DF|30|85|Arab
-mk-1383|Percy Tau|FW|30|85|Arab
-mk-1384|Aliou Dieng|MF|30|85|Arab
-mk-1385|Anthony Modeste|FW|30|84|Arab
-mk-1386|Ferjani Sassi|MF|30|85|Arab
-mk-1387|Seifeddine Jaziri|FW|30|85|Arab
 mk-1388|Achraf Bencharki|FW|30|85|Arab
-mk-1389|Hamdi Naguez|FW|30|84|Arab
 mk-1390|Tarek Hamed|MF|30|85|Arab
 mk-1391|Ahmed Hegazi|DF|30|84|Arab
 mk-1392|Mahmoud Trezeguet|FW|30|84|Arab

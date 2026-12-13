@@ -1140,133 +1140,129 @@ const LEGENDS_FIRST_PERIOD = 10398; // 2026-12-09: the first six legends arrive 
 
 // Egyptian and Arab legends: rated 81-90, aged 30 so their price stays between about 20M and 90M.
 // They arrive six at a time in the market of the Egyptian league (the Africa & Arab market) and are never in the world market.
-// Appended last so every old id stays the same.
+// Appended last so every old id stays the same; every line now carries its id, so a line can be taken out without moving the rest.
+// 2026-12-13: the owner cut six of them from the catalogue (Percy Tau, Aliou Dieng, Anthony Modeste, Ferjani Sassi,
+// Seifeddine Jaziri, Hamdi Naguez). Their ids are retired, not reused, and the ledger no longer holds them.
 const LEGENDS = `
-Mahmoud_El-Khatib FW EG 30 88 Arab Al_Ahly
-Mohamed_Aboutrika MF EG 30 88 Arab Al_Ahly
-Rabah_Madjer FW DZ 30 87 Arab Porto
-Hossam_Hassan FW EG 30 86 Arab Al_Ahly
-Essam_El-Hadary GK EG 30 86 Arab Al_Ahly
-Lakhdar_Belloumi MF DZ 30 86 Arab GCR_Mascara
-Majid_Abdullah FW SA 30 86 Arab Al_Nassr
-Ahmed_Hassan MF EG 30 86 Arab Al_Ahly
-Mohamed_Zidan FW EG 30 85 Arab Borussia_Dortmund
-Mido FW EG 30 85 Arab Zamalek
-Tarek_Dhiab MF TN 30 85 Arab Esperance
-Ahmed_Faras FW MA 30 85 Arab FAR_Rabat
-Sami_Al-Jaber FW SA 30 85 Arab Al_Hilal
-Saeed_Al-Owairan FW SA 30 85 Arab Al_Shabab
-Mohamed_Al-Deayea GK SA 30 85 Arab Al_Tai
-Hazem_Emam MF EG 30 87 Arab Zamalek
-Wael_Gomaa DF EG 30 85 Arab Al_Ahly
-Mahmoud_Abdel-Razek_Shikabala FW EG 30 87 Arab Zamalek
-Mustapha_Hadji MF MA 30 85 Arab Deportivo
-Noureddine_Naybet DF MA 30 85 Arab Deportivo
-Mohammed_Timoumi MF MA 30 85 Arab FAR_Rabat
-Salah_Assad FW DZ 30 85 Arab Mulhouse
-Taher_Abouzeid FW EG 30 85 Arab Al_Ahly
-Abdel-Zaher_El-Saka DF EG 30 82 Arab Zamalek
-Magdy_Abdelghani MF EG 30 83 Arab Al_Ahly
-Mohamed_Nagy_Gedo FW EG 30 83 Arab Al_Ahly
-Amr_Zaki FW EG 30 83 Arab Zamalek
-Mohamed_Fadl MF EG 30 81 Arab Al_Ahly
-Ahmed_Fathy DF EG 30 81 Arab Al_Ahly
-Hany_Ramzy DF EG 30 81 Arab Al_Ahly
-Salaheddine_Bassir FW MA 30 81 Arab Deportivo
-Emad_Moteab FW EG 30 85 Arab Al_Ahly
-Hassan_Shehata MF EG 30 88 Arab Zamalek
-Gamal_Abdel-Hamid FW EG 30 86 Arab Zamalek
-Abdelhalim_Ali FW EG 30 86 Arab Zamalek
-Gamal_Hamza MF EG 30 85 Arab Zamalek
-Farouk_Gaafar MF EG 30 85 Arab Zamalek
-Abdel-Sattar_Sabry FW EG 30 85 Arab Zamalek
-Sayed_Moawad DF EG 30 83 Arab Al_Ahly
-Saleh_Selim MF EG 30 86 Arab Al_Ahly
-Ahmed_El-Kass FW EG 30 85 Arab Zamalek
-Hossam_Ghaly MF EG 30 85 Arab Al_Ahly
-Mohamed_Barakat FW EG 30 85 Arab Al_Ahly
-Rabie_Yassin DF EG 30 85 Arab Al_Ahly
-Mostafa_Younes DF EG 30 85 Arab Al_Ahly
-Mohamed_Shawky MF EG 30 84 Arab Al_Ahly
-Mohamed_Abu_Greisha FW EG 30 85 Arab Ismaily
-Flavio_Amado FW AO 30 86 Arab Al_Ahly
-Ali_Maaloul DF TN 30 85 Arab Al_Ahly
-Percy_Tau FW ZA 30 85 Arab Al_Ahly
-Aliou_Dieng MF ML 30 85 Arab Al_Ahly
-Anthony_Modeste FW FR 30 84 Arab Al_Ahly
-Ferjani_Sassi MF TN 30 85 Arab Zamalek
-Seifeddine_Jaziri FW TN 30 85 Arab Zamalek
-Achraf_Bencharki FW MA 30 85 Arab Zamalek
-Hamdi_Naguez FW TN 30 84 Arab Zamalek
-Tarek_Hamed MF EG 30 85 Arab Zamalek
-Ahmed_Hegazi DF EG 30 84 Arab Al_Ahly
-Mahmoud_Trezeguet FW EG 30 84 Arab Al_Ahly
-Hossam_Ashour MF EG 30 84 Arab Al_Ahly
-Ahmed_El-Mohamady DF EG 30 84 Arab Hull_City
-Mohamed_Elneny MF EG 30 84 Arab Arsenal
-Yasser_Al-Qahtani FW SA 30 85 Arab Al_Hilal
-Adnan_Al-Talyani FW AE 30 85 Arab Al_Ain
-Younis_Mahmoud FW IQ 30 85 Arab Al_Gharafa
-Nashat_Akram MF IQ 30 82 Arab Al_Gharafa
-Firas_Al-Khatib FW SY 30 82 Arab Al_Ahli
-Djamel_Menad FW DZ 30 83 Arab Algeria
-Karim_Ziani MF DZ 30 83 Arab Marseille
-Rafik_Saifi FW DZ 30 82 Arab Troyes
-Marouane_Chamakh FW MA 30 83 Arab Bordeaux
-Mbark_Boussoufa MF MA 30 82 Arab Anzhi
-Youssef_Hadji MF MA 30 82 Arab Nancy
-Riadh_Bouazizi MF TN 30 82 Arab Tunisia
-Radhi_Jaidi DF TN 30 82 Arab Bolton
-Ziad_Jaziri FW TN 30 82 Arab Tunisia
-Johan_Cruyff FW NL 30 90 Arab Ajax
-Michel_Platini MF FR 30 89 Arab Juventus
-Marco_van_Basten FW NL 30 90 Arab AC_Milan
-Franco_Baresi DF IT 30 88 Arab AC_Milan
-Eusébio FW PT 30 89 Arab Benfica
-Ferenc_Puskás FW HU 30 89 Arab Real_Madrid
-Alfredo_Di_Stéfano FW AR 30 89 Arab Real_Madrid
-Zico MF BR 30 88 Arab Flamengo
-Romário FW BR 30 88 Arab Barcelona
-Rivaldo MF BR 30 88 Arab Barcelona
-Kaká MF BR 30 88 Arab AC_Milan
-Luís_Figo MF PT 30 88 Arab Real_Madrid
-Francesco_Totti MF IT 30 88 Arab Roma
-Alessandro_Del_Piero FW IT 30 88 Arab Juventus
-Raúl FW ES 30 88 Arab Real_Madrid
-Steven_Gerrard MF ENG 30 88 Arab Liverpool
-Frank_Lampard MF ENG 30 88 Arab Chelsea
-Paul_Scholes MF ENG 30 87 Arab Manchester_United
-Didier_Drogba FW CI 30 88 Arab Chelsea
-Samuel_Eto'o FW CM 30 88 Arab Inter
-George_Weah FW LR 30 86 Arab AC_Milan
-Jay-Jay_Okocha MF NG 30 86 Arab Bolton
-Yaya_Touré MF CI 30 87 Arab Manchester_City
-Patrick_Vieira MF FR 30 87 Arab Arsenal
-Andrea_Pirlo MF IT 30 88 Arab AC_Milan
-Andriy_Shevchenko FW UA 30 88 Arab AC_Milan
-Dennis_Bergkamp FW NL 30 88 Arab Arsenal
-Hristo_Stoichkov FW BG 30 87 Arab Barcelona
-Michael_Laudrup MF DK 30 88 Arab Barcelona
-Peter_Schmeichel GK DK 30 88 Arab Manchester_United
-Oliver_Kahn GK DE 30 88 Arab Bayern_Munich
-Carles_Puyol DF ES 30 88 Arab Barcelona
-Alessandro_Nesta DF IT 30 88 Arab AC_Milan
-Garrincha FW BR 30 89 Arab Botafogo
-Bobby_Charlton MF ENG 30 88 Arab Manchester_United
-Hosny_Abd_Rabo MF EG 30 85 Arab Ismaily
-Ismail_Youssef MF EG 30 85 Arab Zamalek
-Hesham_Yakan DF EG 30 85 Arab Zamalek
-Ashraf_Kasem DF EG 30 85 Arab Zamalek
-Tarek_Yehia FW EG 30 84 Arab Zamalek
-Hamada_Abdel-Latif MF EG 30 85 Arab Zamalek
-Reda_Abdel-Aal MF EG 30 84 Arab Zamalek
-Khaled_El-Ghandour MF EG 30 85 Arab Zamalek
-Emmanuel_Amunike FW NG 30 85 Arab Zamalek
-Tamer_Abdel-Hamid MF EG 30 84 Arab Zamalek
-Bashir_El-Tabei DF EG 30 84 Arab Zamalek
-Mohamed_Abdel-Shafy DF EG 30 84 Arab Zamalek
-Mohamed_Sabry MF EG 30 83 Arab Zamalek
-Hussein_Yasser_El-Mohamady MF QA 30 85 Arab Zamalek`;
+Mahmoud_El-Khatib FW EG 30 88 Arab Al_Ahly #mk-1334
+Mohamed_Aboutrika MF EG 30 88 Arab Al_Ahly #mk-1335
+Rabah_Madjer FW DZ 30 87 Arab Porto #mk-1336
+Hossam_Hassan FW EG 30 86 Arab Al_Ahly #mk-1337
+Essam_El-Hadary GK EG 30 86 Arab Al_Ahly #mk-1338
+Lakhdar_Belloumi MF DZ 30 86 Arab GCR_Mascara #mk-1339
+Majid_Abdullah FW SA 30 86 Arab Al_Nassr #mk-1340
+Ahmed_Hassan MF EG 30 86 Arab Al_Ahly #mk-1341
+Mohamed_Zidan FW EG 30 85 Arab Borussia_Dortmund #mk-1342
+Mido FW EG 30 85 Arab Zamalek #mk-1343
+Tarek_Dhiab MF TN 30 85 Arab Esperance #mk-1344
+Ahmed_Faras FW MA 30 85 Arab FAR_Rabat #mk-1345
+Sami_Al-Jaber FW SA 30 85 Arab Al_Hilal #mk-1346
+Saeed_Al-Owairan FW SA 30 85 Arab Al_Shabab #mk-1347
+Mohamed_Al-Deayea GK SA 30 85 Arab Al_Tai #mk-1348
+Hazem_Emam MF EG 30 87 Arab Zamalek #mk-1349
+Wael_Gomaa DF EG 30 85 Arab Al_Ahly #mk-1350
+Mahmoud_Abdel-Razek_Shikabala FW EG 30 87 Arab Zamalek #mk-1351
+Mustapha_Hadji MF MA 30 85 Arab Deportivo #mk-1352
+Noureddine_Naybet DF MA 30 85 Arab Deportivo #mk-1353
+Mohammed_Timoumi MF MA 30 85 Arab FAR_Rabat #mk-1354
+Salah_Assad FW DZ 30 85 Arab Mulhouse #mk-1355
+Taher_Abouzeid FW EG 30 85 Arab Al_Ahly #mk-1356
+Abdel-Zaher_El-Saka DF EG 30 82 Arab Zamalek #mk-1357
+Magdy_Abdelghani MF EG 30 83 Arab Al_Ahly #mk-1358
+Mohamed_Nagy_Gedo FW EG 30 83 Arab Al_Ahly #mk-1359
+Amr_Zaki FW EG 30 83 Arab Zamalek #mk-1360
+Mohamed_Fadl MF EG 30 81 Arab Al_Ahly #mk-1361
+Ahmed_Fathy DF EG 30 81 Arab Al_Ahly #mk-1362
+Hany_Ramzy DF EG 30 81 Arab Al_Ahly #mk-1363
+Salaheddine_Bassir FW MA 30 81 Arab Deportivo #mk-1364
+Emad_Moteab FW EG 30 85 Arab Al_Ahly #mk-1365
+Hassan_Shehata MF EG 30 88 Arab Zamalek #mk-1366
+Gamal_Abdel-Hamid FW EG 30 86 Arab Zamalek #mk-1367
+Abdelhalim_Ali FW EG 30 86 Arab Zamalek #mk-1368
+Gamal_Hamza MF EG 30 85 Arab Zamalek #mk-1369
+Farouk_Gaafar MF EG 30 85 Arab Zamalek #mk-1370
+Abdel-Sattar_Sabry FW EG 30 85 Arab Zamalek #mk-1371
+Sayed_Moawad DF EG 30 83 Arab Al_Ahly #mk-1372
+Saleh_Selim MF EG 30 86 Arab Al_Ahly #mk-1373
+Ahmed_El-Kass FW EG 30 85 Arab Zamalek #mk-1374
+Hossam_Ghaly MF EG 30 85 Arab Al_Ahly #mk-1375
+Mohamed_Barakat FW EG 30 85 Arab Al_Ahly #mk-1376
+Rabie_Yassin DF EG 30 85 Arab Al_Ahly #mk-1377
+Mostafa_Younes DF EG 30 85 Arab Al_Ahly #mk-1378
+Mohamed_Shawky MF EG 30 84 Arab Al_Ahly #mk-1379
+Mohamed_Abu_Greisha FW EG 30 85 Arab Ismaily #mk-1380
+Flavio_Amado FW AO 30 86 Arab Al_Ahly #mk-1381
+Ali_Maaloul DF TN 30 85 Arab Al_Ahly #mk-1382
+Achraf_Bencharki FW MA 30 85 Arab Zamalek #mk-1388
+Tarek_Hamed MF EG 30 85 Arab Zamalek #mk-1390
+Ahmed_Hegazi DF EG 30 84 Arab Al_Ahly #mk-1391
+Mahmoud_Trezeguet FW EG 30 84 Arab Al_Ahly #mk-1392
+Hossam_Ashour MF EG 30 84 Arab Al_Ahly #mk-1393
+Ahmed_El-Mohamady DF EG 30 84 Arab Hull_City #mk-1394
+Mohamed_Elneny MF EG 30 84 Arab Arsenal #mk-1395
+Yasser_Al-Qahtani FW SA 30 85 Arab Al_Hilal #mk-1396
+Adnan_Al-Talyani FW AE 30 85 Arab Al_Ain #mk-1397
+Younis_Mahmoud FW IQ 30 85 Arab Al_Gharafa #mk-1398
+Nashat_Akram MF IQ 30 82 Arab Al_Gharafa #mk-1399
+Firas_Al-Khatib FW SY 30 82 Arab Al_Ahli #mk-1400
+Djamel_Menad FW DZ 30 83 Arab Algeria #mk-1401
+Karim_Ziani MF DZ 30 83 Arab Marseille #mk-1402
+Rafik_Saifi FW DZ 30 82 Arab Troyes #mk-1403
+Marouane_Chamakh FW MA 30 83 Arab Bordeaux #mk-1404
+Mbark_Boussoufa MF MA 30 82 Arab Anzhi #mk-1405
+Youssef_Hadji MF MA 30 82 Arab Nancy #mk-1406
+Riadh_Bouazizi MF TN 30 82 Arab Tunisia #mk-1407
+Radhi_Jaidi DF TN 30 82 Arab Bolton #mk-1408
+Ziad_Jaziri FW TN 30 82 Arab Tunisia #mk-1409
+Johan_Cruyff FW NL 30 90 Arab Ajax #mk-1410
+Michel_Platini MF FR 30 89 Arab Juventus #mk-1411
+Marco_van_Basten FW NL 30 90 Arab AC_Milan #mk-1412
+Franco_Baresi DF IT 30 88 Arab AC_Milan #mk-1413
+Eusébio FW PT 30 89 Arab Benfica #mk-1414
+Ferenc_Puskás FW HU 30 89 Arab Real_Madrid #mk-1415
+Alfredo_Di_Stéfano FW AR 30 89 Arab Real_Madrid #mk-1416
+Zico MF BR 30 88 Arab Flamengo #mk-1417
+Romário FW BR 30 88 Arab Barcelona #mk-1418
+Rivaldo MF BR 30 88 Arab Barcelona #mk-1419
+Kaká MF BR 30 88 Arab AC_Milan #mk-1420
+Luís_Figo MF PT 30 88 Arab Real_Madrid #mk-1421
+Francesco_Totti MF IT 30 88 Arab Roma #mk-1422
+Alessandro_Del_Piero FW IT 30 88 Arab Juventus #mk-1423
+Raúl FW ES 30 88 Arab Real_Madrid #mk-1424
+Steven_Gerrard MF ENG 30 88 Arab Liverpool #mk-1425
+Frank_Lampard MF ENG 30 88 Arab Chelsea #mk-1426
+Paul_Scholes MF ENG 30 87 Arab Manchester_United #mk-1427
+Didier_Drogba FW CI 30 88 Arab Chelsea #mk-1428
+Samuel_Eto'o FW CM 30 88 Arab Inter #mk-1429
+George_Weah FW LR 30 86 Arab AC_Milan #mk-1430
+Jay-Jay_Okocha MF NG 30 86 Arab Bolton #mk-1431
+Yaya_Touré MF CI 30 87 Arab Manchester_City #mk-1432
+Patrick_Vieira MF FR 30 87 Arab Arsenal #mk-1433
+Andrea_Pirlo MF IT 30 88 Arab AC_Milan #mk-1434
+Andriy_Shevchenko FW UA 30 88 Arab AC_Milan #mk-1435
+Dennis_Bergkamp FW NL 30 88 Arab Arsenal #mk-1436
+Hristo_Stoichkov FW BG 30 87 Arab Barcelona #mk-1437
+Michael_Laudrup MF DK 30 88 Arab Barcelona #mk-1438
+Peter_Schmeichel GK DK 30 88 Arab Manchester_United #mk-1439
+Oliver_Kahn GK DE 30 88 Arab Bayern_Munich #mk-1440
+Carles_Puyol DF ES 30 88 Arab Barcelona #mk-1441
+Alessandro_Nesta DF IT 30 88 Arab AC_Milan #mk-1442
+Garrincha FW BR 30 89 Arab Botafogo #mk-1443
+Bobby_Charlton MF ENG 30 88 Arab Manchester_United #mk-1444
+Hosny_Abd_Rabo MF EG 30 85 Arab Ismaily #mk-1445
+Ismail_Youssef MF EG 30 85 Arab Zamalek #mk-1446
+Hesham_Yakan DF EG 30 85 Arab Zamalek #mk-1447
+Ashraf_Kasem DF EG 30 85 Arab Zamalek #mk-1448
+Tarek_Yehia FW EG 30 84 Arab Zamalek #mk-1449
+Hamada_Abdel-Latif MF EG 30 85 Arab Zamalek #mk-1450
+Reda_Abdel-Aal MF EG 30 84 Arab Zamalek #mk-1451
+Khaled_El-Ghandour MF EG 30 85 Arab Zamalek #mk-1452
+Emmanuel_Amunike FW NG 30 85 Arab Zamalek #mk-1453
+Tamer_Abdel-Hamid MF EG 30 84 Arab Zamalek #mk-1454
+Bashir_El-Tabei DF EG 30 84 Arab Zamalek #mk-1455
+Mohamed_Abdel-Shafy DF EG 30 84 Arab Zamalek #mk-1456
+Mohamed_Sabry MF EG 30 83 Arab Zamalek #mk-1457
+Hussein_Yasser_El-Mohamady MF QA 30 85 Arab Zamalek #mk-1458`;
 const LEG_PER_PERIOD = 6; // how many legends arrive in the Egyptian market per refresh
 
 const clubByPlayer = new Map<string, string>();
