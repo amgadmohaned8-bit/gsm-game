@@ -109,6 +109,12 @@ const PINNED: Record<string, string | null> = {
   "cr-belouizdad-10": "abderrahmane-meziane-cr-belouizdad.webp",
   "lyon-7": "abner-lyon.webp",
 
+  // two legends whose name the matcher would hand to a stranger: Zico shares his name with
+  // the Dutch Zico Buurmeester, and Mohamed Sabry with the Modern Sport forward of the same
+  // name. Neither has a picture yet, and a blank card beats a wrong face.
+  "mk-1417": null,
+  "mk-1457": null,
+
   // two more legends, same reason: the picture carries the club they really played for
   "mk-1343": "mido-zamalek.png",
   "mk-1366": "hassan-shehata-zamalek.png",
