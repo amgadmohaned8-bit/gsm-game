@@ -64,12 +64,6 @@ export default function PresidentOfficeRoom({ president, club, crest, status, re
         aria-label={`اتكلم مع ${president}`}
       >
         <span className="por-ring" aria-hidden="true" />
-        <span className="por-say">
-          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
-            <path d="M4 5.5h16v10H9.6L4 19.5z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
-          </svg>
-          {returning ? "كمّل الكلام" : "اتكلم"}
-        </span>
       </button>
 
       <div className="por-desk">
@@ -82,7 +76,14 @@ export default function PresidentOfficeRoom({ president, club, crest, status, re
             <small>{club}</small>
           </span>
         </div>
-        <p className="por-hint">{status} · دوس على الرئيس عشان {returning ? "تكمّل" : "تبدأ"}</p>
+        {/* the way in sits down on the desk with him, never across his face */}
+        <button type="button" className="por-say" onClick={onTalk}>
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+            <path d="M4 5.5h16v10H9.6L4 19.5z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+          </svg>
+          {returning ? "كمّل الكلام" : "اتكلم"}
+        </button>
+        <p className="por-hint">{status}</p>
       </div>
     </div>
   );

@@ -175,22 +175,25 @@
 }
 
 .por-say {
-  position: absolute;
-  left: 50%;
-  bottom: -15px;
-  transform: translateX(-50%);
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 14px;
+  padding: 7px 15px;
   border-radius: 999px;
   border: 1px solid rgba(232, 208, 155, 0.5);
   background: linear-gradient(180deg, #e8d09b, #c9a15c);
   color: #17110a;
+  font: inherit;
   font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
+  cursor: pointer;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+}
+
+.por-say:focus-visible {
+  outline: 2px solid #e8d09b;
+  outline-offset: 3px;
 }
 
 /* ---------- the desk in front of him ---------- */
@@ -329,10 +332,17 @@
     height: 58%;
     bottom: 12%;
   }
+}
 
-  /* the desk plate sits in the middle of the desk, so the pill goes above him */
-  .por-say {
-    bottom: auto;
-    top: -12px;
+/* ---------- the round lamp on the wall ----------
+   The photo's ring light reads as an empty frame on a phone held upright, because the
+   middle of it is dark. This lights the inside of it, so it reads as the lamp it is.
+   Held sideways the ring is out of the crop, so this only applies upright. */
+@media (max-aspect-ratio: 1/1) {
+  .por-lamp {
+    background:
+      radial-gradient(circle 13vw at 50% 17%, rgba(255, 214, 150, 0.34) 0 55%, rgba(255, 198, 126, 0.12) 78%, transparent 100%),
+      radial-gradient(ellipse 46% 40% at 50% 34%, rgba(255, 214, 150, 0.2), transparent 62%),
+      radial-gradient(ellipse 30% 34% at 84% 62%, rgba(255, 196, 120, 0.16), transparent 66%);
   }
 }
