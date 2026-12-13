@@ -110,7 +110,7 @@ export default function ManagerView({
         </section>
 
         {/* the record */}
-        <ul className="mpf-stats">
+        <ul className="mpf-stats" id="mgr-history">
           {stats.map((s) => (
             <li key={s.label}><b>{s.value}</b><span>{s.label}</span></li>
           ))}

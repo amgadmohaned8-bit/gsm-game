@@ -66,7 +66,7 @@ function SlideView({ s }: { s: Slide }) {
   );
 }
 
-function PostCard({ post, mine, update, meName }: { post: Post; mine: Mine; update: (m: Mine) => void; meName: string }) {
+function PostCard({ post, mine, update, meName, onNote }: { post: Post; mine: Mine; update: (m: Mine) => void; meName: string; onNote: (t: string) => void }) {
   const [idx, setIdx] = useState(0);
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
@@ -88,6 +88,23 @@ function PostCard({ post, mine, update, meName }: { post: Post; mine: Mine; upda
   const all = [...post.comments, ...extra.map((t) => ({ who: meName, text: t, me: true }))];
   const inputRef = useRef<HTMLInputElement>(null);
   const reply = (who: string) => { setText(`@${who} `); setOpen(true); inputRef.current?.focus(); };
+  /** the phone's share sheet when there is one, the clipboard on a desktop */
+  const share = async () => {
+    const url = `${window.location.origin}/game/social`;
+    const text = `${post.handle}: ${post.caption}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "GSM", text, url });
+        return;
+      }
+      await navigator.clipboard.writeText(`${text} ${url}`);
+      onNote("Copied to the clipboard.");
+    } catch (err) {
+      // backing out of the share sheet is not a failure
+      if ((err as Error)?.name === "AbortError") return;
+      onNote("This browser would not share the post.");
+    }
+  };
   const shown = open ? all : all.slice(-2);
 
   return (
@@ -120,7 +137,7 @@ function PostCard({ post, mine, update, meName }: { post: Post; mine: Mine; upda
       <div className="sc-actions">
         <button type="button" className={liked ? "is-liked" : ""} aria-pressed={liked} aria-label="Like" onClick={() => toggle("liked")}><Heart on={liked} /></button>
         <button type="button" aria-label="Comments" onClick={() => setOpen(true)}><Bubble /></button>
-        <button type="button" aria-label="Share"><Send /></button>
+        <button type="button" aria-label="Share" onClick={share}><Send /></button>
         <button type="button" className={`sc-save ${saved ? "is-liked" : ""}`} aria-pressed={saved} aria-label="Save" onClick={() => toggle("saved")}><Mark on={saved} /></button>
       </div>
 
@@ -440,7 +457,7 @@ export default function SocialPage() {
               {generated.length === 0 && real.length === 0 ? (
                 <div className="sc-state">Nothing posted here yet. Share your first post, or play a match and face the press.</div>
               ) : (
-                generated.map((p) => <PostCard key={p.id} post={p} mine={mine} update={save} meName={shortName} />)
+                generated.map((p) => <PostCard key={p.id} post={p} mine={mine} update={save} meName={shortName} onNote={flash} />)
               )}
             </div>
           </>
