@@ -23,7 +23,7 @@ import { currentMatchday } from "@/lib/football/useTransfers";
 import { InviteModal } from "@/components/RoomModals";
 import { pendingCode } from "@/lib/football/rooms";
 import PressConference from "@/components/PressConference";
-import PresidentTalkPanel from "@/components/president-chat/PresidentTalkPanel";
+import PresidentOffice from "@/components/president-chat/PresidentOffice";
 import { presidentFacts, type PresMatch } from "@/lib/football/presidentTalk";
 import type { Quote } from "@/lib/football/press";
 import { syncCareers } from "@/lib/football/careers";
@@ -150,7 +150,7 @@ export default function DashboardPage() {
   useEffect(() => {
     try {
       const w = new URLSearchParams(window.location.search).get("open");
-      if (w === "press" || w === "room") setWanted(w);
+      if (w === "press" || w === "room" || w === "president") setWanted(w);
     } catch { /* no panel */ }
   }, []);
   const [table, setTable] = useState<Row[]>([]);
@@ -166,7 +166,8 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!wanted || !club || !manager) return;
-    if (wanted === "room") setRoomOpen(true);
+    if (wanted === "president") setTalkOpen(true);
+    else if (wanted === "room") setRoomOpen(true);
     else if (nextMatch) setPressOpen(true);
     else return;
     setWanted(null);
@@ -497,6 +498,13 @@ export default function DashboardPage() {
       })
     : null;
 
+  // what the office itself says about the club: where he stands in the table above
+  const roomStatus = myIndex >= 0
+    ? `المركز ${myIndex + 1} · ${myRow?.points ?? 0} نقطة`
+    : seasonDone
+      ? "الموسم خلص"
+      : "بداية الموسم";
+
   return (
     <main className="dx zd">
       <TrophyCelebration />
@@ -607,11 +615,15 @@ export default function DashboardPage() {
         />
       )}
     {talkOpen && talkFacts && (
-        <PresidentTalkPanel
+        <PresidentOffice
           facts={talkFacts}
           userId={userId}
           clubId={club.id}
-          onClose={() => setTalkOpen(false)}
+          president={president}
+          club={club.name}
+          crest={club.logo}
+          status={roomStatus}
+          onLeave={() => setTalkOpen(false)}
         />
       )}
     {roomOpen && club && manager && (

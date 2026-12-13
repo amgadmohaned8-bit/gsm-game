@@ -12,9 +12,6 @@ import { calculateStandings, type Match } from "@/lib/football/table";
 import GsmMark from "@/components/GsmMark";
 import Icon from "@/components/Icon";
 import PresidentOfficeView from "@/components/PresidentOfficeView";
-import PresidentChat from "@/components/president/PresidentChat";
-import type { ChatCtx, Form } from "@/lib/football/presidentChat";
-import { presidentName } from "@/lib/football/president";
 import "./management.css";
 import "@/app/game/scale.css";
 
@@ -41,7 +38,6 @@ export default function ManagementPage() {
   const [matches, setMatches] = useState<LeagueMatch[]>([]);
   const [season, setSeason] = useState("");
   const [cut, setCut] = useState(0);
-  const [chatOpen, setChatOpen] = useState(false);
   const [resignModal, setResignModal] = useState(false);
   const [resigning, setResigning] = useState(false);
   const [resignError, setResignError] = useState("");
@@ -223,40 +219,6 @@ export default function ManagementPage() {
 
   const badForm = losses >= 3 || (position !== null && position > 10);
 
-  // what the president knows, taken from the real season
-  const chatCtx = useMemo<ChatCtx | null>(() => {
-    if (!manager || !club) return null;
-    const me = manager.selected_club;
-    let wins = 0, draws = 0, losses = 0, gf = 0, ga = 0;
-    const form: Form[] = [];
-    for (const m of completedMatches) {
-      const home = m.home_club === me;
-      const f = home ? m.home_score! : m.away_score!;
-      const a = home ? m.away_score! : m.home_score!;
-      gf += f; ga += a;
-      const r: Form = f > a ? "win" : f < a ? "loss" : "draw";
-      if (r === "win") wins++; else if (r === "loss") losses++; else draws++;
-      form.push(r);
-    }
-    const opp = latestMatch ? clubs.find((c) => c.id === (latestMatch.home_club === me ? latestMatch.away_club : latestMatch.home_club)) : null;
-    return {
-      president: presidentName(club.id),
-      club: club.name,
-      manager: manager.manager_name,
-      position,
-      teams: standings.length,
-      played: completedMatches.length,
-      points: wins * 3 + draws,
-      wins, draws, losses, gf, ga,
-      last: matchResult
-        ? { my: matchResult.myGoals, opp: matchResult.opponentGoals, result: matchResult.result === "win" ? "win" : matchResult.result === "loss" ? "loss" : "draw", matchday: matchResult.matchday, opponent: opp?.name ?? "الخصم" }
-        : null,
-      form,
-      stage: seasonStage,
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [manager, club, matches, position, standings.length, matchResult, seasonStage]);
-
   if (loading) {
     return (
       <main className="management-loading">
@@ -318,15 +280,9 @@ export default function ManagementPage() {
         stage={seasonStage}
         seasonText={season || undefined}
         onBack={() => router.push("/game/dashboard")}
-        onTalk={() => setChatOpen(true)}
+        onTalk={() => router.push("/game/dashboard?open=president")}
         onResign={() => setResignModal(true)}
       />
-
-      {chatOpen && chatCtx ? (
-        <div className="mg-chat-wrap">
-          <PresidentChat ctx={chatCtx} onClose={() => setChatOpen(false)} />
-        </div>
-      ) : null}
 
       {resignModal && (
         <div className="mg-overlay" role="dialog" aria-modal="true" aria-labelledby="resign-title" onClick={() => !resigning && setResignModal(false)}>
