@@ -198,6 +198,14 @@ export type FixtureKey = SimOptions & {
   matchday: number;
   homeClub: string;
   awayClub: string;
+  /**
+   * Where to look up injuries and bans, when that is not the seed key. A cup tie
+   * is seeded by its own key (so the draw stays what it was) but the men missing
+   * are the league's: the key is the manager's league and the matchday is the
+   * league round the tie sits after.
+   */
+  absenceKey?: string;
+  absenceMatchday?: number;
 };
 
 export function simulateFixture(key: FixtureKey): SimulationResult {
@@ -209,12 +217,15 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
 
   const pool = key.squads ?? baseSquads;
   const friendly = key.leagueKey.startsWith("friendly");
+  // the league whose injuries and bans apply here (a cup tie borrows the league's)
+  const absenceKey = key.absenceKey ?? key.leagueKey;
+  const absenceDay = key.absenceMatchday ?? key.matchday;
   const eligible = (club: string) => {
     const squad = pool[club] ?? [];
-    return friendly ? squad : availableSquad(squad, key.leagueKey, key.season, key.matchday);
+    return friendly ? squad : availableSquad(squad, absenceKey, key.season, absenceDay);
   };
-  const homeBonus = key.homeBonus ?? (friendly ? 0 : injuryBonus(key.homeClub, pool[key.homeClub] ?? [], key.leagueKey, key.season, key.matchday));
-  const awayBonus = key.awayBonus ?? (friendly ? 0 : injuryBonus(key.awayClub, pool[key.awayClub] ?? [], key.leagueKey, key.season, key.matchday));
+  const homeBonus = key.homeBonus ?? (friendly ? 0 : injuryBonus(key.homeClub, pool[key.homeClub] ?? [], absenceKey, key.season, absenceDay));
+  const awayBonus = key.awayBonus ?? (friendly ? 0 : injuryBonus(key.awayClub, pool[key.awayClub] ?? [], absenceKey, key.season, absenceDay));
   const homeForm = key.homeBonus === undefined ? formOf(key.homeClub, key.season) : 0;
   const awayForm = key.awayBonus === undefined ? formOf(key.awayClub, key.season) : 0;
   const homeRating = getRating(key.homeClub) + 2 + homeBonus + homeForm; // home advantage
@@ -386,7 +397,7 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
     const g = events.find((e) => e.type === "goal" && e.team === s);
     const takerId = s === "home" ? key.homePen : key.awayPen;
     const taker = takerId ? (pool[s === "home" ? key.homeClub : key.awayClub] ?? []).find((x) => x.id === takerId) : undefined;
-    const takerOk = taker && (friendly ? (s === "home" ? homeLu.xi : awayLu.xi).some((p) => p.id === taker.id) : !absenceOn(key.leagueKey, key.season, taker.id, key.matchday)) && taker.position !== "GK";
+    const takerOk = taker && (friendly ? (s === "home" ? homeLu.xi : awayLu.xi).some((p) => p.id === taker.id) : !absenceOn(key.absenceKey ?? key.leagueKey, key.season, taker.id, key.absenceMatchday ?? key.matchday)) && taker.position !== "GK";
     if (g && takerOk) { g.player = taker.name; g.playerId = taker.id; }
     if (g) { g.pen = true; g.assist = undefined; g.assistId = undefined; g.text = `GOAL from the penalty spot! ${g.player ?? ""} (${nameOfSide(s)})`.replace("!  ", "! "); }
   }

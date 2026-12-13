@@ -16,7 +16,7 @@ import { allClubs as clubs, clubsOfLeague } from "./leagueClubs.ts";
 import { sharedScores, shareScores, type SimContext } from "./strength.ts";
 import { simulateFixture, type SimOptions, type SimulationResult } from "./matchSim.ts";
 import { matchup, aiStyle } from "./tactics.ts";
-import { cupKickoff } from "./schedule.ts";
+import { cupKickoff, CUP_AFTER_MATCHDAYS } from "./schedule.ts";
 
 import { nowMs } from "../serverTime.ts";
 export const CUP_ROUNDS = [
@@ -148,6 +148,10 @@ export function simulateTie(
     leagueKey: `${userId}:cup`,
     season,
     matchday: 100 + roundNo,
+    // the men missing are the league's: round 0 sits after matchday 6, and so on,
+    // the same day the team sheet already counts injuries against
+    absenceKey: userId,
+    absenceMatchday: CUP_AFTER_MATCHDAYS[roundNo] ?? 1,
     homeClub: home,
     awayClub: away,
   });

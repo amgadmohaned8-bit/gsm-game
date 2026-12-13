@@ -13,6 +13,8 @@ import { clubsOfLeague } from "./leagueClubs.ts";
 import { nowMs } from "../serverTime.ts";
 export const KICKOFF_TIME_ZONE = "Africa/Cairo";
 export const KICKOFF_HOUR = 19;
+/** The kickoff hour as it reads on screen, 19 -> "7:00 PM". */
+export const KICKOFF_CLOCK = `${((KICKOFF_HOUR + 11) % 12) + 1}:00 ${KICKOFF_HOUR < 12 ? "AM" : "PM"}`;
 export const MATCHDAYS = 38;
 
 export type ScheduledFixture = {
