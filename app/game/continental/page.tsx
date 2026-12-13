@@ -80,9 +80,23 @@ export default function ContinentalPage() {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) { router.replace("/"); return; }
         const { data: contract } = await supabase.from("manager_contracts").select("manager_name, selected_club, selected_league, room_id").eq("user_id", user.id).maybeSingle();
-        if (!contract?.selected_club) { router.replace("/game/leagues"); return; }
+        // a standalone Super Cup is one match between two picked clubs, so it needs no league career
+        const superSetup = await fetchContSetup(supabase, user.id, "caf-super-cup");
+        if (!contract?.selected_club && !superSetup) { router.replace("/game/leagues"); return; }
 
         let found: ContSetup | null = null;
+        if (superSetup && !contract?.selected_club) {
+          found = superSetup;
+          if (!cancelled) {
+            setUserId(user.id);
+            setManager({ manager_name: null, selected_club: superSetup.club_id, selected_league: EGYPT_LEAGUE, room_id: null });
+            setSetup(found);
+            await settle(user.id, found);
+            setLoading(false);
+          }
+          return;
+        }
+        if (!contract?.selected_club) { router.replace("/game/leagues"); return; }
         if (isCafCup(contract.selected_league)) {
           found = await fetchContSetup(supabase, user.id, contract.selected_league);
         } else if (contract.selected_league === EGYPT_LEAGUE) {
