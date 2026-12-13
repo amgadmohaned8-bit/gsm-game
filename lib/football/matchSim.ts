@@ -304,8 +304,9 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   const awayAvail = eligible(key.awayClub);
   const homeLu = lineupFor(key.homeClub, homeAvail, key.homeXi);
   const awayLu = lineupFor(key.awayClub, awayAvail, key.awayXi);
-  const homeWho = pickScorers(friendly ? homeLu.xi : homeAvail, homeGoals, `${seedKey}|h`, homeLu.xi, homePlay);
-  const awayWho = pickScorers(friendly ? awayLu.xi : awayAvail, awayGoals, `${seedKey}|a`, awayLu.xi, awayPlay);
+  // goals go only to the eleven that played: a substitute who never came on cannot score
+  const homeWho = pickScorers(homeLu.xi, homeGoals, `${seedKey}|h`, homeLu.xi, homePlay);
+  const awayWho = pickScorers(awayLu.xi, awayGoals, `${seedKey}|a`, awayLu.xi, awayPlay);
 
   const goalEvent = (team: "home" | "away", name: string, who: ReturnType<typeof pickScorers>[number] | undefined): MatchEvent => ({
     minute: 5 + Math.floor(rng() * 85),
@@ -429,4 +430,4 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   });
 
   return { home_score: homeGoals, away_score: awayGoals, events };
-    }
+}
