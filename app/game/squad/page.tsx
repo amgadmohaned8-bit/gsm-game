@@ -18,9 +18,8 @@ import { matchEffect, savedEleven, savedExtras, slotPositions } from "@/lib/foot
 import { kitOf } from "@/lib/football/kits";
 import { absenceOn, yellowsOf, YELLOWS_FOR_BAN } from "@/lib/football/availability";
 import { useTransfers } from "@/lib/football/useTransfers";
-import PlayerFace from "@/components/PlayerFace";
-import PlayerPortrait from "@/components/PlayerPortrait";
-import { photoOf } from "@/lib/football/playerPhotos";
+import PlayerPhoto from "@/components/PlayerPhoto";
+import PlayerStatsPanel from "@/components/PlayerStatsPanel";
 import GsmMark from "@/components/GsmMark";
 import GameMenu from "@/components/GameMenu";
 import Icon from "@/components/Icon";
@@ -97,6 +96,8 @@ export default function SquadPage() {
   const [note, setNote] = useState("");
   const [captain, setCaptain] = useState<string | undefined>();
   const [penalty, setPenalty] = useState<string | undefined>();
+  /** the player whose statistics are open */
+  const [look, setLook] = useState<Player | null>(null);
 
   const clubId = ctx?.clubId ?? "";
   const userId = ctx?.userId ?? "";
@@ -266,6 +267,8 @@ export default function SquadPage() {
     return { key: g, list };
   }).reverse();
   const pickedPlayer = picked ? byId.get(picked) ?? null : null;
+  /** what the statistics panel reads: this season's matches, with this career's deals and training */
+  const statsSource = { matches: ctx.matches, leagueKey: ctx.leagueKey };
 
   const roleName: Record<Position, string> = { GK: "Goalkeeper", DF: "Defender", MF: "Midfielder", FW: "Forward" };
   const groupName: Record<Position, string> = { GK: "Goalkeepers", DF: "Defenders", MF: "Midfielders", FW: "Forwards" };
@@ -314,7 +317,7 @@ export default function SquadPage() {
         aria-pressed={picked === p.id}
         aria-label={`${p.name}, ${p.position}${off ? ` playing as ${opts.slot}` : ""}, rating ${p.rating}${captain === p.id ? ", captain" : ""}${penalty === p.id ? ", penalty taker" : ""}${gone ? `, out: ${gone.label}` : ""}`}>
         <span className="fc-photo" aria-hidden="true">
-          {photoOf(p) ? <PlayerFace player={p} /> : <PlayerPortrait player={p} />}
+          <PlayerPhoto player={p} />
         </span>
         {badges(p, "fc")}
         <span className="fc-top"><em className="fc-pos">{off ? `${p.position}>${opts.slot}` : p.position}</em></span>
@@ -395,16 +398,25 @@ export default function SquadPage() {
         ))}
       </section>
 
-      {pickedPlayer && starters.includes(pickedPlayer.id) && (
+      {pickedPlayer && (
         <div className="lu-picks" role="group" aria-label="Roles">
-          <button type="button" className={captain === pickedPlayer.id ? "is-on" : ""} onClick={() => { const v = captain === pickedPlayer.id ? undefined : pickedPlayer.id; setCaptain(v); save(formation, starters, { captain: v, penalty }); }}>
-            {captain === pickedPlayer.id ? "Captain ✓" : "Make captain"}
+          <button type="button" className="lu-stats-btn" onClick={() => setLook(pickedPlayer)}>
+            Statistics
           </button>
-          <button type="button" className={penalty === pickedPlayer.id ? "is-on" : ""} onClick={() => { const v = penalty === pickedPlayer.id ? undefined : pickedPlayer.id; setPenalty(v); save(formation, starters, { captain, penalty: v }); }}>
-            {penalty === pickedPlayer.id ? "Penalty taker ✓" : "Penalty taker"}
-          </button>
+          {starters.includes(pickedPlayer.id) && (
+            <>
+              <button type="button" className={captain === pickedPlayer.id ? "is-on" : ""} onClick={() => { const v = captain === pickedPlayer.id ? undefined : pickedPlayer.id; setCaptain(v); save(formation, starters, { captain: v, penalty }); }}>
+                {captain === pickedPlayer.id ? "Captain ✓" : "Make captain"}
+              </button>
+              <button type="button" className={penalty === pickedPlayer.id ? "is-on" : ""} onClick={() => { const v = penalty === pickedPlayer.id ? undefined : pickedPlayer.id; setPenalty(v); save(formation, starters, { captain, penalty: v }); }}>
+                {penalty === pickedPlayer.id ? "Penalty taker ✓" : "Penalty taker"}
+              </button>
+            </>
+          )}
         </div>
       )}
+
+      {look && <PlayerStatsPanel player={look} source={statsSource} onClose={() => setLook(null)} subtitle={club?.name} />}
 
       <p className="lu-hint" role="status">
         {note || (!pickedPlayer && outStarters.length

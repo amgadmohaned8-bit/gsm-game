@@ -10,9 +10,12 @@ import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { marketValue, type Player, type Position } from "@/lib/football/squads";
 import { askingPrice, canBuy, canSell, MIN_BY_POSITION, windowStatus } from "@/lib/football/transfers";
 import { listPlayer, signFromClub } from "@/lib/football/dealing";
+import { seasonStats } from "@/lib/football/playerStats";
 import { useTransfers } from "@/lib/football/useTransfers";
 import { myRoom } from "@/lib/football/rooms";
 import { BidModal, SellModal, money } from "@/components/TransferModals";
+import PlayerPhoto from "@/components/PlayerPhoto";
+import PlayerStatsPanel from "@/components/PlayerStatsPanel";
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
 import "../../transfers/transfers.css";
@@ -33,6 +36,8 @@ export default function ClubPage() {
   const { ctx, loading, error, reload } = useTransfers();
   const [bid, setBid] = useState<Player | null>(null);
   const [sell, setSell] = useState<Player | null>(null);
+  /** the player whose statistics are open */
+  const [look, setLook] = useState<Player | null>(null);
 
   // a club run by a friend answers offers itself: those go through Negotiations
   const [managed, setManaged] = useState<string | null>(null);
@@ -53,6 +58,22 @@ export default function ClubPage() {
 
   const club = clubs.find((c) => c.id === clubId);
   const squad = useMemo(() => (ctx ? (ctx.state.squads[clubId] ?? []) : []), [ctx, clubId]);
+  /** the compact numbers next to each player, worked out once for the whole list */
+  const season = useMemo(
+    () => (ctx ? seasonStats(squad.map((p) => ({ id: p.id, position: p.position })), { matches: ctx.matches, leagueKey: ctx.leagueKey }) : new Map()),
+    [ctx, squad],
+  );
+  /** one short line of his season, for the squad list */
+  const form = (p: Player) => {
+    const s = season.get(p.id);
+    if (!s) return null;
+    if (!s.played) return "No matches yet this season";
+    const parts = [`${s.played} apps`];
+    if (p.position === "GK") parts.push(`${s.cleanSheets ?? 0} CS`);
+    else if (s.goals || s.assists) parts.push(`${s.goals}G ${s.assists}A`);
+    if (s.rating !== null) parts.push(s.rating.toFixed(1));
+    return parts.join(" · ");
+  };
 
   if (loading) {
     return (
@@ -92,6 +113,8 @@ export default function ClubPage() {
   }
 
   const listedIds = new Set(ctx.state.listings.filter((l) => l.status === "open").map((l) => l.player_id));
+  /** what the statistics panel reads: this season's matches, with the deals and training of this career */
+  const statsSource = { matches: ctx.matches, leagueKey: ctx.leagueKey };
 
   async function sign(player: Player, fee: number) {
     await signFromClub(supabase, { roomId: ctx!.roomId, userId: ctx!.userId, clubId: ctx!.clubId, leagueId: ctx!.leagueId, season: ctx!.season, matchday: ctx!.matchday, spendM: ctx!.spendM, squadSize: mine.length }, player, fee);
@@ -156,22 +179,34 @@ export default function ClubPage() {
               <ul className="tr-list">
                 {list.map((p) => (
                   <li key={p.id}>
-                    <div className="tr-row cl-row">
+                    {/* the whole row opens his statistics: the photo, the numbers, and what he has done this season */}
+                    <div
+                      className="tr-row cl-row cl-rowbtn"
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setLook(p)}
+                      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setLook(p); } }}
+                      aria-label={`${p.name}, open his statistics`}
+                    >
+                      <span className="cl-face" aria-hidden="true"><PlayerPhoto player={p} /></span>
                       <b className={`tr-rate ${p.rating >= 85 ? "is-elite" : p.rating >= 78 ? "is-high" : ""}`}>{p.rating}</b>
                       <span className="tr-name">
                         <strong><Flag code={p.nationality} />{p.name}</strong>
                         <small>{p.position} · {p.age} · {p.nationality || "-"}</small>
+                        <small className="cl-stats">{form(p)}</small>
                       </span>
                       <span className="tr-val">{money(marketValue(p))}</span>
                       {own ? (
-                        listedIds.has(p.id) ? <span className="tr-val">On sale</span> : <button type="button" className="tr-offer" onClick={() => setSell(p)}>Sell</button>
+                        listedIds.has(p.id)
+                          ? <span className="tr-val">On sale</span>
+                          : <button type="button" className="tr-offer" onClick={(e) => { e.stopPropagation(); setSell(p); }}>Sell</button>
                       ) : managed ? <span /> : (
                         <button
                           type="button"
                           className="tr-offer"
                           disabled={!window.open || squad.filter((x) => x.position === p.position).length - 1 < MIN_BY_POSITION[p.position]}
                           title={squad.filter((x) => x.position === p.position).length - 1 < MIN_BY_POSITION[p.position] ? `${club.name} cannot sell their last ${p.position} players.` : undefined}
-                          onClick={() => setBid(p)}
+                          onClick={(e) => { e.stopPropagation(); setBid(p); }}
                         >Offer</button>
                       )}
                     </div>
@@ -182,6 +217,8 @@ export default function ClubPage() {
           );
         })}
       </div>
+
+      {look && <PlayerStatsPanel player={look} source={statsSource} onClose={() => setLook(null)} subtitle={club.name} />}
 
       {sell && (
         <SellModal player={sell} warning={canSell(mine, sell)} onClose={() => setSell(null)} onList={(price) => listForSale(sell, price)} />

@@ -7,6 +7,7 @@ import { activeSeason } from "@/lib/football/season";
 import { buildFinance } from "@/lib/football/finance";
 import { spendable } from "@/lib/football/bank";
 import { loadTransferState, type TransferState } from "@/lib/football/transfers";
+import type { StatMatch } from "@/lib/football/stats";
 import { settleOnServer } from "@/lib/football/serverPlay";
 import { withTimeout } from "@/lib/football/strength";
 
@@ -19,6 +20,10 @@ export type TransferContext = {
   season: string;
   matchday: number | null;
   state: TransferState;
+  /** the season's league matches, with the events of the ones already played */
+  matches: StatMatch[];
+  /** the key the simulation is seeded with: the shared league when there is one, else the manager */
+  leagueKey: string;
   /** club balance in millions, transfers included */
   balanceM: number;
   /** what can go on transfers: the balance minus any part the bank froze */
@@ -83,6 +88,8 @@ export function useTransfers() {
         season,
         matchday,
         state,
+        matches: rows as unknown as StatMatch[],
+        leagueKey: (contract.room_id as string | null) ?? user.id,
         balanceM: finance.balance / 1_000_000,
         spendM: spendable(finance.balance / 1_000_000, state.bank),
       });
