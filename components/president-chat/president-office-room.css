@@ -316,3 +316,17 @@
     width: min(34vw, 420px);
   }
 }
+
+/* ---------- a phone held sideways: the room is short, so the picture sits
+   lower and he stays in the frame with the desk in front of him ---------- */
+@media (min-aspect-ratio: 3/2) {
+  .por-photo {
+    object-position: 50% 42%;
+  }
+
+  .por-subject {
+    width: min(34vw, 320px);
+    height: 58%;
+    bottom: 12%;
+  }
+}

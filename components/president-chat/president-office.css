@@ -6,14 +6,22 @@
   background: #0b080d;
 }
 
-/* the conversation sits in the room, not on top of the hub */
+/* the conversation sits in the room, not on top of the hub. The room paints at 200,
+   so the talk layer has to clear it or the room covers the conversation. */
 .poff-talk {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 220;
   display: flex;
   align-items: stretch;
   justify-content: center;
+}
+
+/* the room stays readable behind the conversation instead of going black */
+.poff-talk .ptx-backdrop {
+  background: rgba(4, 5, 7, 0.58);
+  backdrop-filter: blur(4px) saturate(0.9);
+  -webkit-backdrop-filter: blur(4px) saturate(0.9);
 }
 
 .poff-talk > * {
