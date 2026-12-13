@@ -62,7 +62,7 @@ async function handle(req: Request): Promise<Response> {
     !["cup", "euro", "cont"].includes(kind) ||
     !season ||
     !Number.isInteger(roundNo) ||
-    (kind === "cup" ? roundNo < 0 || roundNo > 4 : roundNo < 1)
+    (kind === "cup" ? roundNo < 0 || roundNo > 4 : kind === "cont" && compId === "caf-super-cup" ? roundNo < 0 : roundNo < 1)
   ) {
     return reply(400, { error: "Bad request." });
   }
@@ -74,10 +74,24 @@ async function handle(req: Request): Promise<Response> {
     .maybeSingle();
 
   if (contractError) return reply(500, { error: "Could not load your manager contract." });
-  if (!contract?.selected_club) return reply(403, { error: "No club." });
 
-  const myClub = String(contract.selected_club);
-  const leagueId = String(contract.selected_league ?? "premier-league");
+  // The standalone Super Cup is one match between two picked clubs, so the club
+  // it is played for comes from that competition's own setup when there is no
+  // league career yet.
+  let myClub = contract?.selected_club ? String(contract.selected_club) : "";
+  const leagueId = String(contract?.selected_league ?? "premier-league");
+  if (!myClub && kind === "cont" && compId === "caf-super-cup") {
+    const { data: superSetup } = await admin
+      .from("continental_seasons")
+      .select("club_id")
+      .eq("user_id", user.id)
+      .eq("comp_id", compId)
+      .order("season", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (superSetup?.club_id) myClub = String(superSetup.club_id);
+  }
+  if (!myClub) return reply(403, { error: "No club." });
 
   const rows: any[] =
     kind === "cup"
