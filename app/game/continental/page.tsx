@@ -221,6 +221,7 @@ export default function ContinentalPage() {
     return (
       <main className="fx-loading">
         <p>{error || "No continental competition yet. Finish the Egyptian league season in the top four and you qualify for the CAF Champions League (1st-2nd) or the Confederation Cup (3rd-4th) in the next season."}</p>
+        <p>The Egyptian Super Cup is the other way in: the top four of your league at the halfway point play it there and then, in the season you are in, first against fourth and second against third, then the final.</p>
         <button type="button" onClick={() => router.push("/game/myteams")}>Back to my teams</button>
       </main>
     );
