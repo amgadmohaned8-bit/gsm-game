@@ -134,6 +134,8 @@ html .gsm-teal > main.an .an-wrap:not(.has-report) > :last-child { grid-column: 
   /* The readiness badge rides the top corner instead of taking a whole row. */
   html .gsm-teal > main.lg .lg-card.is-cup .lg-status { grid-area: 1/2; position: absolute; top: 3px; right: 4px; font-size: 9px; padding: 1px 4px; }
   html .gsm-teal > main.lg .lg-card.is-cup .lg-body { grid-area: 1/2; align-self: center; }
+  /* The badge owns the top corner, so the continent line steps out of its way. */
+  html .gsm-teal > main.lg .lg-card.is-cup .lg-country { display: none; }
   html .gsm-teal > main.lg .lg-fit-blurb { display: none; }
   html .gsm-teal > main.lg .lg-card.is-cup .lg-mark { display: none; }
   html .gsm-teal > main.lg .lg-card.is-cup .lg-body strong { font-size: 15px; line-height: 1.05; }
