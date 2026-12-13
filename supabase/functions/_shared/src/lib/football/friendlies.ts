@@ -63,8 +63,15 @@ export async function sendFriendNotice(
   try {
     const kind = n.kind ?? "friendly";
     if (kind === "league") {
-      // he already told me about this match: no need to tell him back
-      const { data } = await client.from("friendly_notices").select("id").eq("to_user", n.from).eq("from_user", n.to).eq("kind", "league").eq("season", n.season).eq("matchday", n.matchday ?? -1).limit(1);
+      // one alert per shared fixture, whichever manager plays it first: either direction counts
+      const { data } = await client
+        .from("friendly_notices")
+        .select("id")
+        .eq("kind", "league")
+        .eq("season", n.season)
+        .eq("matchday", n.matchday ?? -1)
+        .or(`and(to_user.eq.${n.to},from_user.eq.${n.from}),and(to_user.eq.${n.from},from_user.eq.${n.to})`)
+        .limit(1);
       if (data?.length) return;
     }
     const row = { to_user: n.to, from_user: n.from, from_name: n.fromName, season: n.season, home_club: n.home, away_club: n.away, home_score: n.hs, away_score: n.as };
