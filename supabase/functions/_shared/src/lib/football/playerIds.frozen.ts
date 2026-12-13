@@ -5802,7 +5802,6 @@ mk-1382|Ali Maaloul|DF|30|85|Arab
 mk-1388|Achraf Bencharki|FW|30|85|Arab
 mk-1390|Tarek Hamed|MF|30|85|Arab
 mk-1391|Ahmed Hegazi|DF|30|84|Arab
-mk-1392|Mahmoud Trezeguet|FW|30|84|Arab
 mk-1393|Hossam Ashour|MF|30|84|Arab
 mk-1394|Ahmed El-Mohamady|DF|30|84|Arab
 mk-1395|Mohamed Elneny|MF|30|84|Arab

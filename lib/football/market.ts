@@ -1142,7 +1142,7 @@ const LEGENDS_FIRST_PERIOD = 10398; // 2026-12-09: the first six legends arrive 
 // They arrive six at a time in the market of the Egyptian league (the Africa & Arab market) and are never in the world market.
 // Appended last so every old id stays the same; every line now carries its id, so a line can be taken out without moving the rest.
 // 2026-12-13: the owner cut six of them from the catalogue (Percy Tau, Aliou Dieng, Anthony Modeste, Ferjani Sassi,
-// Seifeddine Jaziri, Hamdi Naguez). Their ids are retired, not reused, and the ledger no longer holds them.
+// Seifeddine Jaziri, Hamdi Naguez), and then Mahmoud Trezeguet. Their ids are retired, not reused, and the ledger no longer holds them.
 const LEGENDS = `
 Mahmoud_El-Khatib FW EG 30 88 Arab Al_Ahly #mk-1334
 Mohamed_Aboutrika MF EG 30 88 Arab Al_Ahly #mk-1335
@@ -1196,7 +1196,6 @@ Ali_Maaloul DF TN 30 85 Arab Al_Ahly #mk-1382
 Achraf_Bencharki FW MA 30 85 Arab Zamalek #mk-1388
 Tarek_Hamed MF EG 30 85 Arab Zamalek #mk-1390
 Ahmed_Hegazi DF EG 30 84 Arab Al_Ahly #mk-1391
-Mahmoud_Trezeguet FW EG 30 84 Arab Al_Ahly #mk-1392
 Hossam_Ashour MF EG 30 84 Arab Al_Ahly #mk-1393
 Ahmed_El-Mohamady DF EG 30 84 Arab Hull_City #mk-1394
 Mohamed_Elneny MF EG 30 84 Arab Arsenal #mk-1395
