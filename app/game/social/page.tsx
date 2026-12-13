@@ -107,24 +107,26 @@ function PostCard({ post, mine, update, meName, onNote }: { post: Post; mine: Mi
       }
     }
     const line = `${text} ${url}`;
+    /** the old way of copying, for a browser that refuses the modern one */
+    const copyByHand = () => {
+      const box = document.createElement("textarea");
+      box.value = line;
+      box.setAttribute("readonly", "");
+      box.style.position = "fixed";
+      box.style.opacity = "0";
+      document.body.appendChild(box);
+      box.select();
+      const ok = document.execCommand("copy");
+      box.remove();
+      return ok;
+    };
     try {
-      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(line);
-      else {
-        const box = document.createElement("textarea");
-        box.value = line;
-        box.setAttribute("readonly", "");
-        box.style.position = "fixed";
-        box.style.opacity = "0";
-        document.body.appendChild(box);
-        box.select();
-        const ok = document.execCommand("copy");
-        box.remove();
-        if (!ok) throw new Error("copy refused");
-      }
-      onNote("Copied to the clipboard.");
+      if (!navigator.clipboard?.writeText) throw new Error("no clipboard api");
+      await navigator.clipboard.writeText(line);
     } catch {
-      onNote("This browser would not copy the post.");
+      if (!copyByHand()) return onNote("This browser would not copy the post.");
     }
+    onNote("Copied to the clipboard.");
   };
   const shown = open ? all : all.slice(-2);
 
