@@ -1270,6 +1270,7 @@ Ahmed_Shobair GK EG 30 84 Arab Al_Ahly #mk-1463
 Mohamed_Abdel_Wahab DF EG 30 84 Arab Al_Ahly #mk-1464
 Rifaat_El-Fanagily MF EG 30 84 Arab Al_Ahly #mk-1465
 Abdo_Noshy MF EG 30 84 Arab Zamalek #mk-1466
+Ibrahim_Hassan DF EG 30 85 Arab Al_Ahly #mk-1467
 `;
 const LEG_PER_PERIOD = 6; // how many legends arrive in the Egyptian market per refresh
 
