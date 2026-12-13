@@ -49,6 +49,20 @@ export default function PlayerStatsPanel({
   const keeper = player.position === "GK";
   const hasPlayed = stats.played > 0;
 
+  /** the three that lead. For a keeper goals and assists are the same zero on every keeper, so his
+   *  clean sheets and the goals he has conceded lead instead and his goals drop into the list below. */
+  const lead = keeper
+    ? [
+        { value: String(stats.cleanSheets ?? 0), label: "Clean sheets" },
+        { value: String(stats.conceded ?? 0), label: "Goals conceded" },
+        { value: stats.rating === null ? "—" : stats.rating.toFixed(1), label: "Avg rating" },
+      ]
+    : [
+        { value: String(stats.goals), label: "Goals" },
+        { value: String(stats.assists), label: "Assists" },
+        { value: stats.rating === null ? "—" : stats.rating.toFixed(1), label: "Avg rating" },
+      ];
+
   /** the supporting numbers, in the order they matter */
   const facts: { label: string; value: string; sub?: string }[] = [
     { label: "Appearances", value: String(stats.played), sub: stats.played ? `${stats.starts} starts` : "not yet" },
@@ -59,8 +73,8 @@ export default function PlayerStatsPanel({
     },
   ];
   if (keeper) {
-    facts.push({ label: "Clean sheets", value: String(stats.cleanSheets ?? 0) });
-    facts.push({ label: "Goals conceded", value: String(stats.conceded ?? 0) });
+    facts.push({ label: "Goals", value: String(stats.goals) });
+    facts.push({ label: "Assists", value: String(stats.assists) });
   }
   facts.push({ label: "Yellow cards", value: String(stats.yellow) });
   facts.push({ label: "Red cards", value: String(stats.red) });
@@ -88,9 +102,9 @@ export default function PlayerStatsPanel({
         <p className="ps-season">{stats.season ? `${stats.season} season` : "This season"}</p>
 
         <ul className="ps-lead" aria-label="Season totals">
-          <li><b>{stats.goals}</b><small>Goals</small></li>
-          <li><b>{stats.assists}</b><small>Assists</small></li>
-          <li><b>{stats.rating === null ? "—" : stats.rating.toFixed(1)}</b><small>Avg rating</small></li>
+          {lead.map((l) => (
+            <li key={l.label}><b>{l.value}</b><small>{l.label}</small></li>
+          ))}
         </ul>
 
         <dl className="ps-facts">

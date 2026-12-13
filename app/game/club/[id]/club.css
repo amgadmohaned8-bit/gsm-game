@@ -32,13 +32,19 @@
 }
 /* a phone in portrait: the market value steps aside so the name and his season have room */
 @media (max-width: 520px) {
-  .cl .tr-row.cl-row { grid-template-columns: 44px 40px minmax(0, 1fr) 70px; }
+  .cl .tr-row.cl-row { grid-template-columns: 44px 36px minmax(0, 1fr) 60px; gap: 6px; }
   .cl .tr-row.cl-row .cl-val { display: none; }
+  .cl .tr-name strong { font-size: 15px; }
+  .cl .tr-name strong .flag { width: 17px; height: 13px; }
+  .cl .tr-row.cl-row .tr-offer { font-size: 13px; padding: 0 6px; }
 }
 @media (prefers-reduced-motion: reduce) { .cl-hero img { animation: none; } }
 .cl .tr-row.cl-row .tr-val { display: block; }
 /* a phone in portrait: the market value steps aside so his name and his season have the room */
 @media (max-width: 520px) {
-  .cl .tr-row.cl-row { grid-template-columns: 44px 40px minmax(0, 1fr) 70px; }
+  .cl .tr-row.cl-row { grid-template-columns: 44px 36px minmax(0, 1fr) 60px; gap: 6px; }
   .cl .tr-row.cl-row .cl-val { display: none; }
+  .cl .tr-name strong { font-size: 15px; }
+  .cl .tr-name strong .flag { width: 17px; height: 13px; }
+  .cl .tr-row.cl-row .tr-offer { font-size: 13px; padding: 0 6px; }
 }
