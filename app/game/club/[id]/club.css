@@ -104,7 +104,7 @@
   .cl-band { padding: 11px 16px 10px; }
   .cl-head,
   .cl-row {
-    grid-template-columns: 42px minmax(180px, 340px) 50px 56px 56px 56px 64px 56px 90px minmax(0, 1fr) 104px;
+    grid-template-columns: 42px minmax(180px, 340px) 50px minmax(50px, 68px) minmax(50px, 68px) minmax(50px, 68px) minmax(56px, 76px) minmax(50px, 68px) minmax(96px, 120px) minmax(0, 1fr) 104px;
     grid-template-areas: "face name ovr apps goals ast cards avg val gap act";
     column-gap: 9px;
   }
