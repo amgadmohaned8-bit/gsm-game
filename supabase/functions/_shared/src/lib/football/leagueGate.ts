@@ -5,11 +5,11 @@
    early. A standalone continental career has no league to finish, so it is
    never held back. */
 
-import { leagueOf } from "./leaguesCatalog";
-
 /** the matchdays a league season runs to: 34 for Germany, 38 in the other domestic leagues */
 export function leagueRounds(leagueId: string | null | undefined): number {
-  return leagueOf(leagueId ?? "")?.rounds ?? 38;
+  // kept here rather than read from the league catalog so the Edge Functions can
+  // bundle this file without dragging the whole picker in with it
+  return leagueId === "bundesliga" ? 34 : 38;
 }
 
 /** has the manager's league season been played out? */
