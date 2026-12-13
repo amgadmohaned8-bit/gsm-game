@@ -164,7 +164,7 @@ export default function ContinentalPage() {
       setPlaying(res);
     } catch (err) {
       console.error("Continental match error:", err);
-      setError("The match could not start. Check your connection and try again.");
+      setError(`The match could not start. ${err instanceof Error ? err.message : "Check your connection and try again."}`);
     } finally {
       setSaving(false);
     }
