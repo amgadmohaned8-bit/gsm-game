@@ -202,7 +202,7 @@ export default function TeamSelectionPage() {
           <h2>{title} <b>{value ? "1/1" : "0/1"}</b></h2>
           <p>{note}</p>
         </div>
-        <div className="cl-grid" style={{ maxHeight: "46vh", overflowY: "auto" }}>
+        <div className="cl-grid" style={{ maxHeight: "46vh", overflowY: "auto", gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
           {pool.map((club) => {
             const on = value === club.id;
             return (
