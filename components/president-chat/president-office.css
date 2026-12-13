@@ -1,0 +1,22 @@
+/* The office: the room, with the conversation drawn inside it. */
+.poff {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: #0b080d;
+}
+
+/* the conversation sits in the room, not on top of the hub */
+.poff-talk {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+
+.poff-talk > * {
+  width: 100%;
+  max-width: 720px;
+}

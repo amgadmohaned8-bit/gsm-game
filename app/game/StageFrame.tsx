@@ -41,9 +41,10 @@ function pickLayout(): Layout {
   const vw = Math.max(1, window.innerWidth - pad.l - pad.r);
   const vh = Math.max(1, window.innerHeight - pad.t - pad.b);
 
-  // an upright screen: the page lays itself out for its own width and the gate
-  // asks the player to turn the phone, which is how the game used to behave
-  if (vw < vh) return { kind: "native" };
+  // an upright screen: the same document, drawn in a box the shape of the screen. The page is
+  // never moved between the frame and the window, because that swap reloads it and a reload
+  // in the middle of a match throws the player out of the match.
+  if (vw < vh) return { kind: "frame", w: vw, h: vh, scale: 1, rotate: false };
 
   // a short viewport (a small phone in landscape) gets a shorter design box, so
   // the type is never scaled down below the size it was drawn at
