@@ -1,8 +1,10 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import GsmMark from "./GsmMark";
 import Icon from "./Icon";
 import GameMenu from "./GameMenu";
 import OrientationButton from "./OrientationButton";
+import { supabase } from "@/lib/supabase";
+import { activeSeasonLabel } from "@/lib/football/season";
 
 const steps = ["Contract", "League", "Club", "Appointment"];
 
@@ -30,6 +32,15 @@ export default function GameHud({
   showBrand = true,
   className,
 }: Props) {
+  // a page that does not know its season gets the one the manager is actually playing
+  const [live, setLive] = useState("");
+  useEffect(() => {
+    if (season) return;
+    let on = true;
+    void activeSeasonLabel(supabase).then((label) => { if (on && label) setLive(label); });
+    return () => { on = false; };
+  }, [season]);
+  const shown = season ?? (live || "2026/27");
   return (
     <header className={`gx-hud ${className ?? ""}`}>
       <div className="gx-hud-left">
@@ -72,7 +83,7 @@ export default function GameHud({
         <OrientationButton compact />
         {right ?? (
           <span className="gx-season">
-            Season <b>{season ?? "2026/27"}</b>
+            Season <b>{shown}</b>
           </span>
         )}
       </div>

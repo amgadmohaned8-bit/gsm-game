@@ -41,3 +41,32 @@ export async function activeSeason(
   const anywhere = await newest(client, userId);
   return anywhere ? nextSeason(anywhere) : FIRST_SEASON;
 }
+
+/**
+ * The label the header shows: the season the manager is actually playing, read from the
+ * data. One promise for the whole session, so a page that opens the header does not pay
+ * for it twice, and a page that already knows its season still passes its own.
+ */
+let headerSeason: Promise<string> | null = null;
+
+export function activeSeasonLabel(client: SupabaseClient): Promise<string> {
+  if (headerSeason) return headerSeason;
+  headerSeason = (async () => {
+    try {
+      const { data: auth } = await client.auth.getUser();
+      const userId = auth.user?.id;
+      if (!userId) return "";
+      const { data } = await client
+        .from("manager_contracts")
+        .select("selected_league")
+        .eq("user_id", userId)
+        .maybeSingle();
+      const season = await activeSeason(client, userId, (data?.selected_league as string | null) ?? "premier-league");
+      return seasonLabel(season);
+    } catch {
+      headerSeason = null; // a failure is not cached: the next page tries again
+      return "";
+    }
+  })();
+  return headerSeason;
+}
