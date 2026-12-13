@@ -2493,6 +2493,7 @@ export const PHOTO_FILES: string[] = [
  "saka-arsenal.webp",
  "sakamoto-coventry-city.webp",
  "salah-mohsen-al-masry.png",
+ "saleh-selim-al-ahly.png",
  "salem-al-dawsari-al-hilal.webp",
  "saliba-arsenal.webp",
  "salim-boukhanchouche-cr-belouizdad.webp",
