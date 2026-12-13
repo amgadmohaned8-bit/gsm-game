@@ -109,6 +109,11 @@ const PINNED: Record<string, string | null> = {
   "cr-belouizdad-10": "abderrahmane-meziane-cr-belouizdad.webp",
   "lyon-7": "abner-lyon.webp",
 
+  // the 2026-12 additions: the file spells the surname in one word, so the word match
+  // cannot see it. Pinned to the file made for each man.
+  "mk-1462": "emad-elnahhas-al-ahly.png",
+  "mk-1464": "mohamed-abdelwahab-al-ahly.png",
+
   // two legends whose name the matcher would hand to a stranger: Zico shares his name with
   // the Dutch Zico Buurmeester, and Mohamed Sabry with the Modern Sport forward of the same
   // name. Neither has a picture yet, and a blank card beats a wrong face.
