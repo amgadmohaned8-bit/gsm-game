@@ -88,21 +88,42 @@ function PostCard({ post, mine, update, meName, onNote }: { post: Post; mine: Mi
   const all = [...post.comments, ...extra.map((t) => ({ who: meName, text: t, me: true }))];
   const inputRef = useRef<HTMLInputElement>(null);
   const reply = (who: string) => { setText(`@${who} `); setOpen(true); inputRef.current?.focus(); };
-  /** the phone's share sheet when there is one, the clipboard on a desktop */
+  /**
+   * The phone's own share sheet where there is one, the clipboard on a desktop.
+   * A desktop browser can expose navigator.share with nothing behind it, which is
+   * how a button ends up doing nothing, so the sheet is only asked for on a touch
+   * screen and the clipboard is always the way out.
+   */
   const share = async () => {
     const url = `${window.location.origin}/game/social`;
     const text = `${post.handle}: ${post.caption}`;
-    try {
-      if (navigator.share) {
+    const touch = window.matchMedia("(pointer: coarse)").matches;
+    if (touch && typeof navigator.share === "function") {
+      try {
         await navigator.share({ title: "GSM", text, url });
         return;
+      } catch (err) {
+        if ((err as Error)?.name === "AbortError") return; // backing out is not a failure
       }
-      await navigator.clipboard.writeText(`${text} ${url}`);
+    }
+    const line = `${text} ${url}`;
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(line);
+      else {
+        const box = document.createElement("textarea");
+        box.value = line;
+        box.setAttribute("readonly", "");
+        box.style.position = "fixed";
+        box.style.opacity = "0";
+        document.body.appendChild(box);
+        box.select();
+        const ok = document.execCommand("copy");
+        box.remove();
+        if (!ok) throw new Error("copy refused");
+      }
       onNote("Copied to the clipboard.");
-    } catch (err) {
-      // backing out of the share sheet is not a failure
-      if ((err as Error)?.name === "AbortError") return;
-      onNote("This browser would not share the post.");
+    } catch {
+      onNote("This browser would not copy the post.");
     }
   };
   const shown = open ? all : all.slice(-2);
