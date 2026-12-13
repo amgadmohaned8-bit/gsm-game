@@ -80,7 +80,7 @@ async function handle(req: Request): Promise<Response> {
   // league career yet.
   let myClub = contract?.selected_club ? String(contract.selected_club) : "";
   const leagueId = String(contract?.selected_league ?? "premier-league");
-  if (!myClub && kind === "cont" && compId === "caf-super-cup") {
+  if (kind === "cont" && compId === "caf-super-cup") {
     const { data: superSetup } = await admin
       .from("continental_seasons")
       .select("club_id")
@@ -89,6 +89,7 @@ async function handle(req: Request): Promise<Response> {
       .order("season", { ascending: false })
       .limit(1)
       .maybeSingle();
+    // the club this competition is played for is the one picked on its own screen, not the career club
     if (superSetup?.club_id) myClub = String(superSetup.club_id);
   }
   if (!myClub) return reply(403, { error: "No club." });
