@@ -175,3 +175,23 @@
 [data-league="ucl"] .lg-art::before { background-image: url("/club-logos/europe/ucl.png"); }
 [data-league="uel"] .lg-art::before { background-image: url("/club-logos/europe/uel.png"); }
 @media (prefers-reduced-motion: reduce) { .lg-art::before { transition: none; } }
+
+/* ---- a phone held sideways: the cards are drawn compact so the whole card fits the
+   screen instead of running past the bottom edge and clipping its own text ---- */
+@media (max-width: 900px) and (max-height: 470px) {
+  .lg-rail { height: clamp(140px, 46svh, 190px); }
+  .lg-card { padding: 24px 11px 9px; }
+  .lg-status { top: 5px; left: 6px; padding: 2px 7px; font-size: 9px; gap: 4px; }
+  .lg-disc { width: 38px; box-shadow: 0 6px 14px rgba(0, 0, 0, .45), 0 0 0 3px rgba(255, 255, 255, .1); }
+  .lg-card.is-active .lg-disc { width: 44px; transform: none; }
+  .lg-body { gap: 1px; }
+  .lg-country { font-size: 10px; }
+  .lg-body strong { font-size: 14px; line-height: 1; }
+  .lg-card.is-active .lg-body strong { font-size: 17px; }
+  .lg-facts { gap: 9px; margin-top: 1px; padding-top: 4px; font-size: 9.5px; }
+  .lg-facts b { font-size: 13px; vertical-align: 0; }
+  .lg-teams { margin-top: 4px; gap: 3px; }
+  .lg-tc { width: 15px; height: 17px; font-size: 8px; }
+  .lg-card.is-cup .lg-tc { width: 15px; height: 17px; }
+  .lg-seat { font-size: 8px; padding: 1px 4px; }
+}
