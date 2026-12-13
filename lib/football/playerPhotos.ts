@@ -108,6 +108,10 @@ const PINNED: Record<string, string | null> = {
   "mk-567": "max-aarons-bournemouth-2026-27-portrait-footylogos.png",
   "cr-belouizdad-10": "abderrahmane-meziane-cr-belouizdad.webp",
   "lyon-7": "abner-lyon.webp",
+
+  // two more legends, same reason: the picture carries the club they really played for
+  "mk-1343": "mido-zamalek.png",
+  "mk-1366": "hassan-shehata-zamalek.png",
 };
 
 /** the picture of a player, or null when there is none */
