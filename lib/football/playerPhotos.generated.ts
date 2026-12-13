@@ -911,6 +911,7 @@ export const PHOTO_FILES: string[] = [
  "finn-jeltsch-vfb-stuttgart.webp",
  "fisayo-dele-bashiru-lazio.webp",
  "fisnik-asllani-tsg-hoffenheim.webp",
+ "flavio-amado-al-ahly.png",
  "flavio-silva-kaizer-chiefs.webp",
  "flemming-ipswich-town.webp",
  "flemming-ipswich.webp",
