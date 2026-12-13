@@ -80,7 +80,7 @@ export default function PlayerStatsPanel({
   facts.push({ label: "Red cards", value: String(stats.red) });
 
   return (
-    <div className="tb" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="tb ps-veil" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="tb-panel ps-panel gx-cut" role="dialog" aria-modal="true" aria-label={`${player.name}, statistics`}>
         <button ref={close} type="button" className="tb-close" onClick={onClose} aria-label="Close">
           <Icon name="close" size={20} />

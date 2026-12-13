@@ -7,7 +7,10 @@
    numbers a manager judges a player by lead; the rest supports them.
    ========================================================= */
 
+/* the card sits in the middle of the screen, with air around it, not pinned to the bottom edge */
+.tb.ps-veil { align-items: center; padding: 12px; }
 .ps-panel {
+  max-height: calc(100svh - 24px);
   --brass: #e3b258;
   --brass-hi: #f7db96;
   --brass-lo: #a47a2c;
@@ -76,12 +79,19 @@
 .ps-note.is-warn { color: var(--brass-hi); }
 
 @media (max-width: 520px) {
-  .ps-panel { padding: 12px 12px 10px; }
-  .ps-head { gap: 10px; padding-right: 46px; }
-  .ps-face { width: 82px; height: 98px; }
-  .ps-ovr { padding: 5px 8px; }
-  .ps-ovr b { font-size: 28px; }
+  .ps-panel { padding: 11px 12px 9px; }
+  .ps-head { gap: 10px; padding-right: 44px; }
+  .ps-face { width: 76px; height: 92px; }
+  .ps-who h2 { font-size: 24px; }
+  .ps-meta { font-size: 12px; }
+  .ps-ovr { padding: 4px 7px; }
+  .ps-ovr b { font-size: 25px; }
+  .ps-season { margin: 9px 0 6px; }
+  .ps-lead li { padding: 7px 9px 8px; }
+  .ps-lead b { font-size: 25px; }
   .ps-facts { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .ps-facts div { padding: 6px 2px; }
-  .ps-lead li { padding: 8px 10px 9px; }
+  .ps-facts div { padding: 4px 2px; }
+  .ps-facts dd { font-size: 16px; }
+  .ps-action { margin-top: 10px; min-height: 46px; padding: 7px 16px; font-size: 17px; }
+  .ps-foot { margin-top: 8px; padding-top: 7px; font-size: 10.5px; }
 }
