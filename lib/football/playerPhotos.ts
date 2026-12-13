@@ -109,6 +109,9 @@ const PINNED: Record<string, string | null> = {
   "cr-belouizdad-10": "abderrahmane-meziane-cr-belouizdad.webp",
   "lyon-7": "abner-lyon.webp",
 
+  // Abdo Noshy: the file writes him as abdou-noshi, which the word match cannot see
+  "mk-1466": "abdou-noshi-zamalek.png",
+
   // the 2026-12 additions: the file spells the surname in one word, so the word match
   // cannot see it. Pinned to the file made for each man.
   "mk-1462": "emad-elnahhas-al-ahly.png",
