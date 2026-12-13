@@ -243,3 +243,36 @@ export function splitDuration(ms: number) {
     seconds: total % 60,
   };
 }
+
+/**
+ * The hour a season actually kicks off, read from its own matchday 1 rather than from
+ * the constant: a season built when the game played at another hour keeps that hour.
+ */
+export function seasonKickoffHour(iso: string | null | undefined): number {
+  if (!iso) return KICKOFF_HOUR;
+  try {
+    const parts = new Intl.DateTimeFormat("en-GB", { timeZone: KICKOFF_TIME_ZONE, hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date(iso));
+    const hour = Number(parts.find((p) => p.type === "hour")?.value);
+    return Number.isFinite(hour) ? hour : KICKOFF_HOUR;
+  } catch {
+    return KICKOFF_HOUR;
+  }
+}
+
+/** The season's kickoff on the day of `iso`: the day it was stored, the hour the season keeps. */
+export function seasonKickoffIso(iso: string, hour: number): string {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: KICKOFF_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(iso));
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  return zonedTimeToUtc(get("year"), get("month"), get("day"), hour, 0).toISOString();
+}
+
+/** "7:00 pm" from an hour, for a sentence rather than a clock face. */
+export function kickoffClockText(hour = KICKOFF_HOUR): string {
+  return `${((hour + 11) % 12) + 1}:00 ${hour < 12 ? "am" : "pm"}`;
+}

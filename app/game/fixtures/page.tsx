@@ -26,6 +26,9 @@ import {
   firstKickoff,
   matchdayKickoff,
   formatKickoff,
+  seasonKickoffHour,
+  seasonKickoffIso,
+  kickoffClockText,
   formatKickoffDay,
   KICKOFF_TIME_ZONE,
   splitDuration,
@@ -310,6 +313,8 @@ export default function FixturesPage() {
     [matches, myClub]
   );
 
+  /** the hour this season kicks off: its own matchday 1, not a constant, not a stored minute */
+  const seasonHour = seasonKickoffHour(matches.find((m) => m.matchday === 1)?.kickoff_at ?? matches[0]?.kickoff_at);
   const next = mine.find((m) => m.status === "scheduled");
   const ready = !!next && canKickOff(next, now);
   const remaining =
@@ -665,7 +670,7 @@ export default function FixturesPage() {
               <span className="gx-slant">centre</span>
             </h1>
             <p>
-              Every matchday kicks off at 7:00 pm Cairo time. A match is only played when you
+              Every matchday kicks off at {kickoffClockText(seasonHour)} Cairo time. A match is only played when you
               press start.
             </p>
             <p className="fx-progress">
@@ -678,7 +683,7 @@ export default function FixturesPage() {
             <article className="fx-next gx-cut" aria-label="Next match">
               <header>
                 <span>Matchday {next.matchday} of {mine.length}</span>
-                <time>{next.kickoff_at ? formatKickoff(next.kickoff_at) : "Date to be set"}</time>
+                <time>{next.kickoff_at ? formatKickoff(seasonKickoffIso(next.kickoff_at, seasonHour)) : "Date to be set"}</time>
               </header>
 
               <div className="fx-versus">
@@ -756,7 +761,7 @@ export default function FixturesPage() {
               ) : (
                 <div className="fx-done-actions" role="group" aria-label="Confirm a new season">
                   <p className="fx-done-warn">
-                    The new season has {mine.length} rounds, with kickoffs at 7:00 pm Cairo time. This season stays in your history and
+                    The new season has {mine.length} rounds, with kickoffs at {kickoffClockText(seasonHour)} Cairo time. This season stays in your history and
                     the club balance starts again.
                   </p>
                   <button type="button" className="gx-btn" onClick={startNewSeason} disabled={restarting}>
@@ -895,7 +900,7 @@ export default function FixturesPage() {
                     <span className="fx-md">{m.matchday}</span>
                     <span className="fx-date">
                       {m.kickoff_at ? formatKickoffDay(m.kickoff_at) : "-"}
-                      {m.kickoff_at && <small>{new Date(m.kickoff_at).toLocaleTimeString("en-GB", { timeZone: KICKOFF_TIME_ZONE, hour: "numeric", minute: "2-digit", hour12: true })}</small>}
+                      {m.kickoff_at && <small>{new Date(seasonKickoffIso(m.kickoff_at, seasonHour)).toLocaleTimeString("en-GB", { timeZone: KICKOFF_TIME_ZONE, hour: "numeric", minute: "2-digit", hour12: true })}</small>}
                     </span>
                     <span className="fx-ha">{isHome ? "Home" : "Away"}</span>
                     <span className="fx-opp">
