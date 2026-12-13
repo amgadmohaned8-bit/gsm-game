@@ -541,16 +541,45 @@ export default function FixturesPage() {
   }
 
   /** when the opponent is a friend of this shared league, he is told the match was played */
-  async function tellFriend(played: { id: string; matchday: number; home_club: string; away_club: string } | null, fresh: { id: string; home_score: number | null; away_score: number | null }[]) {
+  async function tellFriend(played: { id: string; matchday: number; home_club: string; away_club: string } | null, fresh: { id: string; matchday?: number; status?: string; home_score: number | null; away_score: number | null }[]) {
     if (!played || !manager?.room_id) return;
     try {
       const final = fresh.find((m) => m.id === played.id);
       if (!final || final.home_score === null || final.away_score === null) return;
+      // only the round being played announces itself: a catch-up match from an earlier
+      // round is old news by the time he gets to it
+      const latest = fresh.filter((m) => m.status === "completed" && typeof m.matchday === "number").reduce((top, m) => Math.max(top, m.matchday as number), 0);
+      if (latest > played.matchday) return;
       const opponent = played.home_club === myClub ? played.away_club : played.home_club;
       const room = await myRoom(supabase, manager.room_id);
       const pal = room?.members.find((m) => m.club_id === opponent && m.user_id !== userId);
       if (!pal) return;
-      await sendFriendNotice(supabase, { to: pal.user_id, from: userId, fromName: manager.manager_name || "A friend", season, home: played.home_club, away: played.away_club, hs: final.home_score, as: final.away_score, kind: "league", matchday: played.matchday });
+      // he may have played this same shared fixture already: then he lived through it and needs no alert
+      const mine = await supabase
+        .from("league_matches")
+        .select("id, status")
+        .eq("user_id", pal.user_id)
+        .eq("league_id", manager.selected_league)
+        .eq("season", season)
+        .eq("matchday", played.matchday)
+        .eq("home_club", played.home_club)
+        .eq("away_club", played.away_club)
+        .eq("status", "completed")
+        .limit(1);
+      if (mine.data?.length) return;
+      // the room's own result is the score both managers see, not this client's simulation
+      const shared = await supabase
+        .from("room_results")
+        .select("home_score, away_score")
+        .eq("room_id", manager.room_id)
+        .eq("season", season)
+        .eq("matchday", played.matchday)
+        .eq("home_club", played.home_club)
+        .eq("away_club", played.away_club)
+        .limit(1);
+      const result = shared.data?.[0];
+      if (!result || result.home_score === null || result.away_score === null) return;
+      await sendFriendNotice(supabase, { to: pal.user_id, from: userId, fromName: manager.manager_name || "A friend", season, home: played.home_club, away: played.away_club, hs: result.home_score, as: result.away_score, kind: "league", matchday: played.matchday });
     } catch { /* the message is optional */ }
   }
 
