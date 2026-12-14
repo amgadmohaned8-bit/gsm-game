@@ -1,7 +1,10 @@
 /* These screens budget space inside the stage, not inside the outer device.
    A club page carries .cl for the landscape treatment and .tr for the transfers shell; it is
    a long screen, so it keeps its own overflow and scrolls in the stage. */
-html .gsm-teal > main:is(.an,.cl,.lg):not(.tr) { overflow: clip !important; }
+/* the setup screens fit their stage, except the club picker: its grid of clubs plus the Continue
+   under it is taller than a phone stage, and clipping it hid the only way forward. It scrolls. */
+html .gsm-teal > main:is(.an,.lg):not(.tr) { overflow: clip !important; }
+html .gsm-teal > main.cl:not(.tr) { overflow-y: auto !important; overflow-x: clip !important; }
 html .gsm-teal > main:is(.an,.cl,.lg) > .gx-hud { flex: none; }
 
 /* Selection: all choices stay on the stage. The selected league's full blurb
