@@ -32,3 +32,16 @@ const CREST: Record<string, string> = {
 export function clubBlockColor(clubId: string): string {
   return CREST[clubId] ?? egyptColors[clubId] ?? "#20262c";
 }
+
+/**
+ * Clubs whose block is white rather than their accent colour: Zamalek play in
+ * white with red trim, so the block is white and the red is kept as the accent.
+ * Everything written inside one of these has to be dark to stay readable.
+ */
+const WHITE_BLOCK: Record<string, string> = { zamalek: "#c8102e" };
+
+export function clubBlockStyle(clubId: string): { color: string; accent: string | null } {
+  const accent = WHITE_BLOCK[clubId];
+  if (accent) return { color: "#ffffff", accent };
+  return { color: clubBlockColor(clubId), accent: null };
+}

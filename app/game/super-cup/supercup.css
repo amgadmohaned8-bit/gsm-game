@@ -135,6 +135,26 @@
   background:
     linear-gradient(245deg, color-mix(in srgb, var(--club) 42%, #0a0d10) 0%, color-mix(in srgb, var(--club) 12%, #0a0d10) 62%, #0a0d10 100%);
 }
+/* a club that plays in white keeps a white block; the name inside it goes dark,
+   and the club's accent runs down the edge of the block so it still reads as theirs */
+.sc-team.is-light {
+  background: linear-gradient(115deg, #ffffff 0%, #f4f0e8 58%, #ddd6c9 100%);
+}
+.sc-team.is-away.is-light {
+  background: linear-gradient(245deg, #ffffff 0%, #f4f0e8 58%, #ddd6c9 100%);
+}
+.sc-team.is-light::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--accent, transparent);
+}
+.sc-team.is-light::after { left: 0; }
+.sc-team.is-away.is-light::after { left: auto; right: 0; }
+.sc-team.is-light .sc-team-name { color: #14181c; text-shadow: none; }
+
 .sc-crest {
   width: 44px;
   height: 44px;
@@ -264,7 +284,27 @@
   .sc-sub { grid-column: 2; grid-row: 3; max-width: 54ch; font-size: 14px; }
   .sc-lock { grid-column: 2; grid-row: 4; justify-self: start; margin-top: 2px; }
   .sc-ties { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 1180px; gap: 16px; }
-  .sc-crest { width: 54px; height: 54px; }
+  /* a club that plays in white keeps a white block; the name inside it goes dark,
+   and the club's accent runs down the edge of the block so it still reads as theirs */
+.sc-team.is-light {
+  background: linear-gradient(115deg, #ffffff 0%, #f4f0e8 58%, #ddd6c9 100%);
+}
+.sc-team.is-away.is-light {
+  background: linear-gradient(245deg, #ffffff 0%, #f4f0e8 58%, #ddd6c9 100%);
+}
+.sc-team.is-light::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--accent, transparent);
+}
+.sc-team.is-light::after { left: 0; }
+.sc-team.is-away.is-light::after { left: auto; right: 0; }
+.sc-team.is-light .sc-team-name { color: #14181c; text-shadow: none; }
+
+.sc-crest { width: 54px; height: 54px; }
   .sc-team-name { font-size: 13px; letter-spacing: 0.08em; }
   .sc-centre { min-width: 116px; padding: 12px 16px; }
   .sc-cup { width: 46px; height: 40px; }

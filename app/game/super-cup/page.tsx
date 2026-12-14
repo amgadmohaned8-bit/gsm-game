@@ -12,7 +12,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import DxBar from "@/components/DxBar";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
-import { clubBlockColor } from "@/lib/football/crestColors";
+import { clubBlockStyle } from "@/lib/football/crestColors";
 import { leagueProgress, EGYPT_LEAGUE } from "@/lib/football/continental";
 import { leagueSeasonOver } from "@/lib/football/leagueGate";
 import "./supercup.css";
@@ -125,7 +125,7 @@ export default function SuperCupPage() {
                 <span>{view.season ?? ""}</span>
               </div>
               <div className="sc-board">
-                <div className="sc-team" style={{ "--club": clubBlockColor(t.home) } as CSSProperties}>
+                <div className={`sc-team${clubBlockStyle(t.home).accent ? " is-light" : ""}`} style={{ "--club": clubBlockStyle(t.home).color, "--accent": clubBlockStyle(t.home).accent ?? "transparent" } as CSSProperties}>
                   {byId.get(t.home)?.logo ? <img className="sc-crest" src={byId.get(t.home)!.logo} alt="" /> : null}
                   <span className="sc-team-name">{byId.get(t.home)?.name ?? t.home}</span>
                 </div>
@@ -136,7 +136,7 @@ export default function SuperCupPage() {
                   <span className="sc-kick-label">Kick-off</span>
                   <span className="sc-kick">{t.kickoff ?? "TBD"}</span>
                 </div>
-                <div className="sc-team is-away" style={{ "--club": clubBlockColor(t.away) } as CSSProperties}>
+                <div className={`sc-team is-away${clubBlockStyle(t.away).accent ? " is-light" : ""}`} style={{ "--club": clubBlockStyle(t.away).color, "--accent": clubBlockStyle(t.away).accent ?? "transparent" } as CSSProperties}>
                   {byId.get(t.away)?.logo ? <img className="sc-crest" src={byId.get(t.away)!.logo} alt="" /> : null}
                   <span className="sc-team-name">{byId.get(t.away)?.name ?? t.away}</span>
                 </div>
