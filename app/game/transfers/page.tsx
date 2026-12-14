@@ -36,6 +36,7 @@ import PlayerFace from "@/components/PlayerFace";
 import GsmMark from "@/components/GsmMark";
 import DxBar from "@/components/DxBar";
 import Icon from "@/components/Icon";
+import "@/app/game/fixtures/fixtures.css";
 import "./transfers.css";
 import "./tx-skin.css";
 
