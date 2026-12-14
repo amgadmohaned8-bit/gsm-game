@@ -27,11 +27,13 @@ export async function resolveNextMatch(
   const { userId, clubId } = opts;
   const cands: Cand[] = [];
 
+  const mine = `home_club.eq.${clubId},away_club.eq.${clubId}`;
   const { data } = await client
     .from("league_matches")
     .select("home_club, away_club, kickoff_at, matchday")
     .eq("user_id", userId)
     .eq("status", "scheduled")
+    .or(mine)
     .order("matchday", { ascending: true })
     .limit(40);
   const next = ((data ?? []) as { home_club: string; away_club: string; kickoff_at?: string | null; matchday?: number }[]).find(
@@ -51,6 +53,7 @@ export async function resolveNextMatch(
     .select("home_club, away_club, round_no, kickoff_at")
     .eq("user_id", userId)
     .eq("status", "scheduled")
+    .or(mine)
     .order("round_no", { ascending: true })
     .limit(40);
   const tie = ((cupData ?? []) as { home_club: string; away_club: string; round_no: number; kickoff_at: string }[]).find(
@@ -72,6 +75,7 @@ export async function resolveNextMatch(
       .select("home_club, away_club, round_no")
       .eq("user_id", userId)
       .eq("status", "scheduled")
+      .or(mine)
       .order("round_no", { ascending: true })
       .limit(40);
     const row = ((ties ?? []) as { home_club: string; away_club: string; round_no?: number }[]).find(
