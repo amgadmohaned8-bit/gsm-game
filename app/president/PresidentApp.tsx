@@ -40,6 +40,7 @@ import {
   type PresidentRoom,
   type PresidentState,
 } from "@/lib/football/fifa";
+import { rememberPresident } from "@/lib/presidentCookie";
 
 type Section = "overview" | "table" | "money" | "rulings" | "fine" | "points" | "reg" | "log" | "interest";
 
@@ -109,6 +110,8 @@ export default function PresidentApp() {
         }
         const ok = await isPresident(supabase);
         if (cancelled) return;
+        // Keep the marker the game routes read in step with the answer.
+        rememberPresident(ok);
         setAllowed(ok);
         if (ok) setRooms(await loadPresidentRooms(supabase));
       } catch {
@@ -158,6 +161,7 @@ export default function PresidentApp() {
         return;
       }
       const ok = await isPresident(supabase);
+      rememberPresident(ok);
       setAllowed(ok);
       if (ok) setRooms(await loadPresidentRooms(supabase));
       else setError("هذا الحساب ليس حساب رئيس الاتحاد.");
@@ -168,6 +172,8 @@ export default function PresidentApp() {
 
   const signOut = async () => {
     await supabase.auth.signOut();
+    // The marker belongs to the account that was signed in, not the browser.
+    rememberPresident(false);
     setAllowed(null);
     setState(null);
     setRoomId(null);

@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { isPresident } from "@/lib/football/fifa";
+import { rememberPresident } from "@/lib/presidentCookie";
 
 /**
  * The president account runs the league, so it never belongs on the club side.
@@ -20,7 +21,11 @@ export default function PresidentGate() {
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user || off) return;
-        if (await isPresident(supabase)) {
+        const president = await isPresident(supabase);
+        // Keep the marker the game routes read in step with the answer, so the
+        // proxy can redirect on the next navigation without asking the database.
+        rememberPresident(president);
+        if (president) {
           // A route change is enough now that the president page's own class
           // names are prefixed: the shell's global stylesheet has nothing left
           // to land on, so a full document load is no longer needed here.

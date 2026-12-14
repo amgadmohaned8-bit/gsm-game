@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isPresident } from "@/lib/football/fifa";
+import { rememberPresident } from "@/lib/presidentCookie";
 
 /**
  * Where a signed-in account belongs:
@@ -11,9 +12,15 @@ import { isPresident } from "@/lib/football/fifa";
 export async function nextRoute(client: SupabaseClient, userId: string): Promise<string> {
   // whoever runs the league signs in to run the league
   try {
-    if (await isPresident(client)) return "/president";
+    if (await isPresident(client)) {
+      // Leave the marker the game routes read, so the next navigation to the
+      // club side is redirected before it paints.
+      rememberPresident(true);
+      return "/president";
+    }
+    rememberPresident(false);
   } catch {
-    /* the club side still works if the check fails */
+    /* the club side still works if the check fails, and the marker is left alone */
   }
   const { data, error } = await client
     .from("manager_contracts")
