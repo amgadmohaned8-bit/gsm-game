@@ -32,15 +32,27 @@ async function newest(client: SupabaseClient, userId: string, leagueId?: string)
  * matches yet but the manager has played elsewhere, the new league starts the
  * following season.
  */
+/** one promise per manager and league for the life of the page: three helpers ask for the
+    season during a single dashboard load, and each ask was a round trip of its own */
+const seasonCache = new Map<string, Promise<string>>();
+
 export async function activeSeason(
   client: SupabaseClient,
   userId: string,
   leagueId: string
 ): Promise<string> {
-  const inLeague = await newest(client, userId, leagueId);
-  if (inLeague) return inLeague;
-  const anywhere = await newest(client, userId);
-  return anywhere ? nextSeason(anywhere) : FIRST_SEASON;
+  const key = `${userId}|${leagueId}`;
+  const cached = seasonCache.get(key);
+  if (cached) return cached;
+  const work = (async () => {
+    const inLeague = await newest(client, userId, leagueId);
+    if (inLeague) return inLeague;
+    const anywhere = await newest(client, userId);
+    return anywhere ? nextSeason(anywhere) : FIRST_SEASON;
+  })();
+  seasonCache.set(key, work);
+  work.catch(() => seasonCache.delete(key));
+  return work;
 }
 
 /**

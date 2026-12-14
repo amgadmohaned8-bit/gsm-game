@@ -236,6 +236,10 @@ export default function DashboardPage() {
           return;
         }
 
+        // settling sales is the server's job and it does not need anything this page is
+        // about to read, so it starts here and is collected later instead of blocking the load
+        const settlePromise = settleOnServer(supabase);
+
         const selectedClub = clubs[data.selected_club];
 
         if (!selectedClub) {
@@ -255,7 +259,7 @@ export default function DashboardPage() {
         try {
           const [season, boardFrom] = await Promise.all([
             activeSeason(supabase, authData.user.id, data.selected_league || "premier-league"),
-            boardStart(supabase, authData.user.id, (data as { club_appointed_at?: string | null }).club_appointed_at),
+            boardStart(supabase, authData.user.id, (data as { club_appointed_at?: string | null }).club_appointed_at, data.room_id ?? null),
           ]);
           currentSeason = season;
           const { data: matchData } = await supabase
@@ -276,8 +280,9 @@ export default function DashboardPage() {
           // the transfer state and the room points do not need each other, and neither
           // needs the board check: one round of requests instead of three in a row
           const transferBranch = (async () => {
-            // the server settles any sale that is due; the page then only reads the result
-            const served = await settleOnServer(supabase);
+            // the server settles any sale that is due; the page then only reads the result.
+            // the settle was started before the season was read, so its wait is already over
+            const served = await settlePromise;
             return loadTransferState(supabase, authData.user.id, data.selected_club, season, currentMatchday(matchData ?? []), data.selected_league, true, !served, data.room_id ?? null);
           })();
           const [ts, roomPoints] = await Promise.all([

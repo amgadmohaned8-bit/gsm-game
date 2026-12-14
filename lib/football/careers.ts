@@ -75,11 +75,13 @@ export async function switchCareer(client: SupabaseClient, userId: string, activ
  * the room he already runs gets a fresh date and his board forgets every match before it.
  * The room membership keeps the original join, so the earlier of the two is the real start.
  */
-export async function boardStart(client: SupabaseClient, userId: string, appointedAt?: string | null): Promise<string | null> {
+export async function boardStart(client: SupabaseClient, userId: string, appointedAt?: string | null, knownRoomId?: string | null): Promise<string | null> {
   const appointed = appointedAt ?? null;
   try {
-    const { data } = await client.from("manager_contracts").select("room_id").eq("user_id", userId).maybeSingle();
-    const roomId = (data as { room_id?: string | null } | null)?.room_id ?? null;
+    // a caller that already holds the contract hands the room over instead of paying for a second read
+    const roomId = knownRoomId !== undefined
+      ? knownRoomId
+      : ((await client.from("manager_contracts").select("room_id").eq("user_id", userId).maybeSingle()).data as { room_id?: string | null } | null)?.room_id ?? null;
     if (!roomId) return appointed;
     const { data: member } = await client.from("room_members").select("joined_at").eq("room_id", roomId).eq("user_id", userId).maybeSingle();
     const joined = (member as { joined_at?: string | null } | null)?.joined_at ?? null;
