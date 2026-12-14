@@ -35,6 +35,15 @@ import "@/app/game/scale.css";
 
 type Filter = "ALL" | Position;
 
+/** run something the screen only decorates with, and keep the screen if it fails */
+function guarded<T>(run: () => T, fallback: T): T {
+  try {
+    return run();
+  } catch {
+    return fallback;
+  }
+}
+
 const ORDER: Position[] = ["GK", "DF", "MF", "FW"];
 const formationNames = Object.keys(formations) as FormationName[];
 
@@ -229,9 +238,11 @@ export default function SquadPage() {
   const eleven = starters.map((id) => byId.get(id)!).filter(Boolean);
   const outStarters = eleven.filter((p) => outOf(p));
   const bench = players.filter((p) => !starters.includes(p.id)).sort((a, b) => b.rating - a.rating);
-  const rating = teamRating(eleven.length ? eleven : players, formation);
+  // the two numbers beside the eleven are decoration: a surprise in the strength or the
+  // availability path loses the numbers, never the screen
+  const rating = guarded(() => teamRating(eleven.length ? eleven : players, formation), 0);
   // the same number the tactics board and the match itself use: this eleven plus this tactic
-  const effect = matchEffect(userId, clubId, eleven, formation);
+  const effect = guarded(() => matchEffect(userId, clubId, eleven, formation), { xi: 0, tactics: 0, total: 0 });
   // the bench: one goalkeeper and two of every other line, his choice when he has made one
   const derived = ORDER.map((g) => ({ g, list: bench.filter((p) => p.position === g && !outOf(p)).slice(0, BENCH_SIZE[g]) }));
   const chosen = benchPick !== null

@@ -22,7 +22,13 @@ export type PresidentBan = { playerId: string; from: number; to: number; label: 
 let presidentBans: PresidentBan[] = [];
 
 export function setPresidentBans(list: PresidentBan[]) {
-  presidentBans = Array.isArray(list) ? list : [];
+  // a row that cannot be read must not make every player's availability throw: it is
+  // dropped, and the rest of the registry still bans who it should
+  presidentBans = Array.isArray(list)
+    ? list
+        .filter((b): b is PresidentBan => !!b && typeof b.playerId === "string" && typeof b.from === "number" && typeof b.to === "number")
+        .map((b) => ({ ...b, label: typeof b.label === "string" && b.label.trim() ? b.label : "إيقاف قيد من الاتحاد" }))
+    : [];
 }
 
 export function presidentBanOn(playerId: string, matchday: number): PresidentBan | null {
@@ -82,7 +88,18 @@ export const YELLOWS_FOR_BAN = 5;
 function readCards(): Card[] {
   try {
     if (typeof localStorage === "undefined") return [];
-    return JSON.parse(localStorage.getItem(DISCIPLINE) ?? "[]") as Card[];
+    const raw = JSON.parse(localStorage.getItem(DISCIPLINE) ?? "[]");
+    if (!Array.isArray(raw)) return [];
+    // one unreadable entry must not cost the rest of the season's cards
+    return raw.filter(
+      (c): c is Card =>
+        !!c &&
+        typeof c === "object" &&
+        typeof (c as Card).id === "string" &&
+        typeof (c as Card).season === "string" &&
+        typeof (c as Card).matchday === "number" &&
+        ((c as Card).kind === "red" || (c as Card).kind === "yellow")
+    );
   } catch {
     return [];
   }
@@ -122,14 +139,27 @@ export function recordCards(season: string, matchday: number, cards: { playerId?
   }
 }
 
+const warned = new Set<string>();
+
 export function absenceOn(key: string, season: string, playerId: string, matchday: number): Absence | null {
-  const ban = presidentBanOn(playerId, matchday);
-  if (ban) return { kind: "ban", from: matchday, to: matchday, label: ban.label };
-  if (banDays(playerId, season).includes(matchday)) {
-    const red = readCards().some((c) => c.id === playerId && c.season === season && c.kind === "red" && c.matchday + 1 === matchday);
-    return { kind: "ban", from: matchday, to: matchday, label: red ? "Red card ban" : `Yellow card ban (${YELLOWS_FOR_BAN} yellows)` };
+  try {
+    const ban = presidentBanOn(playerId, matchday);
+    if (ban) return { kind: "ban", from: matchday, to: matchday, label: ban.label };
+    if (banDays(playerId, season).includes(matchday)) {
+      const red = readCards().some((c) => c.id === playerId && c.season === season && c.kind === "red" && c.matchday + 1 === matchday);
+      return { kind: "ban", from: matchday, to: matchday, label: red ? "Red card ban" : `Yellow card ban (${YELLOWS_FOR_BAN} yellows)` };
+    }
+    return absences(key, season, playerId).find((a) => matchday >= a.from && matchday <= a.to) ?? null;
+  } catch (error) {
+    // availability is a decoration on a screen and a rule on the pitch, so a surprise here
+    // is said out loud once and then treated as "nothing known" rather than taking a page down
+    const message = error instanceof Error ? error.message : String(error);
+    if (!warned.has(message)) {
+      warned.add(message);
+      console.warn("availability: could not work out an absence:", error);
+    }
+    return null;
   }
-  return absences(key, season, playerId).find((a) => matchday >= a.from && matchday <= a.to) ?? null;
 }
 
 /** Players who can play that matchday. Always leaves a goalkeeper and enough outfield players. */
