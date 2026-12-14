@@ -113,7 +113,7 @@ export default function TacticsPage() {
   }, [uid, clubId]);
 
   const squad = ctx?.state.squads[ctx.clubId] ?? [];
-  const day = ctx && ctx.matchday !== null ? { key: ctx.userId, season: ctx.season, matchday: ctx.matchday } : undefined;
+  const day = ctx && ctx.matchday !== null ? { key: ctx.roomId ?? ctx.userId, season: ctx.season, matchday: ctx.matchday } : undefined;
   const lineup = useMemo(() => (ctx ? currentLineup(ctx.userId, ctx.clubId, squad, day) : null), [ctx, squad, day]);
   const eleven = useMemo(() => lineup?.starters ?? [], [lineup]);
   const formation = lineup?.formation;

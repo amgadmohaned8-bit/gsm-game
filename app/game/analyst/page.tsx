@@ -75,7 +75,7 @@ export default function AnalystPage() {
   }, [uid]);
 
   const squad = ctx?.state.squads[ctx.clubId] ?? [];
-  const day = ctx && ctx.matchday !== null ? { key: ctx.userId, season: ctx.season, matchday: ctx.matchday } : undefined;
+  const day = ctx && ctx.matchday !== null ? { key: ctx.roomId ?? ctx.userId, season: ctx.season, matchday: ctx.matchday } : undefined;
   const lineup = useMemo(() => (ctx ? currentLineup(ctx.userId, ctx.clubId, squad, day) : null), [ctx, squad, day]);
   const formation = lineup?.formation;
   const hired = !!ctx && slot !== null && !!opponent && hires.some((h) => h.club_id === ctx.clubId && h.season === ctx.season && h.matchday === slot);

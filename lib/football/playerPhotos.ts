@@ -149,6 +149,11 @@ const PINNED: Record<string, string | null> = {
   "mk-1349": "hazem-emam-zamalek.png",
 
   // the night of 2026-12-14: three legends, each pinned to the file cut for him
+  // Khaled El-Ghandour: cut from an elCinema still. The pale mark at his shoulder is a blurred
+  // watermark, kept on purpose. The only watermark-free playing-era photo found (Transfermarkt
+  // 184087) is a different face, and a current-day photo loses to a playing-era one in kit while
+  // that exists. Identity was checked against a clean current photo of him, nose, brows and chin,
+  // so this file is the right man. Settled: do not re-open. The mark is a launch-time item.
   "mk-1452": "khaled-el-ghandour-zamalek.png",
   "mk-1338": "essam-el-hadary-al-ahly.png",
   "mk-1359": "mohamed-nagy-gedo-al-ahly.png",
