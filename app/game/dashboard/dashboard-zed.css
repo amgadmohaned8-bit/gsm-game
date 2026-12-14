@@ -994,3 +994,11 @@
   .dx-drawer { width: 88vw; }
   .dx-drawer nav button { font-size: 19px; }
 }
+
+/* a tie that has not kicked off: the call to action says so and does nothing */
+.zd-cta.is-locked,
+.zd-cta:disabled { opacity: .55; cursor: default; filter: grayscale(.35); box-shadow: none; }
+.zd-cta.is-locked:hover { transform: none; }
+.zd-cta.is-locked .zd-sheen,
+.zd-cta.is-locked .zd-glare { opacity: 0; }
+.zd-cta.is-locked .zd-lbl { letter-spacing: .10em; font-size: 12px; }

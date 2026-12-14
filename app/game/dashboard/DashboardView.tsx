@@ -58,6 +58,8 @@ export type ZdViewProps = {
   onMenu: () => void;
   onBack: () => void;
   onPlay: () => void;
+  /** the next match has not kicked off yet: the button is a label, not a way in */
+  playLocked?: boolean;
   onTactics: () => void;
   onSquad: () => void;
   onLeague: () => void;
@@ -168,10 +170,16 @@ export default function DashboardView(p: ZdViewProps) {
             </div>
 
             <div className="zd-actions">
-              <button type="button" className="zd-cta" onClick={p.onPlay}>
+              <button
+                type="button"
+                className={`zd-cta${p.playLocked ? " is-locked" : ""}`}
+                onClick={p.onPlay}
+                disabled={p.playLocked}
+                aria-disabled={p.playLocked || undefined}
+              >
                 <span className="zd-sheen" aria-hidden="true" />
                 <span className="zd-glare" aria-hidden="true" />
-                <span className="zd-lbl">PLAY MATCH</span>
+                <span className="zd-lbl">{p.playLocked ? "LOCKED UNTIL KICKOFF" : "PLAY MATCH"}</span>
               </button>
               <div className="zd-sub">
                 <button type="button" onClick={p.onTactics}>TACTICS</button>

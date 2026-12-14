@@ -603,6 +603,7 @@ export default function DashboardPage() {
           if (window.history.length > 1) router.back();
           else router.push("/game/myteams");
         }}
+        playLocked={!!nextMatch && !!nextMatch.cup && !!nextMatch.kickoff && Date.parse(nextMatch.kickoff) > Date.now()}
         onPlay={() => router.push(nextMatch ? (nextMatch.cup ? "/game/cup?play=1" : nextMatch.cont ? (nextMatch.cont.comp === "egypt-super-cup" ? "/game/super-cup" : "/game/continental") : "/game/fixtures?play=1") : "/game/fixtures")}
         onTactics={() => router.push("/game/tactics")}
         onSquad={() => router.push("/game/squad")}
