@@ -5,6 +5,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { simulateFixture } from "../_shared/src/lib/football/matchSim.ts";
 import { FRIENDLIES_PER_ROUND } from "../_shared/src/lib/football/friendlies.ts";
 import { currentLineup, loadSim, strengthBonus } from "../_shared/src/lib/football/strength.ts";
+import { loadRoomDiscipline } from "../_shared/src/lib/football/discipline.ts";
 import { aiStyle, matchup, readTactic } from "../_shared/src/lib/football/tactics.ts";
 import { sessionGain } from "../_shared/src/lib/football/development.ts";
 import { squadOf } from "../_shared/src/lib/football/squads.ts";
@@ -94,6 +95,12 @@ async function handle(req: Request): Promise<Response> {
       .from("manager_prefs")
       .upsert(playedPrefs.map(([k, v]) => ({ user_id: user.id, k, v, ts: Date.now() })), { onConflict: "user_id,k" });
   }
+  // A ban belongs to the manager whose player was sent off, not to whoever triggers the match:
+  // read every member's card log before the match is simulated, and refuse to play without it.
+  if (!(await loadRoomDiscipline(admin, contract.room_id ?? null))) {
+    return reply(500, { error: "Could not read the room's card log, so the match was not played." });
+  }
+
   const sim = await loadSim(asUser, { userId: user.id, clubId: myClub, roomId: null, season, matchday: slot, leagueId, friendly: true });
 
   // a friend's club plays as the friend set it up: his squad (with his sales), his lineup and his tactic

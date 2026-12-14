@@ -7,6 +7,7 @@ import { playEuroRound, fetchEuro } from "../_shared/src/lib/football/europe.ts"
 import { playContRound, fetchCont } from "../_shared/src/lib/football/continental.ts";
 import { leagueRounds } from "../_shared/src/lib/football/leagueGate.ts";
 import { loadSim } from "../_shared/src/lib/football/strength.ts";
+import { loadRoomDiscipline } from "../_shared/src/lib/football/discipline.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -212,6 +213,12 @@ async function handle(req: Request): Promise<Response> {
       .from("manager_prefs")
       .upsert(playedPrefs.map(([k, v]) => ({ user_id: user.id, k, v, ts: Date.now() })), { onConflict: "user_id,k" });
   }
+  }
+
+  // A ban belongs to the manager whose player was sent off, not to whoever triggers the round:
+  // read every member's card log before the match is simulated, and refuse to play without it.
+  if (!(await loadRoomDiscipline(admin, contract.room_id ?? null))) {
+    return reply(500, { error: "Could not read the room's card log, so the round was not played." });
   }
 
   const sim = await loadSim(asUser, {

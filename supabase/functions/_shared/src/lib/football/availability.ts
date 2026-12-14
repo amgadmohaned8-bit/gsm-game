@@ -85,8 +85,16 @@ type Card = { id: string; season: string; matchday: number; kind: "red" | "yello
 const DISCIPLINE = "gsm-discipline";
 export const YELLOWS_FOR_BAN = 5;
 
+/** Cards read from the room and handed in before a match is simulated (the server has no browser storage). */
+let injectedCards: Card[] | null = null;
+
+export function setDisciplineCards(list: Card[] | null) {
+  injectedCards = Array.isArray(list) ? list : null;
+}
+
 function readCards(): Card[] {
   try {
+    if (injectedCards) return injectedCards;
     if (typeof localStorage === "undefined") return [];
     const raw = JSON.parse(localStorage.getItem(DISCIPLINE) ?? "[]");
     if (!Array.isArray(raw)) return [];

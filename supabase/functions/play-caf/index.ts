@@ -9,6 +9,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { CONT_ROUNDS, cafCup, drawGroups, groupPairs, isGroupRound, knockoutPairs, simulateContMatch, simOptions } from "../_shared/src/lib/football/continental.ts";
 import { loadSim } from "../_shared/src/lib/football/strength.ts";
+import { loadRoomDiscipline } from "../_shared/src/lib/football/discipline.ts";
 import { PLACES_FROM, placesSeason } from "../_shared/src/lib/football/cafShared.ts";
 
 const cors = {
@@ -198,7 +199,13 @@ async function handle(req: Request): Promise<Response> {
         store.clear();
         for (const [k, v] of byManager.get(mgr) ?? []) store.set(k, v);
         try {
-          const sim = await loadSim(admin, { userId: mgr, clubId: club, roomId, season, matchday: null, leagueId, readOnly: true });
+          // A ban belongs to the manager whose player was sent off, not to whoever triggers the round:
+  // read every member's card log before the match is simulated, and refuse to play without it.
+  if (!(await loadRoomDiscipline(admin, roomId))) {
+    return reply(500, { error: "Could not read the room's card log, so the round was not played." });
+  }
+
+  const sim = await loadSim(admin, { userId: mgr, clubId: club, roomId, season, matchday: null, leagueId, readOnly: true });
           options = { ...options, ...simOptions(tie.home_club, tie.away_club, sim) };
         } catch {
           /* the computer's eleven stands in for this side */
