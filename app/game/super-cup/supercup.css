@@ -86,7 +86,7 @@
   max-width: 560px;
   min-width: 0;
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 
 /* a fixture is a broadcast scoreboard, not a list row: the two clubs face each
@@ -106,7 +106,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 4px 12px;
+  padding: 6px 14px;
   background: linear-gradient(90deg, color-mix(in srgb, var(--comp) 26%, transparent), color-mix(in srgb, var(--comp) 6%, transparent));
   color: var(--comp);
   font-size: 9px;
@@ -126,8 +126,8 @@
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 7px;
-  padding: 11px 10px;
+  gap: 8px;
+  padding: 12px 10px;
   background:
     linear-gradient(115deg, color-mix(in srgb, var(--club) 42%, #0a0d10) 0%, color-mix(in srgb, var(--club) 12%, #0a0d10) 62%, #0a0d10 100%);
 }
@@ -142,9 +142,10 @@
   filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
 }
 .sc-team-name {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 800;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: #f4efe6;
   text-align: center;
   line-height: 1.1;
@@ -155,28 +156,38 @@
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 3px;
-  padding: 8px 12px;
+  gap: 4px;
+  padding: 10px 12px;
   min-width: 92px;
   background: linear-gradient(180deg, #0d1114, #070a0c);
   border-left: 1px solid rgba(255, 255, 255, 0.06);
   border-right: 1px solid rgba(255, 255, 255, 0.06);
 }
-.sc-medal {
-  display: grid;
-  place-items: center;
-  width: 34px;
+.sc-cup {
+  position: relative;
+  display: block;
+  width: 38px;
   height: 34px;
-  border-radius: 50%;
-  color: var(--comp);
-  border: 1px solid color-mix(in srgb, var(--comp) 55%, transparent);
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--comp) 22%, transparent), transparent 78%);
+  overflow: hidden;
+  border-radius: 8px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--comp) 20%, transparent), transparent 82%);
 }
-.sc-round {
+/* the trophy file is tall, so the head and handles are cropped rather than
+   squashed: at 38px the cup still reads as a cup */
+.sc-cup img {
+  position: absolute;
+  left: 50%;
+  top: -6%;
+  translate: -50% 0;
+  width: 78%;
+  height: auto;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.55));
+}
+.sc-kick-label {
   font-size: 8px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--comp) 85%, #ffffff);
+  color: var(--chalk-3, #767f88);
   text-align: center;
 }
 .sc-kick {
@@ -222,7 +233,16 @@
   border-color: transparent;
   color: #17110a;
 }
-.sc-btn:disabled { opacity: 0.42; cursor: default; }
+.sc-btn:disabled,
+.sc-btn.is-primary:disabled {
+  /* a locked screen must look locked: no gold, no fill, no hint of an action */
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.10);
+  color: var(--chalk-3, #767f88);
+  box-shadow: none;
+  opacity: 0.55;
+  cursor: default;
+}
 
 @media (min-width: 900px) {
   .sc-wrap { padding: 18px 22px 20px; gap: 14px; }
@@ -245,9 +265,10 @@
   .sc-lock { grid-column: 2; grid-row: 4; justify-self: start; margin-top: 2px; }
   .sc-ties { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 1180px; gap: 16px; }
   .sc-crest { width: 54px; height: 54px; }
-  .sc-team-name { font-size: 14px; }
-  .sc-centre { min-width: 108px; padding: 10px 14px; }
-  .sc-medal { width: 42px; height: 42px; }
-  .sc-round { font-size: 9px; }
+  .sc-team-name { font-size: 13px; letter-spacing: 0.08em; }
+  .sc-centre { min-width: 116px; padding: 12px 16px; }
+  .sc-cup { width: 46px; height: 40px; }
+  .sc-cup img { width: 74%; }
+  .sc-kick-label { font-size: 9px; letter-spacing: 0.22em; }
   .sc-kick { font-size: 18px; }
 }

@@ -12,7 +12,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import DxBar from "@/components/DxBar";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
-import { egyptColors } from "@/lib/football/egypt";
+import { clubBlockColor } from "@/lib/football/crestColors";
 import { leagueProgress, EGYPT_LEAGUE } from "@/lib/football/continental";
 import { leagueSeasonOver } from "@/lib/football/leagueGate";
 import "./supercup.css";
@@ -125,18 +125,18 @@ export default function SuperCupPage() {
                 <span>{view.season ?? ""}</span>
               </div>
               <div className="sc-board">
-                <div className="sc-team" style={{ "--club": egyptColors[t.home] ?? "#20262c" } as CSSProperties}>
+                <div className="sc-team" style={{ "--club": clubBlockColor(t.home) } as CSSProperties}>
                   {byId.get(t.home)?.logo ? <img className="sc-crest" src={byId.get(t.home)!.logo} alt="" /> : null}
                   <span className="sc-team-name">{byId.get(t.home)?.name ?? t.home}</span>
                 </div>
                 <div className="sc-centre">
-                  <span className="sc-medal" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2.6l2.6 5.7 6.2.7-4.6 4.2 1.3 6.1L12 16.4 6.5 19.3l1.3-6.1L3.2 9l6.2-.7z"/></svg>
+                  <span className="sc-cup" aria-hidden="true">
+                    <img src="/trophies/egypt-super-cup.png" alt="" />
                   </span>
-                  <span className="sc-round">{t.label}</span>
+                  <span className="sc-kick-label">Kick-off</span>
                   <span className="sc-kick">{t.kickoff ?? "TBD"}</span>
                 </div>
-                <div className="sc-team is-away" style={{ "--club": egyptColors[t.away] ?? "#20262c" } as CSSProperties}>
+                <div className="sc-team is-away" style={{ "--club": clubBlockColor(t.away) } as CSSProperties}>
                   {byId.get(t.away)?.logo ? <img className="sc-crest" src={byId.get(t.away)!.logo} alt="" /> : null}
                   <span className="sc-team-name">{byId.get(t.away)?.name ?? t.away}</span>
                 </div>

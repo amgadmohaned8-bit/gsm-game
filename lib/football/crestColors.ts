@@ -1,0 +1,34 @@
+/**
+ * The colour a club's block is painted with, read from the club's own crest.
+ *
+ * The league table in egypt.ts carries a colour per club, but it is hand-written
+ * and at least one of them (ZED, violet) is not the colour of the crest the
+ * player sees next to it. These values are sampled from the crest files in
+ * public/club-logos: the most saturated non-white, non-black pixel of each.
+ * Anything not sampled falls back to the table, then to a neutral slate.
+ */
+import { egyptColors } from "@/lib/football/egypt";
+
+const CREST: Record<string, string> = {
+  "al-ahly": "#db0019",
+  zamalek: "#ce141b",
+  pyramids: "#0a2950",
+  zed: "#08866a",
+  "ceramica-cleopatra": "#bb140e",
+  "modern-sport": "#158000",
+  "al-ittihad": "#ffe900",
+  "arab-contractors": "#fee30a",
+  petrojet: "#cf1c1d",
+  "al-masry": "#076700",
+  "national-bank": "#fb9919",
+  "wadi-degla": "#ffe100",
+  "sharqia-enppi": "#ff0000",
+  smouha: "#f7ea2f",
+  "abu-qir-fertilizers": "#fff000",
+  "el-gouna": "#ffd200",
+  "ghazl-el-mahalla": "#00c7f8",
+};
+
+export function clubBlockColor(clubId: string): string {
+  return CREST[clubId] ?? egyptColors[clubId] ?? "#20262c";
+}
