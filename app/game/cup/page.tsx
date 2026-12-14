@@ -281,13 +281,13 @@ export default function CupPage() {
                 <div className="fx-team">
                   {nextHome && <img src={nextHome.logo} alt="" />}
                   <strong>{nextHome?.name}</strong>
-                  <small>{next.home_club === myClub ? "Your club" : "Home"}</small>
+                  <small>Home</small>
                 </div>
                 <i>V</i>
                 <div className="fx-team">
                   {nextAway && <img src={nextAway.logo} alt="" />}
                   <strong>{nextAway?.name}</strong>
-                  <small>{next.away_club === myClub ? "Your club" : "Away"}</small>
+                  <small>Away</small>
                 </div>
               </div>
 
