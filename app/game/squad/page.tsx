@@ -18,6 +18,7 @@ import { matchEffect, savedEleven, savedExtras, slotPositions } from "@/lib/foot
 import { kitOf } from "@/lib/football/kits";
 import { absenceOn, yellowsOf, YELLOWS_FOR_BAN } from "@/lib/football/availability";
 import { useTransfers } from "@/lib/football/useTransfers";
+import { resolveNextMatch } from "@/lib/football/nextMatch";
 import PlayerPhoto from "@/components/PlayerPhoto";
 import PlayerStatsPanel from "@/components/PlayerStatsPanel";
 import GsmMark from "@/components/GsmMark";
@@ -94,6 +95,7 @@ export default function SquadPage() {
   /** the seven on the bench, his choice; empty means the game works them out for him */
   const [benchPick, setBenchPick] = useState<string[] | null>(null);
   const [note, setNote] = useState("");
+  const [nextTie, setNextTie] = useState<{ club: string; comp: string | null } | null>(null);
   const [captain, setCaptain] = useState<string | undefined>();
   const [penalty, setPenalty] = useState<string | undefined>();
   /** the player whose statistics are open */
@@ -333,6 +335,21 @@ export default function SquadPage() {
     );
   };
 
+  // which match this eleven is being set up for: the cup tie, the league game, or a continental night
+  useEffect(() => {
+    if (!ctx?.userId || !ctx.clubId) return;
+    let off = false;
+    (async () => {
+      try {
+        const best = await resolveNextMatch(supabase, { userId: ctx.userId, clubId: ctx.clubId, leagueId: ctx.leagueId });
+        if (!off && best) setNextTie({ club: best.club, comp: best.comp });
+      } catch {
+        /* the header keeps just the club name */
+      }
+    })();
+    return () => { off = true; };
+  }, [ctx?.userId, ctx?.clubId, ctx?.leagueId]);
+
   return (
     <main className="lu" style={{ "--kit": kit, "--kit-2": kitAlt, "--kit-ink": inkOn(kit) } as CSSProperties}>
       <div className="lu-bg" aria-hidden="true" />
@@ -352,6 +369,13 @@ export default function SquadPage() {
           <div>
             <small>{club?.name}</small>
             <strong>Lineups</strong>
+            {nextTie && (
+              <em className="lu-next">
+                Next: {clubs.find((c) => c.id === nextTie.club)?.name ?? nextTie.club}
+                {nextTie.comp ? ` · ${nextTie.comp}` : " · League"}
+                {" - this eleven is what plays it."}
+              </em>
+            )}
           </div>
         </div>
         <dl className="lu-kpis">

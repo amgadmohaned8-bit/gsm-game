@@ -1,0 +1,83 @@
+/**
+ * The match a screen should name when it says "next".
+ *
+ * One saved eleven and one saved tactic serve every competition, so the screens
+ * that set them have to say which match they are setting up for. The league, the
+ * cup and a continental tie all live in different tables with their own kick-off
+ * times, so the answer is whichever of them starts first - and it has to be the
+ * same answer on the tactics screen, the lineup screen and the dashboard card,
+ * which is why it is computed in one place.
+ */
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { CUP_ROUNDS } from "@/lib/football/cup";
+import { cupTitle } from "@/lib/football/competitionNames";
+
+export type NextMatch = { club: string; comp: string | null; when: number };
+
+type Cand = NextMatch;
+
+export async function resolveNextMatch(
+  client: SupabaseClient,
+  opts: { userId: string; clubId: string; leagueId?: string | null }
+): Promise<NextMatch | null> {
+  const { userId, clubId } = opts;
+  const cands: Cand[] = [];
+
+  const { data } = await client
+    .from("league_matches")
+    .select("home_club, away_club, kickoff_at")
+    .eq("user_id", userId)
+    .eq("status", "scheduled")
+    .order("matchday", { ascending: true })
+    .limit(40);
+  const next = ((data ?? []) as { home_club: string; away_club: string; kickoff_at?: string | null }[]).find(
+    (m) => m.home_club === clubId || m.away_club === clubId
+  );
+  if (next) {
+    cands.push({
+      club: next.home_club === clubId ? next.away_club : next.home_club,
+      when: Date.parse(next.kickoff_at ?? "") || Number.POSITIVE_INFINITY,
+      comp: null,
+    });
+  }
+
+  const { data: cupData } = await client
+    .from("cup_matches")
+    .select("home_club, away_club, round_no, kickoff_at")
+    .eq("user_id", userId)
+    .eq("status", "scheduled")
+    .order("round_no", { ascending: true })
+    .limit(40);
+  const tie = ((cupData ?? []) as { home_club: string; away_club: string; round_no: number; kickoff_at: string }[]).find(
+    (m) => m.home_club === clubId || m.away_club === clubId
+  );
+  if (tie) {
+    cands.push({
+      club: tie.home_club === clubId ? tie.away_club : tie.home_club,
+      when: Date.parse(tie.kickoff_at) || Number.POSITIVE_INFINITY,
+      comp: `${cupTitle(opts.leagueId)} · ${CUP_ROUNDS[tie.round_no]?.label ?? "Cup"}`,
+    });
+  }
+
+  for (const table of ["continental_matches", "euro_matches"] as const) {
+    const { data: ties } = await client
+      .from(table)
+      .select("home_club, away_club, round_no")
+      .eq("user_id", userId)
+      .eq("status", "scheduled")
+      .order("round_no", { ascending: true })
+      .limit(40);
+    const row = ((ties ?? []) as { home_club: string; away_club: string }[]).find(
+      (m) => m.home_club === clubId || m.away_club === clubId
+    );
+    if (row) {
+      cands.push({
+        club: row.home_club === clubId ? row.away_club : row.home_club,
+        when: Number.POSITIVE_INFINITY,
+        comp: table === "euro_matches" ? "European tie" : "Continental tie",
+      });
+    }
+  }
+
+  return cands.sort((a, b) => a.when - b.when)[0] ?? null;
+}
