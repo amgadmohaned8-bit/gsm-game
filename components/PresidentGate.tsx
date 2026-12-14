@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { isPresident } from "@/lib/football/fifa";
 
@@ -12,6 +13,7 @@ import { isPresident } from "@/lib/football/fifa";
  * route while the session is already the president's.
  */
 export default function PresidentGate() {
+  const router = useRouter();
   useEffect(() => {
     let off = false;
     (async () => {
@@ -19,18 +21,17 @@ export default function PresidentGate() {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user || off) return;
         if (await isPresident(supabase)) {
-          // A full load, not a client-side route change: the game shell's
-          // global CSS stays linked in the document after an in-app replace,
-          // and its bare `.lg` / `.body` selectors land on the president
-          // page's own class names and push the page off its frame.
-          if (!off) window.location.replace("/president");
+          // A route change is enough now that the president page's own class
+          // names are prefixed: the shell's global stylesheet has nothing left
+          // to land on, so a full document load is no longer needed here.
+          if (!off) router.replace("/president");
         }
       } catch {
         /* the club side stays usable if the check cannot be made */
       }
     })();
     return () => { off = true; };
-  }, []);
+  }, [router]);
 
   return null;
 }

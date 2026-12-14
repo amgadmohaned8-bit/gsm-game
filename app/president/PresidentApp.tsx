@@ -249,10 +249,10 @@ export default function PresidentApp() {
   if (!ready) {
     return (
       <div className="president-root" dir="rtl" lang="ar">
-        <div className="stage full">
-          <div className="col">
-            <div className="body">
-              <div className="note">جارٍ التحميل…</div>
+        <div className="pres-stage pres-full">
+          <div className="pres-col">
+            <div className="pres-body">
+              <div className="pres-note">جارٍ التحميل…</div>
             </div>
           </div>
         </div>
@@ -263,40 +263,40 @@ export default function PresidentApp() {
   if (allowed === null) {
     return (
       <div className="president-root" dir="rtl" lang="ar">
-        <div className="stage full">
-          <div className="col">
-            <div className="mast">
-              <span className="mark lg">
+        <div className="pres-stage pres-full">
+          <div className="pres-col">
+            <div className="pres-mast">
+              <span className="pres-mark pres-lg">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/fifa-wordmark.svg" alt="FIFA" />
               </span>
-              <div className="office">
+              <div className="pres-office">
                 <b>رئيس الاتحاد</b>
                 <span>مكتب الرئيس · الفيفا</span>
               </div>
             </div>
-            <div className="body">
-              <div className="auth">
-                <div className="panel">
+            <div className="pres-body">
+              <div className="pres-auth">
+                <div className="pres-panel">
                   <header>
                     <b>دخول مكتب الرئيس</b>
                     <em>حساب الاتحاد</em>
                   </header>
-                  <form className="auth-form" onSubmit={signIn}>
-                    <label className="field">
+                  <form className="pres-auth-form" onSubmit={signIn}>
+                    <label className="pres-field">
                       <span>البريد</span>
-                      <input className="inp" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
+                      <input className="pres-inp" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
                     </label>
-                    <label className="field">
+                    <label className="pres-field">
                       <span>كلمة المرور</span>
-                      <input className="inp" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
+                      <input className="pres-inp" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
                     </label>
-                    {error && <div className="note bad">{error}</div>}
-                    <button className="btn" type="submit" disabled={busy}>
+                    {error && <div className="pres-note pres-bad">{error}</div>}
+                    <button className="pres-btn" type="submit" disabled={busy}>
                       {busy ? "جارٍ الدخول…" : "دخول"}
                     </button>
                   </form>
-                  <div className="docfoot">هذا الحساب لا يلعب في الدوري ولا يملك ناديًا. صلاحيته الحكم فقط.</div>
+                  <div className="pres-docfoot">هذا الحساب لا يلعب في الدوري ولا يملك ناديًا. صلاحيته الحكم فقط.</div>
                 </div>
               </div>
             </div>
@@ -309,11 +309,11 @@ export default function PresidentApp() {
   if (allowed === false) {
     return (
       <div className="president-root" dir="rtl" lang="ar">
-        <div className="stage full">
-          <div className="col">
-            <div className="body">
-              <div className="note bad">هذا الحساب ليس حساب رئيس الاتحاد.</div>
-              <button className="btn quiet" onClick={signOut}>
+        <div className="pres-stage pres-full">
+          <div className="pres-col">
+            <div className="pres-body">
+              <div className="pres-note pres-bad">هذا الحساب ليس حساب رئيس الاتحاد.</div>
+              <button className="pres-btn pres-quiet" onClick={signOut}>
                 خروج
               </button>
             </div>
@@ -326,72 +326,72 @@ export default function PresidentApp() {
   if (!state) {
     return (
       <div className="president-root" dir="rtl" lang="ar">
-        <div className="stage full">
-          <div className="col">
-            <div className="mast">
-              <span className="mark lg">
+        <div className="pres-stage pres-full">
+          <div className="pres-col">
+            <div className="pres-mast">
+              <span className="pres-mark pres-lg">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/fifa-wordmark.svg" alt="FIFA" />
               </span>
-              <div className="office">
+              <div className="pres-office">
                 <b>رئيس الاتحاد</b>
                 <span>مكتب الرئيس · الفيفا</span>
               </div>
-              <div className="grow" />
-              <div className="mast-end">
-                <span className="who">
+              <div className="pres-grow" />
+              <div className="pres-mast-end">
+                <span className="pres-who">
                   <b>{PRESIDENT_NAME}</b>
                 </span>
-                <button className="out" onClick={signOut}>
+                <button className="pres-out" onClick={signOut}>
                   خروج
                 </button>
               </div>
             </div>
-            <div className="body">
-              <div className="runhead">
+            <div className="pres-body">
+              <div className="pres-runhead">
                 <h1>الدوري</h1>
-                <div className="meta">أدخل كود الدوري لفتح ملفه</div>
+                <div className="pres-meta">أدخل كود الدوري لفتح ملفه</div>
               </div>
-              <div className="cols">
-                <div className="stack">
-                  <div className="panel">
+              <div className="pres-cols">
+                <div className="pres-stack">
+                  <div className="pres-panel">
                     <header>
                       <b>كود الدوري</b>
                       <em>ستة أحرف</em>
                     </header>
-                    <form className="auth-form" onSubmit={join}>
+                    <form className="pres-auth-form" onSubmit={join}>
                       <input
-                        className="inp code-inp"
+                        className="pres-inp pres-code-inp"
                         value={code}
                         onChange={(e) => setCode(e.target.value.toUpperCase())}
                         placeholder="G7K2QD"
                         maxLength={8}
                         required
                       />
-                      {error && <div className="note bad">{error}</div>}
-                      <button className="btn" type="submit" disabled={busy}>
+                      {error && <div className="pres-note pres-bad">{error}</div>}
+                      <button className="pres-btn" type="submit" disabled={busy}>
                         {busy ? "جارٍ الفتح…" : "افتح الدوري"}
                       </button>
                     </form>
                   </div>
                 </div>
-                <div className="stack">
-                  <div className="sect">
+                <div className="pres-stack">
+                  <div className="pres-sect">
                     <span>دوريات فتحتها</span>
                     <i />
                     <em>{rooms.length}</em>
                   </div>
-                  <div className="list">
-                    {rooms.length === 0 && <div className="note">لا دوري بعد. الكود يأتي من مالك الدوري.</div>}
+                  <div className="pres-list">
+                    {rooms.length === 0 && <div className="pres-note">لا دوري بعد. الكود يأتي من مالك الدوري.</div>}
                     {rooms.map((r) => (
-                      <button key={r.room_id} className="item as-button" onClick={() => loadRoom(r.room_id)}>
+                      <button key={r.room_id} className="pres-item pres-as-button" onClick={() => loadRoom(r.room_id)}>
                         <div>
                           <b>{r.league_id}</b>
                           <small>
-                            موسم {r.season} · كود <span className="num" dir="ltr">{r.code}</span>
+                            موسم {r.season} · كود <span className="pres-num" dir="ltr">{r.code}</span>
                           </small>
                         </div>
-                        <div className="side">
+                        <div className="pres-side">
                           <b>افتح</b>
                         </div>
                       </button>
@@ -411,33 +411,33 @@ export default function PresidentApp() {
 
   return (
     <div className="president-root" dir="rtl" lang="ar">
-      <div className="stage">
-        <aside className="rail">
+      <div className="pres-stage">
+        <aside className="pres-rail">
           {SECTIONS.map((s) => (
-            <a key={s.id} className={section === s.id ? "on" : ""} href="#" onClick={(e) => { e.preventDefault(); setSection(s.id); setFlash(""); setError(""); }}>
+            <a key={s.id} className={section === s.id ? "pres-on" : ""} href="#" onClick={(e) => { e.preventDefault(); setSection(s.id); setFlash(""); setError(""); }}>
               <b>{s.no}</b>
               {s.label}
             </a>
           ))}
-          <div className="foot">
+          <div className="pres-foot">
             ملف الاتحاد
             <br />
             {state.season}
           </div>
         </aside>
 
-        <div className="col">
-          <div className="mast">
-            <span className="mark">
+        <div className="pres-col">
+          <div className="pres-mast">
+            <span className="pres-mark">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/fifa-wordmark.svg" alt="FIFA" />
             </span>
-            <div className="office">
+            <div className="pres-office">
               <b>رئيس الاتحاد</b>
               <span>مكتب الرئيس · الفيفا</span>
             </div>
-            <div className="grow" />
-            <div className="comp">
+            <div className="pres-grow" />
+            <div className="pres-comp">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/league-logos/egyptian-premier-league.png" alt="" />
               <div>
@@ -447,124 +447,124 @@ export default function PresidentApp() {
                 </span>
               </div>
             </div>
-            <div className="mast-end">
-              <span className="who">
+            <div className="pres-mast-end">
+              <span className="pres-who">
                 <b>{PRESIDENT_NAME}</b>
               </span>
-              <span className="code">{roomCode}</span>
-              <button className="out" onClick={signOut}>
+              <span className="pres-code">{roomCode}</span>
+              <button className="pres-out" onClick={signOut}>
                 خروج
               </button>
             </div>
           </div>
 
-          <nav className="tabs">
+          <nav className="pres-tabs">
             {SECTIONS.map((s) => (
-              <a key={s.id} className={section === s.id ? "on" : ""} href="#" onClick={(e) => { e.preventDefault(); setSection(s.id); setFlash(""); setError(""); }}>
+              <a key={s.id} className={section === s.id ? "pres-on" : ""} href="#" onClick={(e) => { e.preventDefault(); setSection(s.id); setFlash(""); setError(""); }}>
                 <b>{s.no}</b>
                 {s.label}
               </a>
             ))}
           </nav>
 
-          <div className="body">
-            {flash && <div className="note good">{flash}</div>}
-            {error && <div className="note bad">{error}</div>}
+          <div className="pres-body">
+            {flash && <div className="pres-note pres-good">{flash}</div>}
+            {error && <div className="pres-note pres-bad">{error}</div>}
 
             {section === "overview" && (
               <>
-                <div className="runhead">
+                <div className="pres-runhead">
                   <h1>{leagueName}</h1>
-                  <div className="meta">
+                  <div className="pres-meta">
                     موسم {state.season} · الجولة <b>{currentMatchday}</b> من 38
                   </div>
-                  <div className="grow" />
-                  <div className="tags">
-                    <span className="tag">
+                  <div className="pres-grow" />
+                  <div className="pres-tags">
+                    <span className="pres-tag">
                       <b>{clubCount}</b> ناديًا
                     </span>
-                    <span className="tag">
+                    <span className="pres-tag">
                       <b>{state.actions.length}</b> قرارًا
                     </span>
-                    <span className="tag hot">
+                    <span className="pres-tag pres-hot">
                       <b>{state.actions.filter((a) => a.act === "fine").length}</b> غرامة
                     </span>
                   </div>
                 </div>
 
-                <div className="figs">
-                  <div className="fig">
+                <div className="pres-figs">
+                  <div className="pres-fig">
                     <small>مباريات لعبت</small>
                     <b>{played}</b>
                     <i>هذا الموسم</i>
                   </div>
-                  <div className="fig">
+                  <div className="pres-fig">
                     <small>إجمالي الداخل</small>
                     <b dir="ltr">{formatMoney(totalIn)}</b>
-                    <i className="up">تذاكر وجوائز وبيع لاعبين</i>
+                    <i className="pres-up">تذاكر وجوائز وبيع لاعبين</i>
                   </div>
-                  <div className="fig">
+                  <div className="pres-fig">
                     <small>إجمالي الخارج</small>
                     <b dir="ltr">{formatMoney(totalOut)}</b>
-                    <i className="dn">أجور ومصاريف وشراء</i>
+                    <i className="pres-dn">أجور ومصاريف وشراء</i>
                   </div>
-                  <div className="fig">
+                  <div className="pres-fig">
                     <small>قرارات الاتحاد</small>
                     <b>{state.actions.length}</b>
                     <i>مسجلة في السجل</i>
                   </div>
                 </div>
 
-                <div className="cols">
-                  <div className="stack">
-                    <div className="sect">
+                <div className="pres-cols">
+                  <div className="pres-stack">
+                    <div className="pres-sect">
                       <span>الترتيب</span>
                       <i />
                       <em>أول 8 من {standings.length}</em>
                     </div>
-                    <div className="tbl t5">
-                      <div className="row head">
+                    <div className="pres-tbl pres-t5">
+                      <div className="pres-row pres-head">
                         <span />
                         <span>النادي</span>
-                        <span className="n">لعب</span>
-                        <span className="n">نقاط</span>
+                        <span className="pres-n">لعب</span>
+                        <span className="pres-n">نقاط</span>
                       </div>
                       {standings.slice(0, 8).map((row, i) => (
-                        <div key={row.clubId} className={`row ${i < 3 ? "top" : ""}`}>
-                          <span className="pos">{i + 1}</span>
-                          <span className="club">
+                        <div key={row.clubId} className={`pres-row ${i < 3 ? "pres-top" : ""}`}>
+                          <span className="pres-pos">{i + 1}</span>
+                          <span className="pres-club">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={row.logo} alt="" />
                             <b>{clubNameAr(row.clubId, row.name)}</b>
                           </span>
-                          <span className="n">{row.played}</span>
-                          <span className="pts">{row.points}</span>
+                          <span className="pres-n">{row.played}</span>
+                          <span className="pres-pts">{row.points}</span>
                         </div>
                       ))}
                     </div>
                   </div>
 
-                  <div className="stack">
-                    <div className="sect">
+                  <div className="pres-stack">
+                    <div className="pres-sect">
                       <span>آخر قراراتك</span>
                       <i />
                       <em />
                     </div>
-                    <div className="list">
-                      {state.actions.length === 0 && <div className="note">لم تصدر قرارًا بعد.</div>}
+                    <div className="pres-list">
+                      {state.actions.length === 0 && <div className="pres-note">لم تصدر قرارًا بعد.</div>}
                       {state.actions.slice(0, 4).map((a) => (
-                        <div key={a.id} className="item">
+                        <div key={a.id} className="pres-item">
                           <div>
                             <b>
                               {ACT_LABEL[a.act]} · {nameOf(a.club_id)}
                               {a.amount ? ` ${formatMoney(a.amount)}` : ""}
                             </b>
                             <small>
-                              <span className={`mark-dot ${a.act === "fine" ? "" : "good"}`} />
+                              <span className={`pres-mark-dot ${a.act === "fine" ? "" : "pres-good"}`} />
                               {a.reason || "بدون نص"} · الجولة {a.matchday ?? currentMatchday}
                             </small>
                           </div>
-                          <div className="side">
+                          <div className="pres-side">
                             <b>{when(a.created_at)}</b>
                           </div>
                         </div>
@@ -577,49 +577,49 @@ export default function PresidentApp() {
 
             {section === "table" && (
               <>
-                <div className="runhead">
+                <div className="pres-runhead">
                   <h1>الترتيب</h1>
-                  <div className="meta">
+                  <div className="pres-meta">
                     {leagueName} · موسم {state.season}
                   </div>
                 </div>
-                <div className="tbl stand">
-                  <div className="row head">
+                <div className="pres-tbl pres-stand">
+                  <div className="pres-row pres-head">
                     <span />
                     <span>النادي</span>
-                    <span className="n">لعب</span>
-                    <span className="n">ف</span>
-                    <span className="n">ت</span>
-                    <span className="n">خ</span>
-                    <span className="n">له</span>
-                    <span className="n">عليه</span>
-                    <span className="n">+/-</span>
-                    <span className="n">نقاط</span>
+                    <span className="pres-n">لعب</span>
+                    <span className="pres-n">ف</span>
+                    <span className="pres-n">ت</span>
+                    <span className="pres-n">خ</span>
+                    <span className="pres-n">له</span>
+                    <span className="pres-n">عليه</span>
+                    <span className="pres-n">+/-</span>
+                    <span className="pres-n">نقاط</span>
                   </div>
                   {standings.map((row, i) => {
                     const cut = deductions[row.clubId] ?? 0;
                     return (
-                      <div key={row.clubId} className={`row ${i < 3 ? "top" : ""} ${cut ? "sel" : ""}`}>
-                        <span className="pos">{i + 1}</span>
-                        <span className="club">
+                      <div key={row.clubId} className={`pres-row ${i < 3 ? "pres-top" : ""} ${cut ? "sel" : ""}`}>
+                        <span className="pres-pos">{i + 1}</span>
+                        <span className="pres-club">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={row.logo} alt="" />
                           <b>{clubNameAr(row.clubId, row.name)}</b>
-                          {cut > 0 && <i className="hm" />}
+                          {cut > 0 && <i className="pres-hm" />}
                         </span>
-                        <span className="n">{row.played}</span>
-                        <span className="n">{row.won}</span>
-                        <span className="n">{row.drawn}</span>
-                        <span className="n">{row.lost}</span>
-                        <span className="n">{row.gf}</span>
-                        <span className="n">{row.ga}</span>
-                        <span className="n">{row.gd}</span>
-                        <span className="pts">{row.points}</span>
+                        <span className="pres-n">{row.played}</span>
+                        <span className="pres-n">{row.won}</span>
+                        <span className="pres-n">{row.drawn}</span>
+                        <span className="pres-n">{row.lost}</span>
+                        <span className="pres-n">{row.gf}</span>
+                        <span className="pres-n">{row.ga}</span>
+                        <span className="pres-n">{row.gd}</span>
+                        <span className="pres-pts">{row.points}</span>
                       </div>
                     );
                   })}
                 </div>
-                <div className="note">
+                <div className="pres-note">
                   النقطة الذهبية تعني أن الاتحاد خصم نقاطًا من النادي. الخصم مسجل في السجل بالجولة والسبب.
                 </div>
               </>
@@ -712,14 +712,14 @@ function ClubPicker({
   withAll?: boolean;
 }) {
   return (
-    <div className="chips">
+    <div className="pres-chips">
       {withAll && (
-        <button type="button" className={`chip ${value === "" ? "on" : ""}`} onClick={() => onChange("")}>
+        <button type="button" className={`pres-chip ${value === "" ? "pres-on" : ""}`} onClick={() => onChange("")}>
           كل الأندية
         </button>
       )}
       {state.clubs.map((c) => (
-        <button key={c.club_id} type="button" className={`chip ${value === c.club_id ? "on" : ""}`} onClick={() => onChange(c.club_id)}>
+        <button key={c.club_id} type="button" className={`pres-chip ${value === c.club_id ? "pres-on" : ""}`} onClick={() => onChange(c.club_id)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={logoOf(c.club_id)} alt="" />
           {nameOf(c.club_id)}
@@ -776,76 +776,76 @@ function MoneySection({
 
   return (
     <>
-      <div className="runhead">
+      <div className="pres-runhead">
         <h1>المال</h1>
-        <div className="meta">ما يملكه كل نادٍ، وما فعله الاتحاد به</div>
+        <div className="pres-meta">ما يملكه كل نادٍ، وما فعله الاتحاد به</div>
       </div>
 
-      <div className="tbl money">
-        <div className="row head">
+      <div className="pres-tbl pres-money">
+        <div className="pres-row pres-head">
           <span>النادي</span>
-          <span className="n">مدير</span>
-          <span className="n">الرصيد</span>
-          <span className="n">داخل</span>
-          <span className="n">خارج</span>
-          <span className="n">قرارات</span>
+          <span className="pres-n">مدير</span>
+          <span className="pres-n">الرصيد</span>
+          <span className="pres-n">داخل</span>
+          <span className="pres-n">خارج</span>
+          <span className="pres-n">قرارات</span>
         </div>
         {money.map((row) => {
           const f = finances.get(row.club_id);
           const acts = state.actions.filter((a) => a.club_id === row.club_id && ["fine", "lower", "award", "raise", "payout"].includes(a.act)).length;
           return (
-            <div key={row.club_id} className={`row ${club === row.club_id ? "sel" : ""}`}>
-              <span className="club">
+            <div key={row.club_id} className={`pres-row ${club === row.club_id ? "pres-sel" : ""}`}>
+              <span className="pres-club">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={logoOf(row.club_id)} alt="" />
                 <b>{nameOf(row.club_id)}</b>
               </span>
-              <span className="n">{row.manager_name ?? "—"}</span>
-              <span className="pts" dir="ltr">
+              <span className="pres-n">{row.manager_name ?? "—"}</span>
+              <span className="pres-pts" dir="ltr">
                 {formatMoney(f?.balance ?? 0)}
               </span>
-              <span className="n" dir="ltr">
+              <span className="pres-n" dir="ltr">
                 {formatMoney(f?.totalIncome ?? 0)}
               </span>
-              <span className="n" dir="ltr">
+              <span className="pres-n" dir="ltr">
                 {formatMoney(f?.totalExpenses ?? 0)}
               </span>
-              <span className="n">{acts}</span>
+              <span className="pres-n">{acts}</span>
             </div>
           );
         })}
       </div>
 
-      <div className="sect">
+      <div className="pres-sect">
         <span>قرار مالي</span>
         <i />
         <em>يُضاف إلى دفتر النادي في الحال</em>
       </div>
 
-      <form className="panel" onSubmit={submit}>
-        <div className="chips">
+      <form className="pres-panel" onSubmit={submit}>
+        <div className="pres-chips">
           {(["award", "raise", "payout", "lower"] as PresidentActKind[]).map((k) => (
-            <button key={k} type="button" className={`chip ${act === k ? "on" : ""}`} onClick={() => setAct(k)}>
+            <button key={k} type="button" className={`pres-chip ${act === k ? "pres-on" : ""}`} onClick={() => setAct(k)}>
               {ACT_LABEL[k]}
             </button>
           ))}
         </div>
         <ClubPicker state={state} value={club} onChange={setClub} nameOf={nameOf} logoOf={logoOf} />
-        <div className="field">
+        <div className="pres-field">
           <span>المبلغ بالمليون يورو</span>
-          <input className="inp" dir="ltr" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="2.0" />
+          <input className="pres-inp" dir="ltr" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="2.0" />
         </div>
         {club && (
-          <div className="note">
+          <div className="pres-note">
             رصيد {nameOf(club)} الآن <b dir="ltr">{formatMoney(balance)}</b>
             {act === "lower" && balance <= 0 && " — لا رصيد، فلا شيء يُخصم. الدين يُسجل في الغرامة."}
           </div>
         )}
-        <div className="field">
+        <div className="pres-field">
           <span>السبب</span>
-          <textarea className="inp" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="سبب القرار، كما سيقرأه المدير" />
+          <textarea className="pres-inp" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="سبب القرار، كما سيقرأه المدير" />
         </div>
-        <button className={`btn ${act === "lower" ? "punish" : ""}`} type="submit" disabled={busy || !club || euros <= 0}>
+        <button className={`pres-btn ${act === "lower" ? "pres-punish" : ""}`} type="submit" disabled={busy || !club || euros <= 0}>
           {busy ? "جارٍ التسجيل…" : `${ACT_LABEL[act]}${club ? ` على ${nameOf(club)}` : ""}`}
         </button>
       </form>
@@ -895,62 +895,62 @@ function FineSection({
 
   return (
     <>
-      <div className="runhead">
+      <div className="pres-runhead">
         <h1>غرامة</h1>
-        <div className="meta">تُخصم من رصيد النادي وتُسجل في دفتره وفي سجلك</div>
+        <div className="pres-meta">تُخصم من رصيد النادي وتُسجل في دفتره وفي سجلك</div>
       </div>
 
-      <form className="panel" onSubmit={submit}>
+      <form className="pres-panel" onSubmit={submit}>
         <ClubPicker state={state} value={club} onChange={setClub} nameOf={nameOf} logoOf={logoOf} />
-        <div className="field">
+        <div className="pres-field">
           <span>المبلغ بالمليون يورو</span>
-          <input className="inp" dir="ltr" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="2.0" />
+          <input className="pres-inp" dir="ltr" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="2.0" />
         </div>
         {club && asked > 0 && (
-          <div className="effect">
-            <div className="fxrow">
-              <span className="t">الرصيد</span>
-              <div className="m">{formatMoney(balance)}</div>
+          <div className="pres-effect">
+            <div className="pres-fxrow">
+              <span className="pres-t">الرصيد</span>
+              <div className="pres-m">{formatMoney(balance)}</div>
             </div>
-            <div className="fxrow">
-              <span className="t">يُؤخذ</span>
-              <div className="m">{formatMoney(cap.taken)}</div>
+            <div className="pres-fxrow">
+              <span className="pres-t">يُؤخذ</span>
+              <div className="pres-m">{formatMoney(cap.taken)}</div>
             </div>
             {cap.debt > 0 && (
-              <div className="fxrow">
-                <span className="t">دين</span>
-                <div className="m">
+              <div className="pres-fxrow">
+                <span className="pres-t">دين</span>
+                <div className="pres-m">
                   {formatMoney(cap.debt)} <i>الباقي الذي لا يغطيه الرصيد</i>
                 </div>
               </div>
             )}
-            <div className="fxrow">
-              <span className="t">بعد</span>
-              <div className="m">{formatMoney(Math.max(0, balance - cap.taken))}</div>
+            <div className="pres-fxrow">
+              <span className="pres-t">بعد</span>
+              <div className="pres-m">{formatMoney(Math.max(0, balance - cap.taken))}</div>
             </div>
           </div>
         )}
-        <div className="field">
+        <div className="pres-field">
           <span>السبب</span>
-          <textarea className="inp" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="سبب الغرامة" />
+          <textarea className="pres-inp" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="سبب الغرامة" />
         </div>
-        <div className="note">حد معلن: الغرامة لا تنزل بالرصيد تحت الصفر. تأخذ ما في الخزينة، والباقي يُسجل دينًا على النادي.</div>
-        <button className="btn punish" type="submit" disabled={busy || !club || asked <= 0}>
+        <div className="pres-note">حد معلن: الغرامة لا تنزل بالرصيد تحت الصفر. تأخذ ما في الخزينة، والباقي يُسجل دينًا على النادي.</div>
+        <button className="pres-btn pres-punish" type="submit" disabled={busy || !club || asked <= 0}>
           {busy ? "جارٍ التسجيل…" : "أصدر الغرامة"}
         </button>
       </form>
 
-      <div className="sect">
+      <div className="pres-sect">
         <span>غرامات هذا الموسم</span>
         <i />
         <em>{state.actions.filter((a) => a.act === "fine").length}</em>
       </div>
-      <div className="list">
+      <div className="pres-list">
         {state.actions
           .filter((a) => a.act === "fine")
           .slice(0, 6)
           .map((a) => (
-            <div key={a.id} className="item">
+            <div key={a.id} className="pres-item">
               <div>
                 <b>
                   {nameOf(a.club_id)} · {formatMoney(a.amount)}
@@ -958,12 +958,12 @@ function FineSection({
                 </b>
                 <small>{a.reason || "بدون نص"}</small>
               </div>
-              <div className="side">
+              <div className="pres-side">
                 <b>{when(a.created_at)}</b>
               </div>
             </div>
           ))}
-        {state.actions.filter((a) => a.act === "fine").length === 0 && <div className="note">لا غرامات بعد.</div>}
+        {state.actions.filter((a) => a.act === "fine").length === 0 && <div className="pres-note">لا غرامات بعد.</div>}
       </div>
     </>
   );
@@ -1022,66 +1022,66 @@ function PointsSection({
 
   return (
     <>
-      <div className="runhead">
+      <div className="pres-runhead">
         <h1>خصم نقاط</h1>
-        <div className="meta">يُطبَّق على الجدول في الحال، ويظهر للمديرين في صفحاتهم</div>
+        <div className="pres-meta">يُطبَّق على الجدول في الحال، ويظهر للمديرين في صفحاتهم</div>
       </div>
 
-      <form className="panel" onSubmit={submit}>
+      <form className="pres-panel" onSubmit={submit}>
         <ClubPicker state={state} value={club} onChange={setClub} nameOf={nameOf} logoOf={logoOf} />
-        <div className="field">
+        <div className="pres-field">
           <span>عدد النقاط</span>
-          <input className="inp" dir="ltr" inputMode="numeric" value={points} onChange={(e) => setPoints(e.target.value)} />
+          <input className="pres-inp" dir="ltr" inputMode="numeric" value={points} onChange={(e) => setPoints(e.target.value)} />
         </div>
-        <div className="field">
+        <div className="pres-field">
           <span>السبب</span>
-          <textarea className="inp" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="سبب الخصم" />
+          <textarea className="pres-inp" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="سبب الخصم" />
         </div>
         {after && (
-          <div className="effect">
-            <div className="fxrow">
-              <span className="t">قبل</span>
-              <div className="m">
+          <div className="pres-effect">
+            <div className="pres-fxrow">
+              <span className="pres-t">قبل</span>
+              <div className="pres-m">
                 المركز {after.beforePosition} · {after.beforePoints} نقطة
               </div>
             </div>
-            <div className="fxrow">
-              <span className="t">بعد</span>
-              <div className="m">
+            <div className="pres-fxrow">
+              <span className="pres-t">بعد</span>
+              <div className="pres-m">
                 المركز {after.position} · {after.points} نقطة
                 {after.moved !== 0 && <i>{after.moved > 0 ? `يصعد ${after.moved}` : `ينزل ${-after.moved}`} مركزًا</i>}
               </div>
             </div>
           </div>
         )}
-        <button className="btn punish" type="submit" disabled={busy || !club || cut <= 0}>
+        <button className="pres-btn pres-punish" type="submit" disabled={busy || !club || cut <= 0}>
           {busy ? "جارٍ التسجيل…" : "اخصم النقاط"}
         </button>
       </form>
 
-      <div className="sect">
+      <div className="pres-sect">
         <span>خصومات هذا الموسم</span>
         <i />
         <em>{state.actions.filter((a) => a.act === "points").length}</em>
       </div>
-      <div className="list">
+      <div className="pres-list">
         {state.actions
           .filter((a) => a.act === "points")
           .slice(0, 6)
           .map((a) => (
-            <div key={a.id} className="item">
+            <div key={a.id} className="pres-item">
               <div>
                 <b>
                   {nameOf(a.club_id)} · {a.points} نقاط
                 </b>
                 <small>{a.reason || "بدون نص"}</small>
               </div>
-              <div className="side">
+              <div className="pres-side">
                 <b>{when(a.created_at)}</b>
               </div>
             </div>
           ))}
-        {state.actions.filter((a) => a.act === "points").length === 0 && <div className="note">لا خصم نقاط بعد.</div>}
+        {state.actions.filter((a) => a.act === "points").length === 0 && <div className="pres-note">لا خصم نقاط بعد.</div>}
       </div>
     </>
   );
@@ -1117,43 +1117,43 @@ function RulingSection({
 
   return (
     <>
-      <div className="runhead">
+      <div className="pres-runhead">
         <h1>حكم</h1>
-        <div className="meta">قرار مكتوب لا يغيّر مالًا ولا نقاطًا، ويصل إلى المدير في إشعاره</div>
+        <div className="pres-meta">قرار مكتوب لا يغيّر مالًا ولا نقاطًا، ويصل إلى المدير في إشعاره</div>
       </div>
 
-      <form className="panel" onSubmit={submit}>
+      <form className="pres-panel" onSubmit={submit}>
         <ClubPicker state={state} value={club} onChange={setClub} nameOf={nameOf} logoOf={logoOf} withAll />
-        <div className="field">
+        <div className="pres-field">
           <span>نص القرار</span>
-          <textarea className="inp" rows={4} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="ما قرره الاتحاد، بالتفصيل" />
+          <textarea className="pres-inp" rows={4} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="ما قرره الاتحاد، بالتفصيل" />
         </div>
-        <button className="btn" type="submit" disabled={busy || !reason.trim()}>
+        <button className="pres-btn" type="submit" disabled={busy || !reason.trim()}>
           {busy ? "جارٍ التسجيل…" : "أصدر القرار"}
         </button>
       </form>
 
-      <div className="sect">
+      <div className="pres-sect">
         <span>الأحكام</span>
         <i />
         <em>{state.actions.filter((a) => a.act === "ruling").length}</em>
       </div>
-      <div className="list">
+      <div className="pres-list">
         {state.actions
           .filter((a) => a.act === "ruling")
           .slice(0, 8)
           .map((a) => (
-            <div key={a.id} className="item">
+            <div key={a.id} className="pres-item">
               <div>
                 <b>{a.club_id ? nameOf(a.club_id) : "الدوري"}</b>
                 <small>{a.reason}</small>
               </div>
-              <div className="side">
+              <div className="pres-side">
                 <b>{when(a.created_at)}</b>
               </div>
             </div>
           ))}
-        {state.actions.filter((a) => a.act === "ruling").length === 0 && <div className="note">لا أحكام بعد.</div>}
+        {state.actions.filter((a) => a.act === "ruling").length === 0 && <div className="pres-note">لا أحكام بعد.</div>}
       </div>
     </>
   );
@@ -1217,17 +1217,17 @@ function RegistrationSection({
 
   return (
     <>
-      <div className="runhead">
+      <div className="pres-runhead">
         <h1>القيد</h1>
-        <div className="meta">إيقاف قيد لاعب يمنعه من الدخول في قائمة المباراة</div>
+        <div className="pres-meta">إيقاف قيد لاعب يمنعه من الدخول في قائمة المباراة</div>
       </div>
 
-      <form className="panel" onSubmit={submit}>
+      <form className="pres-panel" onSubmit={submit}>
         <ClubPicker state={state} value={club} onChange={setClub} nameOf={nameOf} logoOf={logoOf} />
         {club && (
-          <div className="field">
+          <div className="pres-field">
             <span>اللاعب</span>
-            <select className="inp" value={player} onChange={(e) => setPlayer(e.target.value)}>
+            <select className="pres-inp" value={player} onChange={(e) => setPlayer(e.target.value)}>
               <option value="">اختر لاعبًا</option>
               {squad.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -1238,36 +1238,36 @@ function RegistrationSection({
             </select>
           </div>
         )}
-        <div className="field">
+        <div className="pres-field">
           <span>عدد المباريات</span>
-          <input className="inp" dir="ltr" inputMode="numeric" value={length} onChange={(e) => setLength(e.target.value)} />
+          <input className="pres-inp" dir="ltr" inputMode="numeric" value={length} onChange={(e) => setLength(e.target.value)} />
         </div>
-        <div className="field">
+        <div className="pres-field">
           <span>السبب</span>
-          <textarea className="inp" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="سبب إيقاف القيد" />
+          <textarea className="pres-inp" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="سبب إيقاف القيد" />
         </div>
-        <div className="note">حد معلن: الإيقاف يمنع اللاعب من قائمة المباراة لعدد المباريات المذكور، ولا يمسّ الانتقالات ولا العقد.</div>
-        <div className="chips">
-          <button className="btn punish" type="submit" disabled={busy || !club || !player}>
+        <div className="pres-note">حد معلن: الإيقاف يمنع اللاعب من قائمة المباراة لعدد المباريات المذكور، ولا يمسّ الانتقالات ولا العقد.</div>
+        <div className="pres-chips">
+          <button className="pres-btn pres-punish" type="submit" disabled={busy || !club || !player}>
             {busy ? "جارٍ التسجيل…" : "أوقف القيد"}
           </button>
-          <button className="btn quiet" type="button" onClick={lift} disabled={busy || !club || !player}>
+          <button className="pres-btn pres-quiet" type="button" onClick={lift} disabled={busy || !club || !player}>
             ارفع الإيقاف
           </button>
         </div>
       </form>
 
-      <div className="sect">
+      <div className="pres-sect">
         <span>قرارات القيد</span>
         <i />
         <em>{state.actions.filter((a) => a.act === "suspend" || a.act === "lift").length}</em>
       </div>
-      <div className="list">
+      <div className="pres-list">
         {state.actions
           .filter((a) => a.act === "suspend" || a.act === "lift")
           .slice(0, 8)
           .map((a) => (
-            <div key={a.id} className="item">
+            <div key={a.id} className="pres-item">
               <div>
                 <b>
                   {ACT_LABEL[a.act]} · {nameOf(a.club_id)}
@@ -1275,12 +1275,12 @@ function RegistrationSection({
                 </b>
                 <small>{a.reason || "بدون نص"}</small>
               </div>
-              <div className="side">
+              <div className="pres-side">
                 <b>{when(a.created_at)}</b>
               </div>
             </div>
           ))}
-        {state.actions.filter((a) => a.act === "suspend" || a.act === "lift").length === 0 && <div className="note">لا قرارات قيد بعد.</div>}
+        {state.actions.filter((a) => a.act === "suspend" || a.act === "lift").length === 0 && <div className="pres-note">لا قرارات قيد بعد.</div>}
       </div>
     </>
   );
@@ -1349,18 +1349,18 @@ function InterestSection({
 
   return (
     <>
-      <div className="runhead">
+      <div className="pres-runhead">
         <h1>فائدة على الدين</h1>
-        <div className="meta">نسبة من دين النادي تُضاف إلى الدين مرة واحدة، لا تتكرر</div>
+        <div className="pres-meta">نسبة من دين النادي تُضاف إلى الدين مرة واحدة، لا تتكرر</div>
       </div>
 
-      <form className="panel" onSubmit={submit}>
+      <form className="pres-panel" onSubmit={submit}>
         <ClubPicker state={state} value={club} onChange={setClub} nameOf={nameOf} logoOf={logoOf} />
 
-        <div className="field">
+        <div className="pres-field">
           <span>النسبة من 1% إلى 50%</span>
           <input
-            className="inp"
+            className="pres-inp"
             dir="ltr"
             inputMode="decimal"
             value={rate}
@@ -1368,88 +1368,88 @@ function InterestSection({
             placeholder="5"
           />
         </div>
-        <div className="chips">
+        <div className="pres-chips">
           {[5, 10, 25, 50].map((r) => (
-            <button key={r} type="button" className={`chip ${percent === r ? "on" : ""}`} onClick={() => setRate(String(r))}>
-              <span className="num" dir="ltr">{r}%</span>
+            <button key={r} type="button" className={`pres-chip ${percent === r ? "pres-on" : ""}`} onClick={() => setRate(String(r))}>
+              <span className="pres-num" dir="ltr">{r}%</span>
             </button>
           ))}
         </div>
 
         {club && debt <= 0 && (
-          <div className="note bad">لا دين على {nameOf(club)}: لا قروض نشطة في البنك، فلا شيء تُحتسب عليه فائدة.</div>
+          <div className="pres-note pres-bad">لا دين على {nameOf(club)}: لا قروض نشطة في البنك، فلا شيء تُحتسب عليه فائدة.</div>
         )}
 
         {club && debt > 0 && (
-          <div className="effect">
-            <div className="fxrow">
-              <span className="t">الدين الآن</span>
-              <div className="m">
-                <span className="num" dir="ltr">{formatMoney(debt * 1_000_000)}</span>
+          <div className="pres-effect">
+            <div className="pres-fxrow">
+              <span className="pres-t">الدين الآن</span>
+              <div className="pres-m">
+                <span className="pres-num" dir="ltr">{formatMoney(debt * 1_000_000)}</span>
                 <i>{row?.loans === 1 ? "قرض نشط واحد" : `${row?.loans ?? 0} قروض نشطة`}</i>
               </div>
             </div>
-            <div className="fxrow">
-              <span className="t">الفائدة</span>
-              <div className="m">
-                <span className="num" dir="ltr">{valid ? `${percent}%` : "—"}</span>
+            <div className="pres-fxrow">
+              <span className="pres-t">الفائدة</span>
+              <div className="pres-m">
+                <span className="pres-num" dir="ltr">{valid ? `${percent}%` : "—"}</span>
               </div>
             </div>
-            <div className="fxrow">
-              <span className="t">تُضاف</span>
-              <div className="m">
-                <span className="num" dir="ltr">{valid ? formatMoney(charge * 1_000_000) : "—"}</span>
+            <div className="pres-fxrow">
+              <span className="pres-t">تُضاف</span>
+              <div className="pres-m">
+                <span className="pres-num" dir="ltr">{valid ? formatMoney(charge * 1_000_000) : "—"}</span>
               </div>
             </div>
-            <div className="fxrow">
-              <span className="t">الدين بعدها</span>
-              <div className="m">
-                <span className="num" dir="ltr">{valid ? formatMoney((debt + charge) * 1_000_000) : "—"}</span>
+            <div className="pres-fxrow">
+              <span className="pres-t">الدين بعدها</span>
+              <div className="pres-m">
+                <span className="pres-num" dir="ltr">{valid ? formatMoney((debt + charge) * 1_000_000) : "—"}</span>
               </div>
             </div>
           </div>
         )}
 
-        <div className="field">
+        <div className="pres-field">
           <span>السبب</span>
-          <textarea className="inp" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="سبب الفائدة" />
+          <textarea className="pres-inp" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="سبب الفائدة" />
         </div>
 
-        <div className="note">
+        <div className="pres-note">
           حد معلن: الفائدة تُحتسب على دين البنك فقط، وهو أصل القرض وفوائده ورسومه وغراماته ناقص المسدد. متبقي
           الغرامة المسجل في سجلك ليس دينًا بنكيًا، ولا تدخل عليه فائدة.
         </div>
 
-        {said && <div className={`note ${said.ok ? "good" : "bad"}`}>{said.text}</div>}
+        {said && <div className={`pres-note ${said.ok ? "pres-good" : "pres-bad"}`}>{said.text}</div>}
 
-        <button className="btn punish" type="submit" disabled={busy || !club || !valid || debt <= 0}>
+        <button className="pres-btn pres-punish" type="submit" disabled={busy || !club || !valid || debt <= 0}>
           {busy ? "جارٍ التسجيل…" : "أضف الفائدة إلى الدين"}
         </button>
       </form>
 
-      <div className="sect">
+      <div className="pres-sect">
         <span>فائدة هذا الموسم</span>
         <i />
         <em>{state.actions.filter((a) => a.act === "interest").length}</em>
       </div>
-      <div className="list">
+      <div className="pres-list">
         {state.actions
           .filter((a) => a.act === "interest")
           .slice(0, 6)
           .map((a) => (
-            <div key={a.id} className="item">
+            <div key={a.id} className="pres-item">
               <div>
                 <b>
-                  {nameOf(a.club_id)} · <span className="num" dir="ltr">{a.rate}%</span> · {formatMoney(a.amount)}
+                  {nameOf(a.club_id)} · <span className="pres-num" dir="ltr">{a.rate}%</span> · {formatMoney(a.amount)}
                 </b>
                 <small>{a.reason || "بدون نص"}</small>
               </div>
-              <div className="side">
+              <div className="pres-side">
                 <b>{when(a.created_at)}</b>
               </div>
             </div>
           ))}
-        {state.actions.filter((a) => a.act === "interest").length === 0 && <div className="note">لا فائدة على أي نادٍ بعد.</div>}
+        {state.actions.filter((a) => a.act === "interest").length === 0 && <div className="pres-note">لا فائدة على أي نادٍ بعد.</div>}
       </div>
     </>
   );
@@ -1458,19 +1458,19 @@ function InterestSection({
 function LogSection({ actions, nameOf }: { actions: PresidentAction[]; nameOf: (id: string | null | undefined) => string }) {
   return (
     <>
-      <div className="runhead">
+      <div className="pres-runhead">
         <h1>السجل</h1>
-        <div className="meta">كل قرار صادر عن المكتب، بالترتيب، لا يُعدَّل ولا يُحذف</div>
-        <div className="grow" />
-        <div className="tags">
-          <span className="tag">
+        <div className="pres-meta">كل قرار صادر عن المكتب، بالترتيب، لا يُعدَّل ولا يُحذف</div>
+        <div className="pres-grow" />
+        <div className="pres-tags">
+          <span className="pres-tag">
             <b>{actions.length}</b> قرارًا
           </span>
         </div>
       </div>
 
-      <div className="reg">
-        <div className="regrow head">
+      <div className="pres-reg">
+        <div className="pres-regrow pres-head">
           <span>#</span>
           <span>النوع والنادي</span>
           <span>التفصيل</span>
@@ -1478,42 +1478,42 @@ function LogSection({ actions, nameOf }: { actions: PresidentAction[]; nameOf: (
           <span>الجولة والوقت</span>
         </div>
         {actions.map((a, i) => (
-          <div key={a.id} className="regrow">
-            <span className="no" dir="ltr">
+          <div key={a.id} className="pres-regrow">
+            <span className="pres-no" dir="ltr">
               #{String(actions.length - i).padStart(3, "0")}
             </span>
-            <span className="what">
+            <span className="pres-what">
               <i />
               {ACT_LABEL[a.act]}
               <em>·</em>
               {a.club_id ? nameOf(a.club_id) : "الدوري"}
             </span>
-            <span className="val">
+            <span className="pres-val">
               {a.act === "interest" ? (
-                <span className="num" dir="ltr">
+                <span className="pres-num" dir="ltr">
                   {a.rate}% · {formatMoney(a.amount)}
                 </span>
               ) : a.amount ? (
-                <span className="num" dir="ltr">
+                <span className="pres-num" dir="ltr">
                   {formatMoney(a.amount)}
                 </span>
               ) : a.points ? (
-                <span className="num">{a.points} نقاط</span>
+                <span className="pres-num">{a.points} نقاط</span>
               ) : a.matches ? (
-                <span className="num">{a.matches} مباريات</span>
+                <span className="pres-num">{a.matches} مباريات</span>
               ) : (
-                <span className="num">—</span>
+                <span className="pres-num">—</span>
               )}
             </span>
-            <span className="why">{a.reason || "بدون نص"}</span>
-            <span className="when">
+            <span className="pres-why">{a.reason || "بدون نص"}</span>
+            <span className="pres-when">
               الجولة {a.matchday ?? "—"} · {when(a.created_at)}
             </span>
           </div>
         ))}
-        {actions.length === 0 && <div className="note">السجل فارغ.</div>}
+        {actions.length === 0 && <div className="pres-note">السجل فارغ.</div>}
       </div>
-      <div className="docfoot">السجل يُكتب مرة واحدة. لا يستطيع الرئيس ولا المدير تعديل قرار بعد صدوره.</div>
+      <div className="pres-docfoot">السجل يُكتب مرة واحدة. لا يستطيع الرئيس ولا المدير تعديل قرار بعد صدوره.</div>
     </>
   );
 }
