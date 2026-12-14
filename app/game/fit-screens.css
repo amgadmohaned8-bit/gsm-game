@@ -209,11 +209,3 @@ html .gsm-teal > main:is(.fx, .st, .mt, .bk, .bd, .tr, .fn, .ct) > .mt-top::afte
   background: rgba(236, 228, 208, 0.07);
   pointer-events: none;
 }
-
-/* Transfers: the same rule as the screens above, for the bar this screen actually has.
-   Its column scrolls the stage, and the bar that carries the way back stays pinned. */
-html .gsm-teal > main.tr > .dxbar {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-}
