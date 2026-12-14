@@ -195,7 +195,7 @@
 .pof-stat:first-child { border-inline-start: 0; }
 .pof-stat dt {
   margin: 0;
-  font: 700 10px/1.2 var(--font-ar), var(--font-text), system-ui, sans-serif;
+  font: 700 10.5px/1.2 var(--font-ar), var(--font-text), system-ui, sans-serif;
   color: var(--chalk-3);
   white-space: nowrap;
   overflow: hidden;
