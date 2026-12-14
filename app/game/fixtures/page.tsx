@@ -33,6 +33,7 @@ import {
   KICKOFF_TIME_ZONE,
   splitDuration,
   CUP_AFTER_MATCHDAYS,
+  cupKickoff,
 } from "@/lib/football/schedule";
 import {
   canKickOff,
@@ -261,7 +262,7 @@ export default function FixturesPage() {
       const mineIn = (h: string, a: string) => h === manager.selected_club || a === manager.selected_club;
       try {
         for (const c of await fetchCup(supabase, userId, season, manager.selected_league)) {
-          if (mineIn(c.home_club, c.away_club)) out.push({ id: `cup-${c.id}`, code: "CUP", label: cupTitle(manager.selected_league), href: "/game/cup", home_club: c.home_club, away_club: c.away_club, home_score: c.home_score, away_score: c.away_score, pens_home: c.pens_home, pens_away: c.pens_away, status: c.status, at: c.kickoff_at ? new Date(c.kickoff_at).getTime() : null });
+          if (mineIn(c.home_club, c.away_club)) out.push({ id: `cup-${c.id}`, code: "CUP", label: cupTitle(manager.selected_league), href: "/game/cup", home_club: c.home_club, away_club: c.away_club, home_score: c.home_score, away_score: c.away_score, pens_home: c.pens_home, pens_away: c.pens_away, status: c.status, at: c.kickoff_at ? new Date(c.kickoff_at).getTime() : null, round: c.round_no });
         }
       } catch { /* no league cup yet */ }
       try {
@@ -680,7 +681,26 @@ export default function FixturesPage() {
           </div>
 
           {next ? (
-            <article className="fx-next gx-cut" aria-label="Next match">
+            <article className="fx-next gx-cut" aria-label="Your next league match">
+              {(() => {
+                // the cup can come before the next league game: the card below is the league's,
+                // so the sooner tie is named here rather than left to be discovered
+                const firstKick = matches.find((m) => m.matchday === 1)?.kickoff_at;
+                const cupNext = cupRows
+                  .filter((c) => c.status === "scheduled" && typeof c.round === "number")
+                  .sort((a, b) => (a.round ?? 0) - (b.round ?? 0))[0];
+                if (!cupNext || !firstKick) return null;
+                const cupAt = cupKickoff(new Date(firstKick), cupNext.round ?? 0).getTime();
+                const leagueAt = next.kickoff_at ? Date.parse(next.kickoff_at) : Number.POSITIVE_INFINITY;
+                if (!(cupAt < leagueAt)) return null;
+                const oppId = cupNext.home_club === myClub ? cupNext.away_club : cupNext.home_club;
+                return (
+                  <p className="fx-cupfirst">
+                    <b>{cupNext.label} comes first</b> — {cupNext.home_club === myClub ? "home to" : "away to"}{" "}
+                    {clubOf(oppId)?.name ?? oppId}, {formatKickoff(new Date(cupAt).toISOString())}. This card is your next league match.
+                  </p>
+                );
+              })()}
               <header>
                 <span>Matchday {next.matchday} of {mine.length}</span>
                 <time>{next.kickoff_at ? formatKickoff(seasonKickoffIso(next.kickoff_at, seasonHour)) : "Date to be set"}</time>
