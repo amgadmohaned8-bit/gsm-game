@@ -253,7 +253,10 @@ export default function DashboardPage() {
         let seasonMatches: PresMatch[] = [];
         let nextFixture: { matchday: number; opponent: string; home: boolean; kickoff: string | null; cup?: { round: number }; cont?: { comp: string; round: number } } | null = null;
         try {
-          const season = await activeSeason(supabase, authData.user.id, data.selected_league || "premier-league");
+          const [season, boardFrom] = await Promise.all([
+            activeSeason(supabase, authData.user.id, data.selected_league || "premier-league"),
+            boardStart(supabase, authData.user.id, (data as { club_appointed_at?: string | null }).club_appointed_at),
+          ]);
           currentSeason = season;
           const { data: matchData } = await supabase
             .from("league_matches")
@@ -265,20 +268,24 @@ export default function DashboardPage() {
           seasonMatches = (matchData ?? []) as PresMatch[];
 
           // the board has the last word: a sacked manager goes to the offers
-          const boardFrom = await boardStart(supabase, authData.user.id, (data as { club_appointed_at?: string | null }).club_appointed_at);
           if (evaluateBoard((matchData ?? []) as never[], data.selected_club, boardFrom).sacked) {
             router.replace("/game/sacked");
             return;
           }
 
-          const served = await settleOnServer(supabase);
-          const ts = await loadTransferState(supabase, authData.user.id, data.selected_club, season, currentMatchday(matchData ?? []), data.selected_league, true, !served);
+          // the transfer state and the room points do not need each other, and neither
+          // needs the board check: one round of requests instead of three in a row
+          const transferBranch = (async () => {
+            // the server settles any sale that is due; the page then only reads the result
+            const served = await settleOnServer(supabase);
+            return loadTransferState(supabase, authData.user.id, data.selected_club, season, currentMatchday(matchData ?? []), data.selected_league, true, !served, data.room_id ?? null);
+          })();
+          const [ts, roomPoints] = await Promise.all([
+            transferBranch,
+            data.room_id ? loadRoomPoints(supabase, data.room_id, season) : Promise.resolve({}),
+          ]);
           clubBalance = buildFinance(data.selected_club, matchData ?? [], ts.net * 1_000_000).balance;
           setMySquad(ts.squads[data.selected_club] ?? []);
-
-          const roomPoints = data.room_id
-            ? await loadRoomPoints(supabase, data.room_id, season)
-            : {};
           const deductions: Record<string, number> = { ...roomPoints };
           deductions[data.selected_club] = (deductions[data.selected_club] ?? 0) + ts.bank.deduction;
           tableRows = calculateStandings((matchData ?? []) as never[], undefined, deductions) as Row[];
@@ -295,11 +302,19 @@ export default function DashboardPage() {
 
           seasonSummary = summarizeSeason(data.selected_club, (matchData ?? []) as never[]);
 
-          // trophies saved from earlier seasons and cups
-          const { data: won } = await supabase
-            .from("trophies")
-            .select("kind, season, league_id")
-            .eq("user_id", authData.user.id);
+          // the tail of the load: the trophy shelf, the cup, the continental tie and the
+          // qualification checks read different tables, so they go out together
+          const [wonRes, cupData] = await Promise.all([
+            supabase.from("trophies").select("kind, season, league_id").eq("user_id", authData.user.id),
+            supabase
+              .from("cup_matches")
+              .select("home_club, away_club, round_no, kickoff_at")
+              .eq("user_id", authData.user.id)
+              .eq("status", "scheduled")
+              .order("round_no", { ascending: true })
+              .limit(40),
+          ]);
+          const won = wonRes.data;
           const saved = new Set((won ?? []).map((t: { kind: string; season: string; league_id?: string | null }) => `${t.kind}|${t.season}|${t.league_id ?? "premier-league"}`));
           for (const t of won ?? []) {
             const k = (t as { kind: keyof TrophyCounts }).kind;
@@ -333,13 +348,6 @@ export default function DashboardPage() {
 
           // the League Cup is a match too: when the tie comes before the next league game, the card shows the cup
           try {
-          const { data: cupData } = await supabase
-            .from("cup_matches")
-            .select("home_club, away_club, round_no, kickoff_at")
-            .eq("user_id", authData.user.id)
-            .eq("status", "scheduled")
-            .order("round_no", { ascending: true })
-            .limit(40);
           const tie = ((cupData ?? []) as { home_club: string; away_club: string; round_no: number; kickoff_at: string }[]).find(
             (m) => m.home_club === data.selected_club || m.away_club === data.selected_club
           );

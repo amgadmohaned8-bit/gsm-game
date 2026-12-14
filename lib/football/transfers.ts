@@ -395,7 +395,9 @@ export async function loadTransferState(
   /** only a page that knows the real current matchday may let the bank apply late fines or undo wrong ones */
   syncTheBank = false,
   /** false when the server ("settle-sales") completes the sales: the page then only reads the result */
-  settleSales = true
+  settleSales = true,
+  /** the room the manager is in, when the caller already knows it: saves a round trip */
+  knownRoomId?: string | null
 ): Promise<TransferState> {
   // each team a manager runs is its own save: only this team's deals, listings and training count
   const mineOnly = <T extends { league_id?: string | null }>(rows: T[] | null | undefined): T[] =>
@@ -407,39 +409,24 @@ export async function loadTransferState(
   const dealRows = mineOnly(dealRows0 as Deal[] | null);
   const listingRows = mineOnly(listingRows0 as Listing[] | null);
 
-  const friendlyMoney = (await loadFriendlies(client, userId, undefined, { leagueId }))
+  // these four read different tables and none of them needs another's answer: one round of
+  // requests instead of five in a row, which is most of the wait on a cold open
+  const [friendlyRows, trainingRows, renewalRows, analystRows, awardRows] = await Promise.all([
+    (async () => { try { return await loadFriendlies(client, userId, undefined, { leagueId }); } catch { return []; } })(),
+    (async () => { try { return (await client.from("training_sessions").select("season, matchday, player_id, gain, created_at, league_id").eq("user_id", userId)).data; } catch { return null; } })(),
+    (async () => { try { return (await client.from("contract_renewals").select("club_id, player_id, season, end_year, wage, fee").eq("user_id", userId).order("created_at", { ascending: true })).data; } catch { return null; } })(),
+    (async () => { try { return (await client.from("analyst_reports").select("fee").eq("user_id", userId).eq("club_id", myClub)).data; } catch { return null; } })(),
+    (async () => { try { return (await client.from("season_awards").select("prize, league_id").eq("user_id", userId).eq("club_id", myClub)).data; } catch { return null; } })(),
+  ]);
+  const friendlyMoney = (friendlyRows ?? [])
     .filter((f) => f.home_club === myClub || f.away_club === myClub)
     .reduce((sum, f) => sum + Number(f.income), 0);
-  let training: TrainingRow[] = [];
-  try {
-    const { data: t } = await client.from("training_sessions").select("season, matchday, player_id, gain, created_at, league_id").eq("user_id", userId);
-    training = mineOnly((t ?? []) as (TrainingRow & { league_id?: string | null })[]);
-  } catch {
-    /* no training yet */
-  }
-  let renewals: Renewal[] = [];
-  try {
-    const { data: r } = await client.from("contract_renewals").select("club_id, player_id, season, end_year, wage, fee").eq("user_id", userId).order("created_at", { ascending: true });
-    renewals = (r ?? []) as Renewal[];
-  } catch {
-    /* no renewals yet */
-  }
+  const training: TrainingRow[] = mineOnly((trainingRows ?? []) as (TrainingRow & { league_id?: string | null })[]);
+  const renewals: Renewal[] = (renewalRows ?? []) as Renewal[];
   // the performance analyst is paid for every match report this club ordered
-  let analystFees = 0;
-  try {
-    const { data: a } = await client.from("analyst_reports").select("fee").eq("user_id", userId).eq("club_id", myClub);
-    analystFees = (a ?? []).reduce((sum: number, r: { fee: number }) => sum + Number(r.fee), 0);
-  } catch {
-    /* no analyst yet */
-  }
+  const analystFees = (analystRows ?? []).reduce((sum: number, r: { fee: number }) => sum + Number(r.fee), 0);
   // the prize money of each finished season
-  let awardMoney = 0;
-  try {
-    const { data: w } = await client.from("season_awards").select("prize, league_id").eq("user_id", userId).eq("club_id", myClub);
-    awardMoney = mineOnly((w ?? []) as { prize: number; league_id?: string | null }[]).reduce((sum, r) => sum + Number(r.prize), 0);
-  } catch {
-    /* no awards yet */
-  }
+  const awardMoney = mineOnly((awardRows ?? []) as { prize: number; league_id?: string | null }[]).reduce((sum, r) => sum + Number(r.prize), 0);
   const renewalFees = renewals.filter((r) => r.club_id === myClub).reduce((sum, r) => sum + Number(r.fee), 0) + analystFees;
   const league = leagueId || leagueOfClub(myClub);
   // the other managers of a shared league: their clubs do not trade by themselves, and their deals count
@@ -448,14 +435,18 @@ export async function loadTransferState(
   /** who owns a player in a shared league, as the server records it (it decides every sale) */
   let owners: { player_id: string; club_id: string }[] = [];
   try {
-    const { data: c } = await client.from("manager_contracts").select("room_id").eq("user_id", userId).maybeSingle();
-    const rid = (c?.room_id as string | null) ?? null;
+    const rid = knownRoomId !== undefined
+      ? knownRoomId
+      : ((await client.from("manager_contracts").select("room_id").eq("user_id", userId).maybeSingle()).data?.room_id as string | null) ?? null;
     if (rid) {
-      const { data: mem } = await client.from("room_members").select("club_id, user_id").eq("room_id", rid);
+      // the three room reads are independent of each other
+      const [{ data: mem }, { data: ro }, { data: fd }] = await Promise.all([
+        client.from("room_members").select("club_id, user_id").eq("room_id", rid),
+        client.from("room_player_owner").select("player_id, club_id").eq("room_id", rid),
+        client.rpc("room_member_deals"),
+      ]);
       human = (mem ?? []).filter((m: { user_id: string }) => m.user_id !== userId).map((m: { club_id: string }) => m.club_id);
-      const { data: ro } = await client.from("room_player_owner").select("player_id, club_id").eq("room_id", rid);
       owners = (ro ?? []) as { player_id: string; club_id: string }[];
-      const { data: fd } = await client.rpc("room_member_deals");
       friendDeals = ((fd ?? []) as Deal[]).filter((d) => !leagueId || inCareer(d.league_id, leagueId)).map((d) => ({ ...d, fee: Number(d.fee), created_at: String(d.created_at) }));
     }
   } catch {
