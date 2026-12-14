@@ -136,6 +136,21 @@ export default function SquadPage() {
   const outOf = (p: Player) => status.get(p.id)?.out ?? null;
   const yellows = (p: Player) => status.get(p.id)?.yc ?? 0;
 
+  // which match this eleven is being set up for: the cup tie, the league game, or a continental night
+  useEffect(() => {
+    if (!ctx?.userId || !ctx.clubId) return;
+    let off = false;
+    (async () => {
+      try {
+        const best = await resolveNextMatch(supabase, { userId: ctx.userId, clubId: ctx.clubId, leagueId: ctx.leagueId });
+        if (!off && best) setNextTie({ club: best.club, comp: best.comp });
+      } catch {
+        /* the header keeps just the club name */
+      }
+    })();
+    return () => { off = true; };
+  }, [ctx?.userId, ctx?.clubId, ctx?.leagueId]);
+
   // the lineup this manager saved before (kept on this device)
   useEffect(() => {
     if (!ctx || ready) return;
@@ -345,21 +360,6 @@ export default function SquadPage() {
       </button>
     );
   };
-
-  // which match this eleven is being set up for: the cup tie, the league game, or a continental night
-  useEffect(() => {
-    if (!ctx?.userId || !ctx.clubId) return;
-    let off = false;
-    (async () => {
-      try {
-        const best = await resolveNextMatch(supabase, { userId: ctx.userId, clubId: ctx.clubId, leagueId: ctx.leagueId });
-        if (!off && best) setNextTie({ club: best.club, comp: best.comp });
-      } catch {
-        /* the header keeps just the club name */
-      }
-    })();
-    return () => { off = true; };
-  }, [ctx?.userId, ctx?.clubId, ctx?.leagueId]);
 
   return (
     <main className="lu" style={{ "--kit": kit, "--kit-2": kitAlt, "--kit-ink": inkOn(kit) } as CSSProperties}>
