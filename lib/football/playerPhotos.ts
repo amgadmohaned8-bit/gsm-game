@@ -163,6 +163,9 @@ const PINNED: Record<string, string | null> = {
   // Wikipedia articles carry
   "mk-1410": "johan-cruyff-ajax.png",
   "mk-1414": "eusebio-benfica.png",
+  // the European block: Bergkamp from a 1989 portrait, Toure from a 2013 head-and-shoulders shot
+  "mk-1436": "dennis-bergkamp-arsenal.png",
+  "mk-1432": "yaya-toure-manchester-city.png",
   "mk-1452": "khaled-el-ghandour-zamalek.png",
   "mk-1338": "essam-el-hadary-al-ahly.png",
   "mk-1359": "mohamed-nagy-gedo-al-ahly.png",
