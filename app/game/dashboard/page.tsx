@@ -2,6 +2,8 @@
 
 import { baseLeague } from "@/lib/football/leagueIds";
 import { cupTitle } from "@/lib/football/competitionNames";
+import { sharedCompName } from "@/lib/football/cafShared";
+import { egyptSuperSetup } from "@/lib/football/continental";
 import { allClubs as allLeagueClubs } from "@/lib/football/leagueClubs";
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
@@ -162,7 +164,8 @@ export default function DashboardPage() {
   const [userId, setUserId] = useState("");
   const [summary, setSummary] = useState<SeasonSummary | null>(null);
   const [, setCounts] = useState<TrophyCounts>({ league: 0, league_cup: 0, objective: 0 });
-  const [nextMatch, setNextMatch] = useState<{ matchday: number; opponent: string; home: boolean; kickoff: string | null; cup?: { round: number } } | null>(null);
+  const [nextMatch, setNextMatch] = useState<{ matchday: number; opponent: string; home: boolean; kickoff: string | null; cup?: { round: number }; cont?: { comp: string; round: number } } | null>(null);
+  const [hasSuper, setHasSuper] = useState(false);
 
   useEffect(() => {
     if (!wanted || !club || !manager) return;
@@ -248,7 +251,7 @@ export default function DashboardPage() {
         let tableRows: Row[] = [];
         let formRows: ("W" | "D" | "L")[] = [];
         let seasonMatches: PresMatch[] = [];
-        let nextFixture: { matchday: number; opponent: string; home: boolean; kickoff: string | null; cup?: { round: number } } | null = null;
+        let nextFixture: { matchday: number; opponent: string; home: boolean; kickoff: string | null; cup?: { round: number }; cont?: { comp: string; round: number } } | null = null;
         try {
           const season = await activeSeason(supabase, authData.user.id, data.selected_league || "premier-league");
           currentSeason = season;
@@ -356,6 +359,47 @@ export default function DashboardPage() {
           }
           } catch {
             /* no cup row yet: the league card stands */
+          }
+
+          // a continental tie is a match too, the Super Cup included: the card shows
+          // whichever of the league, the cup and the continental cups comes first
+          try {
+            const { data: contData } = await supabase
+              .from("continental_matches")
+              .select("comp_id, round_no, home_club, away_club, kickoff_at")
+              .eq("user_id", authData.user.id)
+              .eq("status", "scheduled")
+              .order("kickoff_at", { ascending: true })
+              .limit(60);
+            const rows = ((contData ?? []) as { comp_id: string; round_no: number; home_club: string; away_club: string; kickoff_at: string | null }[])
+              .filter((m) => !!m.kickoff_at);
+            const tie = rows.find((m) => m.home_club === data.selected_club || m.away_club === data.selected_club);
+            if (tie?.kickoff_at) {
+              const tieWhen = Date.parse(tie.kickoff_at);
+              const nextWhen = nextFixture?.kickoff ? Date.parse(nextFixture.kickoff) : Number.POSITIVE_INFINITY;
+              if (!nextFixture || (Number.isFinite(tieWhen) && tieWhen < nextWhen)) {
+                const home = tie.home_club === data.selected_club;
+                nextFixture = {
+                  matchday: 0,
+                  opponent: home ? tie.away_club : tie.home_club,
+                  kickoff: tie.kickoff_at,
+                  home,
+                  cont: { comp: tie.comp_id, round: tie.round_no },
+                };
+              }
+            }
+          } catch {
+            /* no continental row yet */
+          }
+
+          // the Egyptian Super Cup enters the menu once the league's halfway point is played
+          if (data.selected_league === "egyptian-premier-league") {
+            try {
+              const cup = await egyptSuperSetup(supabase, authData.user.id, data.selected_club, (data as { room_id?: string | null }).room_id ?? null);
+              setHasSuper(!!cup);
+            } catch {
+              /* no Super Cup yet */
+            }
           }
         } catch {
           clubBalance = null;
@@ -514,11 +558,11 @@ export default function DashboardPage() {
         clubLogo={club.logo}
         leagueName={leagueName}
         season={season ? seasonLabel(season) : ""}
-        pillLabel={nextMatch ? (nextMatch.cup ? cupTitle(manager.selected_league) : "Matchday") : seasonDone ? "Season" : "Matchday"}
-        pillValue={nextMatch ? (nextMatch.cup ? CUP_SHORT[nextMatch.cup.round] ?? "Cup" : String(nextMatch.matchday)) : seasonDone ? "Done" : "—"}
+        pillLabel={nextMatch ? (nextMatch.cup ? cupTitle(manager.selected_league) : nextMatch.cont ? sharedCompName(nextMatch.cont.comp) : "Matchday") : seasonDone ? "Season" : "Matchday"}
+        pillValue={nextMatch ? (nextMatch.cup ? CUP_SHORT[nextMatch.cup.round] ?? "Cup" : nextMatch.cont ? (nextMatch.cont.comp === "egypt-super-cup" ? "Super" : String(nextMatch.cont.round)) : String(nextMatch.matchday)) : seasonDone ? "Done" : "—"}
         myClubId={club.id}
         match={{
-          comp: nextMatch?.cup ? cupTitle(manager.selected_league) : leagueName,
+          comp: nextMatch?.cup ? cupTitle(manager.selected_league) : nextMatch?.cont ? sharedCompName(nextMatch.cont.comp) : leagueName,
           venue,
           home: { id: homeClub?.id ?? club.id, name: homeClub?.name ?? club.name, logo: homeClub?.logo },
           away: nextMatch ? { id: awayClub?.id, name: awayClub?.name ?? "—", logo: awayClub?.logo } : null,
@@ -541,7 +585,7 @@ export default function DashboardPage() {
           if (window.history.length > 1) router.back();
           else router.push("/game/myteams");
         }}
-        onPlay={() => router.push(nextMatch ? (nextMatch.cup ? "/game/cup?play=1" : "/game/fixtures?play=1") : "/game/fixtures")}
+        onPlay={() => router.push(nextMatch ? (nextMatch.cup ? "/game/cup?play=1" : nextMatch.cont ? (nextMatch.cont.comp === "egypt-super-cup" ? "/game/super-cup" : "/game/continental") : "/game/fixtures?play=1") : "/game/fixtures")}
         onTactics={() => router.push("/game/tactics")}
         onSquad={() => router.push("/game/squad")}
         onLeague={() => router.push("/game/standings")}
@@ -576,6 +620,7 @@ export default function DashboardPage() {
             );
           })}
           <button type="button" onClick={() => { setMenuOpen(false); router.push("/game/cup"); }}><Icon name="star" size={26} /><span>{cupTitle(manager.selected_league)}</span></button>
+          {hasSuper && <button type="button" onClick={() => { setMenuOpen(false); router.push("/game/super-cup"); }}><Icon name="star" size={26} /><span>سوبر كاب</span></button>}
           {hasCont && <button type="button" onClick={() => { setMenuOpen(false); router.push("/game/continental"); }}><Icon name="star" size={26} /><span>CAF Cup</span></button>}
           {hasEuro && <button type="button" onClick={() => { setMenuOpen(false); router.push("/game/europe"); }}><Icon name="star" size={26} /><span>Europe</span></button>}
           <button type="button" onClick={() => { setMenuOpen(false); router.push("/game/board"); }}><Icon name="flag" size={26} /><span>Board</span></button>
