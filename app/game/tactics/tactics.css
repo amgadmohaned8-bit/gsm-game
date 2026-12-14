@@ -90,3 +90,7 @@
 .tk-analyst-link { text-decoration: none; cursor: pointer; }
 .tk-analyst-link em { font-style: normal; color: #cfc7b0; font-size: 13px; }
 .tk-analyst-link:hover { border-color: var(--gold-lo); }
+
+/* the match this screen sets up: always said, whether or not the opponent has a club record */
+.tk-next { text-align: left; }
+.tk-next em.tk-tie { font-style: normal; font-size: 12px; line-height: 1.4; color: #b9b19a; }

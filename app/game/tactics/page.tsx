@@ -229,13 +229,20 @@ export default function TacticsPage() {
               {formation && <p className="tk-note">{formation}: {shape > 0 ? `suits ${def.name.toLowerCase()} (+${shape})` : shape < 0 ? `works against ${def.name.toLowerCase()} (${shape})` : "a neutral shape for this style"}</p>}
             </section>
 
+            {opponent && (
+              <section className="tk-card tk-next" aria-label="Next match">
+                <small>{oppComp ?? "League"}</small>
+                <strong>{oppClub?.name ?? opponent}</strong>
+                <em className="tk-tie">{oppComp ? "Your eleven and this tactic are what play in this tie." : "Your eleven and this tactic are what play in this match."}</em>
+              </section>
+            )}
+
             {oppClub && theirStyle && (
               <section className="tk-card tk-scout" aria-label="Next opponent">
                 <img src={oppClub.logo} alt="" />
                 <div>
                   <small>{oppComp ?? "Next opponent"}</small>
                   <strong>{oppClub.name}</strong>
-                  <em className="tk-tie">{oppComp ? "Your eleven and this tactic are what play in this tie." : "Your eleven and this tactic are what play in this match."}</em>
                   <p className={edge > 0 ? "is-up" : edge < 0 ? "is-down" : ""}>
                     {edge > 0 ? `Your ${def.name.toLowerCase()} beats their ${styleOf(theirStyle).name.toLowerCase()} (+${edge})` : edge < 0 ? `Their ${styleOf(theirStyle).name.toLowerCase()} is strong against your ${def.name.toLowerCase()} (${edge})` : `They play ${styleOf(theirStyle).name.toLowerCase()}: an even match-up.`}
                   </p>
