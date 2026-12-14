@@ -17,7 +17,7 @@ import { laligaRatings } from "./laliga.ts";
 import { serieaRatings } from "./seriea.ts";
 import { bundesligaRatings } from "./bundesliga.ts";
 import { pickScorers, type Squads } from "./goals.ts";
-import { bestEleven, squads as baseSquads, type FormationName, type Player } from "./squads.ts";
+import { bestEleven, formations, squads as baseSquads, type FormationName, type Player, type Position } from "./squads.ts";
 import { absenceOn, availableSquad, injuryBonus } from "./availability.ts";
 
 export type MatchEvent = {
@@ -183,6 +183,41 @@ function derivedBench(avail: Player[], xi: Player[], chosen?: string[]): Player[
 function lineupFor(club: string, avail: Player[], given?: LineupInfo): { formation: string; xi: Player[]; bench: Player[] } {
   if (given) {
     const byId = new Map(avail.map((p) => [p.id, p]));
+    const shape = formations[given.formation as FormationName];
+    // one missing starter costs him that one place, not his whole eleven: every man
+    // still available keeps the slot he was given, and only the empty places are
+    // filled, each with the best available player of that slot's position
+    if (shape && given.ids.length === 11) {
+      const slots: Position[] = [
+        "GK",
+        ...Array<Position>(shape.DF).fill("DF"),
+        ...Array<Position>(shape.MF).fill("MF"),
+        ...Array<Position>(shape.FW).fill("FW"),
+      ];
+      const used = new Set<string>();
+      // every man who is still at the club keeps the slot he was given, so a stand-in
+      // may not take a place that belongs to a starter who is available
+      const reserved = new Set(given.ids.filter((id) => byId.has(id)));
+      const xi: Player[] = [];
+      for (let i = 0; i < given.ids.length; i++) {
+        const p = byId.get(given.ids[i]);
+        if (p && !used.has(p.id)) {
+          used.add(p.id);
+          xi.push(p);
+          continue;
+        }
+        const stand = avail
+          .filter((x) => x.position === slots[i] && !used.has(x.id) && !reserved.has(x.id))
+          .sort((a, b) => b.rating - a.rating)[0];
+        if (stand) {
+          used.add(stand.id);
+          xi.push(stand);
+        }
+      }
+      if (xi.length === 11) {
+        return { formation: given.formation, xi, bench: derivedBench(avail, xi, given.bench) };
+      }
+    }
     const xi = given.ids.map((id) => byId.get(id)).filter(Boolean) as Player[];
     if (xi.length === 11) {
       return { formation: given.formation, xi, bench: derivedBench(avail, xi, given.bench) };
