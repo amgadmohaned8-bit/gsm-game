@@ -7,21 +7,22 @@
  * says it has not opened yet.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import DxBar from "@/components/DxBar";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
+import { egyptColors } from "@/lib/football/egypt";
 import { leagueProgress, EGYPT_LEAGUE } from "@/lib/football/continental";
 import { leagueSeasonOver } from "@/lib/football/leagueGate";
 import "./supercup.css";
 
-type Tie = { home: string; away: string; label: string; mine: boolean };
+type Tie = { home: string; away: string; label: string; mine: boolean; kickoff?: string };
 type View = { open: boolean; ties: Tie[]; myClub: string | null; season: string | null };
 
 const DEMO_TIES: Tie[] = [
-  { home: "zamalek", away: "zed", label: "Semi-final", mine: true },
-  { home: "al-ahly", away: "pyramids", label: "Semi-final", mine: false },
+  { home: "zamalek", away: "zed", label: "Semi-final", mine: true, kickoff: "20:00" },
+  { home: "al-ahly", away: "pyramids", label: "Semi-final", mine: false, kickoff: "22:00" },
 ];
 
 export default function SuperCupPage() {
@@ -118,17 +119,28 @@ export default function SuperCupPage() {
       {view.ties.length > 0 && (
         <div className="sc-ties">
           {view.ties.map((t) => (
-            <div key={`${t.home}-${t.away}`} className={`sc-tie ${t.mine ? "is-mine" : ""}`}>
-              <span className="sc-club">
-                {byId.get(t.home)?.logo ? <img src={byId.get(t.home)!.logo} alt="" /> : null}
-                {byId.get(t.home)?.name ?? t.home}
-              </span>
-              <span className="sc-vs">v</span>
-              <span className="sc-club">
-                {byId.get(t.away)?.logo ? <img src={byId.get(t.away)!.logo} alt="" /> : null}
-                {byId.get(t.away)?.name ?? t.away}
-              </span>
-              <small>{t.label}{view.season ? ` · ${view.season}` : ""}</small>
+            <div key={`${t.home}-${t.away}`} className={`sc-fixture ${t.mine ? "is-mine" : ""}`}>
+              <div className="sc-fixture-band">
+                <span>{t.label}</span>
+                <span>{view.season ?? ""}</span>
+              </div>
+              <div className="sc-board">
+                <div className="sc-team" style={{ "--club": egyptColors[t.home] ?? "#20262c" } as CSSProperties}>
+                  {byId.get(t.home)?.logo ? <img className="sc-crest" src={byId.get(t.home)!.logo} alt="" /> : null}
+                  <span className="sc-team-name">{byId.get(t.home)?.name ?? t.home}</span>
+                </div>
+                <div className="sc-centre">
+                  <span className="sc-medal" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2.6l2.6 5.7 6.2.7-4.6 4.2 1.3 6.1L12 16.4 6.5 19.3l1.3-6.1L3.2 9l6.2-.7z"/></svg>
+                  </span>
+                  <span className="sc-round">{t.label}</span>
+                  <span className="sc-kick">{t.kickoff ?? "TBD"}</span>
+                </div>
+                <div className="sc-team is-away" style={{ "--club": egyptColors[t.away] ?? "#20262c" } as CSSProperties}>
+                  {byId.get(t.away)?.logo ? <img className="sc-crest" src={byId.get(t.away)!.logo} alt="" /> : null}
+                  <span className="sc-team-name">{byId.get(t.away)?.name ?? t.away}</span>
+                </div>
+              </div>
             </div>
           ))}
         </div>

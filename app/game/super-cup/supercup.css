@@ -19,7 +19,7 @@
   max-width: 560px;
   display: grid;
   justify-items: center;
-  gap: 10px;
+  gap: 8px;
   text-align: center;
 }
 
@@ -33,7 +33,7 @@
 
 .sc-trophy-box {
   position: relative;
-  width: min(152px, 43vw);
+  width: min(136px, 39vw);
   display: grid;
   place-items: center;
   isolation: isolate;
@@ -86,50 +86,105 @@
   max-width: 560px;
   min-width: 0;
   display: grid;
-  gap: 8px;
+  gap: 10px;
 }
 
-.sc-tie {
-  min-width: 0;
+/* a fixture is a broadcast scoreboard, not a list row: the two clubs face each
+   other on their own colours, and the middle carries the round and the kickoff */
+.sc-fixture {
+  --comp: #c9a15c;
+  position: relative;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--comp) 42%, transparent);
+  background: linear-gradient(180deg, rgba(10, 13, 16, 0.96), rgba(6, 8, 10, 0.98));
+  overflow: hidden;
+  box-shadow: 0 10px 26px -18px rgba(0, 0, 0, 0.9);
+}
+.sc-fixture.is-mine { border-color: var(--comp); box-shadow: 0 12px 30px -16px color-mix(in srgb, var(--comp) 40%, transparent); }
+.sc-fixture-band {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 12px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--comp) 26%, transparent), color-mix(in srgb, var(--comp) 6%, transparent));
+  color: var(--comp);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.sc-board {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 12px;
-  border: 1px solid rgba(201, 161, 92, 0.20);
-  border-radius: 14px;
-  background: rgba(18, 22, 26, 0.72);
+  align-items: stretch;
 }
-.sc-tie.is-mine {
-  border-color: rgba(201, 161, 92, 0.55);
-  background: linear-gradient(180deg, rgba(201, 161, 92, 0.10), rgba(18, 22, 26, 0.78));
-}
-.sc-club {
-  min-width: 0;
-  overflow-wrap: anywhere;
+
+.sc-team {
+  position: relative;
   display: grid;
   justify-items: center;
-  gap: 5px;
+  align-content: center;
+  gap: 7px;
+  padding: 11px 10px;
+  background:
+    linear-gradient(115deg, color-mix(in srgb, var(--club) 42%, #0a0d10) 0%, color-mix(in srgb, var(--club) 12%, #0a0d10) 62%, #0a0d10 100%);
+}
+.sc-team.is-away {
+  background:
+    linear-gradient(245deg, color-mix(in srgb, var(--club) 42%, #0a0d10) 0%, color-mix(in srgb, var(--club) 12%, #0a0d10) 62%, #0a0d10 100%);
+}
+.sc-crest {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
+}
+.sc-team-name {
   font-size: 12px;
-  font-weight: 700;
-  color: var(--chalk, #efe7d8);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #f4efe6;
   text-align: center;
-  line-height: 1.15;
+  line-height: 1.1;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
 }
-.sc-club img { width: 26px; height: 26px; object-fit: contain; }
-.sc-vs {
-  font-size: 10px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--chalk-3, #767f88);
+
+.sc-centre {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  padding: 8px 12px;
+  min-width: 92px;
+  background: linear-gradient(180deg, #0d1114, #070a0c);
+  border-left: 1px solid rgba(255, 255, 255, 0.06);
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
 }
-.sc-tie small {
-  grid-column: 1 / -1;
-  justify-self: center;
-  color: var(--chalk-3, #767f88);
-  font-size: 10.5px;
-  letter-spacing: 0.1em;
+.sc-medal {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--comp);
+  border: 1px solid color-mix(in srgb, var(--comp) 55%, transparent);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--comp) 22%, transparent), transparent 78%);
+}
+.sc-round {
+  font-size: 8px;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
+  color: color-mix(in srgb, var(--comp) 85%, #ffffff);
+  text-align: center;
+}
+.sc-kick {
+  font-size: 14px;
+  font-weight: 800;
+  color: #f4efe6;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
 }
 
 .sc-lock {
@@ -170,22 +225,29 @@
 .sc-btn:disabled { opacity: 0.42; cursor: default; }
 
 @media (min-width: 900px) {
-  .sc-wrap { padding: 24px 26px 30px; gap: 18px; }
+  .sc-wrap { padding: 18px 22px 20px; gap: 14px; }
   .sc-hero {
     justify-self: center;
-    width: min(980px, 100%);
+    width: min(1180px, 100%);
     display: grid;
     grid-template-columns: minmax(220px, 250px) minmax(0, 1fr);
     column-gap: 32px;
-    row-gap: 10px;
+    row-gap: 6px;
     align-items: start;
     justify-items: start;
     text-align: left;
   }
-  .sc-trophy-box { grid-column: 1; grid-row: 1 / span 4; align-self: center; justify-self: center; width: 100%; max-width: 250px; }
+  .sc-trophy-box { grid-column: 1; grid-row: 1 / span 4; align-self: center; justify-self: center; width: 100%; max-width: 150px; }
   .sc-floor { display: none; }
   .sc-eyebrow { grid-column: 2; grid-row: 1; }
-  .sc-title { grid-column: 2; grid-row: 2; font-size: clamp(40px, 3.4vw, 62px); }
+  .sc-title { grid-column: 2; grid-row: 2; font-size: clamp(34px, 3vw, 52px); }
   .sc-sub { grid-column: 2; grid-row: 3; max-width: 54ch; font-size: 14px; }
-  .sc-lock { grid-column: 2; grid-row: 4; justify-self: start; margin-top: 4px; }
+  .sc-lock { grid-column: 2; grid-row: 4; justify-self: start; margin-top: 2px; }
+  .sc-ties { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 1180px; gap: 16px; }
+  .sc-crest { width: 54px; height: 54px; }
+  .sc-team-name { font-size: 14px; }
+  .sc-centre { min-width: 108px; padding: 10px 14px; }
+  .sc-medal { width: 42px; height: 42px; }
+  .sc-round { font-size: 9px; }
+  .sc-kick { font-size: 18px; }
 }
