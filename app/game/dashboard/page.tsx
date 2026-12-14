@@ -348,7 +348,7 @@ export default function DashboardPage() {
 
           // the League Cup is a match too: when the tie comes before the next league game, the card shows the cup
           try {
-          const tie = ((cupData ?? []) as { home_club: string; away_club: string; round_no: number; kickoff_at: string }[]).find(
+          const tie = ((cupData?.data ?? []) as { home_club: string; away_club: string; round_no: number; kickoff_at: string }[]).find(
             (m) => m.home_club === data.selected_club || m.away_club === data.selected_club
           );
           if (tie) {
