@@ -37,20 +37,31 @@ if (!authClient.__gsmMemo) {
   let held: { at: number; value: SessionUser } | null = null;
   let running: Promise<SessionUser> | null = null;
 
+  /* One read that found nobody is not a verdict: a cold load, a suspended tab
+     or a dropped connection all produce an empty answer, and every game page
+     answers an empty one by sending the player to the sign-in form. So the
+     second read is the one that decides, and only an answer with a user is
+     ever kept - an empty one is not allowed to sit in the cache for a minute. */
+  const readUser = async (): Promise<SessionUser> => {
+    let first: SessionUser | null = null;
+    try {
+      first = await realGetUser();
+      if (first?.data?.user) {
+        held = { at: Date.now(), value: first };
+        return first;
+      }
+    } catch {
+      /* fall through to the one retry */
+    }
+    const second = await realGetUser();
+    if (second?.data?.user) held = { at: Date.now(), value: second };
+    return second;
+  };
+
   authClient.getUser = () => {
     if (held && Date.now() - held.at < KEEP_MS) return Promise.resolve(held.value);
     if (running) return running;
-    running = realGetUser().then(
-      (value) => {
-        held = { at: Date.now(), value };
-        running = null;
-        return value;
-      },
-      (err) => {
-        running = null;
-        throw err;
-      },
-    );
+    running = readUser().finally(() => { running = null; });
     return running;
   };
 
