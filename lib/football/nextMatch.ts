@@ -10,9 +10,13 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CUP_ROUNDS } from "@/lib/football/cup";
+import { CUP_AFTER_MATCHDAYS } from "@/lib/football/schedule";
 import { cupTitle } from "@/lib/football/competitionNames";
 
-export type NextMatch = { club: string; comp: string | null; when: number };
+/** `matchday` is the day the engine counts absences against for that match, not the league's
+    matchday: a cup round counts them at its own place in the season, exactly as the cup engine
+    does when it plays the tie, so a screen and the match can never disagree about who is out. */
+export type NextMatch = { club: string; comp: string | null; when: number; matchday: number };
 
 type Cand = NextMatch;
 
@@ -25,12 +29,12 @@ export async function resolveNextMatch(
 
   const { data } = await client
     .from("league_matches")
-    .select("home_club, away_club, kickoff_at")
+    .select("home_club, away_club, kickoff_at, matchday")
     .eq("user_id", userId)
     .eq("status", "scheduled")
     .order("matchday", { ascending: true })
     .limit(40);
-  const next = ((data ?? []) as { home_club: string; away_club: string; kickoff_at?: string | null }[]).find(
+  const next = ((data ?? []) as { home_club: string; away_club: string; kickoff_at?: string | null; matchday?: number }[]).find(
     (m) => m.home_club === clubId || m.away_club === clubId
   );
   if (next) {
@@ -38,6 +42,7 @@ export async function resolveNextMatch(
       club: next.home_club === clubId ? next.away_club : next.home_club,
       when: Date.parse(next.kickoff_at ?? "") || Number.POSITIVE_INFINITY,
       comp: null,
+      matchday: Number(next.matchday ?? 1),
     });
   }
 
@@ -56,6 +61,8 @@ export async function resolveNextMatch(
       club: tie.home_club === clubId ? tie.away_club : tie.home_club,
       when: Date.parse(tie.kickoff_at) || Number.POSITIVE_INFINITY,
       comp: `${cupTitle(opts.leagueId)} · ${CUP_ROUNDS[tie.round_no]?.label ?? "Cup"}`,
+      // the cup engine counts absences at the round's own day (lib/football/cup.ts)
+      matchday: CUP_AFTER_MATCHDAYS[tie.round_no] ?? 1,
     });
   }
 
@@ -67,14 +74,17 @@ export async function resolveNextMatch(
       .eq("status", "scheduled")
       .order("round_no", { ascending: true })
       .limit(40);
-    const row = ((ties ?? []) as { home_club: string; away_club: string }[]).find(
+    const row = ((ties ?? []) as { home_club: string; away_club: string; round_no?: number }[]).find(
       (m) => m.home_club === clubId || m.away_club === clubId
     );
     if (row) {
+      const round = Number(row.round_no ?? 0);
       cands.push({
         club: row.home_club === clubId ? row.away_club : row.home_club,
         when: Number.POSITIVE_INFINITY,
         comp: table === "euro_matches" ? "European tie" : "Continental tie",
+        // continental plays 200 + round, europe 300 + round, with no absence day of its own
+        matchday: table === "euro_matches" ? 300 + round : 200 + round,
       });
     }
   }

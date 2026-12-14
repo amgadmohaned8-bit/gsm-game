@@ -104,7 +104,7 @@ export default function SquadPage() {
   /** the seven on the bench, his choice; empty means the game works them out for him */
   const [benchPick, setBenchPick] = useState<string[] | null>(null);
   const [note, setNote] = useState("");
-  const [nextTie, setNextTie] = useState<{ club: string; comp: string | null } | null>(null);
+  const [nextTie, setNextTie] = useState<{ club: string; comp: string | null; matchday: number } | null>(null);
   const [captain, setCaptain] = useState<string | undefined>();
   const [penalty, setPenalty] = useState<string | undefined>();
   /** the player whose statistics are open */
@@ -122,17 +122,20 @@ export default function SquadPage() {
   const status = useMemo(() => {
     const m = new Map<string, { out: ReturnType<typeof absenceOn>; yc: number }>();
     if (!ctx) return m;
+    // who is out is asked of the match this screen names: the cup counts absences at its own
+    // day in the season, so asking at the league matchday would ban a man the tie can field
+    const absenceAt = nextTie?.matchday ?? ctx.matchday;
     for (const p of players) {
       let out: ReturnType<typeof absenceOn> = null;
       let yc = 0;
       try {
-        out = ctx.matchday ? absenceOn(ctx.roomId ?? ctx.userId, ctx.season, p.id, ctx.matchday) : null;
+        out = absenceAt ? absenceOn(ctx.roomId ?? ctx.userId, ctx.season, p.id, absenceAt) : null;
         yc = yellowsOf(p.id, ctx.season);
       } catch { /* no status */ }
       m.set(p.id, { out, yc });
     }
     return m;
-  }, [ctx, players]);
+  }, [ctx, players, nextTie?.matchday]);
   const outOf = (p: Player) => status.get(p.id)?.out ?? null;
   const yellows = (p: Player) => status.get(p.id)?.yc ?? 0;
 
@@ -143,7 +146,7 @@ export default function SquadPage() {
     (async () => {
       try {
         const best = await resolveNextMatch(supabase, { userId: ctx.userId, clubId: ctx.clubId, leagueId: ctx.leagueId });
-        if (!off && best) setNextTie({ club: best.club, comp: best.comp });
+        if (!off && best) setNextTie({ club: best.club, comp: best.comp, matchday: best.matchday });
       } catch {
         /* the header keeps just the club name */
       }
