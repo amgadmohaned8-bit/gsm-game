@@ -308,14 +308,27 @@ button {
 .gx-steps li[data-state="done"]::after { background: var(--brass-lo); }
 
 @media (max-width: 860px) {
-  .gx-hud { grid-template-columns: auto 1fr; }
+  /* the right group keeps its own width instead of being given a share of the bar:
+     squeezed into a fraction it spilled left over the brand */
+  .gx-hud { grid-template-columns: minmax(0, 1fr) auto; }
   .gx-steps { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; }
   .gx-steps li { padding-right: 0; flex: 1; }
   .gx-steps li::after { display: none; }
   .gx-steps li[data-state="next"] > span,
   .gx-steps li[data-state="done"] > span { display: none; }
   .gx-hud-right { grid-column: 2; grid-row: 1; min-width: 0; }
-  .gx-season { font-size: 16px; }
+  .gx-season { font-size: 16px; white-space: nowrap; }
+}
+
+/* a phone in one hand: the brand and the season share the bar without touching */
+@media (max-width: 430px) {
+  .gx-hud { gap: 10px; padding-left: 12px; padding-right: 12px; }
+  .gx-hud-left { gap: 10px; min-width: 0; }
+  .gx-hud-brand { gap: 8px; }
+  .gx-hud-brand span { font-size: 17px; letter-spacing: 0.1em; }
+  .gx-hud-brand svg { width: 26px; height: 26px; }
+  .gx-season { font-size: 13px; }
+  .gx-hud-right { gap: 8px; }
 }
 
 /* options from the settings page */
