@@ -81,6 +81,19 @@ async function handle(req: Request): Promise<Response> {
   // the lineup and the tactic the page has now win over the saved ones
   const own = (k: string) => k.startsWith(`gsm-lineup:${user.id}:`) || k.startsWith(`gsm-tactic:${user.id}:`);
   for (const [k, v] of Object.entries(body.prefs ?? {})) if (own(k) && typeof v === "string" && v.length < 20000) store.set(k, v);
+
+  // The copy of his lineup and tactic that actually played is the copy every other screen reads.
+  // A save that never reached the table would otherwise leave the two out of step for good: the
+  // match would keep using the device's eleven while the squad screen and the record showed an
+  // older one. Written with a fresh stamp so the next open takes it as the newest.
+  const playedPrefs = Object.entries(body.prefs ?? {}).filter(
+    ([k, v]) => own(k) && typeof v === "string" && v.length < 20000
+  ) as [string, string][];
+  if (playedPrefs.length) {
+    await asUser
+      .from("manager_prefs")
+      .upsert(playedPrefs.map(([k, v]) => ({ user_id: user.id, k, v, ts: Date.now() })), { onConflict: "user_id,k" });
+  }
   const sim = await loadSim(asUser, { userId: user.id, clubId: myClub, roomId: null, season, matchday: slot, leagueId, friendly: true });
 
   // a friend's club plays as the friend set it up: his squad (with his sales), his lineup and his tactic
