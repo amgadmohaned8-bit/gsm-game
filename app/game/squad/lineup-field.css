@@ -707,3 +707,11 @@
 
 /* which match the eleven on this screen is being set up for */
 .lu .lu-next { display: block; margin-top: 3px; font-size: 11px; font-weight: 700; letter-spacing: .02em; color: var(--chalk-3); }
+
+/* On a short screen the header row has room for the club and the eleven, not three lines:
+   the club is already on the crest, so the line that matters is which match this eleven plays.
+   Without this the next-match line is laid out but sits below the header's track and is clipped. */
+@media (max-height: 460px) {
+  .lu .lu-title small { display: none; }
+  .lu .lu-next { font-size: 10px; line-height: 1.25; margin-top: 2px; }
+}
