@@ -52,7 +52,9 @@
 
 /* opponent */
 .tk-scout { grid-template-columns: 48px 1fr; align-items: center; gap: 12px; }
+.tk-scout > div { display: grid; gap: 3px; min-width: 0; }
 .tk-scout img { width: 48px; height: 48px; object-fit: contain; }
+.tk-scout em.tk-tie { font-style: normal; font-size: 12px; line-height: 1.4; color: #b9b19a; }
 .tk-scout p { margin: 2px 0 0; font-size: 13px; line-height: 1.4; color: #cfc7b0; }
 .tk-scout p.is-up { color: #6fdc8c; } .tk-scout p.is-down { color: #ff7a7a; }
 
