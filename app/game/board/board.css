@@ -15,7 +15,7 @@
 .bd-fill { fill: none; stroke: var(--pitch); stroke-width: 12; stroke-linecap: round; stroke-dashoffset: var(--to); animation: bd-draw 1.3s var(--ease-out) both; }
 @keyframes bd-draw { from { stroke-dashoffset: 440; } }
 .mood-delighted .bd-fill, .mood-happy .bd-fill { stroke: #6fdc8c; } .mood-patient .bd-fill { stroke: var(--brass); } .mood-worried .bd-fill { stroke: #ff9f5a; } .mood-angry .bd-fill { stroke: #ff5a5a; }
-.bd-num { fill: var(--chalk); font: 900 54px var(--font-display); } .bd-lbl { fill: var(--chalk-3); font: 700 10px var(--font-text); letter-spacing: .2em; }
+.bd-num { fill: var(--chalk); font: 900 54px var(--font-display); } .bd-lbl { fill: var(--chalk-3); font: 700 10.5px var(--font-text); letter-spacing: .18em; }
 .bd-form { list-style: none; margin: 0 0 10px; padding: 0; display: flex; gap: 6px; }
 .bd-form li { width: 30px; height: 30px; display: grid; place-items: center; font: 800 14px var(--font-display); color: #06100a; animation: bd-pop .4s var(--ease-out) both; }
 .bd-form .f-W { background: #6fdc8c; } .bd-form .f-D { background: #c9d2dc; } .bd-form .f-L { background: #ff6b6b; } .bd-form .none { width: auto; background: none; color: var(--chalk-3); font: 400 14px var(--font-text); }
