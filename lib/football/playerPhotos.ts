@@ -159,6 +159,10 @@ const PINNED: Record<string, string | null> = {
   "mk-1336": "rabah-madjer-porto.png",
   "mk-1339": "lakhdar-belloumi-gcr-mascara.png",
   "mk-1340": "majid-abdullah-al-nassr.png",
+  // the same morning, two of the European legends: both in kit, from photographs their own
+  // Wikipedia articles carry
+  "mk-1410": "johan-cruyff-ajax.png",
+  "mk-1414": "eusebio-benfica.png",
   "mk-1452": "khaled-el-ghandour-zamalek.png",
   "mk-1338": "essam-el-hadary-al-ahly.png",
   "mk-1359": "mohamed-nagy-gedo-al-ahly.png",
