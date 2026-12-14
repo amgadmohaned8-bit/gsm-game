@@ -154,6 +154,11 @@ const PINNED: Record<string, string | null> = {
   // 184087) is a different face, and a current-day photo loses to a playing-era one in kit while
   // that exists. Identity was checked against a clean current photo of him, nose, brows and chin,
   // so this file is the right man. Settled: do not re-open. The mark is a launch-time item.
+  // the 2026-12-14 morning pass: the first of the empty legends, each cut from a playing-era
+  // photograph on Wikimedia Commons that is used on his own Wikipedia article
+  "mk-1336": "rabah-madjer-porto.png",
+  "mk-1339": "lakhdar-belloumi-gcr-mascara.png",
+  "mk-1340": "majid-abdullah-al-nassr.png",
   "mk-1452": "khaled-el-ghandour-zamalek.png",
   "mk-1338": "essam-el-hadary-al-ahly.png",
   "mk-1359": "mohamed-nagy-gedo-al-ahly.png",
