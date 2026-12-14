@@ -9,6 +9,7 @@ import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { GAME_NAV } from "@/lib/gameNav";
 import { supabase } from "@/lib/supabase";
+import { cupKickoff } from "@/lib/football/schedule";
 import GsmMark from "@/components/GsmMark";
 import TrophyCelebration from "@/components/TrophyCelebration";
 import { nowMs } from "@/lib/serverTime";
@@ -357,7 +358,11 @@ export default function DashboardPage() {
             (m) => m.home_club === data.selected_club || m.away_club === data.selected_club
           );
           if (tie) {
-            const tieWhen = Date.parse(tie.kickoff_at);
+            // the cup keeps the league's hour, and the stored row can lag behind a corrected
+            // calendar, so the card takes the hour the engine computes for that round
+            const firstKick = (matchData ?? []).find((m) => m.matchday === 1)?.kickoff_at;
+            const tieKick = firstKick ? cupKickoff(new Date(firstKick), tie.round_no).toISOString() : tie.kickoff_at;
+            const tieWhen = Date.parse(tieKick);
             const leagueWhen = nextFixture?.kickoff ? Date.parse(nextFixture.kickoff) : Number.POSITIVE_INFINITY;
             if (!nextFixture || (Number.isFinite(tieWhen) && tieWhen < leagueWhen)) {
               const home = tie.home_club === data.selected_club;
@@ -365,7 +370,7 @@ export default function DashboardPage() {
                 matchday: 0,
                 opponent: home ? tie.away_club : tie.home_club,
                 home,
-                kickoff: tie.kickoff_at,
+                kickoff: tieKick,
                 cup: { round: tie.round_no },
               };
             }

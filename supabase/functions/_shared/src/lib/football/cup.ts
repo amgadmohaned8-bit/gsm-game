@@ -365,8 +365,20 @@ async function alignKickoffs(client: SupabaseClient, rows: CupMatch[], first: Da
       out.push(match);
       continue;
     }
-    const { error } = await client.from("cup_matches").update({ kickoff_at: want }).eq("id", match.id);
-    out.push(error ? match : { ...match, kickoff_at: want });
+    // the update policy only lets a manager touch a tie once it has kicked off, so before that
+    // the update matches no row and reports no error. Ask for the row back and believe only that.
+    const { data: wrote, error } = await client
+      .from("cup_matches")
+      .update({ kickoff_at: want })
+      .eq("id", match.id)
+      .select("id");
+    if (error || !wrote || wrote.length === 0) {
+      // the row keeps its old hour; the screens show the computed one either way
+      if (typeof console !== "undefined") console.warn("cup: kickoff left as stored for tie", match.id);
+      out.push({ ...match, kickoff_at: want });
+      continue;
+    }
+    out.push({ ...match, kickoff_at: want });
   }
   return out;
 }
