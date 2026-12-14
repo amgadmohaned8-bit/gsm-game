@@ -74,6 +74,9 @@
 .president-root .pres-fig i.pres-dn { color: var(--crimson-hi); }
 .president-root .pres-cols { display: grid; grid-template-columns: 1.45fr .95fr; gap: 34px; align-items: start; }
 .president-root .pres-stack { display: flex; flex-direction: column; gap: 18px; }
+/* Before the first league is opened there is only one thing to do on this page, so the
+   code panel takes the middle instead of leaving an empty column beside it. */
+.president-root .pres-cols.pres-cols-solo { grid-template-columns: minmax(0, 620px); justify-content: center; }
 .president-root .pres-tbl { display: flex; flex-direction: column; }
 .president-root .pres-row { display: grid; align-items: center; gap: 8px; padding: 5px 4px; border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--ivory-2); }
 .president-root .pres-row:last-child { border-bottom: 0; }

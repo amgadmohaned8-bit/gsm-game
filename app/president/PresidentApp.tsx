@@ -358,7 +358,7 @@ export default function PresidentApp() {
                 <h1>الدوري</h1>
                 <div className="pres-meta">أدخل كود الدوري لفتح ملفه</div>
               </div>
-              <div className="pres-cols">
+              <div className={rooms.length === 0 ? "pres-cols pres-cols-solo" : "pres-cols"}>
                 <div className="pres-stack">
                   <div className="pres-panel">
                     <header>
@@ -381,6 +381,7 @@ export default function PresidentApp() {
                     </form>
                   </div>
                 </div>
+                {rooms.length > 0 && (
                 <div className="pres-stack">
                   <div className="pres-sect">
                     <span>دوريات فتحتها</span>
@@ -404,6 +405,7 @@ export default function PresidentApp() {
                     ))}
                   </div>
                 </div>
+                )}
               </div>
             </div>
           </div>
