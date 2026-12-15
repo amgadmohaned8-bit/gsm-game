@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { GAME_BACK, gameBackFallback } from "@/lib/gameBack";
 import { readViewMode } from "@/components/viewMode";
-import { sealStageHost } from "@/lib/supabase";
+import { giveUpStageSession } from "@/lib/supabase";
 
 
 // The game is designed as a 720-tall stage. A phone held sideways gets that stage at the
@@ -105,12 +105,16 @@ export default function StageFrame({ children }: { children: ReactNode }) {
     // never let a measurement problem cost the player the screen
     const measure = () => {
       let next: Layout;
-      try { next = pickLayout(); } catch { next = { kind: "native" }; }
+      try { next = pickLayout(); } catch {
+        // a measurement problem must not boot a second copy of the game here:
+        // draw the stage at the window's own size instead
+        next = { kind: "frame", w: window.innerWidth || 1024, h: window.innerHeight || 576, scale: 1, rotate: false };
+      }
       const here = window.location.pathname + window.location.search + window.location.hash;
       if (next.kind === "frame") {
         // this document is only the stage: it gives up the session before the
         // frame loads, so the page inside is the only one refreshing it
-        sealStageHost();
+        giveUpStageSession();
       }
       if (currentKind.current !== next.kind) {
         if (next.kind === "frame") {
@@ -211,8 +215,8 @@ export default function StageFrame({ children }: { children: ReactNode }) {
   // undecided: the stage's own background, so nothing flashes white
   if (mode === "boot") return <div className="gsm-boot" aria-hidden="true" />;
 
-  // a document that could not measure itself draws the game itself
-  if (layout.kind !== "frame") return <>{children}</>;
+  // nothing to measure with: still never boot a second copy of the game here
+  if (layout.kind !== "frame") return <div className="gsm-boot" aria-hidden="true" />;
 
   // the stage. The game itself is drawn inside the frame, never here.
   const pad = safeInsets();

@@ -16,7 +16,31 @@ if (!url.startsWith("https://")) {
   throw new Error("Supabase URL must start with https://");
 }
 
-export const supabase = createClient(url, key);
+/* The document around the stage frame is not the game.
+
+   The game is drawn inside the stage frame, and this document used to boot the
+   same page with its own client: two Supabase clients on one origin, each
+   refreshing the same stored token and both writing it back. Once the tab has
+   sat in the background the token is expired, both documents refresh it at the
+   same moment, one invalidates the other, and the loser lands on the sign-in
+   form - which is what a cold load after the background looks like.
+
+   So the document around the frame never owns the session: it is built without
+   one, and it only ever reads what the frame last stored, for the few things
+   the shell itself needs (the phone's alert token). */
+const stageHostNow = () => {
+  try {
+    return typeof window !== "undefined" && window.self === window.top && window.location.pathname.startsWith("/game");
+  } catch {
+    return false;
+  }
+};
+
+export const supabase = createClient(
+  url,
+  key,
+  stageHostNow() ? { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } } : undefined
+);
 
 /* One session read per screen.
    A screen asks who is signed in from several places at once: the page itself,
@@ -73,31 +97,45 @@ if (!authClient.__gsmMemo) {
   authClient.__gsmMemo = true;
 }
 
-/* Only the document that draws the game may hold the session.
+/** the session exactly as the frame last wrote it: read, never refreshed */
+function storedSession(): { user?: unknown } | null {
+  try {
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const name = localStorage.key(i);
+      if (!name || !name.startsWith("sb-") || !name.endsWith("-auth-token")) continue;
+      const raw = localStorage.getItem(name);
+      if (!raw) continue;
+      const value = JSON.parse(raw);
+      if (value && typeof value === "object" && value.user) return value as { user?: unknown };
+    }
+  } catch {
+    /* a storage the browser keeps shut is the same as no session here */
+  }
+  return null;
+}
 
-   The game is drawn inside the stage frame, and the document around the frame
-   used to boot the same page and the same client: two Supabase clients on one
-   origin, each auto-refreshing, both writing the same auth key in localStorage.
-   A near-simultaneous refresh makes one of them invalidate the other, and the
-   loser lands on the sign-in form - which is what a cold load after the tab has
-   sat in the background looks like.
+let stageSessionGivenUp = false;
 
-   So the document around the frame gives the session up before the frame loads.
-   It keeps a client for the public things the shell needs (the server clock),
-   but it never reads, refreshes, writes or answers for the session. */
-let stageHostSealed = false;
+/** This document stops owning the session: the page inside the stage does.
 
-export function sealStageHost() {
-  if (stageHostSealed) return;
-  stageHostSealed = true;
+    Called when the document turns out to be the stage, which also covers a tab
+    that signed in on the landing page and then walked into the game without a
+    reload. Reading stays possible so the shell can still say who is signed in;
+    refreshing, writing and signing out do not, because a second client doing
+    any of those is what signs the player out. */
+export function giveUpStageSession() {
+  if (stageSessionGivenUp) return;
+  stageSessionGivenUp = true;
   const auth = supabase.auth as unknown as Record<string, unknown>;
   try {
     void supabase.auth.stopAutoRefresh();
   } catch {
     /* nothing was running */
   }
-  auth.getSession = async () => ({ data: { session: null }, error: null });
-  auth.getUser = async () => ({ data: { user: null }, error: null });
+  auth.getSession = async () => ({ data: { session: storedSession() }, error: null });
+  auth.getUser = async () => ({ data: { user: storedSession()?.user ?? null }, error: null });
   auth.onAuthStateChange = () => ({ data: { subscription: { unsubscribe() {} } } });
   auth.signOut = async () => ({ error: null });
 }
+
+if (stageHostNow()) giveUpStageSession();
