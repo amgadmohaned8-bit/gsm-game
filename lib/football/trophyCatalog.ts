@@ -27,6 +27,7 @@ export const KINDS: Record<string, Kind> = {
   league_cup: { title: "League Cup", note: "Win the knockout cup", image: "/trophies/league-cup.png", rank: 2 },
   continental_cup: { title: "Cup winner", note: "Win the competition", image: "/trophies/league-cup.png", rank: 1 },
   objective: { title: "Board objective", note: "Reach the target the board set", image: "/trophies/board-objective.png", rank: 9, small: true },
+  egypt_super_cup: { title: "Egypt Super Cup", note: "Win the Egyptian Super Cup", image: "/trophies/egypt-super-cup.png", rank: 5 },
 };
 
 /** Which kinds each league has. Locked slots are drawn for the ones you have not won yet. */
