@@ -59,7 +59,11 @@
    name is ever cut off: the plate is the name, and half a name is worse than a
    second line. */
 @media (max-width: 560px) {
-  .tc-shelf { grid-template-columns: 1fr; gap: 3px; padding: 5px 8px 6px; }
+  .tc-clubs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+  .tc-head { gap: 4px 10px; }
+  .tc-shelf { grid-template-columns: 1fr; gap: 2px; padding: 4px 7px 4px; }
+  .tc-img { height: 24px; }
+  .tc-plate { padding: 1px 5px; }
   .tc-row { flex-wrap: wrap; justify-content: flex-start; overflow: visible; }
   .tc-item { flex: 0 0 auto; }
   .tc-plate { max-width: 128px; }
