@@ -176,6 +176,20 @@ async function handle(req: Request): Promise<Response> {
 
     const lastRound = compId === "egypt-super-cup" ? 1 : compId === "caf-super-cup" ? 0 : CONT_ROUNDS.length - 1;
     if (roundNo === null || roundNo < 0 || roundNo > lastRound) return reply(400, { error: "Bad round." });
+
+    // The Egyptian Super Cup is seeded at the halfway point but played at the end of the
+    // season: two matches back to back once the league is done. Every surface has to say
+    // the same thing, so the server is the one that enforces it.
+    if (compId === "egypt-super-cup") {
+      const { data: fx } = await admin.from("room_fixtures").select("matchday").eq("room_id", roomId).eq("season", season);
+      const totalRounds = new Set((fx ?? []).map((f) => f.matchday)).size;
+      const { data: tbl, error: tblError } = await admin.rpc("caf_final_table", { p_room_id: roomId, p_league_id: leagueId, p_season: season, p_upto_matchday: totalRounds });
+      if (tblError) return reply(500, { error: "Could not read the room's table." });
+      const playedRows = (tbl ?? []) as { played: number }[];
+      if (!playedRows.length || Math.min(...playedRows.map((r) => r.played)) < totalRounds) {
+        return reply(409, { error: "The league season has to finish before the Super Cup is played." });
+      }
+    }
     const mine = all.filter((t) => t.round_no === roundNo && t.status === "scheduled");
     if (!mine.length) return reply(200, { scores: [], results: {} });
 
