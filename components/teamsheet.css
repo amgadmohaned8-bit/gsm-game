@@ -53,3 +53,9 @@
   .ts footer { justify-content: stretch; }
   .ts footer button { flex: 1 1 100%; }
 }
+
+/* On a phone held upright one man per row: even at half width the browser's own
+   select clips a name with its rating, so the row gives way rather than the name. */
+@media (max-width: 460px) {
+  .ts-slot { flex: 1 1 100%; max-width: 100%; }
+}
