@@ -19,10 +19,13 @@ import { squadOf } from "@/lib/football/squads";
 import {
   CUP_ROUNDS,
   cupStatus,
+  fetchTieDetails,
   playCupRound,
   recordCupWin,
   settleCup,
+  tieKey,
   type CupMatch,
+  type CupTieDetail,
   type PlayedCupRound,
 } from "@/lib/football/cup";
 import { baseLeague } from "@/lib/football/leagueIds";
@@ -32,6 +35,7 @@ import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
 import Icon from "@/components/Icon";
 import MatchOverlay from "@/components/MatchOverlay";
+import type { MatchEvent } from "@/lib/football/matchSim";
 import TeamSheet from "@/components/TeamSheet";
 import "../fixtures/fixtures.css";
 import "./cup.css";
@@ -58,6 +62,10 @@ export default function CupPage() {
   const [now, setNow] = useState(0); // set after mount: nowMs() during the first render breaks static prerendering
   const [saving, setSaving] = useState(false);
   const [playing, setPlaying] = useState<PlayedCupRound | null>(null);
+  /** what happened in every tie already played in this competition, for the watch button */
+  const [details, setDetails] = useState<Map<string, CupTieDetail>>(() => new Map());
+  /** the tie being watched back, never played again */
+  const [watching, setWatching] = useState<CupTieDetail | null>(null);
   const [sheet, setSheet] = useState<{ squad: import("@/lib/football/squads").Player[]; fitness: Record<string, number> } | null>(null);
 
   const refresh = useCallback(
@@ -66,6 +74,7 @@ export default function CupPage() {
       const next = await settleCup(supabase, uid, seasonName, club, start, nowMs(), seed ?? uid, sim, leagueId);
       await recordCupWin(supabase, uid, seasonName, club, next, leagueId);
       setRows(next);
+      setDetails(await fetchTieDetails(supabase, seed ?? uid, seasonName, leagueId));
     },
     []
   );
@@ -148,6 +157,11 @@ export default function CupPage() {
   const next = status.next;
   const ready = !!next && new Date(next.kickoff_at).getTime() <= now;
   const t = next ? splitDuration(new Date(next.kickoff_at).getTime() - now) : null;
+  /** the last tie this club played, when its detail is on file: the card offers it back */
+  const lastDetail = useMemo(() => {
+    const last = status.last;
+    return last ? details.get(tieKey(last.round_no, last.home_club, last.away_club)) ?? null : null;
+  }, [status.last, details]);
 
   const rounds = useMemo(
     () =>
@@ -356,6 +370,11 @@ export default function CupPage() {
                   <p>Your next cup tie will appear here.</p>
                 </>
               )}
+              {lastDetail && (
+                <button type="button" className="gx-btn cp-watch-lg" onClick={() => setWatching(lastDetail)}>
+                  <Icon name="play" size={13} /> Watch the match
+                </button>
+              )}
               {error && <p className="fx-error" role="alert">{error}</p>}
             </article>
           )}
@@ -372,7 +391,15 @@ export default function CupPage() {
                 </header>
 
                 {round.matches.length > 0
-                  ? round.matches.map((m) => <Tie key={m.id} match={m} myClub={myClub} />)
+                  ? round.matches.map((m) => (
+                      <Tie
+                        key={m.id}
+                        match={m}
+                        myClub={myClub}
+                        detail={details.get(tieKey(m.round_no, m.home_club, m.away_club))}
+                        onWatch={setWatching}
+                      />
+                    ))
                   : Array.from({ length: round.ties }, (_, i) => (
                       <div className="cp-tie is-tbd" key={i}>
                         <div className="cp-side"><span>To be decided</span></div>
@@ -398,6 +425,29 @@ export default function CupPage() {
             setSheet(null);
             startMatch();
           }}
+        />
+      )}
+
+      {watching && (
+        <MatchOverlay
+          homeClub={watching.home_club}
+          awayClub={watching.away_club}
+          homeXi={watching.home_xi ?? undefined}
+          awayXi={watching.away_xi ?? undefined}
+          homeScore={watching.home_score}
+          awayScore={watching.away_score}
+          events={(watching.events ?? []) as MatchEvent[]}
+          penalties={
+            watching.pens_home !== null && watching.pens_away !== null
+              ? [watching.pens_home, watching.pens_away]
+              : null
+          }
+          myClub={myClub}
+          label={`${cupTitle(manager?.selected_league)} · ${roundLabel(watching.round_no)}`}
+          othersTitle={`Other ties, ${roundLabel(watching.round_no)}`}
+          others={[]}
+          closeLabel="Back to the cup"
+          onClose={() => setWatching(null)}
         />
       )}
 
@@ -436,18 +486,37 @@ export default function CupPage() {
   );
 }
 
-function Tie({ match, myClub }: { match: CupMatch; myClub: string }) {
+function Tie({
+  match,
+  myClub,
+  detail,
+  onWatch,
+}: {
+  match: CupMatch;
+  myClub: string;
+  detail?: CupTieDetail;
+  onWatch: (detail: CupTieDetail) => void;
+}) {
   const done = match.status === "completed";
   const mine = match.home_club === myClub || match.away_club === myClub;
 
+  // A tie another manager of the room has already played shows its stored result here too,
+  // but nothing is written: this manager's own row stays as it is until they play their copy.
+  const home = done ? match.home_score : detail?.home_score ?? null;
+  const away = done ? match.away_score : detail?.away_score ?? null;
+  const pensHome = done ? match.pens_home : detail?.pens_home ?? null;
+  const pensAway = done ? match.pens_away : detail?.pens_away ?? null;
+  const winner = done ? match.winner : detail?.winner ?? null;
+  const shown = home !== null && away !== null;
+
   const side = (id: string, score: number | null, pens: number | null) => {
     const club = clubOf(id);
-    const won = done && match.winner === id;
+    const won = shown && winner === id;
     return (
-      <div className={`cp-side ${won ? "is-won" : done ? "is-lost" : ""} ${id === myClub ? "is-me" : ""}`}>
+      <div className={`cp-side ${won ? "is-won" : shown ? "is-lost" : ""} ${id === myClub ? "is-me" : ""}`}>
         {club && <img src={club.logo} alt="" />}
         <span>{club?.name ?? id}</span>
-        {done && (
+        {shown && (
           <b>
             {score}
             {pens !== null && <sup>({pens})</sup>}
@@ -459,8 +528,14 @@ function Tie({ match, myClub }: { match: CupMatch; myClub: string }) {
 
   return (
     <div className={`cp-tie ${mine ? "is-mine" : ""}`}>
-      {side(match.home_club, match.home_score, match.pens_home)}
-      {side(match.away_club, match.away_score, match.pens_away)}
+      {side(match.home_club, home, pensHome)}
+      {side(match.away_club, away, pensAway)}
+      {detail && (
+        <button type="button" className="cp-watch" onClick={() => onWatch(detail)}>
+          <Icon name="play" size={12} />
+          <span>Watch the match</span>
+        </button>
+      )}
     </div>
   );
 }

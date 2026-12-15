@@ -13,7 +13,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { allClubs as clubs, clubsOfLeague } from "@/lib/football/leagueClubs";
 import { sharedScores, shareScores, type SimContext } from "@/lib/football/strength";
-import { simulateFixture, type SimOptions, type SimulationResult } from "@/lib/football/matchSim";
+import { simulateFixture, type MatchEvent, type SimOptions, type SimulationResult } from "@/lib/football/matchSim";
 import { matchup, aiStyle } from "@/lib/football/tactics";
 import { cupKickoff, CUP_AFTER_MATCHDAYS } from "@/lib/football/schedule";
 
@@ -30,6 +30,7 @@ export type CupMatch = {
   id: string;
   user_id: string;
   season: string;
+  league_id?: string;
   round_no: number;
   slot: number;
   home_club: string;
@@ -227,6 +228,93 @@ export function tieSimOptions(
 
 export type CupPin = { home: number; away: number; pens_home: number | null; pens_away: number | null; winner: string };
 
+/** What happened in one cup tie: the detail behind a result, readable by the whole room. */
+export type CupTieDetail = {
+  room_key: string;
+  season: string;
+  league_id: string;
+  round_no: number;
+  slot: number | null;
+  home_club: string;
+  away_club: string;
+  home_score: number;
+  away_score: number;
+  pens_home: number | null;
+  pens_away: number | null;
+  winner: string;
+  events: MatchEvent[];
+  home_xi: { formation: string; ids: string[] } | null;
+  away_xi: { formation: string; ids: string[] } | null;
+  played_at: string;
+};
+
+/** the key a tie is filed under, here and on the cup screen */
+export function tieKey(roundNo: number, home: string, away: string) {
+  return `${roundNo}|${home}|${away}`;
+}
+
+/**
+ * Files the detail of a played tie. A tie is written once and never rewritten, so a replay
+ * can never change what happened, and a failure here never costs the result itself.
+ */
+async function saveTieEvents(
+  client: SupabaseClient,
+  match: CupMatch,
+  result: CupResult,
+  playedAt: string,
+  roomKey: string
+) {
+  try {
+    const { error } = await client.from("cup_tie_events").upsert(
+      {
+        room_key: roomKey,
+        season: match.season,
+        league_id: match.league_id ?? "premier-league",
+        round_no: match.round_no,
+        slot: match.slot,
+        home_club: match.home_club,
+        away_club: match.away_club,
+        home_score: result.home_score,
+        away_score: result.away_score,
+        pens_home: result.pens_home,
+        pens_away: result.pens_away,
+        winner: result.winner,
+        events: result.events,
+        home_xi: result.homeXi ?? null,
+        away_xi: result.awayXi ?? null,
+        played_at: playedAt,
+      },
+      { onConflict: "room_key,season,league_id,round_no,home_club,away_club", ignoreDuplicates: true }
+    );
+    if (error && typeof console !== "undefined") console.warn("cup: tie detail not saved", error.message);
+  } catch (err) {
+    // the result is already stored; without this row the tie simply has no replay
+    if (typeof console !== "undefined") console.warn("cup: tie detail not saved", err);
+  }
+}
+
+/** Every played tie of this competition, by round and clubs, for the watch button. */
+export async function fetchTieDetails(
+  client: SupabaseClient,
+  roomKey: string,
+  season: string,
+  leagueId = "premier-league"
+) {
+  const out = new Map<string, CupTieDetail>();
+  const { data, error } = await client
+    .from("cup_tie_events")
+    .select("*")
+    .eq("room_key", roomKey)
+    .eq("season", season)
+    .eq("league_id", leagueId);
+  // a database without supabase/060_cup_tie_events.sql simply has no replays
+  if (error) return out;
+  for (const row of (data ?? []) as CupTieDetail[]) {
+    out.set(tieKey(row.round_no, row.home_club, row.away_club), row);
+  }
+  return out;
+}
+
 async function saveTie(
   client: SupabaseClient,
   match: CupMatch,
@@ -281,6 +369,10 @@ async function saveTie(
     })
     .eq("id", match.id);
   if (error) throw error;
+
+  // The detail of the tie is kept apart from its result, keyed by the room rather than by
+  // the manager, so every manager of the room can open the tie and watch it back.
+  await saveTieEvents(client, match, result, playedAt, sim?.roomId ?? match.user_id);
 
   return {
     match: {

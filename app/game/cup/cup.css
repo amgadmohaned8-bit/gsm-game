@@ -28,3 +28,11 @@
 @keyframes cp-float { 50% { transform: translateY(-5px); } }
 @media (max-width: 640px) { .cp-scroll { grid-auto-columns: minmax(78%, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .cp-win { animation: none; } }
+
+/* The watch control under a tie that has been played: it replays what was stored,
+   and it never plays the tie again. */
+.cp-watch { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 40px; padding: 8px 12px; border: 0; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--brass) 10%, transparent); color: var(--brass-hi); font: inherit; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; transition: background 0.15s ease, color 0.15s ease; }
+.cp-watch:hover, .cp-watch:focus-visible { background: color-mix(in srgb, var(--brass) 24%, transparent); color: var(--chalk); outline: none; }
+.cp-watch:active { transform: translateY(1px); }
+.cp-watch svg { flex: none; }
+.cp-watch-lg { display: inline-flex; align-items: center; justify-content: center; gap: 9px; margin-top: 14px; }

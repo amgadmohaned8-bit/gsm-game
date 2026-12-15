@@ -36,6 +36,7 @@ const paths = {
   upload: "M12 16V5M7 9.5 12 4.5l5 5M5 19.5h14",
   warning: "M12 4l9 16H3zM12 10v4.5M12 17.2v.1",
   pen: "M4 20l1-4L16.5 4.5l3 3L8 19zM14 7l3 3",
+  play: "M8 5.5l11 6.5-11 6.5z",
 } as const;
 
 export type IconName = keyof typeof paths;
