@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { loadSim, withTimeout } from "@/lib/football/strength";
@@ -27,6 +28,7 @@ import {
 } from "@/lib/football/cup";
 import { baseLeague } from "@/lib/football/leagueIds";
 import { cupTitle } from "@/lib/football/competitionNames";
+import { clubBlockStyle } from "@/lib/football/crestColors";
 import { LEAGUE_OVERRIDES } from "@/lib/football/trophyCatalog";
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
@@ -34,6 +36,7 @@ import Icon from "@/components/Icon";
 import MatchOverlay from "@/components/MatchOverlay";
 import TeamSheet from "@/components/TeamSheet";
 import "../fixtures/fixtures.css";
+import "../super-cup/supercup.css";
 import "./cup.css";
 
 import { nowMs } from "@/lib/serverTime";
@@ -171,6 +174,12 @@ export default function CupPage() {
     [rows, first]
   );
 
+  const shownRound = useMemo(() => {
+    if (next) return rounds.find((r) => r.no === next.round_no) ?? null;
+    const played = rounds.filter((r) => r.matches.length);
+    return played.length ? played[played.length - 1] : null;
+  }, [rounds, next]);
+
   const entryRound = useMemo(() => {
     if (!rows.length || status.next || status.last || status.champion) return null;
     return rounds.find((r) => r.no === 1) ?? null;
@@ -298,105 +307,105 @@ export default function CupPage() {
       />
 
       <div className="fx-body">
-        <section className="fx-hero">
-          <div className="fx-title">
-            <h1>
-              <span className="gx-slant">League</span>
-              <span className="gx-slant">cup</span>
-            </h1>
-            <p>
+        <div className="sc-wrap sc-embed">
+          <section className="sc-hero">
+            <span className="sc-eyebrow">Egypt Cup</span>
+            <div className="sc-trophy-box">
+              {/* the trophy that is actually handed over: the historic Egypt Cup.
+                  The lotus design unveiled in 2019 was rejected by the FA and never awarded. */}
+              <img className="sc-trophy" src="/trophies/egypt-cup.png" alt="The Egypt Cup trophy" />
+            </div>
+            <div className="sc-floor" aria-hidden="true" />
+            <h1 className="sc-title">Egypt Cup</h1>
+            <p className="sc-sub">
               Eight clubs fight through a qualifying round, then 16 clubs play knockout football.
               One match a round, penalties if it is level, and a cup day between league weeks.
             </p>
-          </div>
+            {!next && (
+              <p className="sc-lock" role="status">
+                {status.champion
+                  ? "Won. The trophy is in your cabinet."
+                  : status.eliminated && status.last
+                    ? `Knocked out in the ${roundLabel(status.last.round_no)}.`
+                    : entryRound
+                      ? `Your club goes straight into the ${entryRound.label} on ${entryRound.date}.`
+                      : "Your next cup tie will appear here."}
+              </p>
+            )}
+          </section>
 
-          {next ? (
-            <article className="fx-next gx-cut" aria-label="Your next cup match">
-              <header>
-                <span>{roundLabel(next.round_no)}</span>
-                <time>{formatKickoff(next.kickoff_at)}</time>
-              </header>
-
-              <div className="fx-versus">
-                <div className="fx-team">
-                  {nextHome && <img src={nextHome.logo} alt="" />}
-                  <strong>{nextHome?.name}</strong>
-                  <small>Home</small>
-                </div>
-                <i>V</i>
-                <div className="fx-team">
-                  {nextAway && <img src={nextAway.logo} alt="" />}
-                  <strong>{nextAway?.name}</strong>
-                  <small>Away</small>
-                </div>
-              </div>
-
-              {!ready && t && (
-                <div className="fx-count" role="timer" aria-label="Time to kickoff">
-                  {[
-                    ["Days", t.days],
-                    ["Hours", t.hours],
-                    ["Min", t.minutes],
-                    ["Sec", t.seconds],
-                  ].map(([label, value]) => (
-                    <div key={label as string}>
-                      <b key={`${label}-${value}`}>{pad(value as number)}</b>
-                      <small>{label}</small>
+          {shownRound && shownRound.matches.length > 0 && (
+            <div className="sc-ties">
+              {shownRound.matches.map((m) => {
+                const done = m.status === "completed";
+                const mine = m.home_club === myClub || m.away_club === myClub;
+                const home = clubOf(m.home_club);
+                const away = clubOf(m.away_club);
+                return (
+                  <div key={m.id} className={`sc-fixture${mine ? " is-mine" : ""}`}>
+                    <div className="sc-fixture-band">
+                      <span>{roundLabel(m.round_no)}</span>
+                      <span>{season ? seasonLabel(season) : ""}</span>
                     </div>
-                  ))}
-                </div>
-              )}
+                    <div className="sc-board">
+                      <div
+                        className={`sc-team${clubBlockStyle(m.home_club).accent ? " is-light" : ""}`}
+                        style={{ "--club": clubBlockStyle(m.home_club).color, "--accent": clubBlockStyle(m.home_club).accent ?? "transparent" } as CSSProperties}
+                      >
+                        {home?.logo ? <img className="sc-crest" src={home.logo} alt="" /> : null}
+                        <span className="sc-team-name">{home?.name ?? m.home_club}</span>
+                      </div>
+                      <div className="sc-centre">
+                        <span className="sc-cup" aria-hidden="true"><img src="/trophies/egypt-cup.png" alt="" /></span>
+                        <span className="sc-kick-label">{done ? "Full time" : "Kick-off"}</span>
+                        <span className="sc-kick">
+                          {done
+                            ? `${m.home_score}-${m.away_score}${m.pens_home !== null ? ` (${m.pens_home}-${m.pens_away} pens)` : ""}`
+                            : m.kickoff_at
+                              ? new Date(m.kickoff_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+                              : "TBD"}
+                        </span>
+                      </div>
+                      <div
+                        className={`sc-team is-away${clubBlockStyle(m.away_club).accent ? " is-light" : ""}`}
+                        style={{ "--club": clubBlockStyle(m.away_club).color, "--accent": clubBlockStyle(m.away_club).accent ?? "transparent" } as CSSProperties}
+                      >
+                        {away?.logo ? <img className="sc-crest" src={away.logo} alt="" /> : null}
+                        <span className="sc-team-name">{away?.name ?? m.away_club}</span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
-              <button
-                type="button"
-                className={`gx-btn fx-start ${ready ? "is-ready" : ""}`}
-                disabled={!ready || saving}
-                onClick={openSheet}
-              >
+          {next && t && !ready && (
+            <div className="sc-count" role="timer" aria-label="Time to kick-off">
+              {[
+                ["Days", t.days],
+                ["Hours", t.hours],
+                ["Min", t.minutes],
+                ["Sec", t.seconds],
+              ].map(([label, value]) => (
+                <div key={label as string}>
+                  <b>{pad(value as number)}</b>
+                  <small>{label}</small>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {next && (
+            <div className="sc-acts">
+              <button type="button" className="sc-btn is-primary" disabled={!ready || saving} onClick={openSheet}>
                 {saving ? "Starting..." : ready ? "Start match" : "Locked until kickoff"}
               </button>
-              {error && <p className="fx-error" role="alert">{error}</p>}
-            </article>
-          ) : (
-            <article className="fx-next fx-done gx-cut" aria-label="Your cup run">
-              {status.champion ? (
-                <>
-                  <img
-                    className="cp-win"
-                    src={
-                      LEAGUE_OVERRIDES[baseLeague(manager?.selected_league ?? "premier-league")]?.league_cup?.image ??
-                      "/trophies/fallback.png"
-                    }
-                    alt=""
-                  />
-                  <h2>Cup winners</h2>
-                  <p>The trophy is in your cabinet.</p>
-                </>
-              ) : status.eliminated && status.last ? (
-                <>
-                  <Icon name="close" size={30} />
-                  <h2>Knocked out</h2>
-                  <p>Your cup run ended in the {roundLabel(status.last.round_no)}.</p>
-                </>
-              ) : entryRound ? (
-                <>
-                  <Icon name="calendar" size={30} />
-                  <h2>Waiting for the 16</h2>
-                  <p>
-                    Your club goes straight into the {entryRound.label} on {entryRound.date}.
-                  </p>
-                </>
-              ) : (
-                <>
-                  <Icon name="calendar" size={30} />
-                  <h2>Nothing to play</h2>
-                  <p>Your next cup tie will appear here.</p>
-                </>
-              )}
-              {error && <p className="fx-error" role="alert">{error}</p>}
-            </article>
+            </div>
           )}
-        </section>
+
+          {error && <p className="fx-error" role="alert">{error}</p>}
+        </div>
 
         <section className="cp-bracket" aria-label="Cup bracket">
           <h2 className="cp-h">The bracket</h2>

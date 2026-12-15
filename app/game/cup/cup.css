@@ -33,3 +33,21 @@
 .cp-start { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 42px; padding: 8px 12px; border: 0; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--brass) 12%, transparent); color: var(--brass-hi); font: inherit; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
 .cp-start:hover:not(:disabled), .cp-start:focus-visible:not(:disabled) { background: color-mix(in srgb, var(--brass) 26%, transparent); color: var(--chalk); outline: none; }
 .cp-start:disabled { color: var(--chalk-3); cursor: not-allowed; background: rgba(255, 255, 255, 0.03); }
+
+/* The cup page wears the Super Cup's shell: the same hero, the same scoreboard
+   ties. The wrapper only drops the padding the shell carries on its own page. */
+.sc-embed { padding: 0; max-width: none; gap: 12px; }
+.sc-embed .sc-hero, .sc-embed .sc-ties { max-width: 620px; }
+
+/* the countdown the page already had, in the shell's tokens */
+.sc-count { justify-self: center; display: flex; gap: 8px; margin-top: 2px; }
+.sc-count div {
+  min-width: 54px; padding: 6px 8px 5px; border-radius: 10px; text-align: center;
+  background: linear-gradient(180deg, #10151a, #0a0e12);
+  border: 1px solid rgba(201, 161, 92, 0.22);
+}
+.sc-count b {
+  display: block; font-family: var(--font-display); font-weight: 900; font-size: 19px;
+  line-height: 1; color: var(--chalk); font-variant-numeric: tabular-nums; letter-spacing: 0.02em;
+}
+.sc-count small { display: block; margin-top: 3px; font-size: 8px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--chalk-3); }
