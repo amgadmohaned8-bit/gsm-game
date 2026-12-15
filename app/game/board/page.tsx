@@ -80,9 +80,6 @@ export default function BoardPage() {
   const mood = MOODS[report.mood];
   const R = 70;
   const C = 2 * Math.PI * R;
-  const pts = report.history.length > 1
-    ? report.history.map((h, i) => `${(i / (report.history.length - 1)) * 300},${70 - (h.confidence / 100) * 64}`).join(" ")
-    : "";
 
   return (
     <main className="bd">
@@ -92,10 +89,7 @@ export default function BoardPage() {
       <GameHud onBack={() => router.push("/game/dashboard")} />
 
       <div className="bd-wrap">
-        <header className="bd-head">
-          <p>{me?.name} · Season {seasonLabel(season)}</p>
-          <h1><span className="gx-slant">Board room</span></h1>
-        </header>
+        <h1 className="bd-title"><span className="gx-slant">Board room</span><small>{me?.name} · {seasonLabel(season)}</small></h1>
 
         {report.warning && <p className="bd-warn" role="alert">{report.warning}</p>}
 
@@ -113,11 +107,6 @@ export default function BoardPage() {
               <ul className="bd-form" aria-label="Recent form">
                 {report.form.length === 0 ? <li className="none">No matches yet</li> : report.form.map((f, i) => <li key={i} className={`f-${f}`}>{f}</li>)}
               </ul>
-              {pts && (
-                <svg className="bd-spark" viewBox="0 0 300 76" preserveAspectRatio="none" aria-hidden="true">
-                  <polyline points={pts} />
-                </svg>
-              )}
             </div>
           </section>
 

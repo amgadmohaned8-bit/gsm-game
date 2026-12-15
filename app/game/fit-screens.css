@@ -159,7 +159,7 @@ html .gsm-teal > main.an .an-wrap:not(.has-report) > :last-child { grid-column: 
   html .gsm-teal > main.an .an-wrap.has-report > .an-card:last-child { margin-bottom: 0; }
   html .gsm-teal > main.an .an-card { padding: 4px 6px; gap: 3px; border-radius: 7px; box-shadow: none; }
   html .gsm-teal > main.an .an-card strong { font-size: 12px; line-height: 1.08; }
-  html .gsm-teal > main.an .an-card small { font-size: 8px; }
+  html .gsm-teal > main.an .an-card small { font-size: 10.5px; }
   html .gsm-teal > main.an .an-card :is(p, .an-tips, .an-note, .an-lines div) { font-size: 11px !important; line-height: 1.08; }
   html .gsm-teal > main.an .an-lines, html .gsm-teal > main.an .an-tips { gap: 1px; }
   html .gsm-teal > main.an .an-tips { padding-left: 11px; }
@@ -167,7 +167,7 @@ html .gsm-teal > main.an .an-wrap:not(.has-report) > :last-child { grid-column: 
   html .gsm-teal > main.an .an-next img { width: 20px; height: 20px; }
   html .gsm-teal > main.an .an-btn { min-height: 24px; font-size: 10.5px; padding: 0 9px; box-shadow: 0 2px 0 var(--gold-lo); }
   html .gsm-teal > main.an .an-hero-text h1 { font-size: 15px; letter-spacing: 0; }
-  html .gsm-teal > main.an .an-hero-text p { font-size: 9.5px; }
+  html .gsm-teal > main.an .an-hero-text p { font-size: 10.5px; }
 }
 
 /* The tightest landscape stage: three narrower columns still fit, so the prose
@@ -179,7 +179,7 @@ html .gsm-teal > main.an .an-wrap:not(.has-report) > :last-child { grid-column: 
   html .gsm-teal > main.an .an-card strong { font-size: 11px; }
   html .gsm-teal > main.an .an-card :is(p, .an-tips, .an-note, .an-lines div) { font-size: 10.5px !important; line-height: 1.06; }
   html .gsm-teal > main.an .an-hero-text h1 { font-size: 12px; }
-  html .gsm-teal > main.an .an-hero-text p { font-size: 8.5px; }
+  html .gsm-teal > main.an .an-hero-text p { font-size: 10.5px; }
 }
 
 /* the stage placeholder while its client shell mounts */

@@ -86,13 +86,7 @@ export default function TrophiesPage() {
   const totalTrophies = cabWins.filter((w) => w.kind !== "objective").length;
   const kindsWon = new Set(cabWins.filter((w) => w.kind !== "objective").map((w) => `${w.league_id}|${w.kind}`)).size;
   const clubsWon = new Set(wins.filter((w) => w.kind !== "objective" && w.club_id).map((w) => w.club_id)).size;
-  const cups = wins.filter((w) => w.kind !== "league" && w.kind !== "objective").length;
   const cabClubs = [...new Set([...careers.map((c) => c.club_id), ...wins.map((w) => w.club_id ?? "")])].filter((id) => id && clubOf(id));
-  /** the brass plate under a trophy: the seasons and the clubs it was won with */
-  const plate = (list: Win[]) => ({
-    seasons: list.map((w) => seasonLabel(w.season)).join(", "),
-    clubs: [...new Set(list.map((w) => clubOf(w.club_id ?? "")?.name ?? ""))].filter(Boolean).join(" / "),
-  });
   const picked = pickId ? shelves.flatMap((sh) => sh.items).find((s) => `${s.leagueId}|${s.kind}` === pickId) ?? null : null;
 
   return (
@@ -103,20 +97,21 @@ export default function TrophiesPage() {
       <div className="mgr-wrap">
         {/* trophy room */}
         <section id="mgr-trophies" className="mgr-sec">
-          <header className="mgr-sh">
-            <div><p>Your cabinet</p><h2>Trophy room</h2></div>
-            <span className="mgr-total"><b>{totalTrophies}</b> trophies</span>
+          {/* one line: the title, the totals and the club filter, so the cabinet starts higher up */}
+          <header className="tc-head">
+            <h2>Trophy room</h2>
+            <p><b>{totalTrophies}</b> trophies<em>·</em>{kindsWon} types<em>·</em>{clubsWon} clubs</p>
+            {cabClubs.length > 1 && (
+              <div className="tc-clubs" role="tablist" aria-label="Clubs">
+                <button type="button" role="tab" aria-selected={clubTab === "all"} onClick={() => setClubTab("all")}>All clubs</button>
+                {cabClubs.map((id) => (
+                  <button key={id} type="button" role="tab" aria-selected={clubTab === id} onClick={() => setClubTab(id)}>
+                    <img src={clubOf(id)!.logo} alt="" />{clubOf(id)!.name}
+                  </button>
+                ))}
+              </div>
+            )}
           </header>
-          {cabClubs.length > 1 && (
-            <div className="tc-clubs" role="tablist" aria-label="Clubs">
-              <button type="button" role="tab" aria-selected={clubTab === "all"} onClick={() => setClubTab("all")}>All clubs</button>
-              {cabClubs.map((id) => (
-                <button key={id} type="button" role="tab" aria-selected={clubTab === id} onClick={() => setClubTab(id)}>
-                  <img src={clubOf(id)!.logo} alt="" />{clubOf(id)!.name}
-                </button>
-              ))}
-            </div>
-          )}
 
           {/* one cabinet, four glass shelves: every trophy in the game, lit when won */}
           <div className="tc-frame">
@@ -136,7 +131,6 @@ export default function TrophiesPage() {
                           {s.wins.length > 1 && <em className="tc-count">x{s.wins.length}</em>}
                           <img className="tc-img" src={s.image} alt="" loading="lazy" />
                           <span className="tc-plate">{s.title}</span>
-                          <small className="tc-sub">{s.wins.length ? plate(s.wins).seasons : s.soon ? "Coming soon" : "Not won yet"}</small>
                         </button>
                       );
                     })}
@@ -148,29 +142,28 @@ export default function TrophiesPage() {
             <div className="tc-feet" aria-hidden="true"><i /><i /></div>
           </div>
 
+          {/* the detail is a sheet, so opening a trophy never moves the page under the player */}
           {picked && (
-            <div className="mgr-detail tc-detail">
-              <h3>{picked.title}</h3>
-              <p>{picked.note}</p>
-              {picked.wins.length ? (
-                <ul>
-                  {picked.wins.map((w) => (
-                    <li key={`${w.season}|${w.club_id}|${w.league_id}`}>{clubOf(w.club_id ?? "") && <img src={clubOf(w.club_id ?? "")!.logo} alt="" />}<b>{seasonLabel(w.season)}</b><span>{clubOf(w.club_id ?? "")?.name ?? ""}</span></li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mgr-empty">Not won yet. It goes on the shelf as soon as you lift it.</p>
-              )}
-            </div>
+            <>
+              <div className="tc-scrim" onClick={() => setPickId(null)} aria-hidden="true" />
+              <aside className="tc-sheet" role="dialog" aria-modal="true" aria-label={picked.title}>
+                <header>
+                  <h3>{picked.title}</h3>
+                  <button type="button" aria-label="Close" onClick={() => setPickId(null)}>×</button>
+                </header>
+                <p>{picked.note}</p>
+                {picked.wins.length ? (
+                  <ul>
+                    {picked.wins.map((w) => (
+                      <li key={`${w.season}|${w.club_id}|${w.league_id}`}>{clubOf(w.club_id ?? "") && <img src={clubOf(w.club_id ?? "")!.logo} alt="" />}<b>{seasonLabel(w.season)}</b><span>{clubOf(w.club_id ?? "")?.name ?? ""}</span></li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mgr-empty">Not won yet. It goes on the shelf as soon as you lift it.</p>
+                )}
+              </aside>
+            </>
           )}
-
-          <footer className="mgr-legacy" aria-label="Cabinet totals">
-            <span><b>{totalTrophies}</b>Trophies</span>
-            <span><b>{kindsWon}</b>Different types</span>
-            <span><b>{clubsWon}</b>Clubs</span>
-            <strong>Legacy<small>Trophy cabinet</small></strong>
-          </footer>
-          {cups > 0 && <p className="mgr-soon">{cups} cup {cups === 1 ? "win" : "wins"} so far. Every new cup you add to the game gets its own place on the shelf.</p>}
         </section>
 
       </div>

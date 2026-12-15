@@ -946,7 +946,7 @@ html .mt-slot .mt-comp {
   html main.mt .mt-slot { min-height: 0 !important; }
   html main.mt .mt-tiles { grid-template-rows: repeat(2, minmax(0, 1fr)) !important; gap: 6px !important; min-height: 0 !important; }
   html main.mt .mt-tile { min-height: 0 !important; padding: 4px 8px !important; gap: 0 !important; }
-  html main.mt .mt-tile small { font-size: 9px !important; line-height: 1.15 !important; }
+  html main.mt .mt-tile small { font-size: 10.5px !important; line-height: 1.15 !important; }
   html main.mt .mt-tile strong { font-size: 16px !important; line-height: 1.1 !important; white-space: nowrap !important; }
   html main.mt .mt-art { display: none !important; }
 }
