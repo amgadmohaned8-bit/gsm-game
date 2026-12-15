@@ -179,9 +179,22 @@ function Studio({ homeClub, awayClub, myClub, label = "Today's match", press, te
   useEffect(() => {
     setChars(0);
     // one character every 55ms instead of every 28: the typewriter still reads as typing, and
-    // the whole overlay re-renders half as often, which is what a phone feels
-    const t = setInterval(() => setChars((c) => c + 1), 55);
+    // the whole overlay re-renders half as often, which is what a phone feels. The timer stops
+    // the moment the line is complete - it used to keep ticking for the whole pause between
+    // lines, re-rendering the pitch and the feed eighteen times a second for nothing.
+    const t = setInterval(
+      () =>
+        setChars((c) => {
+          if (c >= line.text.length) {
+            clearInterval(t);
+            return c;
+          }
+          return c + 1;
+        }),
+      55
+    );
     return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i]);
   useEffect(() => {
     if (full) {
