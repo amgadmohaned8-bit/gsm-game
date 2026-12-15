@@ -28,9 +28,9 @@
     radial-gradient(34% 18% at 12% 1%, rgba(236, 248, 255, 0.72), rgba(160, 200, 226, 0.2) 40%, transparent 68%),
     radial-gradient(34% 18% at 88% 1%, rgba(236, 248, 255, 0.72), rgba(160, 200, 226, 0.2) 40%, transparent 68%),
     radial-gradient(120% 42% at 50% 6%, rgba(140, 186, 210, 0.34), transparent 70%),
-    radial-gradient(150% 30% at 50% 78%, rgba(30, 74, 62, 0.5), transparent 72%),
-    radial-gradient(90% 40% at 50% 44%, rgba(18, 44, 38, 0.82), rgba(8, 18, 18, 0.9) 72%),
-    linear-gradient(180deg, #0a141c 0%, #0d1d26 22%, #102a26 52%, #0b1c1a 78%, #081412 100%);
+    radial-gradient(150% 30% at 50% 78%, rgba(46, 66, 82, 0.5), transparent 72%),
+    radial-gradient(90% 40% at 50% 44%, rgba(20, 34, 44, 0.84), rgba(8, 14, 20, 0.92) 72%),
+    linear-gradient(180deg, #0a121a 0%, #0d1a24 22%, #10202c 52%, #0b1620 78%, #081018 100%);
   opacity: 0.98;
 }
 .osm-night::before {
@@ -172,6 +172,7 @@
 
 .osm-feed ul { list-style: none; margin: 0; padding: 0; }
 .osm-row {
+  direction: ltr;
   display: grid;
   grid-template-columns: 1fr 42px 1fr;
   align-items: start;
@@ -198,7 +199,7 @@
 }
 .osm-bub.is-goal { color: #06120b; background: linear-gradient(180deg, #ffe9a8, #e8c77a); border-color: transparent; }
 
-.osm-card { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.osm-card { direction: rtl; display: flex; align-items: center; gap: 7px; min-width: 0; }
 .osm-card.is-home { grid-column: 1; }
 .osm-card.is-away { grid-column: 3; flex-direction: row-reverse; text-align: left; }
 .osm-slot { min-height: 1px; }
@@ -226,21 +227,11 @@
   margin: 0 2px;
   border-radius: 12px;
   background:
-    linear-gradient(180deg, rgba(8, 20, 24, 0.55), rgba(4, 12, 14, 0.35)),
-    radial-gradient(70% 120% at 50% 120%, rgba(40, 120, 70, 0.22), transparent 70%);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+    radial-gradient(80% 140% at 50% 118%, rgba(150, 190, 214, 0.16), transparent 68%),
+    linear-gradient(180deg, rgba(12, 24, 30, 0.5), rgba(6, 14, 18, 0.34));
+  border: 1px solid rgba(255, 255, 255, 0.07);
   overflow: hidden;
-}
-/* the grass the ball travels over: a thin lit band, not a pitch panel */
-.osm-pitchline {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  height: 42%;
-  background:
-    linear-gradient(180deg, rgba(10, 40, 24, 0.1), rgba(14, 56, 34, 0.55)),
-    repeating-linear-gradient(90deg, rgba(126, 214, 160, 0.06) 0 16px, transparent 16px 32px);
-  mask-image: linear-gradient(180deg, transparent, #000 55%);
+  backdrop-filter: blur(3px);
 }
 .osm-goalbox { position: absolute; inset: 0; }
 .osm-netwrap { position: absolute; inset: 0; }
@@ -299,6 +290,7 @@
 
 /* ---- ribbons ---- */
 .osm-ribbon {
+  grid-column: 1 / -1;
   justify-self: center;
   display: flex; align-items: center; gap: 8px;
   margin-top: 5px;
@@ -307,6 +299,7 @@
   font-size: 10.5px;
   font-weight: 700;
 }
+.osm-ribbon em { font-style: normal; font-size: 9.5px; opacity: 0.75; }
 .osm-ribbon i { font-style: normal; font-variant-numeric: tabular-nums; opacity: 0.9; direction: ltr; unicode-bidi: isolate; }
 .osm-ribbon.is-goal { color: #06120b; background: linear-gradient(180deg, #ffe9a8, #e8c77a); box-shadow: 0 6px 18px rgba(232, 199, 122, 0.22); }
 .osm-ribbon.is-miss, .osm-ribbon.is-save { color: rgba(255, 255, 255, 0.92); background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.1); }
