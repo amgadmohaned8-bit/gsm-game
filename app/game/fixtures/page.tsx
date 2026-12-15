@@ -520,7 +520,7 @@ export default function FixturesPage() {
       const rows = await fetchCup(supabase, userId, season, league);
       const nextTie = cupStatus(rows, myClub).next;
       if (!nextTie || new Date(nextTie.kickoff_at).getTime() > nowMs()) throw new Error("This cup round is not open yet.");
-      const sim = await loadSim(supabase, { userId, clubId: myClub, roomId: manager.room_id, season, matchday: null, leagueId: league });
+      const sim = await withTimeout(loadSim(supabase, { userId, clubId: myClub, roomId: manager.room_id, season, matchday: null, leagueId: league }), 8000).catch(() => ({ bonus: {} as Record<string, number>, roomId: manager.room_id, squads: undefined }));
       const served = await withTimeout(playRoundOnServer(supabase, "cup", season, nextTie.round_no, null, ownPrefs(userId)), 25000);
       setCupPlaying(await playCupRound(supabase, rows, nextTie.round_no, myClub, manager.room_id ?? userId, sim, served ?? undefined));
     } catch (err) {
@@ -538,7 +538,7 @@ export default function FixturesPage() {
       const { data: opener } = await supabase.from("league_matches").select("kickoff_at").eq("user_id", userId).eq("league_id", league).eq("season", season).eq("matchday", 1).limit(1);
       if (opener?.[0]?.kickoff_at) {
         const start = new Date(opener[0].kickoff_at);
-        const sim = await loadSim(supabase, { userId, clubId: myClub, roomId: manager?.room_id, season, matchday: null, leagueId: league });
+        const sim = await withTimeout(loadSim(supabase, { userId, clubId: myClub, roomId: manager?.room_id, season, matchday: null, leagueId: league }), 8000).catch(() => ({ bonus: {} as Record<string, number>, roomId: manager?.room_id ?? null, squads: undefined }));
         const next = await settleCup(supabase, userId, season, myClub, start, nowMs(), manager?.room_id ?? userId, sim, league);
         await recordCupWin(supabase, userId, season, myClub, next, league);
       }

@@ -164,7 +164,9 @@ function Studio({ homeClub, awayClub, myClub, label = "Today's match", press, te
   // typewriter
   useEffect(() => {
     setChars(0);
-    const t = setInterval(() => setChars((c) => c + 1), 28);
+    // one character every 55ms instead of every 28: the typewriter still reads as typing, and
+    // the whole overlay re-renders half as often, which is what a phone feels
+    const t = setInterval(() => setChars((c) => c + 1), 55);
     return () => clearInterval(t);
   }, [i]);
   useEffect(() => {
@@ -487,7 +489,7 @@ export function Match({
           clearInterval(ticker);
           setStage(current ? "build" : penalties && data.homeScore === data.awayScore ? "shoot" : "end");
         }
-      }, 100);
+      }, 160);
     } else if (stage === "build" && current) {
       // a foul moment belongs to the side of the player who committed it: the commentary talks about the side that was fouled
       const name = (current.kind === "foul" ? current.team !== "home" : current.team === "home") ? homeName : awayName;
