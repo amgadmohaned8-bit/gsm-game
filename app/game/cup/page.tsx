@@ -62,6 +62,8 @@ export default function CupPage() {
   const [saving, setSaving] = useState(false);
   const [playing, setPlaying] = useState<PlayedCupRound | null>(null);
   const [sheet, setSheet] = useState<{ squad: import("@/lib/football/squads").Player[]; fitness: Record<string, number> } | null>(null);
+  /* the bracket is folded away until he asks for it: it is the heaviest thing on the page */
+  const [bracketOpen, setBracketOpen] = useState(false);
 
   const refresh = useCallback(
     async (uid: string, seasonName: string, club: string, start: Date, seed?: string | null, leagueId = "premier-league") => {
@@ -408,8 +410,17 @@ export default function CupPage() {
         </div>
 
         <section className="cp-bracket" aria-label="Cup bracket">
-          <h2 className="cp-h">The bracket</h2>
-          <div className="cp-scroll" tabIndex={0}>
+          <button
+            type="button"
+            className="cp-toggle"
+            aria-expanded={bracketOpen}
+            aria-controls="cp-bracket-body"
+            onClick={() => setBracketOpen((v) => !v)}
+          >
+            <span>Bracket</span>
+            <i aria-hidden="true" className={bracketOpen ? "is-open" : ""} />
+          </button>
+          <div id="cp-bracket-body" className="cp-scroll" tabIndex={0} hidden={!bracketOpen}>
             {rounds.map((round) => (
               <div className="cp-round" key={round.no}>
                 <header>

@@ -26,7 +26,12 @@
 .cp-side.is-me span { color: var(--brass-hi); }
 
 @keyframes cp-float { 50% { transform: translateY(-5px); } }
-@media (max-width: 640px) { .cp-scroll { grid-auto-columns: minmax(78%, 1fr); } }
+/* A phone gets the rounds one under the other, so the page's own scroll reaches the
+   last tie. The old sideways scroller is what left him stuck half way. */
+@media (max-width: 640px) {
+  .cp-scroll { grid-auto-flow: row; grid-auto-columns: auto; grid-auto-rows: auto; gap: 18px; overflow: visible; padding-bottom: 0; scroll-snap-type: none; }
+  .cp-round { scroll-snap-align: none; }
+}
 @media (prefers-reduced-motion: reduce) { .cp-win { animation: none; } }
 
 /* The one control on the bracket: start your own tie, while it is still to be played. */
@@ -51,3 +56,22 @@
   line-height: 1; color: var(--chalk); font-variant-numeric: tabular-nums; letter-spacing: 0.02em;
 }
 .sc-count small { display: block; margin-top: 3px; font-size: 8px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--chalk-3); }
+
+/* The bracket stays folded until he taps the word. It is a plain button in the
+   page's own brass, with a chevron that turns when it opens. */
+.cp-toggle {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; min-height: 44px; margin: 4px 0 0; padding: 10px 14px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03); color: var(--brass-hi);
+  font: inherit; font-size: 13px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+  cursor: pointer;
+}
+.cp-toggle:hover, .cp-toggle:focus-visible { background: color-mix(in srgb, var(--brass) 14%, transparent); outline: none; }
+.cp-toggle i {
+  width: 9px; height: 9px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translate(-2px, -2px); transition: transform 160ms ease;
+}
+.cp-toggle i.is-open { transform: rotate(-135deg) translate(-2px, -2px); }
+.cp-scroll[hidden] { display: none; }
+.cp-bracket { display: grid; gap: 10px; }
