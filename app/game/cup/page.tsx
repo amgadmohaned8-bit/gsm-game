@@ -325,7 +325,7 @@ export default function CupPage() {
                     className="cp-win"
                     src={
                       LEAGUE_OVERRIDES[baseLeague(manager?.selected_league ?? "premier-league")]?.league_cup?.image ??
-                      "/trophies/league-cup.png"
+                      "/trophies/fallback.png"
                     }
                     alt=""
                   />
