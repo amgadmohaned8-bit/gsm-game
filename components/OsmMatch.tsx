@@ -113,6 +113,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
 
   const frameRef = useRef<HTMLDivElement | null>(null);
   const netRef = useRef<HTMLImageElement | null>(null);
+  const hitRef = useRef<HTMLImageElement | null>(null);
   const ballRef = useRef<HTMLImageElement | null>(null);
   const glowRef = useRef<HTMLSpanElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -165,7 +166,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
 
     // The goal is a real photograph and the ball is a real ball sprite; code only
     // moves them. The ball comes at the camera from the pitch, into the net.
-    const shootNow = (shot: Shot, slow = false) =>
+    const shootNow = (shot: Shot, slow = false, onLand?: () => void) =>
       new Promise<void>((resolve) => {
         const started = Date.now();
         const ready = () => {
@@ -182,12 +183,14 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           const H = frame.clientHeight || 300;
           const k = slow ? 1.7 : 1;
           const aim = Math.max(-1, Math.min(1, shot.aim));
-          const hitX = W * (0.56 + aim * 0.24);
-          const hitY = H * (0.62 - Math.min(1, shot.height) * 0.3);
-          const outX = W * (0.5 + aim * (shot.miss === "wide" ? 0.95 : 0.45));
-          const outY = shot.miss === "over" ? -H * 0.15 : hitY - H * 0.05;
-          const startX = W * 0.5;
-          const startY = H * 1.05;
+          // his goal is a three-quarter view from behind-left, so the mouth opens to
+          // the right: the ball comes in low from the pitch on the left of frame
+          const hitX = W * (0.5 + aim * 0.11);
+          const hitY = H * (0.54 - Math.min(1, shot.height) * 0.16);
+          const outX = W * (0.06 + aim * 0.16);
+          const outY = shot.miss === "over" ? -H * 0.12 : H * (0.3 + Math.abs(aim) * 0.2);
+          const startX = W * 0.1;
+          const startY = H * 1.04;
           const at = (x: number, y: number, s: number) =>
             `translate(-50%, -50%) translate(${(x - W / 2).toFixed(1)}px, ${(y - H / 2).toFixed(1)}px) scale(${s})`;
           ball.getAnimations().forEach((a) => a.cancel());
@@ -212,22 +215,42 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           );
           flight.finished
             .then(() => {
+              // the score changes when the ball is in the net, not before
+              if (shot.goal) onLand?.();
               if (!shot.goal) return resolve();
               // the ball is in the net: the mesh takes it and springs back
-              glow.style.left = `${((hitX / W) * 100).toFixed(1)}%`;
-              glow.style.top = `${((hitY / H) * 100).toFixed(1)}%`;
+              const px = ((hitX / W) * 100).toFixed(1);
+              const py = ((hitY / H) * 100).toFixed(1);
+              glow.style.left = `${px}%`;
+              glow.style.top = `${py}%`;
               glow.animate([{ opacity: 0 }, { opacity: 0.9, offset: 0.22 }, { opacity: 0 }], {
                 duration: 560 * k,
                 easing: "ease-out",
               });
+              // the mesh only moves where the ball went in: the same goal pixels,
+              // clipped to a circle at the impact and pulled back with it
+              const hit = hitRef.current;
+              if (hit) {
+                hit.style.clipPath = `circle(62px at ${px}% ${py}%)`;
+                hit.style.transformOrigin = `${px}% ${py}%`;
+                hit.animate(
+                  [
+                    { transform: "scale(1)", opacity: 1 },
+                    { transform: "scale(1.075)", opacity: 1, offset: 0.26 },
+                    { transform: "scale(0.99)", opacity: 1, offset: 0.6 },
+                    { transform: "scale(1)", opacity: 1 },
+                  ],
+                  { duration: 700 * k, easing: "cubic-bezier(.3,.7,.45,1)" },
+                );
+              }
               net.animate(
                 [
-                  { transform: "scale(1) translate(0px, 0px)" },
-                  { transform: "scale(1.016) translate(-2px, 3px)", offset: 0.28 },
-                  { transform: "scale(1.004) translate(2px, -1px)", offset: 0.62 },
-                  { transform: "scale(1) translate(0px, 0px)" },
+                  { transform: "translate(0px, 0px)" },
+                  { transform: "translate(-2px, 3px)", offset: 0.3 },
+                  { transform: "translate(1px, -1px)", offset: 0.64 },
+                  { transform: "translate(0px, 0px)" },
                 ],
-                { duration: 640 * k, easing: "cubic-bezier(.32,.7,.42,1)" },
+                { duration: 620 * k, easing: "cubic-bezier(.32,.7,.42,1)" },
               );
               setTimeout(resolve, 540 * k);
             })
@@ -298,15 +321,15 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
         openShot();
         await wait(120);
         sfx("kick");
-        await shootNow(shot);
+        await shootNow(shot, false, () => {
+          if (row.kind !== "goal") return;
+          if (row.team === "home") h += 1;
+          else a += 1;
+          setScore({ h, a });
+        });
         if (stop) return;
 
         if (row.kind === "goal" || row.kind === "void") {
-          if (row.kind === "goal") {
-            if (row.team === "home") h += 1;
-            else a += 1;
-            setScore({ h, a });
-          }
           sfx(row.kind === "void" ? "groan" : "goal");
           setBanner({ kind: "goal", text: row.kind === "void" ? "هدف ملغي" : "جوووووول!" });
           setLine(
@@ -414,15 +437,12 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
 
       {shotOpen && (
         <div className="osm-shot" ref={frameRef}>
+          <span className="osm-sky" aria-hidden="true" />
+          <span className="osm-grass" aria-hidden="true" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            ref={netRef}
-            className="osm-net"
-            src="/match/goal-stadium.png"
-            srcSet="/match/goal-stadium.png 1x, /match/goal-stadium@3x.png 3x"
-            alt=""
-            aria-hidden="true"
-          />
+          <img ref={netRef} className="osm-goal" src="/match/goal-hero.png" alt="" aria-hidden="true" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img ref={hitRef} className="osm-goal is-hit" src="/match/goal-hero.png" alt="" aria-hidden="true" />
           <span className="osm-glow" ref={glowRef} aria-hidden="true" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img ref={ballRef} className="osm-ball" src="/match/ball-efa.png" alt="" aria-hidden="true" />
@@ -431,6 +451,13 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
       )}
 
       <div className="osm-feed" ref={listRef}>
+        {shown.length < 3 && !done && (
+          <div className="osm-wait">
+            <i aria-hidden="true" />
+            <span>المباراة شغالة</span>
+            <i aria-hidden="true" />
+          </div>
+        )}
         <ul>
           {[...shown].reverse().map((row) => {
             const centre = row.kind === "kick" || row.kind === "half" || row.kind === "end";
