@@ -179,8 +179,10 @@ export function buildFinance(
     )
     .sort((a, b) => a.matchday - b.matchday);
 
-  // Egyptian league: no gift, small 8M / mid 5M / big 3M. Other leagues are unchanged.
-  const egyptOpening = { small: 8_000_000, mid: 5_000_000, elite: 3_000_000 } as const;
+  // Egyptian league: no gift, small 11M / mid 8M / big 6M (3,000,000 more than before, at the
+  // manager's instruction, so every club in his game is richer by the same amount). Other
+  // leagues are unchanged.
+  const egyptOpening = { small: 11_000_000, mid: 8_000_000, elite: 6_000_000 } as const;
   const opening = clubId && clubId in egyptTiers
     ? egyptOpening[egyptTiers[clubId]]
     : p.openingBalance + openingBonusAll + (openingExtra[clubId] ?? 0);
