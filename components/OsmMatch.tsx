@@ -185,7 +185,8 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           const aim = Math.max(-1, Math.min(1, shot.aim));
           // his goal is a three-quarter view from behind-left, so the mouth opens to
           // the right: the ball comes in low from the pitch on the left of frame
-          const hitX = W * (0.5 + aim * 0.11);
+          // 0.58 lands the ball past the near post and clearly inside the mouth
+          const hitX = W * (0.58 + aim * 0.11);
           const hitY = H * (0.54 - Math.min(1, shot.height) * 0.16);
           const outX = W * (0.06 + aim * 0.16);
           const outY = shot.miss === "over" ? -H * 0.12 : H * (0.3 + Math.abs(aim) * 0.2);
