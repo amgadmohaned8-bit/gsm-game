@@ -1,13 +1,15 @@
 "use client";
 
 /**
- * The OSM-style match screen: one score strip, a green pitch with a real goal in
- * front of the camera, a ball that is animated along a computed path, and a
- * vertical timeline of minute bubbles down the side.
+ * The OSM-style match screen.
  *
- * It is not a demo: it is fed the same SimulationResult the rest of the game
- * plays, so the score and the events are the engine's. The old match screen stays
- * exactly where it was, and this one is opened from it.
+ * The timeline is the screen: a minute bubble down the middle, the man involved on
+ * his own club's side with his photo and rating, a ribbon for a goal or a missed
+ * chance, and the commentator along the bottom. The pitch is not a panel of its
+ * own: it opens only for the moment of a shot, and then the goal fills it.
+ *
+ * It is fed the same SimulationResult the rest of the game plays, so the score and
+ * the events are the engine's. The old match screen stays exactly where it was.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -15,8 +17,9 @@ import type { MatchEvent } from "@/lib/football/matchSim";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { egyptNamesAr } from "@/lib/football/egyptAr";
 import { commentatorFor, voiceOf } from "@/lib/football/commentators";
-import { matchKits } from "@/lib/football/kits";
 import { clubBlockColor } from "@/lib/football/crestColors";
+import { photoOf } from "@/lib/football/playerPhotos";
+import { squadOf, type Player } from "@/lib/football/squads";
 import { sfx, startCrowd, stopCrowd } from "@/lib/sound";
 import { GoalScene, type Shot } from "./osmgoal";
 import "./osmmatch.css";
@@ -67,11 +70,16 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
   const away = useMemo(() => clubs.find((c) => c.id === awayClub), [awayClub]);
   const homeName = arabicName(homeClub, home?.name ?? homeClub);
   const awayName = arabicName(awayClub, away?.name ?? awayClub);
-  const kits = useMemo(() => matchKits(homeClub, awayClub), [homeClub, awayClub]);
   const seed = `${homeClub}-${awayClub}-${homeScore}-${awayScore}`;
   const commentator = useMemo(() => commentatorFor(homeClub, awayClub, seed), [homeClub, awayClub, seed]);
   const voice = useMemo(() => voiceOf(commentator.id), [commentator.id]);
   const myIsHome = myClub === homeClub;
+
+  const squads = useMemo(() => ({ home: squadOf(homeClub) ?? [], away: squadOf(awayClub) ?? [] }), [homeClub, awayClub]);
+  const playerOf = useCallback(
+    (side: Side, name?: string): Player | undefined => (name ? squads[side].find((p) => p.name === name) : undefined),
+    [squads]
+  );
 
   const rows = useMemo<Row[]>(() => {
     const list: Row[] = [{ id: "kick", minute: 0, kind: "kick", team: "home" }];
@@ -96,25 +104,24 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
   rowsRef.current = rows;
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const sceneRef = useRef<GoalScene | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const [shown, setShown] = useState<Row[]>([]);
   const [minute, setMinute] = useState(0);
   const [score, setScore] = useState({ h: 0, a: 0 });
   const [line, setLine] = useState("");
+  const [shotOpen, setShotOpen] = useState(false);
   const [banner, setBanner] = useState<{ kind: "goal" | "miss" | "info"; text: string } | null>(null);
   const [done, setDone] = useState(false);
 
   const teamName = useCallback((team: Side) => (team === "home" ? homeName : awayName), [homeName, awayName]);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const scene = new GoalScene(canvas);
-    const onResize = () => scene.resize();
+    const onResize = () => sceneRef.current?.resize();
     window.addEventListener("resize", onResize);
     const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     let stop = false;
-    const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, reduced ? Math.min(260, ms / 4) : ms));
+    const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, reduced ? Math.min(240, ms / 4) : ms));
 
     let clock = 0;
     const clockTo = (target: number) =>
@@ -124,7 +131,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           clock = Math.min(target, clock + (reduced ? 4 : 0.7));
           setMinute(clock);
           if (clock >= target) {
-            setTimeout(resolve, reduced ? 0 : 200);
+            setTimeout(resolve, reduced ? 0 : 160);
             return;
           }
           setTimeout(step, 40);
@@ -136,22 +143,48 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
       const r = hash(`${seed}|${row.id}|${index}`);
       const r2 = hash(`${seed}|${row.id}|${index}|y`);
       const goal = row.kind === "goal";
-      const side: Side = row.team;
       return {
         goal,
-        side,
-        aim: goal ? (r * 1.6 - 0.8) : (r > 0.5 ? 1 : -1) * (1.05 + r2 * 0.5),
-        height: goal ? 0.15 + r2 * 0.7 : r2 > 0.45 ? 1.1 : 0.2 + r2 * 0.5,
-        power: 0.8 + r * 0.5,
+        side: row.team,
+        aim: goal ? (r * 1.5 - 0.75) : (r > 0.5 ? 1 : -1) * (1.08 + r2 * 0.45),
+        height: goal ? 0.18 + r2 * 0.62 : r2 > 0.45 ? 1.12 : 0.2 + r2 * 0.45,
+        power: 0.85 + r * 0.4,
         miss: !goal && r2 > 0.45 ? "over" : "wide",
       };
+    };
+
+    const openShot = () => setShotOpen(true);
+    const shootNow = (shot: Shot, slow = false) => {
+      // React commits the panel a frame or two after setShotOpen; wait for the canvas
+      // to exist and to have a real box before measuring it, or the scene draws nothing
+      return new Promise<void>((resolve) => {
+        const started = Date.now();
+        const ready = () => {
+          const canvas = canvasRef.current;
+          if (!canvas || canvas.getBoundingClientRect().height < 40) {
+            if (Date.now() - started > 1200) return resolve();
+            requestAnimationFrame(ready);
+            return;
+          }
+          // the panel is unmounted between shots, so the canvas is a new element each
+          // time: a scene left on the old one draws into a detached canvas and shows nothing
+          if (sceneRef.current && (sceneRef.current as unknown as { canvas: HTMLCanvasElement }).canvas !== canvas) {
+            sceneRef.current.dispose();
+            sceneRef.current = null;
+          }
+          if (!sceneRef.current) sceneRef.current = new GoalScene(canvas);
+          else sceneRef.current.resize();
+          sceneRef.current.shoot(shot, slow).then(resolve).catch(() => resolve());
+        };
+        requestAnimationFrame(ready);
+      });
     };
 
     const run = async () => {
       startCrowd();
       sfx("whistle");
       setLine(voice.kickoff(homeName, awayName, `${seed}|k`));
-      await wait(1500);
+      await wait(1200);
       if (stop) return;
 
       let h = 0;
@@ -168,12 +201,10 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
         if (row.kind === "half") {
           sfx("whistle");
           setLine(voice.half(h, a, `${seed}|h`));
-          setBanner({ kind: "info", text: "نهاية الشوط الأول" });
-          await wait(1500);
+          await wait(1100);
           if (stop) return;
-          setBanner(null);
           setLine("بداية الشوط الثاني.. يلا بينا!");
-          await wait(900);
+          await wait(700);
           continue;
         }
 
@@ -182,40 +213,36 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           stopCrowd();
           const my: "win" | "lose" | "draw" | null = !myClub ? null : h === a ? "draw" : (h > a) === myIsHome ? "win" : "lose";
           setLine(voice.full(my, h, a, `${seed}|f`));
-          setBanner({ kind: "info", text: "نهاية المباراة" });
           setDone(true);
-          // the engine's own score is the truth: if an event was ever missing, the
-          // final number still matches what the result says
           setScore({ h: homeScore, a: awayScore });
-          await wait(2200);
+          await wait(1600);
           if (stop) return;
-          setBanner(null);
           continue;
         }
 
         if (row.kind === "card") {
           sfx("foul");
-          setTimeout(() => sfx("card"), 260);
-          setBanner({ kind: "miss", text: row.card === "red" ? "بطاقة حمراء" : "بطاقة صفراء" });
+          setTimeout(() => sfx("card"), 240);
           setLine(voice.foul(teamName(row.team), row.card, row.player, `${seed}|${row.id}`));
-          await wait(1400);
+          await wait(1100);
           if (stop) return;
-          setBanner(null);
           continue;
         }
 
         if (row.kind === "sub") {
           setLine(`تبديل في صفوف ${teamName(row.team)}${row.player ? `: ${row.player} خارج الملعب` : ""}.`);
-          await wait(900);
+          await wait(800);
           if (stop) return;
           continue;
         }
 
-        // a shot: goal, or a ball that leaves the frame
+        // a shot: the pitch opens for this moment only
         const shot = shotFor(row, i);
         setLine(voice.build(teamName(row.team), row.minute, `${seed}|${row.id}|b`));
+        openShot();
+        await wait(120);
         sfx("kick");
-        await scene.shoot(shot);
+        await shootNow(shot);
         if (stop) return;
 
         if (row.kind === "goal" || row.kind === "void") {
@@ -225,7 +252,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
             setScore({ h, a });
           }
           sfx(row.kind === "void" ? "groan" : "goal");
-          setBanner({ kind: "goal", text: "جوووووول!" });
+          setBanner({ kind: "goal", text: row.kind === "void" ? "هدف ملغي" : "جوووووول!" });
           setLine(
             row.kind === "void"
               ? `الفار بيلغي الهدف! مفيش جون لـ${teamName(row.team)}.`
@@ -233,23 +260,25 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
                 ? voice.penGoal(teamName(row.team), h, a, row.team === "home" ? myIsHome : !myIsHome, `${seed}|${row.id}|g`, { player: row.player })
                 : voice.goal(teamName(row.team), h, a, row.team === "home" ? myIsHome : !myIsHome, row.minute, `${seed}|${row.id}|g`, { player: row.player, assist: row.assist })
           );
-          await wait(1600);
+          await wait(1500);
           if (stop) return;
-          // the replay: the same shot, slower, then the new score settles
           setBanner({ kind: "info", text: "إعادة الهدف" });
-          await scene.shoot(shot, true);
+          await shootNow(shot, true);
           if (stop) return;
           setBanner(null);
-          await wait(1000);
+          await wait(700);
         } else {
           sfx("chance");
-          setTimeout(() => sfx("groan"), 340);
+          setTimeout(() => sfx("groan"), 320);
           setBanner({ kind: "miss", text: row.kind === "save" ? "تصدي الحارس" : "فرصة ضائعة" });
           setLine(row.pen ? voice.penMiss(teamName(row.team), row.kind === "save", `${seed}|${row.id}`) : voice.miss(teamName(row.team), row.kind === "save", `${seed}|${row.id}`));
-          await wait(1500);
+          await wait(1200);
           if (stop) return;
           setBanner(null);
         }
+        // the shot is over: the pitch folds away and the timeline is the screen again
+        setShotOpen(false);
+        await wait(200);
       }
     };
 
@@ -258,7 +287,8 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
     return () => {
       stop = true;
       window.removeEventListener("resize", onResize);
-      scene.dispose();
+      sceneRef.current?.dispose();
+      sceneRef.current = null;
       stopCrowd();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -272,6 +302,28 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
   const goals = shown.filter((r) => r.kind === "goal");
   const homeGoals = goals.filter((r) => r.team === "home").length;
   const awayGoals = goals.filter((r) => r.team === "away").length;
+
+  const card = (row: Row, side: Side) => {
+    if (row.team !== side) return <div className="osm-slot" />;
+    const p = playerOf(side, row.player);
+    const photo = p ? photoOf(p) : null;
+    return (
+      <div className={`osm-card is-${side}`}>
+        <span className="osm-face" style={{ borderColor: clubBlockColor(side === "home" ? homeClub : awayClub) }}>
+          {photo ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img src={photo} alt="" />
+          ) : (
+            <b>{(row.player ?? teamName(side)).slice(0, 1)}</b>
+          )}
+        </span>
+        <span className="osm-who">
+          <b>{bidi(row.player ?? teamName(side))}</b>
+          <small>{p ? `${p.position} · ${p.rating}` : teamName(side)}</small>
+        </span>
+      </div>
+    );
+  };
 
   return (
     <div className="osm" role="dialog" aria-modal="true" aria-label="مباراة">
@@ -307,93 +359,84 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
         </div>
       </div>
 
-      <div className="osm-stage">
-        <div className="osm-turf" aria-hidden="true" />
-        <canvas ref={canvasRef} className="osm-canvas" aria-hidden="true" />
-        {banner && <div className={`osm-banner is-${banner.kind}`} key={banner.text + shown.length}>{banner.text}</div>}
-        <div className="osm-line">
-          <span className="osm-line-who">{commentator.name}</span>
-          <p>{bidi(line)}</p>
+      {shotOpen && (
+        <div className="osm-shot">
+          <canvas ref={canvasRef} className="osm-canvas" aria-hidden="true" />
+          {banner && <div className={`osm-banner is-${banner.kind}`} key={banner.text + shown.length}>{banner.text}</div>}
         </div>
-      </div>
+      )}
 
       <div className="osm-feed" ref={listRef}>
-        <div className="osm-feed-head">
-          <span>أحداث المباراة</span>
-          <span className="osm-feed-score">{homeGoals} - {awayGoals}</span>
-        </div>
         <ul>
-          {[...shown].reverse().map((row) => (
-            <li key={row.id} className={`osm-row is-${row.kind} is-${row.team}`}>
-              <span className="osm-min">{row.minute === 0 ? "0'" : `${row.minute}'`}</span>
-              <span className={`osm-ico is-${row.kind}`} aria-hidden="true">{iconFor(row)}</span>
-              <span className="osm-txt">
-                <b>{titleFor(row, teamName)}</b>
-                <small>{detailFor(row, teamName)}</small>
-              </span>
-              <span className="osm-kit" style={{ background: row.team === "home" ? clubBlockColor(homeClub) : clubBlockColor(awayClub) }} aria-hidden="true" />
-            </li>
-          ))}
+          {[...shown].reverse().map((row) => {
+            const centre = row.kind === "kick" || row.kind === "half" || row.kind === "end";
+            return (
+              <li key={row.id} className={`osm-row is-${row.kind}`}>
+                {centre ? (
+                  <div className="osm-wide">
+                    <span className="osm-bub">{row.minute === 0 ? "0'" : `${row.minute}'`}</span>
+                    <span className="osm-tag">{titleFor(row)}</span>
+                  </div>
+                ) : (
+                  <>
+                    {card(row, "home")}
+                    <span className={`osm-bub is-${row.kind}`}>{row.minute}'</span>
+                    {card(row, "away")}
+                  </>
+                )}
+                {!centre && (row.kind === "goal" || row.kind === "void" || row.kind === "miss" || row.kind === "save" || row.kind === "card") && (
+                  <div className={`osm-ribbon is-${row.kind}`}>
+                    <span>{titleFor(row)}</span>
+                    {row.kind === "goal" && <i>{`${homeGoalsAt(shown, row, "home")} - ${homeGoalsAt(shown, row, "away")}`}</i>}
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </div>
+
+      <footer className="osm-com">
+        <span className="osm-av">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={commentator.face} alt="" />
+        </span>
+        <span className="osm-say">
+          <b>{commentator.name}</b>
+          <p>{bidi(line)}</p>
+        </span>
+      </footer>
     </div>
   );
 }
 
-function iconFor(row: Row) {
-  switch (row.kind) {
-    case "goal":
-      return "⚽";
-    case "void":
-      return "✕";
-    case "miss":
-    case "save":
-      return "➶";
-    case "card":
-      return "▮";
-    case "half":
-      return "⏸";
-    case "end":
-      return "⏹";
-    case "sub":
-      return "⇄";
-    default:
-      return "▶";
-  }
+/** the score as it stood when this goal went in, so a ribbon carries its own number */
+function homeGoalsAt(list: Row[], row: Row, side: Side) {
+  const upTo = list.slice(0, list.findIndex((r) => r.id === row.id) + 1);
+  return upTo.filter((r) => r.kind === "goal" && r.team === side).length;
 }
 
-function titleFor(row: Row, teamName: (t: Side) => string) {
-  const t = teamName(row.team);
+function titleFor(row: Row) {
   switch (row.kind) {
     case "kick":
       return "بداية المباراة";
     case "goal":
-      return row.pen ? `هدف من ضربة جزاء — ${t}` : `هدف — ${t}`;
+      return row.pen ? "هدف من ضربة جزاء" : "هدف";
     case "void":
-      return `هدف ملغي — ${t}`;
+      return "هدف ملغي";
     case "miss":
-      return row.pen ? `ضربة جزاء ضائعة — ${t}` : `تسديدة خارج المرمى — ${t}`;
+      return row.pen ? "ضربة جزاء ضائعة" : "فرصة ضائعة";
     case "save":
-      return `تصدي الحارس — ${t}`;
+      return "تصدي الحارس";
     case "card":
-      return `${row.card === "red" ? "بطاقة حمراء" : "بطاقة صفراء"} — ${t}`;
+      return row.card === "red" ? "بطاقة حمراء" : "بطاقة صفراء";
     case "half":
       return "نهاية الشوط الأول";
     case "end":
       return "نهاية المباراة";
     case "sub":
-      return `تبديل — ${t}`;
+      return "تبديل";
     default:
-      return t;
+      return "";
   }
-}
-
-function detailFor(row: Row, teamName: (t: Side) => string) {
-  if (row.player && (row.kind === "goal" || row.kind === "void")) {
-    return row.assist ? `${row.player} — صناعة ${row.assist}` : row.player;
-  }
-  if (row.player && (row.kind === "card" || row.kind === "sub")) return row.player;
-  if (row.kind === "miss" || row.kind === "save") return row.player ?? "الكرة تخرج عن إطار المرمى";
-  if (row.kind === "kick") return `${teamName("home")} ضد ${teamName("away")}`;
-  return "";
 }
