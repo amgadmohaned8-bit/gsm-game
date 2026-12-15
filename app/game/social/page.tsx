@@ -66,6 +66,47 @@ function SlideView({ s }: { s: Slide }) {
   );
 }
 
+/**
+ * The phone's own share sheet where there is one, the clipboard on a desktop.
+ * A desktop browser can expose navigator.share with nothing behind it, which is
+ * how a button ends up doing nothing, so the sheet is only asked for on a touch
+ * screen and the clipboard is always the way out. Every card shares through here,
+ * so a post the manager wrote shares the same way a press card does.
+ */
+async function shareLine(text: string, onNote: (m: string) => void) {
+  const url = `${window.location.origin}/game/social`;
+  const touch = window.matchMedia("(pointer: coarse)").matches;
+  if (touch && typeof navigator.share === "function") {
+    try {
+      await navigator.share({ title: "GSM", text, url });
+      return;
+    } catch (err) {
+      if ((err as Error)?.name === "AbortError") return; // backing out is not a failure
+    }
+  }
+  const line = `${text} ${url}`;
+  /** the old way of copying, for a browser that refuses the modern one */
+  const copyByHand = () => {
+    const box = document.createElement("textarea");
+    box.value = line;
+    box.setAttribute("readonly", "");
+    box.style.position = "fixed";
+    box.style.opacity = "0";
+    document.body.appendChild(box);
+    box.select();
+    const ok = document.execCommand("copy");
+    box.remove();
+    return ok;
+  };
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error("no clipboard api");
+    await navigator.clipboard.writeText(line);
+  } catch {
+    if (!copyByHand()) return onNote("This browser would not copy the post.");
+  }
+  onNote("Copied to the clipboard.");
+}
+
 function PostCard({ post, mine, update, meName, onNote }: { post: Post; mine: Mine; update: (m: Mine) => void; meName: string; onNote: (t: string) => void }) {
   const [idx, setIdx] = useState(0);
   const [open, setOpen] = useState(false);
@@ -88,46 +129,7 @@ function PostCard({ post, mine, update, meName, onNote }: { post: Post; mine: Mi
   const all = [...post.comments, ...extra.map((t) => ({ who: meName, text: t, me: true }))];
   const inputRef = useRef<HTMLInputElement>(null);
   const reply = (who: string) => { setText(`@${who} `); setOpen(true); inputRef.current?.focus(); };
-  /**
-   * The phone's own share sheet where there is one, the clipboard on a desktop.
-   * A desktop browser can expose navigator.share with nothing behind it, which is
-   * how a button ends up doing nothing, so the sheet is only asked for on a touch
-   * screen and the clipboard is always the way out.
-   */
-  const share = async () => {
-    const url = `${window.location.origin}/game/social`;
-    const text = `${post.handle}: ${post.caption}`;
-    const touch = window.matchMedia("(pointer: coarse)").matches;
-    if (touch && typeof navigator.share === "function") {
-      try {
-        await navigator.share({ title: "GSM", text, url });
-        return;
-      } catch (err) {
-        if ((err as Error)?.name === "AbortError") return; // backing out is not a failure
-      }
-    }
-    const line = `${text} ${url}`;
-    /** the old way of copying, for a browser that refuses the modern one */
-    const copyByHand = () => {
-      const box = document.createElement("textarea");
-      box.value = line;
-      box.setAttribute("readonly", "");
-      box.style.position = "fixed";
-      box.style.opacity = "0";
-      document.body.appendChild(box);
-      box.select();
-      const ok = document.execCommand("copy");
-      box.remove();
-      return ok;
-    };
-    try {
-      if (!navigator.clipboard?.writeText) throw new Error("no clipboard api");
-      await navigator.clipboard.writeText(line);
-    } catch {
-      if (!copyByHand()) return onNote("This browser would not copy the post.");
-    }
-    onNote("Copied to the clipboard.");
-  };
+  const share = () => void shareLine(`${post.handle}: ${post.caption}`, onNote);
   const shown = open ? all : all.slice(-2);
 
   return (
@@ -182,9 +184,9 @@ function PostCard({ post, mine, update, meName, onNote }: { post: Post; mine: Mi
 
 
 function RealPostCard({
-  post, me, meName, club, refresh, onDelete,
+  post, me, meName, club, refresh, onDelete, onNote,
 }: {
-  post: RPost; me: string; meName: string; club: string; refresh: () => Promise<void>; onDelete: (p: RPost) => void;
+  post: RPost; me: string; meName: string; club: string; refresh: () => Promise<void>; onDelete: (p: RPost) => void; onNote: (t: string) => void;
 }) {
   const [text, setText] = useState("");
   const [target, setTarget] = useState<RComment | null>(null);
@@ -251,6 +253,7 @@ function RealPostCard({
       <div className="sc-actions">
         <button type="button" className={liked ? "is-liked" : ""} aria-pressed={liked} aria-label="Like" onClick={like}><Heart on={liked} /></button>
         <button type="button" aria-label="Comments" onClick={() => { setOpen(true); inputRef.current?.focus(); }}><Bubble /></button>
+        <button type="button" aria-label="Share" onClick={() => void shareLine(post.caption ? `${post.name}: ${post.caption}` : `${post.name} on GSM`, onNote)}><Send /></button>
       </div>
       <p className="sc-likes">{likes.toLocaleString("en")} {likes === 1 ? "like" : "likes"}</p>
       {post.image && post.caption && <p className="sc-caption" dir="auto"><b>{post.name}</b> {post.caption}</p>}
@@ -476,7 +479,7 @@ export default function SocialPage() {
               {filter && (
                 <button type="button" className="sx-clear" onClick={() => setFilter(null)}>Showing one account. Show everything</button>
               )}
-              {real.map((p) => <RealPostCard key={p.id} post={p} me={uid} meName={meName} club={meClub} refresh={refresh} onDelete={removePost} />)}
+              {real.map((p) => <RealPostCard key={p.id} post={p} me={uid} meName={meName} club={meClub} refresh={refresh} onDelete={removePost} onNote={flash} />)}
               {generated.length === 0 && real.length === 0 ? (
                 <div className="sc-state">Nothing posted here yet. Share your first post, or play a match and face the press.</div>
               ) : (
