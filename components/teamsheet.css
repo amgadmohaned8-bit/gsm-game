@@ -34,28 +34,3 @@
 
 .ts-fit { display: block; width: 100%; max-width: 150px; height: 5px; background: rgba(0,0,0,.45); border-radius: 3px; overflow: hidden; }
 .ts-fit i { display: block; height: 100%; background: #6fdc8c; } .ts-fit.is-mid i { background: #ffc233; } .ts-fit.is-low i { background: #ff5a5a; }
-
-/* A phone gets the sheet full width with names you can read.
-
-   At 360px the eleven sat three and four to a row, so every name came out cut
-   ("Oday Dal…", "Mohame…") and the type was 12px. Two to a row, full width, 14px,
-   and the sheet takes the whole screen so it can be scrolled rather than squashed. */
-@media (max-width: 760px) {
-  .ts { padding: 8px; place-items: start center; }
-  .ts-card { width: 100%; padding: 14px; gap: 12px; }
-  .ts-body { grid-template-columns: 1fr; gap: 12px; }
-  .ts-line { flex-wrap: wrap; justify-content: flex-start; gap: 10px; }
-  .ts-slot { flex: 1 1 calc(50% - 10px); max-width: calc(50% - 5px); }
-  .ts-slot select { max-width: none; width: 100%; font: 600 14px var(--font-text); padding: 9px 6px; }
-  .ts-slot b { width: 34px; height: 34px; font-size: 14px; }
-  .ts h2 { font-size: clamp(20px, 6vw, 28px); }
-  .ts-formations button { padding: 10px 12px; font-size: 13px; }
-  .ts footer { justify-content: stretch; }
-  .ts footer button { flex: 1 1 100%; }
-}
-
-/* On a phone held upright one man per row: even at half width the browser's own
-   select clips a name with its rating, so the row gives way rather than the name. */
-@media (max-width: 460px) {
-  .ts-slot { flex: 1 1 100%; max-width: 100%; }
-}
