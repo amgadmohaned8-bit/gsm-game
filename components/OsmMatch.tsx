@@ -121,6 +121,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
   const [line, setLine] = useState("");
   const [banner, setBanner] = useState<{ kind: "goal" | "miss" | "info"; text: string } | null>(null);
   const [moment, setMoment] = useState(false);
+  const [figure, setFigure] = useState(false);
   const [landed, setLanded] = useState<Set<string>>(new Set());
   const [settled, setSettled] = useState<Set<string>>(new Set());
   const mark = (set: typeof setLanded, id: string) => set((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
@@ -328,6 +329,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           // the match stops for a goal: the commentator calls the attack first,
           // then the scoring plays out slowly inside the timeline
           setMoment(true);
+          setFigure(true);
           setLine(voice.build(teamName(row.team), row.minute, `${seed}|${row.id}|b`));
           await wait(1500);
           if (stop) return;
@@ -355,8 +357,12 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           if (stop) return;
           setBanner(null);
           setMoment(false);
+          await wait(900);
+          if (stop) return;
+          setFigure(false);
           await wait(420);
         } else {
+          setFigure(true);
           setLine(voice.build(teamName(row.team), row.minute, `${seed}|${row.id}|b`));
           await wait(700);
           if (stop) return;
@@ -372,6 +378,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           await wait(1400);
           if (stop) return;
           setBanner(null);
+          setFigure(false);
         }
         await wait(240);
       }
@@ -429,7 +436,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
   };
 
   return (
-    <div className={`osm${moment ? " is-moment" : ""}`} role="dialog" aria-modal="true" aria-label="مباراة">
+    <div className={`osm${moment ? " is-moment" : ""}${figure ? " is-figure" : ""}`} role="dialog" aria-modal="true" aria-label="مباراة">
       <div className="osm-night" aria-hidden="true" />
 
       <header className="osm-top">
@@ -464,19 +471,12 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
         </div>
       </div>
 
-      <div className="osm-feed" ref={listRef}>
-        {/* the commentator, his own photo, standing in the timeline */}
-        <div className="osm-voice">
-          <span className="osm-voice-pic">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={commentator.face} alt="" />
-          </span>
-          <span className="osm-voice-say">
-            <b>{commentator.name}</b>
-            <p>{bidi(line)}</p>
-          </span>
-        </div>
+      <div className={`osm-figure${figure ? " is-on" : ""}`} aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={commentator.photo} alt="" />
+      </div>
 
+      <div className="osm-feed" ref={listRef}>
         {shown.length < 3 && !done && (
           <div className="osm-wait">
             <i aria-hidden="true" />
@@ -570,6 +570,13 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
             );
           })}
         </ul>
+      </div>
+
+      <div className="osm-voice">
+        <span className="osm-voice-say">
+          <b>{commentator.name}</b>
+          <p>{bidi(line)}</p>
+        </span>
       </div>
 
       {banner && <div className={`osm-banner is-${banner.kind}`} key={banner.text + shown.length}>{banner.text}</div>}
