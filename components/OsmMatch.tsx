@@ -21,10 +21,18 @@ import { clubBlockColor } from "@/lib/football/crestColors";
 import { photoOf } from "@/lib/football/playerPhotos";
 import { squadOf, type Player } from "@/lib/football/squads";
 import { sfx, startCrowd, stopCrowd } from "@/lib/sound";
-import { GoalScene, type Shot } from "./osmgoal";
 import "./osmmatch.css";
 
 type Side = "home" | "away";
+
+type Shot = {
+  goal: boolean;
+  side: Side;
+  aim: number;
+  height: number;
+  power: number;
+  miss: "over" | "wide";
+};
 
 type Row = {
   id: string;
@@ -103,8 +111,10 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
   const rowsRef = useRef(rows);
   rowsRef.current = rows;
 
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const sceneRef = useRef<GoalScene | null>(null);
+  const frameRef = useRef<HTMLDivElement | null>(null);
+  const netRef = useRef<HTMLImageElement | null>(null);
+  const ballRef = useRef<HTMLImageElement | null>(null);
+  const glowRef = useRef<HTMLSpanElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const [shown, setShown] = useState<Row[]>([]);
   const [minute, setMinute] = useState(0);
@@ -117,8 +127,6 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
   const teamName = useCallback((team: Side) => (team === "home" ? homeName : awayName), [homeName, awayName]);
 
   useEffect(() => {
-    const onResize = () => sceneRef.current?.resize();
-    window.addEventListener("resize", onResize);
     const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     let stop = false;
     const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, reduced ? Math.min(240, ms / 4) : ms));
@@ -154,31 +162,79 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
     };
 
     const openShot = () => setShotOpen(true);
-    const shootNow = (shot: Shot, slow = false) => {
-      // React commits the panel a frame or two after setShotOpen; wait for the canvas
-      // to exist and to have a real box before measuring it, or the scene draws nothing
-      return new Promise<void>((resolve) => {
+
+    // The goal is a real photograph and the ball is a real ball sprite; code only
+    // moves them. The ball comes at the camera from the pitch, into the net.
+    const shootNow = (shot: Shot, slow = false) =>
+      new Promise<void>((resolve) => {
         const started = Date.now();
         const ready = () => {
-          const canvas = canvasRef.current;
-          if (!canvas || canvas.getBoundingClientRect().height < 40) {
+          const frame = frameRef.current;
+          const net = netRef.current;
+          const ball = ballRef.current;
+          const glow = glowRef.current;
+          if (!frame || !net || !ball || !glow || frame.getBoundingClientRect().height < 40) {
             if (Date.now() - started > 1200) return resolve();
             requestAnimationFrame(ready);
             return;
           }
-          // the panel is unmounted between shots, so the canvas is a new element each
-          // time: a scene left on the old one draws into a detached canvas and shows nothing
-          if (sceneRef.current && (sceneRef.current as unknown as { canvas: HTMLCanvasElement }).canvas !== canvas) {
-            sceneRef.current.dispose();
-            sceneRef.current = null;
-          }
-          if (!sceneRef.current) sceneRef.current = new GoalScene(canvas);
-          else sceneRef.current.resize();
-          sceneRef.current.shoot(shot, slow).then(resolve).catch(() => resolve());
+          const W = frame.clientWidth || 344;
+          const H = frame.clientHeight || 300;
+          const k = slow ? 1.7 : 1;
+          const aim = Math.max(-1, Math.min(1, shot.aim));
+          const hitX = W * (0.56 + aim * 0.24);
+          const hitY = H * (0.62 - Math.min(1, shot.height) * 0.3);
+          const outX = W * (0.5 + aim * (shot.miss === "wide" ? 0.95 : 0.45));
+          const outY = shot.miss === "over" ? -H * 0.15 : hitY - H * 0.05;
+          const startX = W * 0.5;
+          const startY = H * 1.05;
+          const at = (x: number, y: number, s: number) =>
+            `translate(-50%, -50%) translate(${(x - W / 2).toFixed(1)}px, ${(y - H / 2).toFixed(1)}px) scale(${s})`;
+          ball.getAnimations().forEach((a) => a.cancel());
+          net.getAnimations().forEach((a) => a.cancel());
+          glow.getAnimations().forEach((a) => a.cancel());
+          glow.style.opacity = "0";
+          const flight = ball.animate(
+            shot.goal
+              ? [
+                  { transform: at(startX, startY, 0.34), opacity: 0 },
+                  { transform: at(startX + (hitX - startX) * 0.5, startY - (startY - hitY) * 0.55, 0.6), opacity: 1, offset: 0.5 },
+                  { transform: at(hitX, hitY, 0.94), opacity: 1, offset: 0.94 },
+                  { transform: at(hitX, hitY + 4, 1), opacity: 1 },
+                ]
+              : [
+                  { transform: at(startX, startY, 0.34), opacity: 0 },
+                  { transform: at((startX + outX) / 2, startY - (startY - outY) * 0.55, 0.62), opacity: 1, offset: 0.55 },
+                  { transform: at(outX, outY, 0.9), opacity: 0.85, offset: 0.94 },
+                  { transform: at(outX, outY - 8, 0.88), opacity: 0 },
+                ],
+            { duration: 900 * k, easing: "cubic-bezier(.3,.62,.34,1)", fill: "forwards" },
+          );
+          flight.finished
+            .then(() => {
+              if (!shot.goal) return resolve();
+              // the ball is in the net: the mesh takes it and springs back
+              glow.style.left = `${((hitX / W) * 100).toFixed(1)}%`;
+              glow.style.top = `${((hitY / H) * 100).toFixed(1)}%`;
+              glow.animate([{ opacity: 0 }, { opacity: 0.9, offset: 0.22 }, { opacity: 0 }], {
+                duration: 560 * k,
+                easing: "ease-out",
+              });
+              net.animate(
+                [
+                  { transform: "scale(1) translate(0px, 0px)" },
+                  { transform: "scale(1.016) translate(-2px, 3px)", offset: 0.28 },
+                  { transform: "scale(1.004) translate(2px, -1px)", offset: 0.62 },
+                  { transform: "scale(1) translate(0px, 0px)" },
+                ],
+                { duration: 640 * k, easing: "cubic-bezier(.32,.7,.42,1)" },
+              );
+              setTimeout(resolve, 540 * k);
+            })
+            .catch(() => resolve());
         };
         requestAnimationFrame(ready);
       });
-    };
 
     const run = async () => {
       startCrowd();
@@ -286,9 +342,6 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
 
     return () => {
       stop = true;
-      window.removeEventListener("resize", onResize);
-      sceneRef.current?.dispose();
-      sceneRef.current = null;
       stopCrowd();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -360,8 +413,19 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
       </div>
 
       {shotOpen && (
-        <div className="osm-shot">
-          <canvas ref={canvasRef} className="osm-canvas" aria-hidden="true" />
+        <div className="osm-shot" ref={frameRef}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            ref={netRef}
+            className="osm-net"
+            src="/match/goal-stadium.png"
+            srcSet="/match/goal-stadium.png 1x, /match/goal-stadium@3x.png 3x"
+            alt=""
+            aria-hidden="true"
+          />
+          <span className="osm-glow" ref={glowRef} aria-hidden="true" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img ref={ballRef} className="osm-ball" src="/match/ball-efa.png" alt="" aria-hidden="true" />
           {banner && <div className={`osm-banner is-${banner.kind}`} key={banner.text + shown.length}>{banner.text}</div>}
         </div>
       )}
