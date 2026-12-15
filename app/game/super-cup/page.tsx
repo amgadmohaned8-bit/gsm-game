@@ -19,7 +19,11 @@ import TeamSheet from "@/components/TeamSheet";
 import MatchOverlay from "@/components/MatchOverlay";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { clubBlockStyle } from "@/lib/football/crestColors";
-import { leagueProgress, EGYPT_LEAGUE } from "@/lib/football/continental";
+import {
+  leagueProgress, EGYPT_LEAGUE, settleCont, recordContWin, playContRound,
+  type ContMatch, type ContSetup, type PlayedContRound, roundLabel,
+} from "@/lib/football/continental";
+import { playRoundOnServer, ownPrefs } from "@/lib/football/serverPlay";
 import { leagueSeasonOver } from "@/lib/football/leagueGate";
 import { fetchShared, sharedRoundLabel, type SharedTie } from "@/lib/football/cafShared";
 import { activeSeason } from "@/lib/football/season";
@@ -61,6 +65,13 @@ export default function SuperCupPage() {
   const [error, setError] = useState("");
   const [sheet, setSheet] = useState<{ squad: ReturnType<typeof squadOf>; fitness: Record<string, number>; tie: SharedTie } | null>(null);
   const [playing, setPlaying] = useState<{ tie: SharedTie; result: Result } | null>(null);
+  // his own career's competition: the rows live in continental_matches, the same as the other cups
+  const [userId, setUserId] = useState("");
+  const [soloSetup, setSoloSetup] = useState<ContSetup | null>(null);
+  const [soloRows, setSoloRows] = useState<ContMatch[]>([]);
+  const [soloSheet, setSoloSheet] = useState<{ squad: ReturnType<typeof squadOf>; fitness: Record<string, number>; match: ContMatch } | null>(null);
+  const [soloPlaying, setSoloPlaying] = useState<PlayedContRound | null>(null);
+  const [soloBusy, setSoloBusy] = useState(false);
 
   const loadRoom = useCallback(async (roomId: string, myClub: string, managerName: string | null) => {
     const season = await activeSeason(supabase, (await supabase.auth.getUser()).data.user?.id ?? "", EGYPT_LEAGUE);
@@ -121,6 +132,15 @@ export default function SuperCupPage() {
             ]
           : [];
         if (!cancelled) setView({ open, ties, myClub: mine, season: (setup.season as string) ?? null });
+        // the two semi-finals are rows like any other cup's, and they settle the moment the screen opens
+        const full: ContSetup = { comp_id: "egypt-super-cup", season: setup.season as string, club_id: mine, egypt, source: "league" };
+        setUserId(user.id);
+        setSoloSetup(full);
+        try {
+          const rows = await settleCont(supabase, user.id, full);
+          await recordContWin(supabase, user.id, full, rows);
+          if (!cancelled) setSoloRows(rows);
+        } catch { /* the entry shows again next visit */ }
       } catch {
         if (!cancelled) setFailed(true);
       }
@@ -202,6 +222,51 @@ export default function SuperCupPage() {
       setBusy(false);
     }
   }, [ask, busy, loadRoom, room, sheet]);
+
+  /** his own competition's next tie, once the two semi-finals have settled */
+  const soloNext = useMemo(() => {
+    if (!view?.myClub) return null;
+    return soloRows.find((m) => m.status === "scheduled" && (m.home_club === view.myClub || m.away_club === view.myClub)) ?? null;
+  }, [soloRows, view]);
+
+  const openSoloSheet = useCallback(async () => {
+    if (!soloNext || !view?.myClub || soloBusy) return;
+    setSoloBusy(true);
+    setError("");
+    try {
+      let squad = squadOf(view.myClub);
+      let fitness: Record<string, number> = {};
+      try {
+        const sim = await withTimeout(loadSim(supabase, { userId, clubId: view.myClub, roomId: null, season: view.season ?? "", matchday: null, leagueId: EGYPT_LEAGUE }), 8000);
+        squad = sim.squads?.[view.myClub] ?? squad;
+        fitness = sim.fitness ?? {};
+      } catch { /* the saved lineup is used */ }
+      setSoloSheet({ squad, fitness, match: soloNext });
+    } finally {
+      setSoloBusy(false);
+    }
+  }, [soloBusy, soloNext, userId, view]);
+
+  const kickOffSolo = useCallback(async () => {
+    if (!soloSheet || !soloSetup || !view?.myClub || soloBusy) return;
+    setSoloBusy(true);
+    setError("");
+    try {
+      const roundNo = soloSheet.match.round_no;
+      const sim = await loadSim(supabase, { userId, clubId: view.myClub, roomId: null, season: soloSetup.season, matchday: null, leagueId: EGYPT_LEAGUE }).catch(() => undefined);
+      const served = await withTimeout(playRoundOnServer(supabase, "cont", soloSetup.season, roundNo, soloSetup.comp_id, ownPrefs(userId)), 25000);
+      const res = await playContRound(supabase, soloRows, roundNo, view.myClub, userId, sim, served ?? undefined);
+      setSoloPlaying(res);
+      setSoloSheet(null);
+      const rows = await settleCont(supabase, userId, soloSetup);
+      await recordContWin(supabase, userId, soloSetup, rows);
+      setSoloRows(rows);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The match could not start.");
+    } finally {
+      setSoloBusy(false);
+    }
+  }, [soloBusy, soloRows, soloSetup, soloSheet, userId, view]);
 
   if (failed) {
     return (
@@ -360,7 +425,43 @@ export default function SuperCupPage() {
         )}
       </section>
 
-      {view.ties.length > 0 && (
+      {soloRows.length > 0 && (
+        <div className="sc-ties">
+          {soloRows.map((m) => {
+            const done = m.status === "completed";
+            const mineTie = m.home_club === view.myClub || m.away_club === view.myClub;
+            return (
+              <div key={m.id} className={`sc-fixture${mineTie ? " is-mine" : ""}`}>
+                <div className="sc-fixture-band">
+                  <span>{roundLabel(m.round_no, "egypt-super-cup")}</span>
+                  <span>{view.season ?? ""}</span>
+                </div>
+                <div className="sc-board">
+                  <div className={`sc-team${clubBlockStyle(m.home_club).accent ? " is-light" : ""}`} style={{ "--club": clubBlockStyle(m.home_club).color, "--accent": clubBlockStyle(m.home_club).accent ?? "transparent" } as CSSProperties}>
+                    {byId.get(m.home_club)?.logo ? <img className="sc-crest" src={byId.get(m.home_club)!.logo} alt="" /> : null}
+                    <span className="sc-team-name">{byId.get(m.home_club)?.name ?? m.home_club}</span>
+                  </div>
+                  <div className="sc-centre">
+                    <span className="sc-cup" aria-hidden="true"><img src="/trophies/egypt-super-cup.png" alt="" /></span>
+                    <span className="sc-kick-label">{done ? "Full time" : "Kick-off"}</span>
+                    <span className="sc-kick">
+                      {done
+                        ? `${m.home_score}-${m.away_score}${m.pens_home !== null ? ` (${m.pens_home}-${m.pens_away} pens)` : ""}`
+                        : "TBD"}
+                    </span>
+                  </div>
+                  <div className={`sc-team is-away${clubBlockStyle(m.away_club).accent ? " is-light" : ""}`} style={{ "--club": clubBlockStyle(m.away_club).color, "--accent": clubBlockStyle(m.away_club).accent ?? "transparent" } as CSSProperties}>
+                    {byId.get(m.away_club)?.logo ? <img className="sc-crest" src={byId.get(m.away_club)!.logo} alt="" /> : null}
+                    <span className="sc-team-name">{byId.get(m.away_club)?.name ?? m.away_club}</span>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {soloRows.length === 0 && view.ties.length > 0 && (
         <div className="sc-ties">
           {view.ties.map((t) => (
             <div key={`${t.home}-${t.away}`} className={`sc-fixture ${t.mine ? "is-mine" : ""}`}>
@@ -391,9 +492,14 @@ export default function SuperCupPage() {
       )}
 
       <div className="sc-acts">
+        {soloNext && view.open && (
+          <button type="button" className="sc-btn is-primary" disabled={soloBusy} onClick={openSoloSheet}>
+            {soloBusy ? "Starting..." : "Start match"}
+          </button>
+        )}
         <button
           type="button"
-          className="sc-btn is-primary"
+          className="sc-btn"
           disabled={!view.open}
           onClick={() => router.push("/game/tactics")}
         >
@@ -408,6 +514,39 @@ export default function SuperCupPage() {
           Lineup
         </button>
       </div>
+      {error && <p className="sc-lock" role="alert">{error}</p>}
+
+      {soloSheet && view.myClub && (
+        <TeamSheet
+          squad={soloSheet.squad}
+          fitness={soloSheet.fitness}
+          clubId={view.myClub}
+          userId={userId}
+          day={{ key: userId, season: view.season ?? "", matchday: soloSheet.match.round_no }}
+          opponent={byId.get(soloSheet.match.home_club === view.myClub ? soloSheet.match.away_club : soloSheet.match.home_club)?.name ?? "the opponent"}
+          onCancel={() => setSoloSheet(null)}
+          onConfirm={() => { void kickOffSolo(); }}
+        />
+      )}
+
+      {soloPlaying?.mine && view.myClub && (
+        <MatchOverlay
+          homeClub={soloPlaying.mine.match.home_club}
+          awayClub={soloPlaying.mine.match.away_club}
+          homeXi={soloPlaying.mine.result.homeXi}
+          awayXi={soloPlaying.mine.result.awayXi}
+          homeScore={soloPlaying.mine.result.home_score}
+          awayScore={soloPlaying.mine.result.away_score}
+          events={soloPlaying.mine.result.events as never}
+          penalties={soloPlaying.mine.result.pens_home !== null ? [soloPlaying.mine.result.pens_home, soloPlaying.mine.result.pens_away ?? 0] : null}
+          myClub={view.myClub}
+          label={`Egyptian Super Cup · ${roundLabel(soloPlaying.mine.match.round_no, "egypt-super-cup")}`}
+          othersTitle={`Other matches, ${roundLabel(soloPlaying.mine.match.round_no, "egypt-super-cup")}`}
+          others={[]}
+          closeLabel="Back to the Super Cup"
+          onClose={() => setSoloPlaying(null)}
+        />
+      )}
     </main>
   );
 }
