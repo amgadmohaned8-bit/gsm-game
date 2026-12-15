@@ -156,6 +156,20 @@ function Studio({ homeClub, awayClub, myClub, label = "Today's match", press, te
 
   const [i, setI] = useState(0);
   const [chars, setChars] = useState(0);
+
+  /* A phone that puts the game in the background keeps the whole overlay alive: the
+     pitch runs eleven looping animations, the studio breathes and the crowd drifts, all
+     composited every frame for a screen nobody is looking at. Tell the stylesheet to
+     freeze them while the page is hidden, and let them run again when it is back. */
+  useEffect(() => {
+    const wake = () => { document.body.dataset.gsmAsleep = document.hidden ? "true" : "false"; };
+    wake();
+    document.addEventListener("visibilitychange", wake);
+    return () => {
+      document.removeEventListener("visibilitychange", wake);
+      delete document.body.dataset.gsmAsleep;
+    };
+  }, []);
   const line = script[i];
   const full = chars >= line.text.length;
   const finish = useRef(onDone);

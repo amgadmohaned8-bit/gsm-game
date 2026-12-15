@@ -395,3 +395,10 @@
   .msb-state i, .msf-state i, .msc-man img.is-talking, .msc-man img.is-goal { animation: none; }
   .msb-score b, .msf-row, .msc-line { animation: none; }
 }
+
+/* Every animation in the match screen stops while the page is hidden: the pitch alone runs
+   eleven looping player animations, and a phone in the background should not be paying for
+   a frame nobody can see. */
+body[data-gsm-asleep="true"] .ms *,
+body[data-gsm-asleep="true"] .pv *,
+body[data-gsm-asleep="true"] .bc * { animation-play-state: paused !important; }
