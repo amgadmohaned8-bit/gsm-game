@@ -55,6 +55,17 @@ export default function TrophiesPage() {
     load();
   }, [load]);
 
+  /* The stuck-loading bar offers Try again; this is the page answering it, so the
+     offer runs this page's own load instead of doing nothing. */
+  useEffect(() => {
+    const retry = () => {
+      setFailed("");
+      void load();
+    };
+    window.addEventListener("gsm:retry", retry);
+    return () => window.removeEventListener("gsm:retry", retry);
+  }, [load]);
+
   /** the cabinet of one club, or of every club the manager has run */
   const cabWins = useMemo(() => (clubTab === "all" ? wins : wins.filter((w) => w.club_id === clubTab)), [wins, clubTab]);
   const cabinet = useMemo(() => buildCabinet(cabWins, careers.map((c) => c.league_id)), [cabWins, careers]);
@@ -78,6 +89,11 @@ export default function TrophiesPage() {
       <main className="fx-loading">
         <GsmMark size={60} />
         <p>{failed || "Opening your trophy cabinet..."}</p>
+        {failed && (
+          <button type="button" onClick={() => { setFailed(""); void load(); }}>
+            Try again
+          </button>
+        )}
       </main>
     );
   }

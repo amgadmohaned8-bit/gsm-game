@@ -36,11 +36,34 @@ const stageHostNow = () => {
   }
 };
 
-export const supabase = createClient(
-  url,
-  key,
-  stageHostNow() ? { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } } : undefined
-);
+/* No request may sit open forever.
+
+   Every screen starts by asking who is signed in, and that answer can wait on a
+   token refresh; neither the auth client nor PostgREST puts a limit on a request
+   that never comes back. One dead connection then leaves the page on "Opening
+   your trophy cabinet..." until the player reloads it by hand, which is what a
+   cabinet that sat on that line for forty seconds was doing.
+
+   So each request gives up after a while. An aborted refresh arrives as a network
+   error, not as a rejected token, so the session is kept - the page shows its own
+   "could not load, try again" instead of signing the player out. */
+const REQUEST_TIMEOUT_MS = 12_000;
+
+const boundedFetch: typeof fetch = (input, init) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const outer = init?.signal;
+  if (outer) {
+    if (outer.aborted) controller.abort();
+    else outer.addEventListener("abort", () => controller.abort(), { once: true });
+  }
+  return fetch(input, { ...init, signal: controller.signal }).finally(() => clearTimeout(timer));
+};
+
+export const supabase = createClient(url, key, {
+  global: { fetch: boundedFetch },
+  ...(stageHostNow() ? { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } } : {}),
+});
 
 /* One session read per screen.
    A screen asks who is signed in from several places at once: the page itself,

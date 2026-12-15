@@ -72,6 +72,12 @@ export default function LoadWatchdog() {
           setStuck(false);
           // the pages and the transfer hook listen for this and run their own load again
           window.dispatchEvent(new Event("gsm:retry"));
+          // a page that does not listen would leave the button doing nothing, so if the
+          // loading screen is still the only thing here, start this document again: there
+          // is nothing on it to lose
+          window.setTimeout(() => {
+            if (looksLikeLoadingScreen()) window.location.reload();
+          }, 2500);
         }}
       >
         Try again
