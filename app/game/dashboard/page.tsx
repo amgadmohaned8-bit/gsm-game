@@ -653,7 +653,7 @@ export default function DashboardPage() {
             );
           })}
           <button type="button" onClick={() => { setMenuOpen(false); router.push("/game/cup"); }}><Icon name="star" size={26} /><span>{cupTitle(manager.selected_league)}</span></button>
-          {hasSuper && <button type="button" onClick={() => { setMenuOpen(false); router.push("/game/super-cup"); }}><Icon name="star" size={26} /><span>سوبر كاب</span></button>}
+          {hasSuper && <button type="button" onClick={() => { setMenuOpen(false); router.push("/game/super-cup"); }}><Icon name="star" size={26} /><span>Super Cup</span></button>}
           {hasCont && <button type="button" onClick={() => { setMenuOpen(false); router.push("/game/continental"); }}><Icon name="star" size={26} /><span>CAF Cup</span></button>}
           {hasEuro && <button type="button" onClick={() => { setMenuOpen(false); router.push("/game/europe"); }}><Icon name="star" size={26} /><span>Europe</span></button>}
           <button type="button" onClick={() => { setMenuOpen(false); router.push("/game/board"); }}><Icon name="flag" size={26} /><span>Board</span></button>
