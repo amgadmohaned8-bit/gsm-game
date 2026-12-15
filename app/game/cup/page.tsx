@@ -196,7 +196,10 @@ export default function CupPage() {
       setPlaying(result);
     } catch (err) {
       console.error("Cup match error:", err);
-      setError("The match could not start. Check your connection and try again.");
+      // a refusal from the server says why (too early, earlier round first); only a real
+      // network failure is a connection problem, so never blame the connection for both
+      const refusal = err instanceof Error && !(err instanceof TypeError) && err.message;
+      setError(refusal ? `The match could not start. ${refusal}` : "The match could not start. Check your connection and try again.");
     } finally {
       setSaving(false);
     }

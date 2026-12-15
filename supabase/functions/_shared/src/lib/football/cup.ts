@@ -373,9 +373,13 @@ async function alignKickoffs(client: SupabaseClient, rows: CupMatch[], first: Da
       .eq("id", match.id)
       .select("id");
     if (error || !wrote || wrote.length === 0) {
-      // the row keeps its old hour; the screens show the computed one either way
+      // The row keeps its old hour, and that stored hour is the one the server enforces:
+      // a tie never opens before it. So when the two disagree, show the later of them.
+      // Showing the computed hour let a tie look open an hour before the server would
+      // play it, and the refusal then arrived as "check your connection".
       if (typeof console !== "undefined") console.warn("cup: kickoff left as stored for tie", match.id);
-      out.push({ ...match, kickoff_at: want });
+      const stored = new Date(match.kickoff_at).getTime();
+      out.push({ ...match, kickoff_at: stored > new Date(want).getTime() ? match.kickoff_at : want });
       continue;
     }
     out.push({ ...match, kickoff_at: want });
