@@ -127,8 +127,16 @@ export default function FriendliesPage() {
         /* the base squad rating is shown */
       }
       await refresh(user.id, s, leagueId, contract.selected_club);
-      setLoading(false);
-    })();
+    })()
+      // a load that throws must still leave the loading screen: a page that stays on
+      // "Loading friendlies..." looks exactly like an empty page
+      .catch((err) => {
+        console.error("Friendlies load error:", err);
+        if (!cancelled) setError("The friendlies could not load. Reload the page and try again.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
     return () => {
       cancelled = true;
     };
