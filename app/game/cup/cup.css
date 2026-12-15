@@ -28,3 +28,8 @@
 @keyframes cp-float { 50% { transform: translateY(-5px); } }
 @media (max-width: 640px) { .cp-scroll { grid-auto-columns: minmax(78%, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .cp-win { animation: none; } }
+
+/* The one control on the bracket: start your own tie, while it is still to be played. */
+.cp-start { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 42px; padding: 8px 12px; border: 0; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--brass) 12%, transparent); color: var(--brass-hi); font: inherit; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+.cp-start:hover:not(:disabled), .cp-start:focus-visible:not(:disabled) { background: color-mix(in srgb, var(--brass) 26%, transparent); color: var(--chalk); outline: none; }
+.cp-start:disabled { color: var(--chalk-3); cursor: not-allowed; background: rgba(255, 255, 255, 0.03); }

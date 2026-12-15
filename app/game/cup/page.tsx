@@ -137,6 +137,18 @@ export default function CupPage() {
     };
   }, [router, refresh]);
 
+  // The bracket is read when the page opens. A tab left open across a result would keep
+  // showing the old card, so the page reads it again whenever it comes back to the screen.
+  useEffect(() => {
+    function again() {
+      const club = manager?.selected_club;
+      if (document.visibilityState !== "visible" || !userId || !season || !club) return;
+      void refresh(userId, season, club, first, manager?.room_id, manager?.selected_league || "premier-league").catch(() => undefined);
+    }
+    document.addEventListener("visibilitychange", again);
+    return () => document.removeEventListener("visibilitychange", again);
+  }, [userId, season, first, manager, refresh]);
+
   useEffect(() => {
     setNow(nowMs());
     const timer = setInterval(() => setNow(nowMs()), 1000);
@@ -397,7 +409,16 @@ export default function CupPage() {
                 </header>
 
                 {round.matches.length > 0
-                  ? round.matches.map((m) => <Tie key={m.id} match={m} myClub={myClub} />)
+                  ? round.matches.map((m) => (
+                      <Tie
+                        key={m.id}
+                        match={m}
+                        myClub={myClub}
+                        ready={ready}
+                        saving={saving}
+                        onStart={openSheet}
+                      />
+                    ))
                   : Array.from({ length: round.ties }, (_, i) => (
                       <div className="cp-tie is-tbd" key={i}>
                         <div className="cp-side"><span>To be decided</span></div>
@@ -461,9 +482,23 @@ export default function CupPage() {
   );
 }
 
-function Tie({ match, myClub }: { match: CupMatch; myClub: string }) {
+function Tie({
+  match,
+  myClub,
+  ready,
+  saving,
+  onStart,
+}: {
+  match: CupMatch;
+  myClub: string;
+  ready: boolean;
+  saving: boolean;
+  onStart: () => void;
+}) {
   const done = match.status === "completed";
   const mine = match.home_club === myClub || match.away_club === myClub;
+  // the only control on the bracket: your own tie, while it is still to be played
+  const playable = mine && !done;
 
   const side = (id: string, score: number | null, pens: number | null) => {
     const club = clubOf(id);
@@ -486,6 +521,11 @@ function Tie({ match, myClub }: { match: CupMatch; myClub: string }) {
     <div className={`cp-tie ${mine ? "is-mine" : ""}`}>
       {side(match.home_club, match.home_score, match.pens_home)}
       {side(match.away_club, match.away_score, match.pens_away)}
+      {playable && (
+        <button type="button" className="cp-start" disabled={!ready || saving} onClick={onStart}>
+          {saving ? "Starting..." : ready ? "Start match" : "Locked until kickoff"}
+        </button>
+      )}
     </div>
   );
 }
