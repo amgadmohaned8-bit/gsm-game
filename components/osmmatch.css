@@ -71,6 +71,10 @@
 
 /* ---- score strip ---- */
 .osm-score {
+  /* home on the left, away on the right, the way the rest of the game shows a
+     fixture: the numbers then read left to right in the same order as the clubs
+     and as the commentator says them */
+  direction: ltr;
   flex: 0 0 auto;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -83,13 +87,14 @@
   border: 1px solid rgba(232, 199, 122, 0.18);
 }
 .osm-side {
+  direction: rtl;
   display: grid;
   justify-items: center;
   gap: 3px;
   min-width: 0;
 }
 .osm-side.is-away {
-  direction: ltr;
+  direction: rtl;
 }
 .osm-crest {
   width: 34px;
@@ -128,7 +133,6 @@
 }
 .osm-nums {
   direction: ltr;
-  unicode-bidi: isolate;
   display: flex;
   align-items: baseline;
   gap: 6px;
@@ -293,7 +297,6 @@
 }
 .osm-feed-score {
   direction: ltr;
-  unicode-bidi: isolate;
   color: #e8c77a;
   font-variant-numeric: tabular-nums;
 }

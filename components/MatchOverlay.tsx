@@ -82,6 +82,9 @@ function bidi(text: string) {
   return text.replace(/[A-Za-z][A-Za-z0-9'’.&-]*(?:\s+[A-Za-z0-9][A-Za-z0-9'’.&-]*)*|\d+(?:[-–]\d+)?/g, (m) => `\u2066${m}\u2069`);
 }
 
+/** The OSM-style screen is finished but not switched on: he sees it before it goes live. */
+const OSM_ENTRY = false;
+
 /** How the manager wants matches to run (see the settings page). */
 const options = () => (typeof window === "undefined" ? null : readSettings());
 
@@ -403,7 +406,8 @@ export function Match({
   label,
 }: Props) {
   const [data, setData] = useState({ events, homeScore, awayScore });
-  /* the OSM-style screen, opened from the scoreboard; the broadcast screen stays underneath */
+  /* the OSM-style screen is built and in the repo, but its door stays shut until he
+     says he likes it: flip OSM_ENTRY to true to put the button back on the scoreboard */
   const [osm, setOsm] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
   const home = clubOf(homeClub);
@@ -690,7 +694,7 @@ export function Match({
   return (
     <div className={`fx-match bc-match mscr ${goalNow ? "is-goal" : ""} ${done ? "is-done" : ""}`} role="dialog" aria-modal="true" aria-label="Match">
       <div className="fx-match-bg" aria-hidden="true" />
-      {osm && (
+      {OSM_ENTRY && osm && (
         <OsmMatch
           homeClub={homeClub}
           awayClub={awayClub}
@@ -718,7 +722,9 @@ export function Match({
           <div className="msb-meta">
             <span className="msb-comp">{label ?? "Match"}</span>
             <span className={`msb-state${done ? " is-ft" : ""}`}><i aria-hidden="true" />{done ? "Full time" : "Live"}</span>
-          <button type="button" className="msb-osm" onClick={() => setOsm(true)}>OSM</button>
+          {OSM_ENTRY && (
+            <button type="button" className="msb-osm" onClick={() => setOsm(true)}>OSM</button>
+          )}
           </div>
 
           <div className="msb-main">

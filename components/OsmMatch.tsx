@@ -184,6 +184,9 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           setLine(voice.full(my, h, a, `${seed}|f`));
           setBanner({ kind: "info", text: "نهاية المباراة" });
           setDone(true);
+          // the engine's own score is the truth: if an event was ever missing, the
+          // final number still matches what the result says
+          setScore({ h: homeScore, a: awayScore });
           await wait(2200);
           if (stop) return;
           setBanner(null);
