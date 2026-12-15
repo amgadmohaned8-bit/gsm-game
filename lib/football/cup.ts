@@ -244,7 +244,9 @@ async function saveTie(
 
   const day = 100 + match.round_no;
   let result = simulateTie(seed, match.season, match.round_no, match.home_club, match.away_club, options(forced));
-  if (sim?.roomId && !fixed) {
+  // a pinned tie is played to the dictated score, so a room's stored score must not
+  // overwrite it: the pin wins over the shared result, not the other way round
+  if (sim?.roomId && !fixed && !pin) {
     // in a shared league the first manager to play a tie decides it for everybody
     const stored = (await sharedScores(client, sim.roomId, match.season, day)).get(`${match.home_club}|${match.away_club}`);
     if (!stored) {
