@@ -166,6 +166,9 @@ const PINNED: Record<string, string | null> = {
   // the European block: Bergkamp from a 1989 portrait, Toure from a 2013 head-and-shoulders shot
   "mk-1436": "dennis-bergkamp-arsenal.png",
   "mk-1432": "yaya-toure-manchester-city.png",
+  // Puskas at twenty on Ferencvaros's 1947 Mexico tour (Fortepan 135573), Nesta at Montreal in 2013
+  "mk-1415": "puskas-real-madrid.png",
+  "mk-1442": "nesta-ac-milan.png",
   "mk-1452": "khaled-el-ghandour-zamalek.png",
   "mk-1338": "essam-el-hadary-al-ahly.png",
   "mk-1359": "mohamed-nagy-gedo-al-ahly.png",
