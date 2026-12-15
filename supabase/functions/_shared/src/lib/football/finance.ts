@@ -96,7 +96,7 @@ export const tierProfiles: Record<ClubTier, TierProfile> = {
 };
 
 /** Every club starts with this much more than its tier says (euros). */
-export const openingBonusAll = 100_000_000;
+export const openingBonusAll = 103_000_000;
 
 /** Extra money for one club on top of the tier and the bonus for everybody (euros). Change a number here to change that club's budget. */
 export const openingExtra: Record<string, number> = {
