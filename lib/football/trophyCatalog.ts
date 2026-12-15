@@ -23,9 +23,9 @@ export type Kind = {
 };
 
 export const KINDS: Record<string, Kind> = {
-  league: { title: "League champion", note: "Finish first in the league", image: "/trophies/premier-league.png", rank: 1 },
-  league_cup: { title: "League Cup", note: "Win the knockout cup", image: "/trophies/league-cup.png", rank: 2 },
-  continental_cup: { title: "Cup winner", note: "Win the competition", image: "/trophies/league-cup.png", rank: 1 },
+  league: { title: "League champion", note: "Finish first in the league", image: "/trophies/fallback.png", rank: 1 },
+  league_cup: { title: "League Cup", note: "Win the knockout cup", image: "/trophies/fallback.png", rank: 2 },
+  continental_cup: { title: "Cup winner", note: "Win the competition", image: "/trophies/fallback.png", rank: 1 },
   objective: { title: "Board objective", note: "Reach the target the board set", image: "/trophies/board-objective.png", rank: 9, small: true },
   egypt_super_cup: { title: "Egypt Super Cup", note: "Win the Egyptian Super Cup", image: "/trophies/egypt-super-cup.png", rank: 5 },
 };
@@ -47,7 +47,7 @@ export const LEAGUE_KINDS: Record<string, string[]> = {
 
 /** A league can have its own picture and name for a kind. Anything not listed here uses the default in KINDS. */
 export const LEAGUE_OVERRIDES: Record<string, Record<string, { image?: string; title?: string }>> = {
-  "premier-league": { league_cup: { image: "/trophies/efl-cup.png", title: "League Cup" } },
+  "premier-league": { league: { image: "/trophies/premier-league.png" }, league_cup: { image: "/trophies/efl-cup.png", title: "League Cup" } },
   "caf-champions-league": { continental_cup: { image: "/trophies/caf-champions-league.png", title: "CAF Champions League" } },
   "caf-confederation-cup": { continental_cup: { image: "/trophies/caf-confederation-cup.png", title: "CAF Confederation Cup" } },
   "caf-super-cup": { continental_cup: { image: "/trophies/caf-super-cup.png", title: "CAF Super Cup" } },
@@ -72,7 +72,7 @@ export const LEAGUE_OVERRIDES: Record<string, Record<string, { image?: string; t
   },
 };
 
-const FALLBACK: Kind = { title: "Trophy", note: "A trophy for the cabinet", image: "/trophies/league-cup.png", rank: 5 };
+const FALLBACK: Kind = { title: "Trophy", note: "A trophy for the cabinet", image: "/trophies/fallback.png", rank: 5 };
 
 export function kindInfo(kind: string): Kind {
   return (
