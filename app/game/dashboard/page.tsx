@@ -410,11 +410,25 @@ export default function DashboardPage() {
             /* no continental row yet */
           }
 
-          // the Egyptian Super Cup enters the menu once the league's halfway point is played
+          // The Egyptian Super Cup enters the menu once the league's halfway point is played.
+          // In a room the competition belongs to the room, so the entry opens the room's own
+          // cup; a manager with no room opens his own. Either way there is one Super Cup.
           if (data.selected_league === "egyptian-premier-league") {
             try {
-              const cup = await egyptSuperSetup(supabase, authData.user.id, data.selected_club, (data as { room_id?: string | null }).room_id ?? null);
-              setHasSuper(!!cup);
+              const roomId = (data as { room_id?: string | null }).room_id ?? null;
+              if (roomId) {
+                const { data: roomCup } = await supabase
+                  .from("caf_competitions")
+                  .select("comp_id")
+                  .eq("room_id", roomId)
+                  .eq("comp_id", "egypt-super-cup")
+                  .eq("season", season)
+                  .maybeSingle();
+                setHasSuper(!!roomCup);
+              } else {
+                const cup = await egyptSuperSetup(supabase, authData.user.id, data.selected_club, null);
+                setHasSuper(!!cup);
+              }
             } catch {
               /* no Super Cup yet */
             }

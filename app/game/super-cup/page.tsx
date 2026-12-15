@@ -5,20 +5,44 @@
  * then the final, as two matches back to back when the league season is done.
  * The entry appears once the halfway point is played; until the season ends it
  * says it has not opened yet.
+ *
+ * In a room the competition belongs to the room (play-caf writes it, every
+ * member sees the same ties), so this screen reads the room's own rows. A
+ * manager with no room reads his own. There is only ever one Super Cup.
  */
 
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import DxBar from "@/components/DxBar";
+import TeamSheet from "@/components/TeamSheet";
+import MatchOverlay from "@/components/MatchOverlay";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { clubBlockStyle } from "@/lib/football/crestColors";
 import { leagueProgress, EGYPT_LEAGUE } from "@/lib/football/continental";
 import { leagueSeasonOver } from "@/lib/football/leagueGate";
+import { fetchShared, sharedRoundLabel, type SharedTie } from "@/lib/football/cafShared";
+import { activeSeason } from "@/lib/football/season";
+import { loadSim, withTimeout } from "@/lib/football/strength";
+import { squadOf } from "@/lib/football/squads";
 import "./supercup.css";
 
 type Tie = { home: string; away: string; label: string; mine: boolean; kickoff?: string };
 type View = { open: boolean; ties: Tie[]; myClub: string | null; season: string | null };
+
+type Room = {
+  roomId: string;
+  season: string;
+  myClub: string;
+  managerName: string | null;
+  seasonOver: boolean;
+  seeded: boolean;
+  status: string;
+  winner: string | null;
+  ties: SharedTie[];
+};
+
+type Result = { home_score: number; away_score: number; events?: unknown; pens_home: number | null; pens_away: number | null };
 
 const DEMO_TIES: Tie[] = [
   { home: "zamalek", away: "zed", label: "Semi-final", mine: true, kickoff: "20:00" },
@@ -32,6 +56,28 @@ export default function SuperCupPage() {
   const demo = process.env.NEXT_PUBLIC_SUPER_CUP_DEMO === "1" ? params.get("demo") : null;
   const [view, setView] = useState<View | null>(null);
   const [failed, setFailed] = useState(false);
+  const [room, setRoom] = useState<Room | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [sheet, setSheet] = useState<{ squad: ReturnType<typeof squadOf>; fitness: Record<string, number>; tie: SharedTie } | null>(null);
+  const [playing, setPlaying] = useState<{ tie: SharedTie; result: Result } | null>(null);
+
+  const loadRoom = useCallback(async (roomId: string, myClub: string, managerName: string | null) => {
+    const season = await activeSeason(supabase, (await supabase.auth.getUser()).data.user?.id ?? "", EGYPT_LEAGUE);
+    const shared = await fetchShared(supabase, roomId, "egypt-super-cup", season);
+    const played = await leagueProgress(supabase, (await supabase.auth.getUser()).data.user?.id ?? "", season, myClub);
+    setRoom({
+      roomId,
+      season,
+      myClub,
+      managerName,
+      seasonOver: leagueSeasonOver(played, EGYPT_LEAGUE),
+      seeded: shared.ties.length > 0,
+      status: shared.competition?.status ?? "open",
+      winner: shared.competition?.winner_club ?? null,
+      ties: shared.ties,
+    });
+  }, []);
 
   useEffect(() => {
     if (demo) {
@@ -46,10 +92,15 @@ export default function SuperCupPage() {
         if (!user) { router.replace("/"); return; }
         const { data: contract } = await supabase
           .from("manager_contracts")
-          .select("selected_club, selected_league, room_id")
+          .select("manager_name, selected_club, selected_league, room_id")
           .eq("user_id", user.id)
           .maybeSingle();
         if (!contract?.selected_club) { router.replace("/game/leagues"); return; }
+        // a room member's Super Cup is the room's: the same four clubs for everybody in it
+        if (contract.room_id) {
+          await loadRoom(contract.room_id, contract.selected_club, contract.manager_name ?? null);
+          return;
+        }
         const { data: setup } = await supabase
           .from("continental_seasons")
           .select("season, club_id, egypt")
@@ -75,21 +126,214 @@ export default function SuperCupPage() {
       }
     })();
     return () => { cancelled = true; };
-  }, [demo, router]);
+  }, [demo, router, loadRoom]);
 
   const byId = useMemo(() => new Map(clubs.map((c) => [c.id, c])), []);
+
+  /** the room's next tie for this club, if there is one */
+  const myTie = useMemo(() => {
+    if (!room) return null;
+    return room.ties.find((t) => t.status === "scheduled" && (t.home_club === room.myClub || t.away_club === room.myClub)) ?? null;
+  }, [room]);
+
+  const ask = useCallback(async (action: "ensure" | "play", roundNo?: number) => {
+    if (!room) return null;
+    const { data, error: fnError } = await supabase.functions.invoke("play-caf", {
+      body: { room_id: room.roomId, comp_id: "egypt-super-cup", season: room.season, action, round_no: roundNo },
+    });
+    if (fnError) {
+      let message = "The competition could not start.";
+      try { message = (await (fnError as { context: Response }).context.json()).error ?? message; } catch { /* keep the default */ }
+      throw new Error(message);
+    }
+    return data;
+  }, [room]);
+
+  const openCompetition = useCallback(async () => {
+    if (!room || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await ask("ensure");
+      await loadRoom(room.roomId, room.myClub, room.managerName);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not open the competition.");
+    } finally {
+      setBusy(false);
+    }
+  }, [ask, busy, loadRoom, room]);
+
+  const openSheet = useCallback(async () => {
+    if (!room || !myTie || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      let squad = squadOf(room.myClub);
+      let fitness: Record<string, number> = {};
+      try {
+        const { data: auth } = await supabase.auth.getUser();
+        const sim = await withTimeout(loadSim(supabase, {
+          userId: auth?.user?.id ?? "", clubId: room.myClub, roomId: room.roomId,
+          season: room.season, matchday: null, leagueId: EGYPT_LEAGUE, readOnly: true,
+        }), 8000);
+        squad = sim.squads?.[room.myClub] ?? squad;
+        fitness = sim.fitness ?? {};
+      } catch { /* the saved lineup is used */ }
+      setSheet({ squad, fitness, tie: myTie });
+    } finally {
+      setBusy(false);
+    }
+  }, [busy, myTie, room]);
+
+  const kickOff = useCallback(async () => {
+    if (!sheet || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const data = await ask("play", sheet.tie.round_no);
+      const result = (data?.results ?? {})[sheet.tie.id] as Result | undefined;
+      if (!result) throw new Error("The server did not return a result for this tie.");
+      setPlaying({ tie: sheet.tie, result });
+      setSheet(null);
+      if (room) await loadRoom(room.roomId, room.myClub, room.managerName);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The match could not start.");
+    } finally {
+      setBusy(false);
+    }
+  }, [ask, busy, loadRoom, room, sheet]);
 
   if (failed) {
     return (
       <main className="sc-wrap">
-        <p className="sc-sub">The Super Cup could not be loaded. Try again from the dashboard.</p>
+        <DxBar title="Super Cup" onBack={() => router.push("/game/dashboard")} />
+        <p className="sc-lock" role="alert">The Super Cup could not load. Check your connection and try again.</p>
       </main>
     );
   }
+
+  // ---------- the room's own competition ----------
+  if (room) {
+    const rounds = [0, 1];
+    const winnerClub = room.winner ? byId.get(room.winner)?.name ?? room.winner : null;
+    return (
+      <main className="sc-wrap">
+        <DxBar title="Super Cup" onBack={() => router.push("/game/dashboard")} season={room.season} />
+        <section className="sc-hero">
+          <span className="sc-eyebrow">Egyptian Super Cup</span>
+          <div className="sc-trophy-box">
+            <img className="sc-trophy" src="/trophies/egypt-super-cup.png" alt="The Egyptian Super Cup trophy" />
+          </div>
+          <div className="sc-floor" aria-hidden="true" />
+          <h1 className="sc-title">Super Cup</h1>
+          <p className="sc-sub">
+            The top four at the halfway point play 1v4 and 2v3, then the final. Two matches, back to back,
+            when the league season is done.
+          </p>
+          {winnerClub && <p className="sc-lock" role="status">Won by {winnerClub}.</p>}
+          {!winnerClub && !room.seasonOver && (
+            <p className="sc-lock" role="status">Not opened yet. The two matches are played when the league season ends.</p>
+          )}
+          {!winnerClub && room.seasonOver && !room.seeded && (
+            <p className="sc-lock" role="status">The four are seeded from the table as it stood at the halfway point.</p>
+          )}
+        </section>
+
+        {room.ties.length > 0 && (
+          <div className="sc-ties">
+            {rounds.map((roundNo) => {
+              const list = room.ties.filter((t) => t.round_no === roundNo);
+              if (!list.length) return null;
+              return list.map((t) => {
+                const done = t.status === "completed";
+                return (
+                  <div key={t.id} className={`sc-fixture${t.home_club === room.myClub || t.away_club === room.myClub ? " is-mine" : ""}`}>
+                    <div className="sc-fixture-band">
+                      <span>{sharedRoundLabel("egypt-super-cup", roundNo)}</span>
+                      <span>{room.season}</span>
+                    </div>
+                    <div className="sc-board">
+                      <div className={`sc-team${clubBlockStyle(t.home_club).accent ? " is-light" : ""}`} style={{ "--club": clubBlockStyle(t.home_club).color, "--accent": clubBlockStyle(t.home_club).accent ?? "transparent" } as CSSProperties}>
+                        {byId.get(t.home_club)?.logo ? <img className="sc-crest" src={byId.get(t.home_club)!.logo} alt="" /> : null}
+                        <span className="sc-team-name">{byId.get(t.home_club)?.name ?? t.home_club}</span>
+                      </div>
+                      <div className="sc-centre">
+                        <span className="sc-cup" aria-hidden="true"><img src="/trophies/egypt-super-cup.png" alt="" /></span>
+                        <span className="sc-kick-label">{done ? "Full time" : "Kick-off"}</span>
+                        <span className="sc-kick">
+                          {done
+                            ? `${t.home_score}-${t.away_score}${t.pens_home !== null ? ` (${t.pens_home}-${t.pens_away} pens)` : ""}`
+                            : t.kickoff_at ? new Date(t.kickoff_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "TBD"}
+                        </span>
+                      </div>
+                      <div className={`sc-team is-away${clubBlockStyle(t.away_club).accent ? " is-light" : ""}`} style={{ "--club": clubBlockStyle(t.away_club).color, "--accent": clubBlockStyle(t.away_club).accent ?? "transparent" } as CSSProperties}>
+                        {byId.get(t.away_club)?.logo ? <img className="sc-crest" src={byId.get(t.away_club)!.logo} alt="" /> : null}
+                        <span className="sc-team-name">{byId.get(t.away_club)?.name ?? t.away_club}</span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              });
+            })}
+          </div>
+        )}
+
+        <div className="sc-acts">
+          {myTie && room.seasonOver && (
+            <button type="button" className="sc-btn is-primary" disabled={busy} onClick={openSheet}>
+              {busy ? "Starting..." : "Start match"}
+            </button>
+          )}
+          {!room.seeded && (
+            <button type="button" className="sc-btn is-primary" disabled={busy} onClick={openCompetition}>
+              {busy ? "Checking the table..." : "Open the competition"}
+            </button>
+          )}
+          <button type="button" className="sc-btn" disabled={!myTie && !room.seasonOver} onClick={() => router.push("/game/tactics")}>Tactics</button>
+          <button type="button" className="sc-btn" disabled={!myTie && !room.seasonOver} onClick={() => router.push("/game/squad")}>Lineup</button>
+        </div>
+        {error && <p className="sc-lock" role="alert">{error}</p>}
+
+        {sheet && (
+          <TeamSheet
+            squad={sheet.squad}
+            fitness={sheet.fitness}
+            clubId={room.myClub}
+            userId={""}
+            day={{ key: room.roomId, season: room.season, matchday: sheet.tie.round_no }}
+            opponent={byId.get(sheet.tie.home_club === room.myClub ? sheet.tie.away_club : sheet.tie.home_club)?.name ?? "the opponent"}
+            onCancel={() => setSheet(null)}
+            onConfirm={() => { void kickOff(); }}
+          />
+        )}
+
+        {playing && (
+          <MatchOverlay
+            homeClub={playing.tie.home_club}
+            awayClub={playing.tie.away_club}
+            homeScore={playing.result.home_score}
+            awayScore={playing.result.away_score}
+            events={playing.result.events as never}
+            penalties={playing.result.pens_home !== null ? [playing.result.pens_home, playing.result.pens_away ?? 0] : null}
+            myClub={room.myClub}
+            label={`Egyptian Super Cup · ${sharedRoundLabel("egypt-super-cup", playing.tie.round_no)}`}
+            press={{ userId: "", season: room.season, matchday: playing.tie.round_no, kind: "cup", roomId: room.roomId, managerName: room.managerName }}
+            othersTitle={`Other matches, ${sharedRoundLabel("egypt-super-cup", playing.tie.round_no)}`}
+            others={[]}
+            closeLabel="Back to the Super Cup"
+            onClose={() => setPlaying(null)}
+          />
+        )}
+      </main>
+    );
+  }
+
+  // ---------- his own career's competition ----------
   if (!view) {
     return (
       <main className="sc-wrap">
-        <p className="sc-sub">Opening the Super Cup…</p>
+        <DxBar title="Super Cup" onBack={() => router.push("/game/dashboard")} />
+        <p className="sc-lock" role="status">Opening the Super Cup...</p>
       </main>
     );
   }
