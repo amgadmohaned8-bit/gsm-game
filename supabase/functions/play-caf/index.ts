@@ -101,13 +101,10 @@ async function handle(req: Request): Promise<Response> {
         if (rows.length < 4 || Math.min(...rows.map((r) => r.played)) < half) return reply(409, { error: "The first half of the season is not finished yet." });
         seeds = rows.slice(0, 4).map((r, i) => ({ club: r.club_id, source: "halfway" }));
         const pairs: [string, string][] = [[seeds[0].club, seeds[3].club], [seeds[1].club, seeds[2].club]];
-        // it happens at the halfway point, so the semis sit the day after the halfway
-        // matchday and the final the day after that: the calendar says when it is
-        const { data: halfFixture } = await admin.from("room_fixtures").select("kickoff_at").eq("room_id", roomId).eq("season", season).eq("matchday", half).limit(1).maybeSingle();
-        const base = halfFixture?.kickoff_at ? new Date(halfFixture.kickoff_at).getTime() : null;
-        const dayAfter = (n: number) => (base === null ? null : new Date(base + n * 86400000).toISOString());
+        // The halfway table sets the bracket, not the kickoff. Leave it TBD
+        // until the end-of-season block is actually scheduled.
         await admin.from("caf_entrants").upsert(seeds.map((s2, i) => ({ room_id: roomId, comp_id: compId, season, club_id: s2.club, manager_id: managerOf(s2.club), seed: i + 1, source: s2.source })), { onConflict: "room_id,comp_id,season,club_id", ignoreDuplicates: true });
-        await admin.from("caf_ties").upsert(pairs.map(([home, away], slot) => ({ room_id: roomId, comp_id: compId, season, round_no: 0, slot, home_club: home, away_club: away, kickoff_at: dayAfter(1), status: "scheduled" })), { onConflict: "room_id,comp_id,season,round_no,slot", ignoreDuplicates: true });
+        await admin.from("caf_ties").upsert(pairs.map(([home, away], slot) => ({ room_id: roomId, comp_id: compId, season, round_no: 0, slot, home_club: home, away_club: away, kickoff_at: null, status: "scheduled" })), { onConflict: "room_id,comp_id,season,round_no,slot", ignoreDuplicates: true });
       } else {
         // the two winners of last season's African cups, paired automatically
         const prev = placesSeason(season);
@@ -263,16 +260,9 @@ async function handle(req: Request): Promise<Response> {
     };
 
     if (compId === "egypt-super-cup") {
-      const { data: seasonFixtures } = await admin.from("room_fixtures").select("matchday").eq("room_id", roomId).eq("season", season);
-      const halfMatchday = Math.ceil(new Set((seasonFixtures ?? []).map((f) => f.matchday)).size / 2);
       if (roundDone(0) && !rowsNow.some((t) => t.round_no === 1)) {
         const semis = rowsNow.filter((t) => t.round_no === 0).sort((a, b) => a.slot - b.slot);
-        // the final is two days after the halfway matchday, so the whole thing sits in
-        // one short block at the middle of the season
-        const { data: firstLeg } = await admin.from("room_fixtures").select("kickoff_at").eq("room_id", roomId).eq("season", season).eq("matchday", halfMatchday).limit(1).maybeSingle();
-        const finalBase = firstLeg?.kickoff_at ? new Date(firstLeg.kickoff_at).getTime() : null;
-        const finalKickoff = finalBase === null ? null : new Date(finalBase + 2 * 86400000).toISOString();
-        await admin.from("caf_ties").upsert([{ room_id: roomId, comp_id: compId, season, round_no: 1, slot: 0, home_club: semis[0].winner, away_club: semis[1].winner, kickoff_at: finalKickoff, status: "scheduled" }], { onConflict: "room_id,comp_id,season,round_no,slot", ignoreDuplicates: true });
+        await admin.from("caf_ties").upsert([{ room_id: roomId, comp_id: compId, season, round_no: 1, slot: 0, home_club: semis[0].winner, away_club: semis[1].winner, kickoff_at: null, status: "scheduled" }], { onConflict: "room_id,comp_id,season,round_no,slot", ignoreDuplicates: true });
       }
       const final = rowsNow.find((t) => t.round_no === 1 && t.status === "completed");
       if (final?.winner) {
