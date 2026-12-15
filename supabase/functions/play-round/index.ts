@@ -63,7 +63,11 @@ async function handle(req: Request): Promise<Response> {
     !["cup", "euro", "cont"].includes(kind) ||
     !season ||
     !Number.isInteger(roundNo) ||
-    (kind === "cup" ? roundNo < 0 || roundNo > 4 : kind === "cont" && compId === "caf-super-cup" ? roundNo < 0 : roundNo < 1)
+    (kind === "cup"
+      ? roundNo < 0 || roundNo > 4
+      : kind === "cont" && (compId === "caf-super-cup" || compId === "egypt-super-cup")
+        ? roundNo < 0
+        : roundNo < 1)
   ) {
     return reply(400, { error: "Bad request." });
   }
