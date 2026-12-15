@@ -127,6 +127,8 @@
   min-width: 84px;
 }
 .osm-nums {
+  direction: ltr;
+  unicode-bidi: isolate;
   display: flex;
   align-items: baseline;
   gap: 6px;
@@ -290,6 +292,8 @@
   backdrop-filter: blur(4px);
 }
 .osm-feed-score {
+  direction: ltr;
+  unicode-bidi: isolate;
   color: #e8c77a;
   font-variant-numeric: tabular-nums;
 }

@@ -219,7 +219,7 @@ export class GoalScene {
   private dropInside() {
     const fromX = this.ball.x;
     const fromY = this.ball.y;
-    const toY = this.goalY + this.goalH * 0.97;
+    const toY = this.goalY + this.goalH * 0.84;
     const start = performance.now();
     const dur = 460;
     const step = () => {

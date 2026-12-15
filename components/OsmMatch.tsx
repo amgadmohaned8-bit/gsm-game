@@ -16,6 +16,7 @@ import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { egyptNamesAr } from "@/lib/football/egyptAr";
 import { commentatorFor, voiceOf } from "@/lib/football/commentators";
 import { matchKits } from "@/lib/football/kits";
+import { clubBlockColor } from "@/lib/football/crestColors";
 import { sfx, startCrowd, stopCrowd } from "@/lib/sound";
 import { GoalScene, type Shot } from "./osmgoal";
 import "./osmmatch.css";
@@ -327,7 +328,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
                 <b>{titleFor(row, teamName)}</b>
                 <small>{detailFor(row, teamName)}</small>
               </span>
-              <span className="osm-kit" style={{ background: row.team === "home" ? kits.home : kits.away }} aria-hidden="true" />
+              <span className="osm-kit" style={{ background: row.team === "home" ? clubBlockColor(homeClub) : clubBlockColor(awayClub) }} aria-hidden="true" />
             </li>
           ))}
         </ul>
