@@ -54,3 +54,13 @@
 .tc-sheet .mgr-empty { margin: 0; }
 
 @media (prefers-reduced-motion: reduce) { .tc-item { transition: none; } .tc-item:hover { transform: none; } }
+
+/* On a phone the shelf label goes above its row and the row wraps, so no trophy
+   name is ever cut off: the plate is the name, and half a name is worse than a
+   second line. */
+@media (max-width: 560px) {
+  .tc-shelf { grid-template-columns: 1fr; gap: 3px; padding: 5px 8px 6px; }
+  .tc-row { flex-wrap: wrap; justify-content: flex-start; overflow: visible; }
+  .tc-item { flex: 0 0 auto; }
+  .tc-plate { max-width: 128px; }
+}
