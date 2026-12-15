@@ -72,3 +72,32 @@ if (!authClient.__gsmMemo) {
 
   authClient.__gsmMemo = true;
 }
+
+/* Only the document that draws the game may hold the session.
+
+   The game is drawn inside the stage frame, and the document around the frame
+   used to boot the same page and the same client: two Supabase clients on one
+   origin, each auto-refreshing, both writing the same auth key in localStorage.
+   A near-simultaneous refresh makes one of them invalidate the other, and the
+   loser lands on the sign-in form - which is what a cold load after the tab has
+   sat in the background looks like.
+
+   So the document around the frame gives the session up before the frame loads.
+   It keeps a client for the public things the shell needs (the server clock),
+   but it never reads, refreshes, writes or answers for the session. */
+let stageHostSealed = false;
+
+export function sealStageHost() {
+  if (stageHostSealed) return;
+  stageHostSealed = true;
+  const auth = supabase.auth as unknown as Record<string, unknown>;
+  try {
+    void supabase.auth.stopAutoRefresh();
+  } catch {
+    /* nothing was running */
+  }
+  auth.getSession = async () => ({ data: { session: null }, error: null });
+  auth.getUser = async () => ({ data: { user: null }, error: null });
+  auth.onAuthStateChange = () => ({ data: { subscription: { unsubscribe() {} } } });
+  auth.signOut = async () => ({ error: null });
+}

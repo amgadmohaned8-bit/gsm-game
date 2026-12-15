@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { GAME_BACK, gameBackFallback } from "@/lib/gameBack";
 import { readViewMode } from "@/components/viewMode";
+import { sealStageHost } from "@/lib/supabase";
 
 
 // The game is designed as a 720-tall stage. A phone held sideways gets that stage at the
@@ -71,9 +72,13 @@ function pickLayout(): Layout {
   return { kind: "frame", w: box.w, h: box.h, scale: Math.min(vw / box.h, vh / box.w), rotate: true };
 }
 
+/** "boot" until this document knows which half of the stage it is. It starts
+    undecided so the server and the first client render agree, and neither
+    document draws the game until it knows. */
+type Mode = "boot" | "inside" | "stage";
+
 export default function StageFrame({ children }: { children: ReactNode }) {
-  const [inFrame, setInFrame] = useState(false);
-  const [active, setActive] = useState(false);
+  const [mode, setMode] = useState<Mode>("boot");
   const [layout, setLayout] = useState<Layout>({ kind: "native" });
   // the page the stage shows is the page the player is on, not the one he arrived on:
   // rotating mid-game must never drop him back where he started
@@ -94,7 +99,7 @@ export default function StageFrame({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (window.self !== window.top) {
-      setInFrame(true);
+      setMode("inside");
       return;
     }
     // never let a measurement problem cost the player the screen
@@ -102,6 +107,11 @@ export default function StageFrame({ children }: { children: ReactNode }) {
       let next: Layout;
       try { next = pickLayout(); } catch { next = { kind: "native" }; }
       const here = window.location.pathname + window.location.search + window.location.hash;
+      if (next.kind === "frame") {
+        // this document is only the stage: it gives up the session before the
+        // frame loads, so the page inside is the only one refreshing it
+        sealStageHost();
+      }
       if (currentKind.current !== next.kind) {
         if (next.kind === "frame") {
           if (frameHistory.current.at(-1) !== here) frameHistory.current.push(here);
@@ -114,9 +124,9 @@ export default function StageFrame({ children }: { children: ReactNode }) {
       }
       currentKind.current = next.kind;
       setLayout(next);
+      setMode(next.kind === "frame" ? "stage" : "inside");
     };
     measure();
-    setActive(true);
     // a rotation reports its new size a moment after the event on some phones, so
     // measure again once the browser has settled: the layout follows the phone
     let timers: number[] = [];
@@ -155,7 +165,7 @@ export default function StageFrame({ children }: { children: ReactNode }) {
   useEffect(() => { resizeCurrent.current(); }, [path]);
 
   useEffect(() => {
-    if (!active || inFrame || layout.kind !== "frame") return;
+    if (mode !== "stage") return;
     function onBack(event: Event) {
       const inner = frameRef.current?.contentWindow;
       if (!inner || !frameRoute()) return;
@@ -172,7 +182,7 @@ export default function StageFrame({ children }: { children: ReactNode }) {
     }
     window.addEventListener(GAME_BACK, onBack);
     return () => window.removeEventListener(GAME_BACK, onBack);
-  }, [active, inFrame, layout.kind]);
+  }, [mode]);
 
   // Keep the address current, but do not change the iframe src while it is mounted.
   // At rotation the measurement reads the inner route synchronously as well.
@@ -195,8 +205,16 @@ export default function StageFrame({ children }: { children: ReactNode }) {
     return () => window.clearInterval(id);
   }, [layout.kind, router]);
 
-  if (inFrame || !active || layout.kind === "native") return <>{children}</>;
+  // this document is the page inside the frame: it draws the game
+  if (mode === "inside") return <>{children}</>;
 
+  // undecided: the stage's own background, so nothing flashes white
+  if (mode === "boot") return <div className="gsm-boot" aria-hidden="true" />;
+
+  // a document that could not measure itself draws the game itself
+  if (layout.kind !== "frame") return <>{children}</>;
+
+  // the stage. The game itself is drawn inside the frame, never here.
   const pad = safeInsets();
   return (
     <div
