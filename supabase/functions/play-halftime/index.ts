@@ -6,6 +6,7 @@ import { replayFixture } from "../_shared/src/lib/football/matchday.ts";
 import { reviseSecondHalf } from "../_shared/src/lib/football/halftime.ts";
 import { currentLineup, loadSim } from "../_shared/src/lib/football/strength.ts";
 import { availableSquad } from "../_shared/src/lib/football/availability.ts";
+import { loadRoomDiscipline } from "../_shared/src/lib/football/discipline.ts";
 import { squadOf } from "../_shared/src/lib/football/squads.ts";
 import { allClubs } from "../_shared/src/lib/football/leagueClubs.ts";
 
@@ -67,6 +68,13 @@ async function handle(req: Request): Promise<Response> {
   const own = (k: string) => k.startsWith(`gsm-lineup:${user.id}:`) || k.startsWith(`gsm-tactic:${user.id}:`);
   for (const [k, v] of Object.entries(body.prefs ?? {})) if (own(k) && typeof v === "string" && v.length < 20000) store.set(k, v);
 
+  // A ban belongs to the manager whose player was sent off, not to whoever triggers the match:
+  // read every member's card log before anything asks who can play, and refuse rather than
+  // revise a half with a banned player on the pitch.
+  if (!(await loadRoomDiscipline(admin, contract.room_id ?? null))) {
+    return reply(500, { error: "Could not read the room's card log, so the half-time changes were not made." });
+  }
+
   const leagueKey = contract.room_id ?? user.id;
   const sim = await loadSim(asUser, { userId: user.id, clubId: myClub, roomId: contract.room_id ?? null, season: match.season, matchday: match.matchday, leagueId: contract.selected_league });
   const squad = sim.squads?.[myClub] ?? squadOf(myClub);
@@ -89,7 +97,9 @@ async function handle(req: Request): Promise<Response> {
     myClub,
     myEleven: eleven,
     mySquad: squad,
-    theirSquad: availableSquad(squadOf(opp), day.key, day.season, day.matchday),
+    // the opponent's real squad for this career, not the club's default roster: that one still
+    // lists players who have since been sold
+    theirSquad: availableSquad(sim.squads?.[opp] ?? squadOf(opp), day.key, day.season, day.matchday),
     clubName: { mine: nameOf(myClub), theirs: nameOf(opp) },
   });
 
