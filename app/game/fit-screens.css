@@ -209,3 +209,13 @@ html .gsm-teal > main:is(.fx, .st, .mt, .bk, .bd, .tr, .fn, .ct) > .mt-top::afte
   background: rgba(236, 228, 208, 0.07);
   pointer-events: none;
 }
+
+/* The cup cards carry their seat chips at 10.5px now, so the card itself gives the
+   room back: less padding above the badge, a tighter chip row and a shallower bar,
+   and the action bar stays on screen with the whole card visible. */
+html .gsm-teal > main.lg .lg-card { padding: 56px clamp(12px, 1.6vw, 18px) 12px; }
+html .gsm-teal > main.lg .lg-teams { margin-top: 6px; gap: 3px; }
+html .gsm-teal > main.lg .lg-seat { padding: 0 4px; line-height: 1.15; }
+html .gsm-teal > main.lg .lg-bar { padding-block: 8px; }
+html .gsm-teal > main.lg .lg-bar-pick strong { font-size: 20px; }
+html .gsm-teal > main.lg .lg-stage { padding-bottom: 4px; }
