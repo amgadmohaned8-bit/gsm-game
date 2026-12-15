@@ -162,6 +162,16 @@ export default function TacticsPage() {
         <div className="tk-grid">
           {/* left: the style and the board */}
           <div className="tk-col">
+            {/* the match this screen sets up comes first: below 1100px wide the right column is
+                pushed into a second grid row, which put the opponent off the first screen */}
+            {opponent && (
+              <section className="tk-card tk-next" aria-label="Next match">
+                <small>{oppComp ?? "League"}</small>
+                <strong>{oppClub?.name ?? opponent}</strong>
+                <em className="tk-tie">{oppComp ? "Your eleven and this tactic are what play in this tie." : "Your eleven and this tactic are what play in this match."}</em>
+              </section>
+            )}
+
             <section className="tk-card tk-stylecard" aria-label="Style of play">
               <header><small>Style of play</small><strong>{def.name}</strong><em>{def.desc}</em></header>
               <svg className="tk-board" viewBox="0 0 100 140" role="img" aria-label={`${def.name} on the pitch`} key={tactic.style}>
@@ -228,14 +238,6 @@ export default function TacticsPage() {
               </dl>
               {formation && <p className="tk-note">{formation}: {shape > 0 ? `suits ${def.name.toLowerCase()} (+${shape})` : shape < 0 ? `works against ${def.name.toLowerCase()} (${shape})` : "a neutral shape for this style"}</p>}
             </section>
-
-            {opponent && (
-              <section className="tk-card tk-next" aria-label="Next match">
-                <small>{oppComp ?? "League"}</small>
-                <strong>{oppClub?.name ?? opponent}</strong>
-                <em className="tk-tie">{oppComp ? "Your eleven and this tactic are what play in this tie." : "Your eleven and this tactic are what play in this match."}</em>
-              </section>
-            )}
 
             {oppClub && theirStyle && (
               <section className="tk-card tk-scout" aria-label="Next opponent">
