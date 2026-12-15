@@ -500,14 +500,15 @@ function Tie({
   const done = match.status === "completed";
   const mine = match.home_club === myClub || match.away_club === myClub;
 
-  // A tie another manager of the room has already played shows its stored result here too,
-  // but nothing is written: this manager's own row stays as it is until they play their copy.
-  const home = done ? match.home_score : detail?.home_score ?? null;
-  const away = done ? match.away_score : detail?.away_score ?? null;
-  const pensHome = done ? match.pens_home : detail?.pens_home ?? null;
-  const pensAway = done ? match.pens_away : detail?.pens_away ?? null;
-  const winner = done ? match.winner : detail?.winner ?? null;
+  // Only a completed row shows its score, and only the manager's own tie carries a control:
+  // a manager never gets a button on somebody else's tie.
+  const home = done ? match.home_score : null;
+  const away = done ? match.away_score : null;
+  const pensHome = done ? match.pens_home : null;
+  const pensAway = done ? match.pens_away : null;
+  const winner = done ? match.winner : null;
   const shown = home !== null && away !== null;
+  const watchable = !!detail && mine;
 
   const side = (id: string, score: number | null, pens: number | null) => {
     const club = clubOf(id);
@@ -530,7 +531,7 @@ function Tie({
     <div className={`cp-tie ${mine ? "is-mine" : ""}`}>
       {side(match.home_club, home, pensHome)}
       {side(match.away_club, away, pensAway)}
-      {detail && (
+      {watchable && detail && (
         <button type="button" className="cp-watch" onClick={() => onWatch(detail)}>
           <Icon name="play" size={12} />
           <span>Watch the match</span>
