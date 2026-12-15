@@ -76,7 +76,9 @@ export function egyptStudioScript(opts: { home: Club; away: Club; myClub: string
     m(cup
       ? pick(["مساء الخير يا جماهير الكورة المصرية، من استوديو كأس مصر ومعانا ماتش النهاردة!", "أهلاً بيكم في استوديو كأس مصر.. الجمهور جاهز والملعب مولّع!"], seed + "a")
       : pick(["مساء الخير يا جماهير الكورة المصرية، من استوديو الدوري المصري ومعانا ماتش النهاردة!", "أهلاً بيكم في استوديو الدوري المصري.. الجمهور جاهز والملعب مولّع!"], seed + "a")),
-    m(`${label}: ${home.name} ضد ${away.name}${home.stadium ? ` على ستاد ${home.stadium}` : ""}.`),
+    // the cup label is English ("Egypt Cup · Quarter-finals") and reads badly inside an Arabic
+    // line: the round is named in Arabic here, and the label stays on the studio screen
+    m(`${cup ? "كأس مصر" : label}: ${home.name} ضد ${away.name}${home.stadium ? ` على ستاد ${home.stadium}` : ""}.`),
     f(gap <= 2
       ? `بصراحة الفريقين متقاربين جداً، ${hr} قصاد ${ar} في التقييم، يعني أي غلطة صغيرة ممكن تحسم الماتش.`
       : `${strong.name} الأفضل على الورق، ${Math.max(hr, ar)} قصاد ${Math.min(hr, ar)}.. بس ${cup ? "في الكأس مفيش ماتش ساهل" : `${weak.name} في الدوري ده بيعرف يقلب الموازين`}.`),
