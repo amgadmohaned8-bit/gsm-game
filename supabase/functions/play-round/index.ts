@@ -2,7 +2,7 @@
 // Supabase Edge Function: plays a round of the league cup, the European cups or the CAF cups on the SERVER.
 // Before deploying run: node scripts/build-edge.mjs
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
-import { playCupRound, fetchCup } from "../_shared/src/lib/football/cup.ts";
+import { playCupRound, fetchCup, type CupPin } from "../_shared/src/lib/football/cup.ts";
 import { playEuroRound, fetchEuro } from "../_shared/src/lib/football/europe.ts";
 import { playContRound, fetchCont } from "../_shared/src/lib/football/continental.ts";
 import { leagueRounds } from "../_shared/src/lib/football/leagueGate.ts";
@@ -137,6 +137,28 @@ async function handle(req: Request): Promise<Response> {
   const round = rows.filter((m) => m.round_no === roundNo);
   if (!round.length) return reply(404, { error: "No such round." });
 
+  // A dictated result for a one-off replay. Only cup ties can be pinned, only the tie ids
+  // in this round are read, and the table has no policy for players: a client cannot write
+  // one or see one. No row, no pin.
+  let pins: Map<string, CupPin> | undefined;
+  if (kind === "cup") {
+    const ids = round.filter((m) => m.status === "scheduled").map((m) => String(m.id));
+    if (ids.length) {
+      const { data: pinRows } = await admin
+        .from("cup_result_pins")
+        .select("match_id, home_score, away_score, pens_home, pens_away, winner")
+        .in("match_id", ids);
+      if (pinRows && pinRows.length) {
+        pins = new Map(
+          pinRows.map((r) => [
+            String(r.match_id),
+            { home: Number(r.home_score), away: Number(r.away_score), pens_home: r.pens_home === null ? null : Number(r.pens_home), pens_away: r.pens_away === null ? null : Number(r.pens_away), winner: String(r.winner) },
+          ]),
+        );
+      }
+    }
+  }
+
   const mine = round.find((m) => m.home_club === myClub || m.away_club === myClub) ?? null;
   // Cup rounds must also advance when the manager's club did not enter that round.
   if (!mine && kind !== "cup") {
@@ -236,7 +258,7 @@ async function handle(req: Request): Promise<Response> {
 
   const played =
     kind === "cup"
-      ? await playCupRound(admin, rows, roundNo, myClub, contract.room_id ?? user.id, sim)
+      ? await playCupRound(admin, rows, roundNo, myClub, contract.room_id ?? user.id, sim, undefined, pins)
       : kind === "euro"
         ? await playEuroRound(admin, rows, roundNo, myClub, user.id, sim)
         : await playContRound(admin, rows, roundNo, myClub, user.id, sim);

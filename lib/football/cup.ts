@@ -225,15 +225,20 @@ export function tieSimOptions(
   };
 }
 
+export type CupPin = { home: number; away: number; pens_home: number | null; pens_away: number | null; winner: string };
+
 async function saveTie(
   client: SupabaseClient,
   match: CupMatch,
   seed: string,
   playedAt: string,
   sim?: SimContext,
-  fixed?: { home: number; away: number }
+  fixed?: { home: number; away: number },
+  /** a result dictated for this one tie: the match is played to that score */
+  pin?: CupPin
 ) {
   const options = (fixed?: SimOptions["fixed"]): SimOptions => tieSimOptions(match, sim, fixed);
+  if (pin) fixed = { home: pin.home, away: pin.away };
 
   const day = 100 + match.round_no;
   let result = simulateTie(seed, match.season, match.round_no, match.home_club, match.away_club, options(fixed));
@@ -246,6 +251,16 @@ async function saveTie(
       if (again && (again.home !== result.home_score || again.away !== result.away_score)) result = simulateTie(seed, match.season, match.round_no, match.home_club, match.away_club, options(again));
     } else if (stored.home !== result.home_score || stored.away !== result.away_score) {
       result = simulateTie(seed, match.season, match.round_no, match.home_club, match.away_club, options(stored));
+    }
+  }
+
+  if (pin) {
+    // the score is already the dictated one; the shoot-out is dictated too, so the tally
+    // and the line that reports it are set here rather than left to the seeded roll
+    result = { ...result, pens_home: pin.pens_home, pens_away: pin.pens_away, winner: pin.winner };
+    if (pin.pens_home !== null && pin.pens_away !== null) {
+      const line = `Level after 90 minutes. ${nameOf(pin.winner)} win ${Math.max(pin.pens_home, pin.pens_away)}-${Math.min(pin.pens_home, pin.pens_away)} on penalties.`;
+      result = { ...result, events: result.events.map((e) => (e.type === "whistle" && e.text.includes("on penalties") ? { ...e, text: line } : e)) };
     }
   }
 
@@ -287,7 +302,9 @@ export async function playCupRound(
   seed: string,
   sim?: SimContext,
   /** scores the server already decided and saved (match id -> score): shown here, nothing is rolled or written */
-  authority?: { scores: Map<string, { home: number; away: number }>; results?: Map<string, Omit<CupResult, "winner"> & { winner: string | null }>; playedAt: string }
+  authority?: { scores: Map<string, { home: number; away: number }>; results?: Map<string, Omit<CupResult, "winner"> & { winner: string | null }>; playedAt: string },
+  /** dictated results by tie id, from cup_result_pins: only these ties are pinned */
+  pins?: Map<string, CupPin>
 ): Promise<PlayedCupRound> {
   const ties = all.filter((m) => m.round_no === roundNo && m.status === "scheduled");
   const playedAt = authority?.playedAt ?? new Date().toISOString();
@@ -299,7 +316,7 @@ export async function playCupRound(
       const entry = exact?.winner ? {
         match: { ...match, home_score: exact.home_score, away_score: exact.away_score, pens_home: exact.pens_home, pens_away: exact.pens_away, winner: exact.winner, status: "completed" as const, played_at: playedAt },
         result: { ...exact, winner: exact.winner },
-      } : await saveTie(client, match, seed, playedAt, sim, authority?.scores.get(match.id));
+      } : await saveTie(client, match, seed, playedAt, sim, authority?.scores.get(match.id), pins?.get(match.id));
       if (match.home_club === myClub || match.away_club === myClub) out.mine = entry;
       else out.others.push(entry);
     })
