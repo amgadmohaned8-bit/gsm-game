@@ -207,6 +207,31 @@ export default function CupPage() {
       const sim = await loadSim(supabase, { userId, clubId: myClub, roomId: manager?.room_id, season, matchday: null, leagueId: manager?.selected_league });
       const served = await withTimeout(playRoundOnServer(supabase, "cup", season, next.round_no, null, ownPrefs(userId)), 25000);
       const result = await playCupRound(supabase, rows, next.round_no, myClub, manager?.room_id ?? userId, sim, served ?? undefined);
+      // The phone does not know the pins a tie may be played to, so a shoot-out it rolls itself
+      // is not the stored one. Read the round back and show what the server saved, never the
+      // device's own version: the screen and the row have to agree.
+      try {
+        const fresh = await settleCup(supabase, userId, season, myClub, first, nowMs(), manager?.room_id ?? userId, sim, manager?.selected_league || "premier-league");
+        setRows(fresh);
+        if (result.mine) {
+          const stored = fresh.find((m) => m.id === result.mine!.match.id);
+          if (stored && stored.status === "completed") {
+            result.mine = {
+              match: stored,
+              result: {
+                ...result.mine.result,
+                home_score: stored.home_score ?? result.mine.result.home_score,
+                away_score: stored.away_score ?? result.mine.result.away_score,
+                pens_home: stored.pens_home,
+                pens_away: stored.pens_away,
+                winner: stored.winner ?? result.mine.result.winner,
+              },
+            };
+          }
+        }
+      } catch {
+        /* the bracket refreshes when the match closes */
+      }
       setPlaying(result);
     } catch (err) {
       console.error("Cup match error:", err);
