@@ -60,3 +60,14 @@
 @keyframes ac-wobble { 50% { transform: rotate(8deg) scale(1.1); } }
 @media (max-width: 520px) { .ac-hero { padding: 16px; } .ac-badge { width: 88px; height: 88px; } .ac-badge b { font-size: 36px; } .ac-grid { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .ac-card, .ac-badge, .ac-new, .ac-medal span { animation: none !important; } }
+
+/* A list of five hundred achievements scrolls as a list, inside the stage: the
+   hero, the level and the filters stay put, and the cards scroll under them. */
+html .gsm-teal > main.ac { height: 100svh; min-height: 0; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+html .gsm-teal > main.ac > .ac-wrap { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px 0 12px; gap: 10px; }
+html .gsm-teal > main.ac .ac-hero { padding: 12px 16px; }
+html .gsm-teal > main.ac .ac-title h1 { font-size: clamp(24px, 3.4vw, 34px); }
+html .gsm-teal > main.ac .ac-title p { font-size: 12px; }
+html .gsm-teal > main.ac .ac-badge { width: 74px; height: 74px; }
+html .gsm-teal > main.ac .ac-badge b { font-size: 30px; }
+html .gsm-teal > main.ac .ac-bar { height: 14px; }
