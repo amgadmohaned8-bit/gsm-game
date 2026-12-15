@@ -297,6 +297,11 @@ type Lineup = { formation: FormationName; players: PitchPlayer[] };
 const toPitchPlayer = (p: Player): PitchPlayer => ({ id: p.id, name: p.name, number: p.number, role: roleOf(p), rating: p.rating });
 
 /** the club's best eleven, the same on the server and in the browser */
+/** the men on the pitch who can take a kick, best first: keepers do not take one before the ten */
+function takers(lineup: Lineup): string[] {
+  return lineup.players.filter((p) => p.role !== "GK").sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0)).map((p) => p.name);
+}
+
 function bestLineup(clubId: string): Lineup {
   const formation: FormationName = "4-3-3";
   return { formation, players: bestEleven(squadOf(clubId), formation).map(toPitchPlayer) };
@@ -710,6 +715,8 @@ export function Match({
                 <Shootout
                   homeClub={homeClub}
                   awayClub={awayClub}
+                  homeTakers={takers(lineups.home)}
+                  awayTakers={takers(lineups.away)}
                   homeName={homeName}
                   awayName={awayName}
                   homeColor={kits.home}

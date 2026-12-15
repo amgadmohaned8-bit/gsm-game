@@ -21,6 +21,11 @@ type Props = {
   /** the taker the manager picked for his own club */
   myClub?: string;
   myTaker?: string | null;
+  /** the men who actually played, in kick order: the shoot-out must never name a
+      player from the club's default roster, which still holds everyone who has since
+      been sold */
+  homeTakers?: string[];
+  awayTakers?: string[];
   lines: {
     build: (team: string, seed: string) => string;
     goal: (team: string, h: number, a: number, mine: boolean | null, seed: string, who: string) => string;
@@ -31,12 +36,16 @@ type Props = {
 };
 
 /** a deterministic list of kicks that always ends on exactly the stored tally */
-export function buildKicks(a: Pick<Props, "homeClub" | "awayClub" | "seed" | "penalties" | "myClub" | "myTaker">): Kick[] {
+export function buildKicks(a: Pick<Props, "homeClub" | "awayClub" | "seed" | "penalties" | "myClub" | "myTaker" | "homeTakers" | "awayTakers">): Kick[] {
   const [h, aw] = a.penalties;
   const rounds = Math.max(5, h, aw);
-  const order = (club: string, side: string) => {
-    const list = (squads[club] ?? []).filter((p) => p.position !== "GK").sort((x, y) => y.rating - x.rating);
-    const names = list.map((p) => p.name);
+  const order = (club: string, side: string, played?: string[]) => {
+    // the eleven that played comes first: the club's default roster still lists players
+    // who have since been sold, and a shoot-out must never hand the kicks to them
+    const fromPitch = (played ?? []).filter((n) => !!n);
+    const names = fromPitch.length
+      ? [...fromPitch]
+      : (squads[club] ?? []).filter((p) => p.position !== "GK").sort((x, y) => y.rating - x.rating).map((p) => p.name);
     if (a.myClub === club && a.myTaker) {
       const i = names.indexOf(a.myTaker);
       if (i > 0) names.unshift(...names.splice(i, 1));
@@ -52,8 +61,8 @@ export function buildKicks(a: Pick<Props, "homeClub" | "awayClub" | "seed" | "pe
   };
   const hs = spread(h, "h");
   const as = spread(aw, "a");
-  const hn = order(a.homeClub, "home");
-  const an = order(a.awayClub, "away");
+  const hn = order(a.homeClub, "home", a.homeTakers);
+  const an = order(a.awayClub, "away", a.awayTakers);
   const out: Kick[] = [];
   for (let i = 0; i < rounds; i++) {
     out.push({ team: "home", scored: hs[i], save: !hs[i] && pick([true, true, false], `${a.seed}|hs${i}`), taker: hn[i % hn.length] });
