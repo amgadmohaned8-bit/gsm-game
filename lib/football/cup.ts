@@ -238,10 +238,12 @@ async function saveTie(
   pin?: CupPin
 ) {
   const options = (fixed?: SimOptions["fixed"]): SimOptions => tieSimOptions(match, sim, fixed);
-  if (pin) fixed = { home: pin.home, away: pin.away };
+  // a pin forces the score the match is played to, and the tie is still written: the write
+  // below is skipped only for a score the server has already saved (the authority path)
+  const forced: SimOptions["fixed"] = pin ? { home: pin.home, away: pin.away } : fixed;
 
   const day = 100 + match.round_no;
-  let result = simulateTie(seed, match.season, match.round_no, match.home_club, match.away_club, options(fixed));
+  let result = simulateTie(seed, match.season, match.round_no, match.home_club, match.away_club, options(forced));
   if (sim?.roomId && !fixed) {
     // in a shared league the first manager to play a tie decides it for everybody
     const stored = (await sharedScores(client, sim.roomId, match.season, day)).get(`${match.home_club}|${match.away_club}`);
