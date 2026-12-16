@@ -471,6 +471,9 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           await wait(400);
           if (stop) return;
           setMoment(true);
+          // the net and the ball are mounted by the live row: without it the shot
+          // has no stage to play on and the goal arrives with no scene at all
+          setLiveRow(row);
           sfx("kick");
           await shootNow(row, shot, true, () => {
             mark(setLanded, row.id);
