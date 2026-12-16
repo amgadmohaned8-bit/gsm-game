@@ -716,7 +716,8 @@
   .osm-nums { font-size: 28px; }
   .osm-clock i { width: 84px; }
 
-  .osm-feed { width: min(100%, 760px); margin: 0 auto 198px; }
+  /* the scrollport ends above the commentator: no card can sit under his bubble */
+  .osm-feed { width: min(100%, 760px); margin: 0 auto 300px; }
   .osm-row { padding: 4px 0; }
   .osm-card { min-height: 68px; }
   .osm-card .osm-face { width: 48px; height: 64px; }
@@ -769,7 +770,7 @@
   .osm-comp { font-size: 9.5px; }
   .osm-statsbtn { padding: 4px 9px; font-size: 9.5px; }
 
-  .osm-feed { width: min(100% - 20px, 620px); margin: 0 auto 78px; }
+  .osm-feed { width: min(100% - 20px, 620px); margin: 0 auto 196px; }
   .osm-row { padding: 3px 0; }
   .osm-card { min-height: 48px; }
   .osm-card .osm-face { width: 34px; height: 46px; }
