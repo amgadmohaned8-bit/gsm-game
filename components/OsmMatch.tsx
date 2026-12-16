@@ -388,7 +388,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
                 const after = buildRows(revised.events).filter((r) => r.minute > 45);
                 rowsRef.current = rowsRef.current.slice(0, i + 1).concat(after);
                 finalScore.current = { h: revised.home_score, a: revised.away_score };
-                setLine("The manager changed the approach for the second half.");
+                setLine("المدرب غيّر الأسلوب للشوط التاني!");
                 await wait(1000);
                 if (stop) return;
               } catch {
@@ -396,7 +396,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
               }
             }
           }
-          setLine("Second half under way.");
+          setLine("بداية الشوط التاني.. يلا بينا!");
           await wait(700);
           continue;
         }
@@ -432,7 +432,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
         }
 
         if (row.kind === "sub") {
-          setLine(`Substitution for ${teamName(row.team)}${row.player ? `: ${row.player} comes off` : ""}.`);
+          setLine(`تبديل في صفوف ${teamAr(row.team)}${row.player ? `: ${row.player} خارج الملعب` : ""}.`);
           await wait(800);
           if (stop) return;
           continue;
@@ -468,7 +468,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           setBanner(row.kind === "void" ? { kind: "info", text: "GOAL RULED OUT" } : null);
           setLine(
             row.kind === "void"
-              ? `VAR rules the goal out. No goal for ${teamName(row.team)}.`
+              ? `الفار بيلغي الهدف! مفيش جون لـ${teamAr(row.team)}.`
               : row.pen
                 ? voice.penGoal(teamAr(row.team), h, a, row.team === "home" ? myIsHome : !myIsHome, `${seed}|${row.id}|g`, { player: row.player })
                 : voice.goal(teamAr(row.team), h, a, row.team === "home" ? myIsHome : !myIsHome, row.minute, `${seed}|${row.id}|g`, { player: row.player, assist: row.assist })
