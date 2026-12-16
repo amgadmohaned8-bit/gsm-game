@@ -347,9 +347,12 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
     const run = async () => {
       startCrowd();
       sfx("whistle");
+      setFigure(true);
       setLine(voice.kickoff(homeName, awayName, `${seed}|k`));
-      await wait(1200);
+      await wait(2600);
       if (stop) return;
+      setFigure(false);
+      setLine("");
 
       let h = 0;
       let a = 0;
@@ -374,9 +377,12 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
 
         if (row.kind === "half") {
           sfx("whistle");
+          setFigure(true);
           setLine(voice.half(h, a, `${seed}|h`));
-          await wait(1100);
+          await wait(1800);
           if (stop) return;
+          setFigure(false);
+          setLine("");
           // the manager's own match: he says how the second half is played
           if (halftime && myInvolved && !changed.current) {
             changed.current = true;
@@ -459,9 +465,12 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           // he speaks first: the ball does not move until he has called the attack
           await wait(4000);
           if (stop) return;
-          // the ball is away: the whole block leaves the screen
+          // the ball is away: the whole block leaves the screen first, and only then
+          // does the ball move, with a beat in between so the lead is visible
           setFigure(false);
           setLine("");
+          await wait(400);
+          if (stop) return;
           setMoment(true);
           sfx("kick");
           await shootNow(row, shot, true, () => {
@@ -502,9 +511,12 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           // he speaks first: the ball does not move until he has called the attack
           await wait(4000);
           if (stop) return;
-          // the ball is away: the whole block leaves the screen
+          // the ball is away: the whole block leaves the screen first, and only then
+          // does the ball move, with a beat in between so the lead is visible
           setFigure(false);
           setLine("");
+          await wait(400);
+          if (stop) return;
           sfx("kick");
           // a miss travels exactly like a goal, at the same pace
           await shootNow(row, shot, true);
