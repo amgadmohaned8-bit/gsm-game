@@ -203,12 +203,15 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           const aim = Math.max(-1, Math.min(1, shot.aim));
           // the mouth is the half of the goal that faces the middle of the row
           const hitX = goalLeft + gw * (home ? 0.46 + aim * 0.06 : 0.54 - aim * 0.06);
-          const hitY = goalTop + (gr.height || H * 0.7) * (0.5 - Math.min(1, shot.height) * 0.2);
+          const gh = gr.height || H * 0.7;
+          const hitY = goalTop + gh * (0.5 - Math.min(1, shot.height) * 0.2);
+          // a miss ends on the crossbar: the same line as a goal, until the very last moment
+          const barY = goalTop + gh * 0.03;
+          const away = home ? 1 : -1;
+          // a miss is aimed at the bar, so the ball never sinks into the net on the way up
+          const aimY = shot.goal ? hitY : barY + gh * 0.045;
           const startX = home ? W * 1.06 : -W * 0.06;
-          const startY = hitY + H * 0.1;
-          // a miss ends on the ground in front of the mouth instead of in the net
-          const groundY = H * 0.95;
-          const frontX = hitX + (home ? 1 : -1) * gw * 0.18;
+          const startY = aimY + H * 0.1;
           const at = (x: number, y: number, sc: number) => `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${sc})`;
 
           s.ball.getAnimations().forEach((a) => a.cancel());
@@ -218,30 +221,51 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
 
           const dur = (slow ? 2600 : 1300) * (reduced ? 0.35 : 1);
           const midX = startX + (hitX - startX) * 0.52;
-          const midY = startY - (startY - hitY) * 0.62;
+          const midY = startY - (startY - aimY) * 0.62;
           // the goal's path, frame for frame
           const path = [
             { transform: at(startX, startY, 0.55), opacity: 0 },
-            { transform: at(startX + (hitX - startX) * 0.18, startY - (startY - hitY) * 0.12, 0.66), opacity: 1, offset: 0.16 },
+            { transform: at(startX + (hitX - startX) * 0.18, startY - (startY - aimY) * 0.12, 0.66), opacity: 1, offset: 0.16 },
             { transform: at(midX, midY, 0.82), opacity: 1, offset: 0.52 },
-            { transform: at(hitX, hitY, 1), opacity: 1, offset: shot.goal ? 0.96 : 0.9 },
+            { transform: at(hitX, aimY, 1), opacity: 1, offset: shot.goal ? 0.96 : 0.9 },
           ];
           const flight = s.ball.animate(
             shot.goal
               ? [...path, { transform: at(hitX, hitY + 3, 1), opacity: 1 }]
               : [
                   ...path,
-                  { transform: at(frontX, groundY, 0.92), opacity: 1, offset: 0.98 },
-                  { transform: at(frontX, groundY - 7, 0.9), opacity: 1 },
+                  // the ball meets the bar and stays on it long enough to be seen
+                  { transform: at(hitX, barY, 1), opacity: 1, offset: 0.93 },
+                  { transform: at(hitX, barY, 1), opacity: 1 },
                 ],
             { duration: dur, easing: "cubic-bezier(.36,.05,.28,1)", fill: "forwards" },
           );
 
           flight.finished
             .then(() => {
+              // the bar rings when a shot comes off it, and the ball falls away from the bar
+              if (!shot.goal) {
+                s.net.animate(
+                  [
+                    { transform: "translate(0px, 0px)" },
+                    { transform: "translate(2px, -2px)", offset: 0.28 },
+                    { transform: "translate(-1px, 1px)", offset: 0.62 },
+                    { transform: "translate(0px, 0px)" },
+                  ],
+                  { duration: (slow ? 620 : 420) * (reduced ? 0.4 : 1), easing: "cubic-bezier(.32,.7,.42,1)" },
+                );
+                const bounce = s.ball.animate(
+                  [
+                    { transform: at(hitX, barY, 1), opacity: 1 },
+                    { transform: at(hitX + away * gw * 0.1, barY - gh * 0.16, 1.06), opacity: 1, offset: 0.55 },
+                    { transform: at(hitX + away * gw * 0.22, barY - gh * 0.34, 1.12), opacity: 0 },
+                  ],
+                  { duration: (slow ? 560 : 420) * (reduced ? 0.4 : 1), easing: "cubic-bezier(.42,.02,.72,.62)", fill: "forwards" },
+                );
+                return bounce.finished.then(() => resolve()).catch(() => resolve());
+              }
               // the score changes when the ball is in the net, not before
               if (shot.goal) onLand?.();
-              if (!shot.goal) return resolve();
               const px = `${((hitX / W) * 100).toFixed(1)}%`;
               const py = `${((hitY / H) * 100).toFixed(1)}%`;
               s.spark.style.left = px;

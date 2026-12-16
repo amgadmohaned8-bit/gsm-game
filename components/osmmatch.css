@@ -186,7 +186,9 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 0 0 14px;
+  /* the commentator's band is reserved: the scrollport ends above him, so no card can sit under the bubble */
+  padding: 0;
+  margin-bottom: 224px;
   position: relative;
   scrollbar-width: none;
 }
