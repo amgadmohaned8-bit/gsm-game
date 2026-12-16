@@ -97,7 +97,7 @@
   padding-bottom: clamp(6px, 2vw, 14px);
 }
 .mtm-avatar {
-  width: clamp(46px, 15vw, 74px); height: clamp(46px, 15vw, 74px);
+  width: clamp(56px, 19vw, 92px); height: clamp(56px, 19vw, 92px);
   border-radius: 50%; display: grid; place-items: center; overflow: hidden;
   background: var(--chip); border: 1px solid var(--line);
 }
@@ -290,7 +290,7 @@
   .mtm-top-r button { font-size: 10px; }
   .mtm-slot.is-active { justify-content: flex-start; }
   /* the stage is bigger, so the pieces scale with it (the reference proportions) */
-  .mtm-avatar { width: 96px; height: 96px; }
+  .mtm-avatar { width: 108px; height: 108px; }
   .mtm-avatar b { font-size: 24px; }
   .mtm-tools button { width: 34px; height: 34px; }
   .mtm-mark { width: 28px; height: 28px; }
