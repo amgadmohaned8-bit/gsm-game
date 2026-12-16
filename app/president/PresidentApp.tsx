@@ -39,18 +39,7 @@ import {
   type PresidentRoom,
   type PresidentState,
 } from "@/lib/football/fifa";
-import {
-  banEndDay,
-  banEndLabel,
-  buildClubBans,
-  dayOf,
-  SEASON_DAYS,
-  seasonStartYear,
-  windowIndex,
-  windowName,
-  windowsLabel,
-  type ClubBan,
-} from "@/lib/football/registration";
+import { banEndText, buildClubBans, dayOf, type ClubBan } from "@/lib/football/registration";
 import { rememberPresident } from "@/lib/presidentCookie";
 
 type Section = "overview" | "table" | "money" | "rulings" | "fine" | "points" | "reg" | "log" | "interest";
@@ -1209,12 +1198,11 @@ function RegistrationSection({
   onAct: ActFn;
 }) {
   const [club, setClub] = useState("");
-  const [windows, setWindows] = useState(1);
+  const [length, setLength] = useState("3");
   const [reason, setReason] = useState("");
 
   /* The ban starts at the matchday the league is about to play, not at the last one of
-     the fixture list: a club banned in the winter break is banned from the next window,
-     not from matchday 38. */
+     the fixture list: a club banned in the winter break is banned from the next match. */
   const issueMatchday = useMemo(() => {
     const done = state.matches.reduce(
       (max, m) => (m.status === "completed" && m.home_score != null ? Math.max(max, Number(m.matchday) || 0) : max),
@@ -1245,24 +1233,32 @@ function RegistrationSection({
   const openBans = bans.filter(live);
   const onClub = bans.find((b) => b.clubId === club && live(b)) ?? null;
 
+  const count = Math.max(0, Math.round(Number(length.replace(/[^0-9]/g, "")) || 0));
+
   /* what the two buttons would do, said before he presses them */
-  const preview = useMemo(() => {
+  const ends = useMemo(() => {
+    if (!count) return null;
     const from = dayOf(state.season, issueMatchday);
-    const to = banEndDay(from, windows);
-    const index = windowIndex(to);
-    const name = windowName(index);
-    return {
-      label: Math.floor(index / 2) === seasonStartYear(state.season) ? name : `${name} من الموسم القادم`,
-      matchday: (to % SEASON_DAYS) + 1,
+    const ban: ClubBan = {
+      clubId: club,
+      matches: count,
+      season: state.season,
+      matchday: issueMatchday,
+      fromDay: from,
+      toDay: from + count - 1,
+      reason,
+      createdAt: "",
+      lifted: false,
     };
-  }, [state.season, issueMatchday, windows]);
+    return banEndText(ban, state.season);
+  }, [count, club, state.season, issueMatchday, reason]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!club) return;
+    if (!club || count <= 0) return;
     await onAct(
-      { roomId: state.room_id, act: "suspend", clubId: club, matches: windows, reason, matchday: issueMatchday },
-      `أوقف الاتحاد قيد ${nameOf(club)} — ${windowsLabel(windows)}`
+      { roomId: state.room_id, act: "suspend", clubId: club, matches: count, reason, matchday: issueMatchday },
+      `أوقف الاتحاد قيد ${nameOf(club)} — ${count} مباريات`
     );
     setReason("");
   };
@@ -1287,28 +1283,19 @@ function RegistrationSection({
         <ClubPicker state={state} value={club} onChange={setClub} nameOf={nameOf} logoOf={logoOf} />
         {onClub && (
           <div className="pres-ph">
-            قيد {nameOf(club)} موقوف الآن: لا يسجّل لاعبًا جديدًا حتى {banEndLabel(onClub, state.season)}. البيع مسموح.
+            قيد {nameOf(club)} موقوف الآن: لا يسجّل لاعبًا جديدًا حتى {banEndText(onClub, state.season)}. البيع مسموح.
           </div>
         )}
         <div className="pres-field">
-          <span>مدة الإيقاف</span>
-          <div className="pres-chips">
-            {[1, 2].map((n) => (
-              <button
-                key={n}
-                type="button"
-                className={`pres-chip2 ${windows === n ? "pres-on" : ""}`}
-                onClick={() => setWindows(n)}
-              >
-                {windowsLabel(n)}
-              </button>
-            ))}
+          <span>عدد المباريات</span>
+          <input className="pres-inp" dir="ltr" inputMode="numeric" value={length} onChange={(e) => setLength(e.target.value)} />
+        </div>
+        {ends && (
+          <div className="pres-effect">
+            <span>ينتهي بعد {count} مباريات</span>
+            <b>{ends}</b>
           </div>
-        </div>
-        <div className="pres-effect">
-          <span>ينتهي مع</span>
-          <b>{preview.label} · الجولة {preview.matchday}</b>
-        </div>
+        )}
         <div className="pres-field">
           <span>السبب</span>
           <textarea className="pres-inp" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="سبب إيقاف قيد النادي" />
@@ -1317,7 +1304,7 @@ function RegistrationSection({
           القيد على النادي لا على اللاعب: يمنع الانتقالات الواردة والتسجيل حتى نهاية المدة، ولا يوقف أي لاعب عن قائمة المباراة، والبيع يبقى مسموحًا.
         </div>
         <div className="pres-chips">
-          <button className="pres-btn pres-punish" type="submit" disabled={busy || !club}>
+          <button className="pres-btn pres-punish" type="submit" disabled={busy || !club || count <= 0}>
             {busy ? "جارٍ التسجيل…" : "أوقف قيد النادي"}
           </button>
           <button className="pres-btn pres-quiet" type="button" onClick={lift} disabled={busy || !club}>
@@ -1343,10 +1330,10 @@ function RegistrationSection({
                 <div>
                   <b>
                     <i className={`pres-mark-dot ${on ? "" : "pres-good"}`} aria-hidden="true" />
-                    {nameOf(b.clubId)} · {on ? "قيد ساري" : b.lifted ? "مرفوع" : "منتهٍ"} · {windowsLabel(b.windows)}
+                    {nameOf(b.clubId)} · {on ? "قيد ساري" : b.lifted ? "مرفوع" : "منتهٍ"} · {b.matches} مباريات
                   </b>
                   <small>
-                    {b.reason || "بدون نص"} · ينتهي مع {banEndLabel(b, state.season)}
+                    {b.reason || "بدون نص"} · ينتهي مع {banEndText(b, state.season)}
                   </small>
                 </div>
                 <div className="pres-side">
@@ -1574,10 +1561,7 @@ function LogSection({ actions, nameOf }: { actions: PresidentAction[]; nameOf: (
               ) : a.points ? (
                 <span className="pres-num">{a.points} نقاط</span>
               ) : a.matches ? (
-                // a club registration ban counts windows; an old player ban counted matchdays
-                <span className="pres-num">
-                  {a.matches} {a.player_id ? "مباريات" : "مراحل قيد"}
-                </span>
+                <span className="pres-num">{a.matches} مباريات</span>
               ) : (
                 <span className="pres-num">—</span>
               )}

@@ -3,15 +3,15 @@
 -- The registration ban is on the CLUB, not on a player (panel section 07, القيد).
 --
 -- The act itself already had a home: president_actions carries an act of 'suspend'
--- with a club and no player, and matches = the number of registration windows the
--- ban covers, and a later 'lift' of the same shape ends it. lib/football/
--- registration.ts reads those rows and refuses the club's incoming signings while
--- the ban runs. Nothing about the table changes here.
+-- with a club and no player, matches = how many matches the ban covers, and a
+-- later 'lift' of the same shape ends it. lib/football/registration.ts reads those
+-- rows and refuses the club's incoming signings while the ban runs. Nothing about
+-- the table, and nothing about the length, changes here.
 --
--- What does change is the notice the manager receives, because the words are
--- built in the function: with no player named it now says إيقاف قيد النادي and
--- counts مراحل القيد rather than مباريات, so a club ban is never read as a player
--- suspension. The body of the function is 053's own, with those two lines changed.
+-- What does change is the name of the notice the manager receives, because the
+-- words are built in this function: with no player named it now says ايقاف قيد
+-- النادي, so a club ban is never read as a player suspension. The body of the
+-- function is 053's own, with that one case changed.
 
 create or replace function public.president_act(
   p_room uuid,
@@ -91,11 +91,7 @@ begin
       body := body || ' · ' || p_points || ' نقاط';
     end if;
     if p_matches is not null then
-      -- for a club ban p_matches is the number of registration windows it covers
-      body := body || ' · ' || case
-        when p_player is null then 'مراحل القيد: ' || p_matches
-        else p_matches || ' مباريات'
-      end;
+      body := body || ' · ' || p_matches || ' مباريات';
     end if;
 
     insert into public.president_notices (to_user, room_id, action_id, kind, club_id, title, body, season, matchday)

@@ -6,21 +6,18 @@
  * the bank's freeze already uses (canBuy, lib/football/transfers.ts). Nobody is
  * left out of a matchday squad because of it, and selling players stays allowed.
  *
- * The game keeps the transfer window open all season (supabase/028), so a ban is
- * counted in the season's two registration windows instead of calendar dates:
- * the first runs to matchday 19, the second to matchday 38. A ban covers the
- * window it was issued in, plus the next one when the president says two.
+ * Its length is counted in matches, the way the panel's «عدد المباريات» reads: a
+ * ban of N matches starts at the matchday it was issued at and ends N matchdays
+ * later, and it runs on into the next season if the season ends first.
  *
  * The row lives in president_actions (supabase/053_president.sql): an act of
- * 'suspend' with a club and no player, matches = the number of windows, and a
+ * 'suspend' with a club and no player, matches = the number of matches, and a
  * later 'lift' with the same shape ends it. A row that names a player is the old
  * player-level form and is ignored here.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-/** last matchday of each registration window of a season */
-export const WINDOW_ENDS = [19, 38] as const;
 export const SEASON_DAYS = 38;
 
 /** "2026-2027" -> 2026. Every day of the game is one number, so a ban can run
@@ -36,30 +33,21 @@ export function dayOf(season: string | null | undefined, matchday: number | null
   return seasonStartYear(season) * SEASON_DAYS + md - 1;
 }
 
-/** Which registration window a day falls in, counted from the first window of the
- *  first season: 0 and 1 are this season's two windows, 2 is next season's first. */
-export function windowIndex(day: number): number {
+/** The season a day falls in, as "2026-2027". */
+export function seasonOfDay(day: number): string {
   const start = Math.floor(day / SEASON_DAYS);
-  const local = day - start * SEASON_DAYS;
-  return start * 2 + (local <= WINDOW_ENDS[0] - 1 ? 0 : 1);
+  return `${start}-${start + 1}`;
 }
 
-/** The last day of that window. */
-export function windowEndDay(index: number): number {
-  const season = Math.floor(index / 2);
-  return season * SEASON_DAYS + WINDOW_ENDS[index % 2] - 1;
-}
-
-/** The last day a ban covers: the window it was issued in, plus the ones after it. */
-export function banEndDay(fromDay: number, windows: number): number {
-  const n = Math.max(1, Math.min(2, Math.round(windows) || 1));
-  return windowEndDay(windowIndex(fromDay) + n - 1);
+/** The matchday a day is. */
+export function matchdayOfDay(day: number): number {
+  return (day % SEASON_DAYS) + 1;
 }
 
 export type ClubBan = {
   clubId: string;
-  /** how many registration windows the ban covers: 1 or 2 */
-  windows: number;
+  /** how many matches the ban covers */
+  matches: number;
   /** the season and matchday the ban was issued at */
   season: string;
   matchday: number;
@@ -68,7 +56,7 @@ export type ClubBan = {
   toDay: number;
   reason: string;
   createdAt: string;
-  /** the president lifted it before its last day */
+  /** the president lifted it before its last matchday */
   lifted: boolean;
 };
 
@@ -99,14 +87,14 @@ export function buildClubBans(rows: ClubBanRow[]): ClubBan[] {
     }
     if (row.act !== "suspend") continue;
     const fromDay = dayOf(row.season, row.matchday);
-    const windows = Math.max(1, Math.min(2, Math.round(Number(row.matches) || 1)));
+    const matches = Math.max(1, Math.round(Number(row.matches) || 1));
     const ban: ClubBan = {
       clubId: row.club_id,
-      windows,
+      matches,
       season: row.season,
       matchday: Math.max(1, Math.min(SEASON_DAYS, Math.round(Number(row.matchday) || 1))),
       fromDay,
-      toDay: banEndDay(fromDay, windows),
+      toDay: fromDay + matches - 1,
       reason: (row.reason ?? "").trim(),
       createdAt: row.created_at,
       lifted: false,
@@ -140,37 +128,22 @@ export function setClubBans(list: ClubBan[] | null) {
   registry = Array.isArray(list)
     ? list.filter(
         (b): b is ClubBan =>
-          !!b && typeof b.clubId === "string" && Number.isFinite(b.toDay) && typeof b.windows === "number"
+          !!b && typeof b.clubId === "string" && Number.isFinite(b.toDay) && typeof b.matches === "number"
       )
     : [];
 }
 
-/** The ban in force on this club at this matchday, or null. */
+/** The ban in force on this club at this matchday, or null. A ban starts the day it
+ *  is issued, so only its last matchday can end it. */
 export function clubBanOn(clubId: string, season: string, matchday: number | null): ClubBan | null {
   const day = dayOf(season, matchday);
   return registry.find((b) => b.clubId === clubId && !b.lifted && day <= b.toDay) ?? null;
 }
 
-/** Which registration window a ban ends in, in the words the panel uses. */
-export function windowName(index: number): string {
-  return index % 2 === 0 ? "مرحلة القيد الأولى" : "مرحلة القيد الثانية";
-}
-
-/** "نهاية مرحلة القيد الثانية" — and the season when it runs past this one. */
-export function banEndLabel(ban: ClubBan, season: string): string {
-  const index = windowIndex(ban.toDay);
-  const label = windowName(index);
-  // windowIndex() counts two windows per season, so half of it is the season
-  return Math.floor(index / 2) === seasonStartYear(season) ? `نهاية ${label}` : `نهاية ${label} من الموسم القادم`;
-}
-
-/** The matchday the ban's last day is, for the panel's one-line summary. */
-export function banEndMatchday(ban: ClubBan): number {
-  return (ban.toDay % SEASON_DAYS) + 1;
-}
-
-export function windowsLabel(windows: number): string {
-  return windows >= 2 ? "مرحلتان" : "مرحلة واحدة";
+/** The last matchday a ban covers, as the panel writes it: «الجولة 22». */
+export function banEndText(ban: ClubBan, season: string): string {
+  const md = matchdayOfDay(ban.toDay);
+  return seasonOfDay(ban.toDay) === season ? `الجولة ${md}` : `الجولة ${md} من الموسم القادم`;
 }
 
 /** Why this club cannot sign right now, or null. The same sentence the bank's
@@ -178,5 +151,7 @@ export function windowsLabel(windows: number): string {
 export function clubRegistrationBan(clubId: string, season: string, matchday: number | null): string | null {
   const ban = clubBanOn(clubId, season, matchday);
   if (!ban) return null;
-  return `The federation has suspended this club's registration: no new signings until the end of registration window ${(windowIndex(ban.toDay) % 2) + 1}. Selling players is still allowed.`;
+  const end = matchdayOfDay(ban.toDay);
+  const later = seasonOfDay(ban.toDay) !== season ? ", next season" : "";
+  return `The federation has suspended this club's registration: no new signings for ${ban.matches} match${ban.matches === 1 ? "" : "es"} (until matchday ${end}${later}). Selling players is still allowed.`;
 }
