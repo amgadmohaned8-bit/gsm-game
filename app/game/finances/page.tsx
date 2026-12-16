@@ -12,6 +12,7 @@ import {
 } from "@/lib/football/finance";
 import { loadTransferState } from "@/lib/football/transfers";
 import { loadFederationNet } from "@/lib/football/fifa";
+import { loadCarriedPrizeMoney } from "@/lib/football/prizes";
 import { currentMatchday } from "@/lib/football/useTransfers";
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
@@ -61,6 +62,7 @@ export default function FinancesPage() {
   const [matches, setMatches] = useState<FinanceMatch[]>([]);
   const [net, setNet] = useState(0);
   const [fedNet, setFedNet] = useState(0);
+  const [prizesCarried, setPrizesCarried] = useState(0);
   const [error, setError] = useState("");
   const [barsReady, setBarsReady] = useState(false);
 
@@ -116,6 +118,8 @@ export default function FinancesPage() {
               contract.selected_club
             )
           );
+          // prize money from the seasons before this one sits in the treasury
+          setPrizesCarried(await loadCarriedPrizeMoney(supabase, user.id, contract.selected_club, season));
         }
       } catch (err) {
         console.error("Finances loading error:", err);
@@ -142,8 +146,8 @@ export default function FinancesPage() {
   const club = clubs.find((item) => item.id === manager?.selected_club);
 
   const finance = useMemo(
-    () => (manager ? buildFinance(manager.selected_club, matches, net * 1_000_000, fedNet) : null),
-    [manager, matches, net, fedNet]
+    () => (manager ? buildFinance(manager.selected_club, matches, net * 1_000_000, fedNet, prizesCarried) : null),
+    [manager, matches, net, fedNet, prizesCarried]
   );
 
   const animatedBalance = useCountUp(finance?.balance ?? 0);

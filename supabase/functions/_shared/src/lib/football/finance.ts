@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * GSM club finances.
  *
@@ -7,7 +6,7 @@
  * Change the numbers in `tierProfiles` to balance the game.
  */
 
-import { egyptTiers } from "./egypt.ts";
+import { egyptTiers } from "@/lib/football/egypt";
 
 export type ClubTier = "elite" | "mid" | "small";
 
@@ -148,6 +147,8 @@ export type FinanceSummary = {
   transfersNet: number;
   /** what the FIFA president took from or gave to the club, already inside opening */
   federationNet: number;
+  /** season prize money earned before this season, already inside opening */
+  prizesCarried: number;
   balance: number;
   totalIncome: number;
   totalExpenses: number;
@@ -165,7 +166,9 @@ export function buildFinance(
   /** money in or out of the club through transfers (sales minus signings) */
   transfersNet = 0,
   /** money in or out of the club through the FIFA president's acts, in euros */
-  federationNet = 0
+  federationNet = 0,
+  /** prize money the club banked at the end of earlier seasons, in euros */
+  prizesCarried = 0
 ): FinanceSummary {
   const tier = getTier(clubId);
   const p = tierProfiles[tier];
@@ -187,7 +190,7 @@ export function buildFinance(
   const opening = clubId && clubId in egyptTiers
     ? egyptOpening[egyptTiers[clubId]]
     : p.openingBalance + openingBonusAll + (openingExtra[clubId] ?? 0);
-  let balance = opening + transfersNet + federationNet;
+  let balance = opening + prizesCarried + transfersNet + federationNet;
   const incomeByType = { tv: 0, sponsors: 0, gate: 0, prize: 0 };
   const expensesByType = { wages: 0, operations: 0, bonuses: 0 };
 
@@ -247,9 +250,10 @@ export function buildFinance(
   return {
     tier,
     profile: p,
-    opening: opening + transfersNet + federationNet,
+    opening: opening + prizesCarried + transfersNet + federationNet,
     transfersNet,
     federationNet,
+    prizesCarried,
     balance,
     totalIncome,
     totalExpenses,

@@ -128,3 +128,108 @@ export function prizesForClub(prizes: SeasonPrizes, clubId: string): { lines: Pr
 export function carriedPrizeMoney(seasons: SeasonPrizes[], clubId: string): number {
   return seasons.reduce((sum, season) => sum + prizesForClub(season, clubId).total, 0);
 }
+
+/* ---------- the payout ---------- */
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+/**
+ * The winner of a knockout competition in a season, taken from its last
+ * completed tie. Nothing is invented: a competition that has not been played to
+ * its final has no winner and pays nobody.
+ */
+export async function knockoutWinner(
+  client: SupabaseClient,
+  table: "cup_matches" | "continental_matches",
+  userId: string,
+  season: string,
+  compIds?: string[],
+): Promise<string | null> {
+  let query = client
+    .from(table)
+    .select("winner, round_no, comp_id")
+    .eq("user_id", userId)
+    .eq("season", season)
+    .eq("status", "completed")
+    .not("winner", "is", null)
+    .order("round_no", { ascending: false })
+    .limit(1);
+  if (compIds && compIds.length) query = query.in("comp_id", compIds);
+  const { data } = await query;
+  return (data?.[0]?.winner as string | undefined) ?? null;
+}
+
+/**
+ * Writes the season's prizes once. The unique key is the season, the club and the
+ * competition, so a retry, a reload or a second visit writes nothing new.
+ */
+export async function paySeasonPrizes(
+  client: SupabaseClient,
+  userId: string,
+  leagueId: string,
+  prizes: SeasonPrizes,
+): Promise<void> {
+  if (!prizes.lines.length) return;
+  const rows = prizes.lines.map((line) => ({
+    user_id: userId,
+    season: prizes.season,
+    league_id: leagueId,
+    club_id: line.clubId,
+    competition: line.competition,
+    position: line.position ?? null,
+    amount: line.amount,
+  }));
+  try {
+    await client
+      .from("season_prizes")
+      .upsert(rows, { onConflict: "user_id,season,league_id,club_id,competition", ignoreDuplicates: true });
+  } catch {
+    /* the breakdown still shows what the season earned */
+  }
+}
+
+/** Every prize already paid in a season, for the season-end screen. */
+export async function loadSeasonPrizes(
+  client: SupabaseClient,
+  userId: string,
+  season: string,
+  leagueId: string,
+): Promise<SeasonPrizes> {
+  const { data } = await client
+    .from("season_prizes")
+    .select("club_id, competition, position, amount")
+    .eq("user_id", userId)
+    .eq("season", season)
+    .eq("league_id", leagueId);
+  const lines: PrizeLine[] = (data ?? []).map((r) => ({
+    competition: r.competition as PrizeCompetition,
+    label:
+      r.competition === "league"
+        ? leaguePlaceLabel(r.position ?? 0)
+        : r.competition === "cup"
+          ? "Cup winner"
+          : r.competition === "caf"
+            ? "CAF Champions League winner"
+            : "Super Cup winner",
+    position: r.position ?? undefined,
+    clubId: r.club_id as string,
+    amount: Number(r.amount),
+  }));
+  return { season, lines, total: lines.reduce((sum, l) => sum + l.amount, 0) };
+}
+
+/** What the club's treasury carries into a season: every prize paid before it. */
+export async function loadCarriedPrizeMoney(
+  client: SupabaseClient,
+  userId: string,
+  clubId: string,
+  season: string,
+): Promise<number> {
+  const { data } = await client
+    .from("season_prizes")
+    .select("season, amount")
+    .eq("user_id", userId)
+    .eq("club_id", clubId)
+    .lt("season", season);
+  return (data ?? []).reduce((sum, r) => sum + Number(r.amount), 0);
+}

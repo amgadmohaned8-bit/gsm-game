@@ -15,6 +15,10 @@ import { activeSeason, seasonLabel } from "@/lib/football/season";
 import { calculateStandings, type Match } from "@/lib/football/table";
 import { summarizeSeason } from "@/lib/football/achievements";
 import { buildAwards, loadAwardRows, prevSeason, prizeFor, saveAwards, type AwardPlayer, type AwardRow } from "@/lib/football/awards";
+import { seasonPrizes, paySeasonPrizes, knockoutWinner, loadSeasonPrizes, type SeasonPrizes } from "@/lib/football/prizes";
+import { SUPER_CUP_ID } from "@/lib/football/continental";
+import { cupTitle } from "@/lib/football/competitionNames";
+import SeasonPrizesCard from "@/components/SeasonPrizesCard";
 import type { StatMatch } from "@/lib/football/stats";
 import type { Deal } from "@/lib/football/transfers";
 import type { TrainingRow } from "@/lib/football/development";
@@ -65,6 +69,7 @@ export default function AwardsPage() {
   const [picked, setPicked] = useState("");
   const [myClub, setMyClub] = useState("");
   const [fresh, setFresh] = useState<string[]>([]);
+  const [prizes, setPrizes] = useState<SeasonPrizes | null>(null);
   const [current, setCurrent] = useState("");
 
   useEffect(() => {
@@ -121,6 +126,21 @@ export default function AwardsPage() {
               const awards = buildAwards({ matches: matches as unknown as StatMatch[], table, deals, training, renewals, leagueKey, myClub: club, season });
               const result = await saveAwards(supabase, { userId: uid, leagueId: league, clubId: club, season, position, awards });
               if (result === "saved") added.push(season);
+              // the rest of the season's prize money: the top four of the league, the cup,
+              // the CAF Champions League and the Super Cup, written once per season
+              await paySeasonPrizes(
+                supabase,
+                uid,
+                league,
+                seasonPrizes({
+                  season,
+                  table: table.map((t) => ({ clubId: t.clubId })),
+                  cupWinner: await knockoutWinner(supabase, "cup_matches", uid, season),
+                  cafWinner: await knockoutWinner(supabase, "continental_matches", uid, season, ["caf-champions-league"]),
+                  superCupWinner: await knockoutWinner(supabase, "continental_matches", uid, season, [SUPER_CUP_ID]),
+                  cupLabel: cupTitle(league),
+                })
+              );
             } catch (e) {
               failed = e instanceof Error ? e.message : "Could not save the season awards.";
               break;
@@ -129,6 +149,8 @@ export default function AwardsPage() {
           season = prevSeason(season);
         }
         if (added.length) saved = await loadAwardRows(supabase, uid, league, club);
+        const newest = saved[0]?.season;
+        const breakdown = newest ? await loadSeasonPrizes(supabase, uid, league, newest) : null;
 
         if (!cancelled) {
           setMyClub(club);
@@ -136,6 +158,7 @@ export default function AwardsPage() {
           setFresh(added);
           setCurrent(now);
           setPicked(saved[0]?.season ?? "");
+          setPrizes(breakdown && breakdown.lines.length ? breakdown : null);
           setError(failed);
         }
       } catch (e) {
@@ -213,6 +236,10 @@ export default function AwardsPage() {
                 <span>{fresh.includes(row.season) ? "Added to your club balance now" : "Added to your club balance"}</span>
               </div>
             </section>
+
+            {prizes && prizes.season === row.season && club && (
+              <SeasonPrizesCard season={seasonLabel(row.season)} prizes={prizes} clubId={club.id} cupLabel={cupTitle(row.league_id)} />
+            )}
 
             {champion && row.position !== 1 && (
               <p className="aw-champ">Champions: <img src={champion.logo} alt="" /> <strong>{champion.name}</strong></p>

@@ -8,6 +8,7 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { PRIZE_MONEY } from "./prizes";
 import { baseLeague } from "@/lib/football/leagueIds";
 import { FIRST_SEASON } from "@/lib/football/season";
 import { computeStats, squadsAt, type StatMatch } from "@/lib/football/stats";
@@ -26,11 +27,11 @@ export function prevSeason(season: string): string | null {
 }
 
 /** Millions of prize money for a finishing position. The database uses the same table (supabase/033). */
-export function prizeFor(position: number, leagueId: string): number {
-  const base = position === 1 ? 25 : position === 2 ? 18 : position === 3 ? 14 : position === 4 ? 10 : position === 5 ? 8 : position === 6 ? 6 : position <= 10 ? 4 : position <= 15 ? 2 : 1;
-  const base0 = baseLeague(leagueId);
-  const scale = base0 === "egyptian-premier-league" ? 0.4 : base0 === "bundesliga" ? 0.5 : 1;
-  return Math.round(base * scale * 10) / 10;
+export function prizeFor(position: number, _leagueId?: string): number {
+  // the board's prize money, in millions: the same in every league and every
+  // season, paid for the top four places and nobody else. The amounts live in
+  // lib/football/prizes.ts with the cup and continental prizes.
+  return PRIZE_MONEY.league[position] ? PRIZE_MONEY.league[position] / 1_000_000 : 0;
 }
 
 export type AwardPlayer = { id: string; name: string; club: string; position: Position; goals: number; assists: number; rating: number };
