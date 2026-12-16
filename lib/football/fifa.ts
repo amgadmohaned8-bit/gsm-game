@@ -261,43 +261,6 @@ export async function loadRoomPoints(
   }
 }
 
-/** The registration bans the president has issued in this room, as matchdays a
- *  player cannot be named. An open-ended ban (no length) runs to the last matchday. */
-export async function loadPresidentBans(
-  client: SupabaseClient,
-  roomId: string,
-  season: string,
-  lastMatchday = 38
-): Promise<{ playerId: string; from: number; to: number; label: string }[]> {
-  const { data, error } = await client
-    .from("president_actions")
-    .select("act, player_id, matches, matchday, reason, created_at")
-    .eq("room_id", roomId)
-    .eq("season", season)
-    .in("act", ["suspend", "lift"])
-    .order("created_at", { ascending: true });
-  if (error) return [];
-
-  const bans: { playerId: string; from: number; to: number; label: string }[] = [];
-  const lifted = new Set<string>();
-  for (const row of (data ?? []) as { act: string; player_id: string | null; matches: number | null; matchday: number | null; reason: string | null }[]) {
-    if (!row.player_id) continue;
-    if (row.act === "lift") {
-      lifted.add(row.player_id);
-      continue;
-    }
-    const from = (row.matchday ?? 1) + 1;
-    const len = row.matches && row.matches > 0 ? row.matches : lastMatchday - from + 1;
-    bans.push({
-      playerId: row.player_id,
-      from,
-      to: Math.min(from + len - 1, lastMatchday),
-      label: row.reason?.trim() ? `إيقاف قيد · ${row.reason.trim()}` : "إيقاف قيد من الاتحاد",
-    });
-  }
-  return bans.filter((b) => !lifted.has(b.playerId));
-}
-
 /**
  * The club's money, read the same way on every screen.
  *

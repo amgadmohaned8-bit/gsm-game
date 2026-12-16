@@ -2,6 +2,7 @@
 
 import Flag from "@/components/Flag";
 import { signingBan } from "@/lib/football/bank";
+import { clubRegistrationBan } from "@/lib/football/registration";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -81,7 +82,7 @@ export default function ClubPage() {
   const own = club.id === ctx.clubId;
   const window = windowStatus(ctx.matchday);
   const mine = ctx.state.squads[ctx.clubId] ?? [];
-  const blocked = canBuy({ ban: signingBan(ctx.state.bank), balance: ctx.spendM, fee: 0, squadSize: mine.length, windowOpen: window.open });
+  const blocked = canBuy({ ban: signingBan(ctx.state.bank) ?? clubRegistrationBan(ctx.clubId, ctx.season, ctx.matchday), balance: ctx.spendM, fee: 0, squadSize: mine.length, windowOpen: window.open });
   const sorted = squad.slice().sort((a, b) => b.rating - a.rating);
   const stars = sorted.slice(0, 3);
 

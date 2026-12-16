@@ -4,7 +4,7 @@ import LoadWatchdog from "@/components/LoadWatchdog";
 import StageFrame from "./StageFrame";
 import KickoffNotifier from "@/components/KickoffNotifier";
 import FriendNotices from "@/components/FriendNotices";
-import PresidentBans from "@/components/PresidentBans";
+import RegistrationBans from "@/components/RegistrationBans";
 import PresidentGate from "@/components/PresidentGate";
 import PresidentNoticeBanner from "@/components/PresidentNoticeBanner";
 import PushRegister from "@/components/PushRegister";
@@ -46,7 +46,7 @@ export default function GameLayout({ children }: { children: ReactNode }) {
       <Suspense fallback={null}>
         <FriendNotices />
         <PresidentGate />
-        <PresidentBans />
+        <RegistrationBans />
         <PresidentNoticeBanner />
       </Suspense>
       <PushRegister />

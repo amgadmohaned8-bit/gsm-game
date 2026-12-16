@@ -9,6 +9,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Player } from "@/lib/football/squads";
 import { recordDeal } from "@/lib/football/transfers";
+import { clubRegistrationBan } from "@/lib/football/registration";
 
 export type DealCtx = {
   roomId: string | null;
@@ -67,6 +68,9 @@ async function confirmOwner(client: SupabaseClient, roomId: string, playerId: st
 
 /** a signing from the world market or a computer club */
 export async function signFromClub(client: SupabaseClient, c: DealCtx, player: Player, fee: number) {
+  // the federation's registration ban, checked here so no button can step around it
+  const banned = clubRegistrationBan(c.clubId, c.season, c.matchday);
+  if (banned) throw new Error(banned);
   if (!c.roomId) {
     await recordDeal(client, { league_id: c.leagueId, user_id: c.userId, season: c.season, player_id: player.id, from_club: player.club, to_club: c.clubId, fee, kind: "buy", matchday: c.matchday ?? 0 });
     return;
@@ -77,6 +81,8 @@ export async function signFromClub(client: SupabaseClient, c: DealCtx, player: P
 
 /** Buy Now: the asking price, at once */
 export async function buyNow(client: SupabaseClient, c: DealCtx, listing: ManagerListing) {
+  const banned = clubRegistrationBan(c.clubId, c.season, c.matchday);
+  if (banned) throw new Error(banned);
   await must(client.rpc("buy_manager_listing", { p_listing: listing.id, p_buyer_club: c.clubId, p_season: c.season, p_matchday: c.matchday ?? 0, p_balance: c.spendM, p_squad: c.squadSize }));
   await confirmOwner(client, listing.room_id, listing.player_id, c.clubId);
 }
@@ -96,6 +102,8 @@ export async function loadListings(client: SupabaseClient, roomId: string): Prom
 
 /** Make Offer: goes to the manager who owns the player */
 export async function makeOffer(client: SupabaseClient, c: DealCtx, playerId: string, amount: number): Promise<string> {
+  const banned = clubRegistrationBan(c.clubId, c.season, c.matchday);
+  if (banned) throw new Error(banned);
   if (!c.roomId) throw new Error("You are not in a shared league.");
   return must(client.rpc("offer_send", { p_room: c.roomId, p_player: playerId, p_amount: amount, p_season: c.season, p_balance: c.spendM })) as Promise<string>;
 }
@@ -106,6 +114,9 @@ export async function answerOffer(client: SupabaseClient, offerId: string, actio
 
 /** the seller accepts an open offer, or the buyer accepts the counter price */
 export async function acceptOffer(client: SupabaseClient, c: DealCtx, offerId: string, roomId: string, playerId: string, newOwnerClub: string) {
+  // the club that ends up with the player is the one the ban is on, whichever side accepts
+  const banned = clubRegistrationBan(newOwnerClub, c.season, c.matchday);
+  if (banned) throw new Error(banned);
   await must(client.rpc("accept_manager_offer", { p_offer: offerId, p_season: c.season, p_matchday: c.matchday ?? 0, p_balance: c.spendM, p_squad: c.squadSize }));
   await confirmOwner(client, roomId, playerId, newOwnerClub);
 }

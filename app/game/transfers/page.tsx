@@ -2,6 +2,7 @@
 
 import Flag from "@/components/Flag";
 import { signingBan } from "@/lib/football/bank";
+import { clubRegistrationBan } from "@/lib/football/registration";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -222,7 +223,10 @@ export default function TransfersPage() {
   }
 
   const myClub = clubs.find((c) => c.id === ctx.clubId);
-  const blocked = canBuy({ ban: signingBan(ctx.state.bank), balance: ctx.spendM, fee: 0, squadSize: mine.length, windowOpen: window.open });
+  // a club whose registration the federation has suspended cannot sign anyone
+  const regBan = clubRegistrationBan(ctx.clubId, ctx.season, ctx.matchday);
+  const noSigning = signingBan(ctx.state.bank) ?? regBan;
+  const blocked = canBuy({ ban: noSigning, balance: ctx.spendM, fee: 0, squadSize: mine.length, windowOpen: window.open });
   const otherClubs = clubsOfLeague(leagueId).filter((c) => c.id !== ctx.clubId);
   const dctx: DealCtx = { roomId, userId: ctx.userId, clubId: ctx.clubId, leagueId: ctx.leagueId, season: ctx.season, matchday: ctx.matchday, spendM: ctx.spendM, squadSize: mine.length };
   const free = 35 - mine.length;
@@ -258,7 +262,7 @@ export default function TransfersPage() {
   /** the world market: the player is signed at once for his base price, no offer to make */
   function buyWorld(player: Player) {
     const fee = worldPrice(ctx!.userId, ctx!.season, player);
-    const why = canBuy({ ban: signingBan(ctx!.state.bank), balance: ctx!.spendM, fee, squadSize: mine.length, windowOpen: window.open });
+    const why = canBuy({ ban: noSigning, balance: ctx!.spendM, fee, squadSize: mine.length, windowOpen: window.open });
     if (why) return setNotice(why);
     const fb = foreignBlock(ctx!.clubId, mine, player);
     if (fb) return setNotice(fb);
@@ -270,7 +274,7 @@ export default function TransfersPage() {
 
   function buyListed(l: ManagerListing) {
     const p = findPlayer(squads!, l.player_id);
-    const why = canBuy({ ban: signingBan(ctx!.state.bank), balance: ctx!.spendM, fee: l.asking, squadSize: mine.length, windowOpen: window.open });
+    const why = canBuy({ ban: noSigning, balance: ctx!.spendM, fee: l.asking, squadSize: mine.length, windowOpen: window.open });
     if (why) return setNotice(why);
     const fb = foreignBlock(ctx!.clubId, mine, p);
     if (fb) return setNotice(fb);
@@ -366,7 +370,7 @@ export default function TransfersPage() {
     if (!p) return setNotice("That player is not available any more.");
     const why = selling
       ? (mine.some((x) => x.id === p.id) ? canSell(mine, p) : "He is no longer in your squad.")
-      : canBuy({ ban: signingBan(ctx!.state.bank), balance: ctx!.spendM, fee: price, squadSize: mine.length, windowOpen: window.open });
+      : canBuy({ ban: noSigning, balance: ctx!.spendM, fee: price, squadSize: mine.length, windowOpen: window.open });
     if (why) return setNotice(why);
     const fb = selling ? null : foreignBlock(ctx!.clubId, mine, p);
     if (fb) return setNotice(fb);
@@ -435,6 +439,12 @@ export default function TransfersPage() {
             </button>
           ))}
         </nav>
+
+        {regBan && (
+          <p className="tx-closed tx-ban" role="status">
+            <b>Registration ban in force.</b> {regBan}
+          </p>
+        )}
 
         {!window.open && tab === "market" && (
           <p className="tx-closed" role="status">

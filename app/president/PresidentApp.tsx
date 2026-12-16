@@ -18,7 +18,6 @@ import { supabase } from "@/lib/supabase";
 import { calculateStandings, type Match } from "@/lib/football/table";
 import { clubsOfLeague } from "@/lib/football/leagueClubs";
 import { formatMoney } from "@/lib/football/finance";
-import { squadOf } from "@/lib/football/squads";
 import { clubNameAr } from "@/lib/football/egyptAr";
 import {
   ACT_LABEL,
@@ -40,6 +39,18 @@ import {
   type PresidentRoom,
   type PresidentState,
 } from "@/lib/football/fifa";
+import {
+  banEndDay,
+  banEndLabel,
+  buildClubBans,
+  dayOf,
+  SEASON_DAYS,
+  seasonStartYear,
+  windowIndex,
+  windowName,
+  windowsLabel,
+  type ClubBan,
+} from "@/lib/football/registration";
 import { rememberPresident } from "@/lib/presidentCookie";
 
 type Section = "overview" | "table" | "money" | "rulings" | "fine" | "points" | "reg" | "log" | "interest";
@@ -1198,112 +1209,152 @@ function RegistrationSection({
   onAct: ActFn;
 }) {
   const [club, setClub] = useState("");
-  const [player, setPlayer] = useState("");
-  const [length, setLength] = useState("3");
+  const [windows, setWindows] = useState(1);
   const [reason, setReason] = useState("");
 
-  const squad = useMemo(() => {
-    if (!club) return [];
-    try {
-      return squadOf(club);
-    } catch {
-      return [];
-    }
-  }, [club]);
+  /* The ban starts at the matchday the league is about to play, not at the last one of
+     the fixture list: a club banned in the winter break is banned from the next window,
+     not from matchday 38. */
+  const issueMatchday = useMemo(() => {
+    const done = state.matches.reduce(
+      (max, m) => (m.status === "completed" && m.home_score != null ? Math.max(max, Number(m.matchday) || 0) : max),
+      0
+    );
+    return Math.min(38, (done || currentMatchday) + 1);
+  }, [state.matches, currentMatchday]);
+
+  const bans = useMemo(
+    () =>
+      buildClubBans(
+        state.actions.map((a) => ({
+          act: a.act,
+          club_id: a.club_id,
+          player_id: a.player_id,
+          matches: a.matches,
+          reason: a.reason,
+          season: a.season,
+          matchday: a.matchday,
+          created_at: a.created_at,
+        }))
+      ),
+    [state.actions]
+  );
+
+  const today = dayOf(state.season, issueMatchday);
+  const live = (b: ClubBan) => !b.lifted && today <= b.toDay;
+  const openBans = bans.filter(live);
+  const onClub = bans.find((b) => b.clubId === club && live(b)) ?? null;
+
+  /* what the two buttons would do, said before he presses them */
+  const preview = useMemo(() => {
+    const from = dayOf(state.season, issueMatchday);
+    const to = banEndDay(from, windows);
+    const index = windowIndex(to);
+    const name = windowName(index);
+    return {
+      label: Math.floor(index / 2) === seasonStartYear(state.season) ? name : `${name} من الموسم القادم`,
+      matchday: (to % SEASON_DAYS) + 1,
+    };
+  }, [state.season, issueMatchday, windows]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!club || !player) return;
+    if (!club) return;
     await onAct(
-      {
-        roomId: state.room_id,
-        act: "suspend",
-        clubId: club,
-        playerId: player,
-        matches: Number(length) || 0,
-        reason,
-        matchday: currentMatchday,
-      },
-      `أُوقف قيد لاعب ${nameOf(club)} لـ ${length} مباريات`
+      { roomId: state.room_id, act: "suspend", clubId: club, matches: windows, reason, matchday: issueMatchday },
+      `أوقف الاتحاد قيد ${nameOf(club)} — ${windowsLabel(windows)}`
     );
-    setPlayer("");
     setReason("");
   };
 
   const lift = async () => {
-    if (!club || !player) return;
+    if (!club) return;
     await onAct(
-      { roomId: state.room_id, act: "lift", clubId: club, playerId: player, reason, matchday: currentMatchday },
-      `رُفع إيقاف القيد عن لاعب ${nameOf(club)}`
+      { roomId: state.room_id, act: "lift", clubId: club, reason, matchday: issueMatchday },
+      `رُفع إيقاف قيد ${nameOf(club)}`
     );
+    setReason("");
   };
 
   return (
     <>
       <div className="pres-runhead">
         <h1>القيد</h1>
-        <div className="pres-meta">إيقاف قيد لاعب يمنعه من الدخول في قائمة المباراة</div>
+        <div className="pres-meta">إيقاف قيد النادي يمنع تسجيل لاعبين جدد، ولا يمسّ أي لاعب</div>
       </div>
 
       <form className="pres-panel" onSubmit={submit}>
         <ClubPicker state={state} value={club} onChange={setClub} nameOf={nameOf} logoOf={logoOf} />
-        {club && (
-          <div className="pres-field">
-            <span>اللاعب</span>
-            <select className="pres-inp" value={player} onChange={(e) => setPlayer(e.target.value)}>
-              <option value="">اختر لاعبًا</option>
-              {squad.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.number ? `${p.number} · ` : ""}
-                  {p.name} ({p.position})
-                </option>
-              ))}
-            </select>
+        {onClub && (
+          <div className="pres-ph">
+            قيد {nameOf(club)} موقوف الآن: لا يسجّل لاعبًا جديدًا حتى {banEndLabel(onClub, state.season)}. البيع مسموح.
           </div>
         )}
         <div className="pres-field">
-          <span>عدد المباريات</span>
-          <input className="pres-inp" dir="ltr" inputMode="numeric" value={length} onChange={(e) => setLength(e.target.value)} />
+          <span>مدة الإيقاف</span>
+          <div className="pres-chips">
+            {[1, 2].map((n) => (
+              <button
+                key={n}
+                type="button"
+                className={`pres-chip2 ${windows === n ? "pres-on" : ""}`}
+                onClick={() => setWindows(n)}
+              >
+                {windowsLabel(n)}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="pres-effect">
+          <span>ينتهي مع</span>
+          <b>{preview.label} · الجولة {preview.matchday}</b>
         </div>
         <div className="pres-field">
           <span>السبب</span>
-          <textarea className="pres-inp" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="سبب إيقاف القيد" />
+          <textarea className="pres-inp" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="سبب إيقاف قيد النادي" />
         </div>
-        <div className="pres-note">حد معلن: الإيقاف يمنع اللاعب من قائمة المباراة لعدد المباريات المذكور، ولا يمسّ الانتقالات ولا العقد.</div>
+        <div className="pres-note">
+          القيد على النادي لا على اللاعب: يمنع الانتقالات الواردة والتسجيل حتى نهاية المدة، ولا يوقف أي لاعب عن قائمة المباراة، والبيع يبقى مسموحًا.
+        </div>
         <div className="pres-chips">
-          <button className="pres-btn pres-punish" type="submit" disabled={busy || !club || !player}>
-            {busy ? "جارٍ التسجيل…" : "أوقف القيد"}
+          <button className="pres-btn pres-punish" type="submit" disabled={busy || !club}>
+            {busy ? "جارٍ التسجيل…" : "أوقف قيد النادي"}
           </button>
-          <button className="pres-btn pres-quiet" type="button" onClick={lift} disabled={busy || !club || !player}>
-            ارفع الإيقاف
+          <button className="pres-btn pres-quiet" type="button" onClick={lift} disabled={busy || !club}>
+            ارفع القيد
           </button>
         </div>
       </form>
 
       <div className="pres-sect">
-        <span>قرارات القيد</span>
+        <span>قيد الأندية</span>
         <i />
-        <em>{state.actions.filter((a) => a.act === "suspend" || a.act === "lift").length}</em>
+        <em>{openBans.length}</em>
       </div>
       <div className="pres-list">
-        {state.actions
-          .filter((a) => a.act === "suspend" || a.act === "lift")
-          .slice(0, 8)
-          .map((a) => (
-            <div key={a.id} className="pres-item">
-              <div>
-                <b>
-                  {ACT_LABEL[a.act]} · {nameOf(a.club_id)}
-                  {a.matches ? ` · ${a.matches} مباريات` : ""}
-                </b>
-                <small>{a.reason || "بدون نص"}</small>
+        {bans.length === 0 && <div className="pres-note">لا قيد على أي نادٍ في هذا الدوري.</div>}
+        {bans
+          .slice()
+          .reverse()
+          .map((b) => {
+            const on = live(b);
+            return (
+              <div key={`${b.clubId}-${b.createdAt}`} className="pres-item">
+                <div>
+                  <b>
+                    <i className={`pres-mark-dot ${on ? "" : "pres-good"}`} aria-hidden="true" />
+                    {nameOf(b.clubId)} · {on ? "قيد ساري" : b.lifted ? "مرفوع" : "منتهٍ"} · {windowsLabel(b.windows)}
+                  </b>
+                  <small>
+                    {b.reason || "بدون نص"} · ينتهي مع {banEndLabel(b, state.season)}
+                  </small>
+                </div>
+                <div className="pres-side">
+                  <b>{when(b.createdAt)}</b>
+                </div>
               </div>
-              <div className="pres-side">
-                <b>{when(a.created_at)}</b>
-              </div>
-            </div>
-          ))}
-        {state.actions.filter((a) => a.act === "suspend" || a.act === "lift").length === 0 && <div className="pres-note">لا قرارات قيد بعد.</div>}
+            );
+          })}
       </div>
     </>
   );
@@ -1523,7 +1574,10 @@ function LogSection({ actions, nameOf }: { actions: PresidentAction[]; nameOf: (
               ) : a.points ? (
                 <span className="pres-num">{a.points} نقاط</span>
               ) : a.matches ? (
-                <span className="pres-num">{a.matches} مباريات</span>
+                // a club registration ban counts windows; an old player ban counted matchdays
+                <span className="pres-num">
+                  {a.matches} {a.player_id ? "مباريات" : "مراحل قيد"}
+                </span>
               ) : (
                 <span className="pres-num">—</span>
               )}
