@@ -9,7 +9,6 @@ import { commentatorFor, voiceOf } from "@/lib/football/commentators";
 import { savedExtras } from "@/lib/football/strength";
 import PitchView, { type PitchEvent, type PitchPlayer, type VarCheck } from "@/components/PitchView";
 import Shootout from "@/components/Shootout";
-import OsmMatch from "./OsmMatch";
 import { photoOf } from "@/lib/football/playerPhotos";
 import { matchKits } from "@/lib/football/kits";
 import "@/app/game/fixtures/fixtures.css";
@@ -82,9 +81,6 @@ function bidi(text: string) {
   return text.replace(/[A-Za-z][A-Za-z0-9'’.&-]*(?:\s+[A-Za-z0-9][A-Za-z0-9'’.&-]*)*|\d+(?:[-–]\d+)?/g, (m) => `\u2066${m}\u2069`);
 }
 
-/** The OSM-style screen is open: the scoreboard carries its entry button. */
-const OSM_ENTRY = true;
-
 /** How the manager wants matches to run (see the settings page). */
 const options = () => (typeof window === "undefined" ? null : readSettings());
 
@@ -136,35 +132,7 @@ export default function MatchOverlay(props: Props) {
       />
     );
   }
-  return phase === "studio" ? <Studio {...props} onDone={() => setPhase("match")} /> : <MatchScreen {...props} />;
-}
-
-/**
- * The match screen a player sees: the timeline view, and nothing else. It owns
- * the whistle-to-whistle run of the match, the half-time decision and the result.
- */
-function MatchScreen(props: Props) {
-  return (
-    <OsmMatch
-      homeClub={props.homeClub}
-      awayClub={props.awayClub}
-      homeScore={props.homeScore}
-      awayScore={props.awayScore}
-      events={props.events}
-      myClub={props.myClub}
-      label={props.label}
-      managers={{
-        home: props.homeClub === props.myClub ? props.press?.managerName ?? undefined : undefined,
-        away: props.awayClub === props.myClub ? props.press?.managerName ?? undefined : undefined,
-      }}
-      penalties={props.penalties ?? null}
-      halftime={props.halftime}
-      others={props.others}
-      othersTitle={props.othersTitle}
-      closeLabel={props.closeLabel}
-      onClose={props.onClose}
-    />
-  );
+  return phase === "studio" ? <Studio {...props} onDone={() => setPhase("match")} /> : <Match {...props} />;
 }
 
 /* ---------- the studio ---------- */
@@ -434,8 +402,6 @@ export function Match({
   label,
 }: Props) {
   const [data, setData] = useState({ events, homeScore, awayScore });
-  /* the OSM-style screen opens over the scoreboard when its button is pressed */
-  const [osm, setOsm] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
   const home = clubOf(homeClub);
   const away = clubOf(awayClub);
@@ -531,7 +497,7 @@ export function Match({
   const mineInvolved = homeClub === myClub || awayClub === myClub;
 
   useEffect(() => {
-    if (done || osm) return;
+    if (done) return;
     const timers: ReturnType<typeof setTimeout>[] = [];
     let ticker: ReturnType<typeof setInterval> | undefined;
 
@@ -628,7 +594,7 @@ export function Match({
       if (ticker) clearInterval(ticker);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, cursor, done, osm]);
+  }, [stage, cursor, done]);
 
   const myGoals = myIsHome ? data.homeScore : data.awayScore;
   const theirGoals = myIsHome ? data.awayScore : data.homeScore;
@@ -721,19 +687,6 @@ export function Match({
   return (
     <div className={`fx-match bc-match mscr ${goalNow ? "is-goal" : ""} ${done ? "is-done" : ""}`} role="dialog" aria-modal="true" aria-label="Match">
       <div className="fx-match-bg" aria-hidden="true" />
-      {OSM_ENTRY && osm && (
-        <OsmMatch
-          homeClub={homeClub}
-          awayClub={awayClub}
-          homeScore={data.homeScore}
-          awayScore={data.awayScore}
-          events={data.events}
-          myClub={myClub}
-          label={label}
-          managers={{ home: homeClub === myClub ? press?.managerName ?? undefined : undefined, away: awayClub === myClub ? press?.managerName ?? undefined : undefined }}
-          onClose={() => setOsm(false)}
-        />
-      )}
       <div className="bc-flash" aria-hidden="true" key={`f${goalCount}`} />
       {onBreak && halftime && (
         <HalftimePanel
@@ -749,9 +702,6 @@ export function Match({
           <div className="msb-meta">
             <span className="msb-comp">{label ?? "Match"}</span>
             <span className={`msb-state${done ? " is-ft" : ""}`}><i aria-hidden="true" />{done ? "Full time" : "Live"}</span>
-          {OSM_ENTRY && (
-            <button type="button" className="msb-osm" onClick={() => setOsm(true)}>OSM</button>
-          )}
           </div>
 
           <div className="msb-main">
