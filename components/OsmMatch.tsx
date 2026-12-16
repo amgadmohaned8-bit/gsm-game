@@ -460,7 +460,6 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           // then the scoring plays out slowly inside the timeline
           setFigure(true);
           setLost(false);
-          setLiveRow(row);
           setLine(voice.build(teamAr(row.team), row.minute, `${seed}|${row.id}|b`));
           // he speaks first: the ball does not move until he has called the attack
           await wait(5000);
@@ -506,7 +505,6 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
         } else {
           setFigure(true);
           setLost(false);
-          setLiveRow(row);
           setLine(voice.build(teamAr(row.team), row.minute, `${seed}|${row.id}|b`));
           // he speaks first: the ball does not move until he has called the attack
           await wait(5000);
@@ -517,6 +515,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           setLine("");
           await wait(400);
           if (stop) return;
+          setLiveRow(row);
           sfx("kick");
           // a miss travels exactly like a goal, at the same pace
           await shootNow(row, shot, true);

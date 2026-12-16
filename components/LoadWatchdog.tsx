@@ -52,7 +52,10 @@ export default function LoadWatchdog() {
       if (looksLikeLoadingScreen()) {
         // never over a dialog: the manager is in the middle of something
         setStuck(!somethingToUse());
-        return;
+      } else {
+        // the page has something to use now: the bar has no business staying up,
+        // and it must not sit over a match that is already running
+        setStuck(false);
       }
       if (tries < 400) timer = window.setTimeout(check, 500);
     };

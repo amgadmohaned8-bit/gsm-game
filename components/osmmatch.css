@@ -93,7 +93,7 @@
 .osm.is-live .osm-score,
 .osm.is-live .osm-feed { filter: blur(7px) brightness(0.42); transition: filter 220ms ease; }
 /* the moment belongs to the ball: he steps off screen and speaks once it is over */
-.osm.is-live .osm-figure { z-index: 13; opacity: 0; visibility: hidden; }
+.osm.is-moment .osm-figure { z-index: 13; opacity: 0; visibility: hidden; }
 .osm.is-live .osm-figure > img { opacity: 0; transform: translateY(10px); transition: opacity 180ms ease, transform 240ms ease; }
 .osm.is-live .osm-bubble { left: 10px; }
 
@@ -260,7 +260,7 @@
 .osm.is-live .osm-score,
 .osm.is-live .osm-feed { filter: blur(7px) brightness(0.42); transition: filter 220ms ease; }
 /* the moment belongs to the ball: he steps off screen and speaks once it is over */
-.osm.is-live .osm-figure { z-index: 13; opacity: 0; visibility: hidden; }
+.osm.is-moment .osm-figure { z-index: 13; opacity: 0; visibility: hidden; }
 .osm.is-live .osm-figure > img { opacity: 0; transform: translateY(10px); transition: opacity 180ms ease, transform 240ms ease; }
 .osm.is-live .osm-bubble { left: 10px; }
 
