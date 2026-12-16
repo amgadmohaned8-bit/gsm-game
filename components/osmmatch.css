@@ -770,9 +770,10 @@
   .osm-comp { font-size: 9.5px; }
   .osm-statsbtn { padding: 4px 9px; font-size: 9.5px; }
 
-  .osm-feed { width: min(100% - 20px, 620px); margin: 0 auto 196px; }
+  /* landscape is short: the band is smaller, and the scroll area starts under the strip */
+  .osm-feed { width: min(100% - 20px, 620px); margin: 0 auto 150px; }
   .osm-row { padding: 3px 0; }
-  .osm-card { min-height: 48px; }
+  .osm-card { min-height: 66px; }
   .osm-card .osm-face { width: 34px; height: 46px; }
   .osm-card .osm-who b { font-size: 10.5px; }
 
@@ -905,7 +906,37 @@
 }
 .osm-skip:active { transform: translateX(-50%) translateY(1px); }
 @media (max-height: 560px) and (orientation: landscape) {
-  .osm-figure { height: 118px; }
-  .osm-bubble { left: 104px; bottom: 62px; font-size: 11.5px; max-width: 230px; }
-  .osm-skip { padding: 8px 16px; font-size: 9.5px; bottom: 8px; }
+  .osm-figure { height: 104px; }
+  .osm-bubble { left: 92px; bottom: 44px; font-size: 11px; max-width: 210px; }
+  .osm-skip { padding: 7px 14px; font-size: 9px; bottom: 6px; }
 }
+
+/* ---- the result card's own buttons and the scorers ---- */
+.osm-scorers { width: 100%; display: grid; gap: 4px; }
+.osm-scorers ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; max-height: 132px; overflow-y: auto; scrollbar-width: none; }
+.osm-scorers ul::-webkit-scrollbar { display: none; }
+.osm-scorers li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 11px;
+  color: rgba(238, 244, 238, 0.86);
+  background: rgba(255, 255, 255, 0.04);
+}
+.osm-scorers li b { color: #ffe9a8; font-variant-numeric: tabular-nums; }
+.osm-scorers li i { font-style: normal; font-size: 9.5px; color: rgba(238, 244, 238, 0.45); }
+.osm-endacts { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+.osm-endacts .osm-endbtn { margin-top: 0; }
+.osm-endbtn.is-ghost {
+  color: #f2e4c4;
+  background: linear-gradient(180deg, rgba(16, 24, 34, 0.86), rgba(8, 13, 20, 0.93));
+  border: 1px solid rgba(214, 235, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  letter-spacing: 0.08em;
+  font-size: 11px;
+}
+/* the top of the timeline fades instead of cutting a row in half */
+.osm-feed { mask-image: linear-gradient(180deg, transparent 0, #000 16px); -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 16px); }

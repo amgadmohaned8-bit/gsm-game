@@ -149,8 +149,6 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
   const [settled, setSettled] = useState<Set<string>>(new Set());
   const mark = (set: typeof setLanded, id: string) => set((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
   const [done, setDone] = useState(false);
-  /** the manager asked for the result: the screen goes straight to full time */
-  const [skipped, setSkipped] = useState(false);
 
   const teamName = useCallback((team: Side) => (team === "home" ? homeName : awayName), [homeName, awayName]);
   /** the club as the Arabic commentator says it */
@@ -159,17 +157,20 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
     [homeClub, awayClub, homeName, awayName]
   );
 
+  /** the running walk, so the skip button can stop it and show the result at once */
+  const cancelRef = useRef<null | (() => void)>(null);
+
   useEffect(() => {
     const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     // the manager's own speed setting: quick, or straight to the result
     const opts = readSettings();
     const pace = opts.speed === "fast" ? 0.45 : 1;
     let stop = false;
+    cancelRef.current = () => { stop = true; };
     const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, reduced ? Math.min(240, ms / 4) : Math.round(ms * pace)));
 
-    // "instant", or the manager pressed skip: the whole match is already played,
-    // so the screen shows its result at once
-    if (opts.speed === "instant" || skipped) {
+    // "instant": the whole match is already played, so the screen shows its result at once
+    if (opts.speed === "instant") {
       const all = rowsRef.current;
       // every shot has already happened: the cards stand, none waits for a ball
       setShown(all);
@@ -190,7 +191,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           if (stop) return resolve();
           // a watchable match: the clock takes about two real seconds to a match
           // minute, so the quiet spells between incidents actually pass on screen
-          clock = Math.min(target, clock + (reduced ? 4 : 0.035 / pace));
+          clock = Math.min(target, clock + (reduced ? 4 : 0.055 / pace));
           setMinute(clock);
           if (clock >= target) {
             setTimeout(resolve, reduced ? 0 : 160);
@@ -364,6 +365,8 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
         // the quiet entries: possession, a corner, an offside, a knock. No shot,
         // no commentary, just the minute and the line.
         if (row.kind === "note") {
+          setFigure(false);
+          setLine("");
           await wait(900);
           if (stop) return;
           continue;
@@ -443,13 +446,14 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
         if (row.kind === "goal" || row.kind === "void") {
           // the match stops for a goal: the commentator calls the attack first,
           // then the scoring plays out slowly inside the timeline
-          setMoment(true);
           setFigure(true);
           setLost(false);
           setLiveRow(row);
           setLine(voice.build(teamAr(row.team), row.minute, `${seed}|${row.id}|b`));
-          await wait(2000);
+          // he speaks first: the ball does not move until he has called the attack
+          await wait(2400);
           if (stop) return;
+          setMoment(true);
           sfx("kick");
           // the moment belongs to the ball: no voice over it
           setLine("");
@@ -480,13 +484,15 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           await wait(900);
           if (stop) return;
           setFigure(false);
+          setLine("");
           await wait(420);
         } else {
           setFigure(true);
           setLost(false);
           setLiveRow(row);
           setLine(voice.build(teamAr(row.team), row.minute, `${seed}|${row.id}|b`));
-          await wait(2000);
+          // he speaks first: the ball does not move until he has called the attack
+          await wait(2400);
           if (stop) return;
           sfx("kick");
           setLine("");
@@ -505,6 +511,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           if (stop) return;
           setBanner(null);
           setFigure(false);
+          setLine("");
           setLiveRow(null);
         }
         await wait(240);
@@ -562,7 +569,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
       stopCrowd();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [skipped]);
+  }, []);
 
   useEffect(() => {
     const el = listRef.current;
@@ -583,6 +590,23 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
   const verdict = onPens
     ? `${minePens > theirPens ? "Won" : "Lost"} ${minePens}-${theirPens} on penalties`
     : outcome === "win" ? `Won ${mine}-${theirs}` : outcome === "lose" ? `Lost ${mine}-${theirs}` : `Drew ${mine}-${theirs}`;
+
+  /** the whistle, now: the walk stops and the result is on screen in the same frame */
+  const finishNow = () => {
+    cancelRef.current?.();
+    const all = rowsRef.current;
+    setShown(all);
+    setSettled(new Set(all.map((r) => r.id)));
+    setLanded(new Set(all.map((r) => r.id)));
+    setMinute(90);
+    setScore({ h: finalScore.current.h, a: finalScore.current.a });
+    setFigure(false);
+    setLine("");
+    setBanner(null);
+    setMoment(false);
+    setDone(true);
+    setOver(true);
+  };
 
   const register = (id: string, key: keyof Stage) => (el: HTMLElement | null) => {
     const cur = stages.current.get(id);
@@ -690,7 +714,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
       </div>
 
       {!done && !over && (
-        <button type="button" className="osm-skip" onClick={() => setSkipped(true)}>
+        <button type="button" className="osm-skip" onClick={() => finishNow()}>
           <span aria-hidden="true" className="osm-skip-sheen" />
           SKIP TO FULL TIME
         </button>
@@ -814,7 +838,24 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
                 </ul>
               </div>
             )}
-            <button type="button" className="osm-endbtn" onClick={onClose}>{closeLabel ?? "Back"}</button>
+            {goals.length > 0 && (
+              <div className="osm-scorers">
+                <span className="osm-others-t">Goals</span>
+                <ul>
+                  {goals.map((g) => (
+                    <li key={g.id}>
+                      <b>{g.minute}'</b>
+                      <span>{bidi(g.player ?? clubName(g.team === "home" ? homeClub : awayClub))}</span>
+                      <i>{bidi(g.team === "home" ? homeName : awayName)}</i>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <div className="osm-endacts">
+              <button type="button" className="osm-endbtn is-ghost" onClick={() => setStats(true)}>STATISTICS</button>
+              <button type="button" className="osm-endbtn" onClick={onClose}>{closeLabel ?? "Back"}</button>
+            </div>
           </div>
         </div>
       )}
