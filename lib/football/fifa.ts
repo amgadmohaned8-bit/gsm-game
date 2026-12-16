@@ -146,8 +146,17 @@ export function clubFinance(row: PresidentMoneyClub, actions: PresidentAction[])
     (sum, d) => sum + (d.to_club === row.club_id ? -Number(d.fee || 0) : d.from_club === row.club_id ? Number(d.fee || 0) : 0),
     0
   );
-  const other = (Number(row.friendlies || 0) + Number(row.awards || 0) + Number(row.renewals || 0));
-  const transfersNet = Math.round((deals + other) * 1_000_000);
+  // the same four pieces the game's own balance adds up (lib/football/transfers.ts, loadTransferState):
+  // what the deals left, the friendly and award money in, the renewal fees out, and the cash a loan put
+  // in the club. A renewal was being ADDED here and the loan cash was missing, so the office showed a
+  // different balance from the one the manager sees in his own game.
+  const loanCash = (row.loans ?? []).reduce<number>((sum, l) => {
+    const loan = l as { principal?: number | string; paid?: number | string };
+    return sum + Number(loan.principal || 0) - Number(loan.paid || 0);
+  }, 0);
+  const transfersNet = Math.round(
+    (deals + Number(row.friendlies || 0) + Number(row.awards || 0) - Number(row.renewals || 0) + loanCash) * 1_000_000
+  );
   return buildFinance(row.club_id, row.matches ?? [], transfersNet, federationNet(actions, row.club_id));
 }
 
