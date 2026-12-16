@@ -1,275 +1,67 @@
 /* ============================================================================
-   My teams · palette 2 — the club's black, green and white  (2026-12-11)
+   My teams · navy  (2026-12-16)
 
-   Emerald is light here, not paint: it appears as a glow behind the crest, a
-   hairline, a numeral. The ground is the club's black. Nothing is filled with
-   green except the numerals that have to be read at a glance.
+   Flat navy on navy. No gloss, no reflections, no highlights: the panels are
+   one navy fill, separated by a cool hairline and a soft shadow, with the
+   page's light coming from above.
    ========================================================================== */
 
-.mt.dxp {
-  --bg: #040807; --bg-2: #07100d;
-  --panel: rgba(9, 20, 17, .82); --panel-solid: #0a1613; --panel-hi: #102420;
-  --line: rgba(72, 205, 158, .18);
-  --mint: #3ddc97; --mint-ink: #03110b;
-  --text: #f3f8f5; --dim: #8ba49b;
-  --coral: #e2b071;
+.mt {
+  --bg-top: #0d1526;
+  --bg-mid: #080d18;
+  --bg-low: #04060c;
+  --panel-a: #20304f;
+  --panel-b: #16203a;
+  --chip: #26365a;
+  --line: rgba(150, 182, 235, .18);
+  --ink: #eaf0f8;
+  --dim: #9fb0c9;
+  --gold: #e7d6ab;
+  --track: rgba(8, 14, 26, .9);
+  --bar: #cfdcee;
+
   background:
-    radial-gradient(ellipse 46% 42% at 62% 46%, rgba(61, 220, 151, 0) 0 21.6%, rgba(61, 220, 151, .085) 21.9%, rgba(61, 220, 151, 0) 22.4%),
-    radial-gradient(ellipse 80% 55% at 50% -6%, rgba(61, 220, 151, .07) 0%, transparent 62%),
-    linear-gradient(180deg, #060d0b, #030605 72%);
+    radial-gradient(120% 78% at 50% -18%, rgba(88, 124, 188, .26) 0%, rgba(88, 124, 188, 0) 60%),
+    radial-gradient(90% 60% at 50% 108%, rgba(52, 80, 138, .14) 0%, rgba(52, 80, 138, 0) 70%),
+    linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 48%, var(--bg-low) 100%);
+  background-attachment: fixed;
 }
 
-/* ---- the bar ------------------------------------------------------------- */
-.mt .mt-top {
-  background: linear-gradient(180deg, rgba(4, 8, 7, .94), rgba(4, 8, 7, .58));
-  border-bottom: 1px solid var(--line);
-}
-.mt .mt-brand { color: var(--text); letter-spacing: .18em; }
-.mt .mt-brand b { font-weight: 800; }
-.mt .mt-top-r button { background: transparent; border-color: var(--line); color: var(--text); }
-.mt .mt-top-r button:hover { border-color: rgba(61, 220, 151, .5); background: rgba(61, 220, 151, .06); }
-.mt .mt-h {
-  font: 800 10.5px/1 "Manrope", sans-serif; letter-spacing: .22em; text-transform: uppercase;
-  color: #6f8a80;
+/* the bar */
+.mt .mt-brand { color: #c8d6ea; }
+.mt .mt-brand b { color: #eaf0f8; font-weight: 800; }
+.mt .mt-top-r button { background: transparent; border: 1px solid var(--line); color: var(--ink); }
+.mt .mt-top-r button:hover { background: rgba(38, 54, 90, .6); }
+.mt .mt-top-r button svg { stroke: #cfdcee; }
+
+/* the panels carry no shine: one navy fill, a hairline, a shadow */
+.mt .mt-hero,
+.mt .mt-mini,
+.mt .mt-mission,
+.mt .mt-news,
+.mt .mt-stat,
+.mt .mt-slot { background: linear-gradient(180deg, var(--panel-a) 0%, var(--panel-b) 100%); }
+
+/* text */
+.mt .mt-me h1 { color: #fff; }
+.mt .mt-shield b { color: #fff; }
+.mt .mt-played b { color: #fff; }
+.mt .mt-mini b { color: #fff; }
+.mt .mt-big { color: #fff; }
+.mt .mt-stat strong { color: #fff; }
+.mt .mt-headline { color: #fff; }
+.mt .mt-club { color: #fff; }
+.mt .mt-start { color: #fff; }
+
+/* the news card keeps its photo under a navy wash, never a bright banner */
+.mt .mt-news-bg { filter: saturate(.55) brightness(.85); }
+.mt .mt-news::after {
+  content: ""; position: absolute; inset: 0; z-index: 0;
+  background: linear-gradient(180deg, rgba(20, 32, 56, .55) 0%, rgba(11, 18, 33, .93) 70%);
 }
 
-/* ---- the profile card ---------------------------------------------------- */
-.mt .mt-card {
-  background: linear-gradient(180deg, #0b1916, #060d0b 72%);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  box-shadow: 0 24px 50px -34px #000;
-}
-.mt .mt-me { padding: 30px 16px 20px; }
-/* the avatar sits on a ring, not a violet halo */
-.mt .mt-avatar {
-  border: 1px solid rgba(61, 220, 151, .55);
-  box-shadow: 0 0 0 5px rgba(4, 8, 7, 1), 0 0 0 6px rgba(61, 220, 151, .30), 0 0 34px rgba(61, 220, 151, .16);
-  background: #07100d;
-}
-.mt .mt-avatar b { color: var(--mint); }
-.mt .mt-me h1 { font-weight: 800; letter-spacing: -.01em; color: var(--text); }
-.mt .mt-rank { background: transparent; border-top: 1px solid var(--line); }
-/* the level badge: an emerald hairline hexagon, the numeral in the display face */
-.mt .mt-shield {
-  background: rgba(61, 220, 151, .07);
-  border: 1px solid rgba(61, 220, 151, .55);
-  clip-path: polygon(50% 0, 100% 15%, 100% 65%, 50% 100%, 0 65%, 0 15%);
-  box-shadow: inset 0 0 0 1px rgba(61, 220, 151, .12);
-}
-.mt .mt-shield b { font-family: "Big Shoulders Display", "Manrope", sans-serif; font-size: 24px; color: var(--mint); }
-.mt .mt-xp-bar small { font-weight: 700; color: var(--text); }
-.mt .mt-xp-bar i { background: rgba(255, 255, 255, .07); height: 6px; }
-.mt .mt-xp-bar i b { background: linear-gradient(90deg, rgba(61, 220, 151, .55), #3ddc97); }
-.mt .mt-played b { color: var(--mint); font-family: "Big Shoulders Display", sans-serif; font-size: 26px; }
-.mt .mt-played small { color: var(--dim); }
+/* the live slot reads a shade lighter than the empty ones */
+.mt .mt-slot.is-active { background: linear-gradient(180deg, #243657 0%, #1a2745 100%); }
 
-/* ---- the four stat tiles on one grid, hairlines that stop short ---------- */
-.mt .mt-tiles {
-  gap: 0;
-  background: linear-gradient(180deg, rgba(11, 25, 22, .9), rgba(6, 13, 11, .9));
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  overflow: hidden;
-}
-.mt .mt-tile {
-  border: 0; border-radius: 0; background: none;
-  min-height: 84px; padding: 14px 16px;
-  position: relative;
-}
-.mt .mt-tile:hover { background: rgba(61, 220, 151, .05); transform: none; border: 0; }
-.mt .mt-tile:nth-child(even)::before {
-  content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 1px;
-  background: var(--line);
-}
-.mt .mt-tile:nth-child(n + 3)::after {
-  content: ""; position: absolute; left: 16px; right: 16px; top: 0; height: 1px;
-  background: var(--line);
-}
-.mt .mt-tile small { color: #6f8a80; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; font-weight: 800; }
-.mt .mt-tile strong { font-family: "Big Shoulders Display", sans-serif; font-size: 30px; font-weight: 800; color: var(--text); letter-spacing: .01em; }
-.mt .mt-art { color: rgba(61, 220, 151, .10); width: 56px; height: 56px; right: -4px; bottom: -6px; }
-
-/* ---- the slots ----------------------------------------------------------- */
-.mt .mt-slot {
-  --c1: #3ddc97; --c2: #061210;
-  border-radius: 16px;
-  border: 1px solid rgba(72, 205, 158, .14);
-  background:
-    radial-gradient(ellipse 80% 62% at 50% -8%, rgba(61, 220, 151, .09), transparent 68%),
-    linear-gradient(180deg, #0a1613, #050b09);
-  box-shadow: none;
-}
-.mt .mt-slot:hover:not(:disabled) { border-color: rgba(61, 220, 151, .38); transform: translateY(-2px); }
-
-/* the live slot: two hairlines inset from a chamfered edge */
-.mt .mt-slot.is-active {
-  border: 0;
-  border-radius: 0;
-  clip-path: polygon(20px 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%, 0 20px);
-  background:
-    radial-gradient(ellipse 78% 60% at 50% -6%, rgba(61, 220, 151, .16), transparent 66%),
-    linear-gradient(180deg, #0b1a16, #040a08);
-  box-shadow:
-    inset 0 0 0 1px rgba(61, 220, 151, .55),
-    inset 0 0 0 3px rgba(4, 10, 8, 1),
-    inset 0 0 0 4px rgba(61, 220, 151, .22);
-}
-/* the crest on a pool of light, standing on a plinth line */
-.mt .mt-crest { position: relative; isolation: isolate; }
-.mt .mt-crest::before {
-  content: ""; position: absolute; left: 50%; top: 54%;
-  width: 210%; height: 190%; transform: translate(-50%, -50%);
-  background: radial-gradient(closest-side, rgba(61, 220, 151, .26), rgba(61, 220, 151, .06) 62%, transparent 78%);
-  z-index: -1; pointer-events: none;
-}
-.mt .mt-crest::after {
-  content: ""; position: absolute; left: 50%; bottom: -9px;
-  width: 132%; height: 1px; transform: translateX(-50%);
-  background: linear-gradient(90deg, transparent, rgba(61, 220, 151, .55) 22%, rgba(61, 220, 151, .55) 78%, transparent);
-}
-.mt .mt-crest img { filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .7)); }
-
-.mt .mt-num {
-  width: 34px; height: 34px; border-radius: 8px;
-  background: rgba(4, 10, 8, .72); border: 1px solid rgba(72, 205, 158, .22);
-  font-family: "Big Shoulders Display", sans-serif; font-size: 21px; font-weight: 800;
-  color: #6f8a80; letter-spacing: .04em;
-}
-.mt .mt-slot.is-active .mt-num { color: var(--mint); border-color: rgba(61, 220, 151, .45); }
-.mt .mt-kind {
-  background: transparent; border: 1px solid rgba(72, 205, 158, .22); color: #6f8a80;
-  font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; font-weight: 800;
-}
-.mt .is-active .mt-kind { color: var(--mint); border-color: rgba(61, 220, 151, .45); background: rgba(61, 220, 151, .06); }
-.mt .mt-club { color: var(--text); font-weight: 800; letter-spacing: -.01em; }
-.mt .mt-league { color: var(--dim); }
-.mt .mt-status {
-  background: transparent; border: 1px solid rgba(72, 205, 158, .18);
-  font-size: 10px; letter-spacing: .12em; text-transform: uppercase; font-weight: 800; color: var(--dim);
-}
-.mt .mt-go {
-  background: rgba(61, 220, 151, .10);
-  border: 1px solid rgba(61, 220, 151, .5);
-  color: #d9fdec;
-  font-weight: 800; letter-spacing: .04em;
-  border-radius: 9px;
-}
-.mt .mt-go:hover { background: rgba(61, 220, 151, .18); }
-
-/* the empty slots: a hairline ring, no violet wash */
-.mt .mt-add {
-  border: 1px dashed rgba(72, 205, 158, .22);
-  background: rgba(5, 12, 10, .5);
-}
-.mt .mt-plus {
-  border: 1px solid rgba(61, 220, 151, .45);
-  background: rgba(61, 220, 151, .05);
-  color: var(--mint); font-weight: 200;
-}
-.mt .mt-add:hover .mt-plus { background: rgba(61, 220, 151, .14); color: var(--mint); }
-.mt .mt-add strong { color: var(--dim); font-weight: 700; font-size: 14px; letter-spacing: .04em; }
-.mt .mt-skel { background: #08120f; }
-
-/* ---- the four stat tiles hold their contents at every size ---------------
-   The count stays on one line with its "/ 500", and no row is allowed to
-   collapse under its own content (that is what cut MATCHES and TROPHIES off). */
-.mt .mt-tile { min-height: 84px; }
-.mt .mt-tile strong { white-space: nowrap; }
-.mt .mt-tiles { grid-auto-rows: minmax(84px, auto); }
-
-
-/* ---- normal size on a wide screen: bigger labels, numbers and targets ---- */
-.mt .mt-me h1 { font-size: clamp(26px, 2.6vw, 40px); }
-.mt .mt-avatar { width: clamp(104px, 9.5vw, 132px); }
-.mt .mt-xp-bar small { font-size: 17px; }
-.mt .mt-played b { font-size: 26px; }
-.mt .mt-tile small { font-size: 14px; letter-spacing: .08em; }
-.mt .mt-tile strong { font-size: clamp(22px, 2.2vw, 34px); }
-.mt .mt-tile { min-height: 104px; padding: 14px 18px; }
-.mt .mt-club { font-size: clamp(22px, 2.3vw, 30px); }
-.mt .mt-league { font-size: 16px; }
-.mt .mt-status { font-size: 14px; padding: 4px 13px; }
-.mt .mt-go { min-width: 158px; min-height: 50px; font-size: 17px; }
-.mt .mt-add strong { font-size: 19px; }
-.mt .mt-num { width: 38px; height: 38px; font-size: 17px; }
-
-
-/* ---- he wants it clearly bigger: full cards, big numbers, tight gutters ---- */
-.mt .mt-me h1 { font-size: clamp(40px, 3.5vw, 56px); line-height: 1.02; }
-.mt .mt-avatar { width: clamp(132px, 11vw, 168px); }
-.mt .mt-me { padding: 14px 16px 8px; gap: 6px; }
-.mt .mt-shield { width: 62px; height: 72px; }
-.mt .mt-shield b { font-size: 34px; }
-.mt .mt-xp-bar small { font-size: 20px; }
-.mt .mt-xp-bar i { height: 14px; }
-.mt .mt-played b { font-size: 34px; }
-.mt .mt-played small { font-size: 15px; }
-.mt .mt-rank { padding: 10px 18px; gap: 14px; }
-.mt .mt-tile { min-height: 132px; padding: 12px 18px; gap: 0; align-content: center; }
-.mt .mt-tile small { font-size: 17px; letter-spacing: .06em; line-height: 1.1; }
-.mt .mt-tile strong { font-size: clamp(34px, 2.9vw, 44px); line-height: 1.05; margin-top: 2px; }
-.mt .mt-art { width: 74px; height: 74px; }
-.mt .mt-num { width: 48px; height: 48px; font-size: 22px; border-radius: 12px; }
-.mt .mt-crest { width: clamp(104px, 8.6vw, 132px); height: clamp(104px, 8.6vw, 132px); }
-.mt .mt-club { font-size: clamp(28px, 2.7vw, 36px); }
-.mt .mt-league { font-size: 18px; }
-.mt .mt-status { font-size: 15px; padding: 5px 14px; }
-.mt .mt-go { min-width: 200px; min-height: 64px; font-size: 20px; border-radius: 14px; }
-.mt .mt-plus { width: clamp(84px, 7vw, 108px); font-size: 44px; }
-.mt .mt-add strong { font-size: 24px; }
-.mt .mt-slot { padding: 18px 16px 20px; gap: 6px; }
-
-@media (orientation: landscape) and (max-height: 620px) {
-  .mt .mt-tiles { grid-template-rows: repeat(2, auto); grid-auto-rows: auto; align-content: stretch; }
-  .mt .mt-tile { min-height: 0; padding: 5px 9px; }
-  .mt .mt-tile small { font-size: 11px; letter-spacing: .03em; }
-  .mt .mt-tile strong { font-size: 24px; }
-  .mt .mt-art { width: 34px; height: 34px; }
-  .mt .mt-rank { padding-right: 14px; }
-  .mt .mt-played { padding-left: 6px; }
-  .mt .mt-me h1 { font-size: 22px; }
-  .mt .mt-avatar { width: clamp(58px, 8vh, 72px); }
-  .mt .mt-xp-bar small { font-size: 13px; }
-  .mt .mt-played b { font-size: 20px; }
-  .mt .mt-shield { width: 34px; height: 40px; }
-  .mt .mt-shield b { font-size: 17px; }
-  /* both columns keep their big type and scroll inside themselves */
-  .mt .mt-profile { overflow-y: auto; min-height: 0; }
-  /* the slots keep their big type and scroll inside their column */
-  .mt .mt-slots { overflow-y: auto; min-height: 0; }
-  .mt .mt-grid { height: auto; grid-auto-rows: minmax(0, auto); }
-  .mt .mt-slot { padding: 10px 10px 12px; gap: 3px; min-height: 0; }
-  .mt .mt-num { width: 30px; height: 30px; font-size: 14px; left: 8px; top: 8px; }
-  .mt .mt-crest { width: 58px; height: 58px; }
-  .mt .mt-club { font-size: 20px; }
-  .mt .mt-league { font-size: 12px; }
-  .mt .mt-status { font-size: 10.5px; padding: 2px 9px; }
-  .mt .mt-go { min-width: 0; width: 100%; min-height: 40px; font-size: 15px; margin-top: 4px; }
-  .mt .mt-add strong { font-size: 14px; }
-  .mt .mt-plus { width: 44px; height: 44px; font-size: 26px; }
-}
-
-@media (orientation: portrait) and (max-width: 640px) {
-  .mt .mt-me h1 { font-size: 34px; }
-  .mt .mt-tile { min-height: 104px; padding: 10px 12px; }
-  .mt .mt-tile strong { font-size: 30px; }
-  .mt .mt-tile small { font-size: 12px; }
-  .mt .mt-grid { grid-template-columns: minmax(0, 1fr); }
-  .mt .mt-club { font-size: 28px; }
-  .mt .mt-league { font-size: 16px; }
-  .mt .mt-go { min-width: 0; width: 100%; min-height: 52px; font-size: 18px; }
-  .mt .mt-slot { min-height: 0; padding: 16px 14px; }
-  .mt .mt-num { width: 36px; height: 36px; font-size: 16px; }
-  .mt .mt-crest { width: 96px; height: 96px; }
-  .mt .mt-plus { width: 64px; height: 64px; font-size: 34px; }
-  .mt .mt-add strong { font-size: 18px; }
-}
-
-/* the header clears the notch and the status bar when the page is laid out
-   for the phone itself (the framed landscape stage does this on its wrapper) */
-.mt-top {
-  padding-top: max(10px, env(safe-area-inset-top));
-  padding-left: max(clamp(12px, 3vw, 28px), env(safe-area-inset-left));
-  padding-right: max(clamp(12px, 3vw, 28px), env(safe-area-inset-right));
-}
+/* focus, plainly visible, no glow */
+.mt button:focus-visible { outline: 2px solid #8fb4ee; outline-offset: 2px; }

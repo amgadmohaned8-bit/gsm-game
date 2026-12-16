@@ -19,6 +19,8 @@ import "./myteams-palette.css";
 
 type Manager = { manager_name?: string | null; avatar?: string | null; selected_club: string | null; selected_league: string | null; room_id?: string | null; club_appointed_at?: string | null };
 type Slot = { key: string; comp: string; club: string; kind: "league" | "cup" | "qualified"; status: string; career: Career; ended?: boolean };
+type MatchRow = { league_id: string; season: string; matchday?: number | null; home_club: string; away_club: string; home_score: number | null; away_score: number | null; status: string };
+type Season = { pos: number | null; teams: number | null; played: number; total: number; last: { home: string; away: string; hs: number; as: number; md: number | null } | null };
 
 const MAX = 4;
 const clubOf = (id: string) => clubs.find((c) => c.id === id);
@@ -55,6 +57,7 @@ export default function MyTeamsPage() {
   const [busy, setBusy] = useState("");
   const [me, setMe] = useState<{ level: number; pct: number; done: number; total: number; trophies: number } | null>(null);
   const [totals, setTotals] = useState({ played: 0, w: 0 });
+  const [season, setSeason] = useState<Season | null>(null);
 
   useEffect(() => {
     let off = false;
@@ -65,8 +68,34 @@ export default function MyTeamsPage() {
         const { data: contract } = await supabase.from("manager_contracts").select("manager_name, avatar, selected_club, selected_league, room_id, club_appointed_at").eq("user_id", user.id).maybeSingle();
         if (!contract?.selected_club) { router.replace("/game/leagues"); return; }
         const careers = await syncCareers(supabase, user.id, contract);
-        const { data: ms } = await supabase.from("league_matches").select("league_id, season, home_club, away_club, home_score, away_score, status").eq("user_id", user.id);
-        const stats = careerStats((ms ?? []) as never[], careers);
+        const { data: ms } = await supabase.from("league_matches").select("league_id, season, matchday, home_club, away_club, home_score, away_score, status").eq("user_id", user.id);
+        const rows = (ms ?? []) as MatchRow[];
+        const stats = careerStats(rows as never[], careers);
+
+        // the season the manager is in right now: where he sits, how far the season has run, the last score
+        const actLeague = contract.selected_league ?? "";
+        const actClub = contract.selected_club ?? "";
+        const mine = rows.filter((m) => m.league_id === actLeague && (m.home_club === actClub || m.away_club === actClub));
+        const done = mine
+          .filter((m) => m.status === "completed" && m.home_score !== null && m.away_score !== null)
+          .sort((a, b) => (a.matchday ?? 0) - (b.matchday ?? 0));
+        const lastRow = done[done.length - 1] ?? null;
+        const seasonRow = stats.seasons.find((r) => r.league_id === actLeague) ?? stats.seasons[0] ?? null;
+        setSeason({
+          pos: seasonRow?.pos ?? null,
+          teams: seasonRow?.teams ?? null,
+          played: done.length,
+          total: mine.length,
+          last: lastRow
+            ? {
+                home: clubOf(lastRow.home_club)?.name ?? lastRow.home_club,
+                away: clubOf(lastRow.away_club)?.name ?? lastRow.away_club,
+                hs: lastRow.home_score as number,
+                as: lastRow.away_score as number,
+                md: lastRow.matchday ?? null,
+              }
+            : null,
+        });
 
         const list: Slot[] = [];
         for (const c of careers) {
@@ -183,25 +212,30 @@ export default function MyTeamsPage() {
   }
 
   const empty = Math.max(0, MAX - slots.length);
+  const winRate = totals.played ? Math.round((totals.w / totals.played) * 100) : 0;
+  const xpPct = me && me.total ? Math.round((me.done / me.total) * 100) : 0;
+  const mark = manager?.selected_league ? leagueOf(manager.selected_league) : null;
 
   return (
-    <main className="mt dxp">
+    <main className="mt">
       <header className="mt-top">
-        <span className="mt-brand"><GsmMark size={34} /><b>GSM</b></span>
+        <span className="mt-brand"><GsmMark size={28} /><b>GSM</b></span>
         <div className="mt-top-r">
-          <button type="button" onClick={() => router.push("/game/manager")}><Icon name="user" size={18} /><span>Profile</span></button>
-          <button type="button" onClick={signOut}><Icon name="logout" size={18} /><span>Sign out</span></button>
+          <button type="button" onClick={() => router.push("/game/manager")}><Icon name="user" size={16} /><span>Profile</span></button>
+          <button type="button" onClick={signOut}><Icon name="logout" size={16} /><span>Sign out</span></button>
         </div>
       </header>
 
       <section className="mt-stage">
         <div className="mt-layout">
-          <aside className="mt-profile" aria-label="Profile">
-            <h2 className="mt-h">Profile</h2>
-            <div className="mt-card">
-              <div className="mt-tools">
-                <button type="button" onClick={() => router.push("/game/settings")} aria-label="Settings"><Icon name="sliders" size={30} strokeWidth={2.2} /></button>
-                <button type="button" onClick={() => router.push("/game/social")} aria-label="Social"><Icon name="chat" size={30} strokeWidth={2.2} /></button>
+          <div className="mt-left">
+            <article className="mt-hero" aria-label="Profile">
+              <div className="mt-hero-top">
+                <div className="mt-tools">
+                  <button type="button" onClick={() => router.push("/game/settings")} aria-label="Settings"><Icon name="sliders" size={16} strokeWidth={2} /></button>
+                  <button type="button" onClick={() => router.push("/game/social")} aria-label="Social"><Icon name="chat" size={16} strokeWidth={2} /></button>
+                </div>
+                {mark && <img className="mt-mark" src={mark.logo} alt="" />}
               </div>
               <div className="mt-me">
                 <span className="mt-avatar">{manager?.avatar ? <img src={manager.avatar} alt="" /> : <b>{(manager?.manager_name ?? "M").slice(0, 1).toUpperCase()}</b>}</span>
@@ -209,40 +243,77 @@ export default function MyTeamsPage() {
               </div>
               <div className="mt-rank">
                 <span className="mt-shield"><b>{me?.level ?? "–"}</b></span>
-                <span className="mt-xp-bar">
+                <span className="mt-xp">
                   <small>{me ? coachTitle(me.level) : "Coach"}</small>
                   <i><b style={{ width: `${me?.pct ?? 0}%` }} /></i>
                 </span>
                 <span className="mt-played"><b>{totals.played}</b><small>matches</small></span>
               </div>
+            </article>
+
+            <div className="mt-pair">
+              <button type="button" className="mt-mini" onClick={add} disabled={!!busy}>
+                <span className="mt-mini-ic"><Icon name="squad" size={16} strokeWidth={2} /></span>
+                <b>Join a league</b>
+                <small>with a code</small>
+              </button>
+              <button type="button" className="mt-mini" onClick={() => router.push("/game/board")}>
+                <span className="mt-mini-ic"><Icon name="contract" size={16} strokeWidth={2} /></span>
+                <b>Board</b>
+                <small>targets &amp; offers</small>
+              </button>
             </div>
 
-            <div className="mt-tiles">
-              <button type="button" className="mt-tile" onClick={() => router.push("/game/achievements")}>
-                <Icon name="star" size={54} className="mt-art" strokeWidth={1.2} />
+            <div className="mt-mid">
+              <button type="button" className="mt-mission" onClick={() => router.push("/game/achievements")}>
+                <small className="mt-k">Objectives</small>
+                <strong className="mt-big">{me ? `${me.done} / ${me.total}` : "–"}</strong>
+                <i className="mt-bar"><b style={{ width: `${xpPct}%` }} /></i>
+                <small className="mt-sub">the board&rsquo;s targets</small>
+              </button>
+              <button type="button" className="mt-news" onClick={() => router.push("/game/fixtures")}>
+                <img className="mt-news-bg" src="/images/stadium-night.jpg" alt="" />
+                <small className="mt-k"><i className="mt-dot" />News</small>
+                {season?.last ? (
+                  <>
+                    <strong className="mt-headline">{season.last.home} {season.last.hs}&ndash;{season.last.as} {season.last.away}</strong>
+                    <small className="mt-sub">{season.last.md ? `matchday ${season.last.md}` : "last match"} &middot; your result</small>
+                  </>
+                ) : (
+                  <>
+                    <strong className="mt-headline">No result yet</strong>
+                    <small className="mt-sub">your first score lands here</small>
+                  </>
+                )}
+              </button>
+            </div>
+
+            <div className="mt-stats">
+              <button type="button" className="mt-stat" onClick={() => router.push("/game/achievements")}>
                 <small>Achievements</small>
-                <strong>{me ? `${me.done} / ${me.total}` : "–"}</strong>
+                <strong>{me ? `${me.done}/${me.total}` : "–"}</strong>
+                <span className="mt-obj"><Icon name="star" size={22} strokeWidth={1.4} /></span>
               </button>
-              <button type="button" className="mt-tile" onClick={() => router.push("/game/manager#mgr-history")}>
-                <Icon name="ball" size={54} className="mt-art" strokeWidth={1.2} />
+              <button type="button" className="mt-stat" onClick={() => router.push("/game/manager#mgr-history")}>
                 <small>Win rate</small>
-                <strong>{totals.played ? `${Math.round((totals.w / totals.played) * 100)}%` : "–"}</strong>
+                <strong>{totals.played ? `${winRate}%` : "–"}</strong>
+                <span className="mt-obj"><Icon name="ball" size={22} strokeWidth={1.4} /></span>
               </button>
-              <button type="button" className="mt-tile" onClick={() => router.push("/game/manager#mgr-history")}>
-                <Icon name="calendar" size={54} className="mt-art" strokeWidth={1.2} />
-                <small>Matches</small>
-                <strong>{totals.played}</strong>
+              <button type="button" className="mt-stat" onClick={() => router.push("/game/standings")}>
+                <small>Ranking</small>
+                <strong>{season?.pos ? ord(season.pos) : "–"}</strong>
+                <span className="mt-obj"><Icon name="table" size={22} strokeWidth={1.4} /></span>
               </button>
-              <button type="button" className="mt-tile" onClick={() => router.push("/game/trophies")}>
-                <Icon name="flag" size={54} className="mt-art" strokeWidth={1.2} />
+              <button type="button" className="mt-stat" onClick={() => router.push("/game/trophies")}>
                 <small>Trophies</small>
                 <strong>{me ? me.trophies : "–"}</strong>
+                <span className="mt-obj"><Icon name="flag" size={22} strokeWidth={1.4} /></span>
               </button>
             </div>
-          </aside>
+          </div>
 
           <div className="mt-slots">
-            <h2 className="mt-h">Manager slots</h2>
+            <h2 className="mt-h">Manager slots <b>{slots.length} / {MAX}</b></h2>
             {loading ? (
               <div className="mt-grid" aria-busy="true">
                 {Array.from({ length: MAX }).map((_, i) => <div key={i} className="mt-slot mt-skel" />)}
@@ -257,27 +328,28 @@ export default function MyTeamsPage() {
                     <button
                       key={s.key}
                       type="button"
-                      className={`mt-slot ${s.kind !== "league" ? "is-cup" : ""} ${active ? "is-active" : ""}`}
-                      style={{ "--c1": l.color, "--c2": l.color2, "--i": i } as React.CSSProperties}
+                      className={`mt-slot ${active ? "is-active" : ""}`}
                       onClick={() => enter(s)}
                       disabled={!!busy}
                     >
                       <span className="mt-num">{i + 1}</span>
-                      <img className="mt-comp" src={l.logo} alt="" />
-                      <span className="mt-kind">{active ? "Current" : s.kind === "league" ? "League" : "Continental"}</span>
-                      <span className="mt-crest">{club?.logo ? <img src={club.logo} alt="" /> : <b>{(club?.name ?? s.club).slice(0, 2)}</b>}</span>
-                      <strong className="mt-club">{club?.name ?? s.club}</strong>
-                      <span className="mt-league">{l.name}</span>
-                      <span className="mt-status">{s.status}</span>
-                      <span className="mt-go">{busy === s.key ? "Opening…" : active ? "Continue" : "Enter"} <Icon name="check" size={16} /></span>
+                      <span className="mt-slot-body">
+                        <span className="mt-crest">{club?.logo ? <img src={club.logo} alt="" /> : <b>{(club?.name ?? s.club).slice(0, 2)}</b>}</span>
+                        <span className="mt-slot-text">
+                          <strong className="mt-club">{club?.name ?? s.club}</strong>
+                          <span className="mt-league">{l.name}</span>
+                        </span>
+                        {active && <span className="mt-pill">Current</span>}
+                      </span>
+                      <span className="mt-status">{busy === s.key ? "Opening…" : s.status}</span>
                     </button>
                   );
                 })}
                 {Array.from({ length: empty }).map((_, i) => (
-                  <button key={`e${i}`} type="button" className="mt-slot mt-add" style={{ "--i": slots.length + i } as React.CSSProperties} onClick={add} disabled={!!busy}>
+                  <button key={`e${i}`} type="button" className="mt-slot mt-add" onClick={add} disabled={!!busy}>
                     <span className="mt-num">{slots.length + i + 1}</span>
-                    <span className="mt-plus">+</span>
-                    <strong>Start new league</strong>
+                    <span className="mt-plus" aria-hidden="true" />
+                    <strong className="mt-start">Start new league</strong>
                   </button>
                 ))}
               </div>
