@@ -7,6 +7,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { playMatchday } from "../_shared/src/lib/football/matchday.ts";
 import { loadSim } from "../_shared/src/lib/football/strength.ts";
 import { loadRoomDiscipline } from "../_shared/src/lib/football/discipline.ts";
+import { mergeSavedPrefs, type PrefRow } from "../_shared/src/lib/football/prefsMerge.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -89,22 +90,19 @@ async function handle(req: Request): Promise<Response> {
 
   // the lineup and the tactic of THIS manager: saved ones first, then the ones the page just sent
   store.clear();
-  const { data: prefs } = await asUser.from("manager_prefs").select("k, v").eq("user_id", user.id);
+  const { data: prefs } = await asUser.from("manager_prefs").select("k, v, ts").eq("user_id", user.id);
   for (const r of prefs ?? []) store.set(r.k, r.v);
   const own = (k: string) => k.startsWith(`gsm-lineup:${user.id}:`) || k.startsWith(`gsm-tactic:${user.id}:`);
-  for (const [k, v] of Object.entries(body.prefs ?? {})) if (own(k) && typeof v === "string" && v.length < 20000) store.set(k, v);
+  // The newer copy plays, whichever side it is on: a page that is behind the table can no longer
+  // take the pitch with an older eleven and then be stamped as the newest one.
+  const merged = mergeSavedPrefs((prefs ?? []) as PrefRow[], (body.prefs ?? {}) as Record<string, unknown>, own);
+  for (const [k, v] of merged.entries) store.set(k, v);
 
-  // The copy of his lineup and tactic that actually played is the copy every other screen reads.
-  // A save that never reached the table would otherwise leave the two out of step for good: the
-  // match would keep using the device's eleven while the squad screen and the record showed an
-  // older one. Written with a fresh stamp so the next open takes it as the newest.
-  const playedPrefs = Object.entries(body.prefs ?? {}).filter(
-    ([k, v]) => own(k) && typeof v === "string" && v.length < 20000
-  ) as [string, string][];
-  if (playedPrefs.length) {
+  // The copy that actually played is the copy every other screen reads, stamped with its own time.
+  if (merged.writeBack.length) {
     await asUser
       .from("manager_prefs")
-      .upsert(playedPrefs.map(([k, v]) => ({ user_id: user.id, k, v, ts: Date.now() })), { onConflict: "user_id,k" });
+      .upsert(merged.writeBack.map((r) => ({ user_id: user.id, k: r.k, v: r.v, ts: r.ts })), { onConflict: "user_id,k" });
   }
 
   // A ban belongs to the manager whose player was sent off, not to whoever triggers the round:

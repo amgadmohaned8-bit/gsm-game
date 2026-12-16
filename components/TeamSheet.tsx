@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { absenceOn } from "@/lib/football/availability";
 import { bestEleven, formations, type FormationName, type Player } from "@/lib/football/squads";
 import { currentLineup, bonusFor, type DayCtx } from "@/lib/football/strength";
+import { pushPref } from "@/lib/prefsSync";
 import "./teamsheet.css";
 
 const GROUPS = ["GK", "DF", "MF", "FW"] as const;
@@ -54,11 +55,23 @@ export default function TeamSheet({
   }
 
   function confirm() {
+    const key = `gsm-lineup:${userId}:${clubId}`;
     try {
-      localStorage.setItem(`gsm-lineup:${userId}:${clubId}`, JSON.stringify({ formation, starters: ids }));
+      // the captain, the penalty taker, the bench and the slot order are his too: a team sheet
+      // replaces the eleven, it does not throw away everything else that was saved with it
+      let saved: Record<string, unknown> = {};
+      try {
+        const raw = JSON.parse(localStorage.getItem(key) ?? "null");
+        if (raw && typeof raw === "object") saved = raw as Record<string, unknown>;
+      } catch {
+        /* the sheet is still saved */
+      }
+      localStorage.setItem(key, JSON.stringify({ ...saved, formation, starters: ids, slots: true }));
     } catch {
       /* the match still starts with the best eleven */
     }
+    // the match functions read the table: a sheet confirmed here has to reach it, not only this device
+    pushPref(key);
     onConfirm();
   }
 

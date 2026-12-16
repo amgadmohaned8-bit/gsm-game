@@ -6,6 +6,7 @@ import { simulateFixture } from "../_shared/src/lib/football/matchSim.ts";
 import { FRIENDLIES_PER_ROUND } from "../_shared/src/lib/football/friendlies.ts";
 import { currentLineup, loadSim, strengthBonus } from "../_shared/src/lib/football/strength.ts";
 import { loadRoomDiscipline } from "../_shared/src/lib/football/discipline.ts";
+import { mergeSavedPrefs, type PrefRow } from "../_shared/src/lib/football/prefsMerge.ts";
 import { aiStyle, matchup, readTactic } from "../_shared/src/lib/football/tactics.ts";
 import { sessionGain } from "../_shared/src/lib/football/development.ts";
 import { squadOf } from "../_shared/src/lib/football/squads.ts";
@@ -76,24 +77,19 @@ async function handle(req: Request): Promise<Response> {
   if (done.some((f) => f.home_club === opponent || f.away_club === opponent)) return reply(409, { error: "You already played this club this round." });
 
   store.clear();
-  const { data: prefs, error: prefsError } = await asUser.from("manager_prefs").select("k, v").eq("user_id", user.id);
+  const { data: prefs, error: prefsError } = await asUser.from("manager_prefs").select("k, v, ts").eq("user_id", user.id);
   if (prefsError) return reply(500, { error: "Could not load your saved lineup and tactics." });
   for (const r of prefs ?? []) store.set(r.k, r.v);
-  // the lineup and the tactic the page has now win over the saved ones
+  // the newer copy of the lineup and the tactic plays, whichever side it is on
   const own = (k: string) => k.startsWith(`gsm-lineup:${user.id}:`) || k.startsWith(`gsm-tactic:${user.id}:`);
-  for (const [k, v] of Object.entries(body.prefs ?? {})) if (own(k) && typeof v === "string" && v.length < 20000) store.set(k, v);
+  const merged = mergeSavedPrefs((prefs ?? []) as PrefRow[], (body.prefs ?? {}) as Record<string, unknown>, own);
+  for (const [k, v] of merged.entries) store.set(k, v);
 
-  // The copy of his lineup and tactic that actually played is the copy every other screen reads.
-  // A save that never reached the table would otherwise leave the two out of step for good: the
-  // match would keep using the device's eleven while the squad screen and the record showed an
-  // older one. Written with a fresh stamp so the next open takes it as the newest.
-  const playedPrefs = Object.entries(body.prefs ?? {}).filter(
-    ([k, v]) => own(k) && typeof v === "string" && v.length < 20000
-  ) as [string, string][];
-  if (playedPrefs.length) {
+  // The copy that actually played is the copy every other screen reads, stamped with its own time.
+  if (merged.writeBack.length) {
     await asUser
       .from("manager_prefs")
-      .upsert(playedPrefs.map(([k, v]) => ({ user_id: user.id, k, v, ts: Date.now() })), { onConflict: "user_id,k" });
+      .upsert(merged.writeBack.map((r) => ({ user_id: user.id, k: r.k, v: r.v, ts: r.ts })), { onConflict: "user_id,k" });
   }
   // A ban belongs to the manager whose player was sent off, not to whoever triggers the match:
   // read every member's card log before the match is simulated, and refuse to play without it.

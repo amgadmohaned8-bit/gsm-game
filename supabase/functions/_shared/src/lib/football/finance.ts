@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * GSM club finances.
  *
@@ -6,7 +7,7 @@
  * Change the numbers in `tierProfiles` to balance the game.
  */
 
-import { egyptTiers } from "@/lib/football/egypt";
+import { egyptTiers } from "./egypt.ts";
 
 export type ClubTier = "elite" | "mid" | "small";
 

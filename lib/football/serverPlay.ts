@@ -50,13 +50,21 @@ export async function playRoundOnServer(
   return { scores: new Map(rows.map((r) => [r.id, { home: r.hs, away: r.as }])), results, playedAt: String(data?.playedAt ?? new Date().toISOString()) };
 }
 
-/** The lineups and tactics of this manager kept on the device: sent along so the server plays with the latest ones. */
+/**
+ * The lineups and tactics of this manager kept on the device: sent along so the server plays with the
+ * latest ones. Each copy carries the time this device saved it, so the match functions can tell a copy
+ * that is ahead of the table from one that is behind it: an older browser can no longer take the pitch
+ * with an eleven the manager has since changed.
+ */
 export function ownPrefs(userId: string): Record<string, string> {
   const out: Record<string, string> = {};
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && (k.startsWith(`gsm-lineup:${userId}:`) || k.startsWith(`gsm-tactic:${userId}:`))) out[k] = localStorage.getItem(k) ?? "";
+      if (!k || !(k.startsWith(`gsm-lineup:${userId}:`) || k.startsWith(`gsm-tactic:${userId}:`))) continue;
+      out[k] = localStorage.getItem(k) ?? "";
+      const ts = localStorage.getItem(`gsm-ts:${k}`);
+      if (ts) out[`gsm-ts:${k}`] = ts;
     }
   } catch { /* the saved ones are used */ }
   return out;

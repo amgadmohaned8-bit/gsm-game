@@ -7,6 +7,7 @@ import { reviseSecondHalf } from "../_shared/src/lib/football/halftime.ts";
 import { currentLineup, loadSim } from "../_shared/src/lib/football/strength.ts";
 import { availableSquad } from "../_shared/src/lib/football/availability.ts";
 import { loadRoomDiscipline } from "../_shared/src/lib/football/discipline.ts";
+import { mergeSavedPrefs, type PrefRow } from "../_shared/src/lib/football/prefsMerge.ts";
 import { squadOf } from "../_shared/src/lib/football/squads.ts";
 import { allClubs } from "../_shared/src/lib/football/leagueClubs.ts";
 
@@ -63,10 +64,17 @@ async function handle(req: Request): Promise<Response> {
   if (Date.now() - new Date(match.played_at).getTime() > 25 * 60 * 1000) return reply(409, { error: "Too late for half-time changes." });
 
   store.clear();
-  const { data: prefs } = await asUser.from("manager_prefs").select("k, v").eq("user_id", user.id);
+  const { data: prefs } = await asUser.from("manager_prefs").select("k, v, ts").eq("user_id", user.id);
   for (const r of prefs ?? []) store.set(r.k, r.v);
   const own = (k: string) => k.startsWith(`gsm-lineup:${user.id}:`) || k.startsWith(`gsm-tactic:${user.id}:`);
-  for (const [k, v] of Object.entries(body.prefs ?? {})) if (own(k) && typeof v === "string" && v.length < 20000) store.set(k, v);
+  // the newer copy of the lineup and the tactic is the one the half is revised against
+  const merged = mergeSavedPrefs((prefs ?? []) as PrefRow[], (body.prefs ?? {}) as Record<string, unknown>, own);
+  for (const [k, v] of merged.entries) store.set(k, v);
+  if (merged.writeBack.length) {
+    await asUser
+      .from("manager_prefs")
+      .upsert(merged.writeBack.map((r) => ({ user_id: user.id, k: r.k, v: r.v, ts: r.ts })), { onConflict: "user_id,k" });
+  }
 
   // A ban belongs to the manager whose player was sent off, not to whoever triggers the match:
   // read every member's card log before anything asks who can play, and refuse rather than

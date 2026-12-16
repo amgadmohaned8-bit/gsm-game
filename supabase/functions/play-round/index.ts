@@ -8,6 +8,7 @@ import { playContRound, fetchCont } from "../_shared/src/lib/football/continenta
 import { leagueRounds } from "../_shared/src/lib/football/leagueGate.ts";
 import { loadSim } from "../_shared/src/lib/football/strength.ts";
 import { loadRoomDiscipline } from "../_shared/src/lib/football/discipline.ts";
+import { mergeSavedPrefs, type PrefRow } from "../_shared/src/lib/football/prefsMerge.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -212,7 +213,7 @@ async function handle(req: Request): Promise<Response> {
   store.clear();
   const { data: prefs, error: prefsError } = await asUser
     .from("manager_prefs")
-    .select("k, v")
+    .select("k, v, ts")
     .eq("user_id", user.id);
   if (prefsError) return reply(500, { error: "Could not load your saved tactics." });
 
@@ -222,22 +223,16 @@ async function handle(req: Request): Promise<Response> {
     k.startsWith(`gsm-lineup:${user.id}:`) ||
     k.startsWith(`gsm-tactic:${user.id}:`);
 
-  for (const [k, v] of Object.entries(body.prefs ?? {})) {
-    if (own(k) && typeof v === "string" && v.length < 20000) {
-      store.set(k, v);
-    }
+  // the newer copy plays, whichever side it is on
+  const merged = mergeSavedPrefs((prefs ?? []) as PrefRow[], (body.prefs ?? {}) as Record<string, unknown>, own);
+  for (const [k, v] of merged.entries) store.set(k, v);
+  {
 
-  // The copy of his lineup and tactic that actually played is the copy every other screen reads.
-  // A save that never reached the table would otherwise leave the two out of step for good: the
-  // match would keep using the device's eleven while the squad screen and the record showed an
-  // older one. Written with a fresh stamp so the next open takes it as the newest.
-  const playedPrefs = Object.entries(body.prefs ?? {}).filter(
-    ([k, v]) => own(k) && typeof v === "string" && v.length < 20000
-  ) as [string, string][];
-  if (playedPrefs.length) {
+  // The copy that actually played is the copy every other screen reads, stamped with its own time.
+  if (merged.writeBack.length) {
     await asUser
       .from("manager_prefs")
-      .upsert(playedPrefs.map(([k, v]) => ({ user_id: user.id, k, v, ts: Date.now() })), { onConflict: "user_id,k" });
+      .upsert(merged.writeBack.map((r) => ({ user_id: user.id, k: r.k, v: r.v, ts: r.ts })), { onConflict: "user_id,k" });
   }
   }
 

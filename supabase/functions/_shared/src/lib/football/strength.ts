@@ -67,14 +67,20 @@ export function savedEleven(saved: unknown, squad: Player[]): { formation: Forma
   // an older save has no slot order: the players it has are lined up by position, goalkeeper first
   const present = kept.filter(Boolean) as Player[];
   const used = new Set<string>();
+  // every man he picked who is still at the club owns his place: a stand-in fills an empty slot,
+  // he never takes a place that belongs to a starter who is available
+  const reserved = new Set(present.map((p) => p.id));
   const out: Player[] = [];
   for (let i = 0; i < 11; i++) {
     const need = slots[i];
     const mine = s.slots ? kept[i] : present.find((p) => p.position === need && !used.has(p.id));
+    const free = squad.filter((x) => !used.has(x.id) && !reserved.has(x.id));
     const pick =
       mine && !used.has(mine.id)
         ? mine
-        : squad.filter((x) => !used.has(x.id) && x.position === need).sort((a, b) => b.rating - a.rating)[0] ??
+        : free.filter((x) => x.position === need).sort((a, b) => b.rating - a.rating)[0] ??
+          free.sort((a, b) => b.rating - a.rating)[0] ??
+          squad.filter((x) => !used.has(x.id) && x.position === need).sort((a, b) => b.rating - a.rating)[0] ??
           squad.filter((x) => !used.has(x.id)).sort((a, b) => b.rating - a.rating)[0];
     if (!pick) return null;
     used.add(pick.id);
