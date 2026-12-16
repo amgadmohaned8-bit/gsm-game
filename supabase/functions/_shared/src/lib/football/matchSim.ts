@@ -23,7 +23,7 @@ import { absenceOn, availableSquad, injuryBonus } from "./availability.ts";
 export type MatchEvent = {
   minute: number;
   text: string;
-  type: "goal" | "chance" | "save" | "whistle" | "foul" | "pen_miss" | "disallowed" | "sub";
+  type: "goal" | "chance" | "save" | "whistle" | "foul" | "pen_miss" | "disallowed" | "sub" | "possession" | "pass" | "corner" | "offside" | "injury";
   /** goals, chances: who attacks. fouls: the side that was fouled */
   team?: "home" | "away";
   /** a goal scored from the penalty spot */
@@ -439,22 +439,32 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   }
   events.push(...incidents);
 
-  const extra = [
-    `${homeName} create a dangerous chance.`,
-    `${awayName} try a shot from distance.`,
-    "A big save from the goalkeeper.",
-    `A dangerous attack from ${homeName}.`,
-    `${awayName} win the ball in midfield.`,
-    "The defence clears the danger.",
+  /* ---- the rest of the match ------------------------------------------------
+     A match is mostly possession, passing, corners, offsides and the odd knock.
+     The real chances come every so often, not every minute. None of this touches
+     the score: the goals above are already counted. */
+  const notes: { type: MatchEvent["type"]; text: string }[] = [
+    { type: "possession", text: `${homeName} keep the ball, probing from the back.` },
+    { type: "possession", text: `${awayName} settle into a spell of possession.` },
+    { type: "pass", text: `${homeName} switch play from left to right.` },
+    { type: "pass", text: `${awayName} work it patiently down the right.` },
+    { type: "corner", text: `${homeName} win a corner; it is cleared at the near post.` },
+    { type: "corner", text: `Corner to ${awayName}. The keeper punches clear.` },
+    { type: "offside", text: `${homeName}'s striker goes too early. Offside.` },
+    { type: "offside", text: `${awayName} break, and the flag goes up.` },
+    { type: "injury", text: `A knock for ${homeName}; he is up and carrying on.` },
+    { type: "possession", text: `A quiet spell. ${awayName} keep it in midfield.` },
+    { type: "pass", text: `${homeName} go long, and it is headed clear.` },
+    { type: "corner", text: `${awayName} win another corner.` },
   ];
-
-  for (let i = 0; i < 6; i++) {
-    events.push({
-      minute: 3 + Math.floor(rng() * 87),
-      text: extra[Math.floor(rng() * extra.length)],
-      type: rng() > 0.5 ? "chance" : "save",
-    });
+  for (let i = 0; i < notes.length; i++) {
+    const minute = 4 + Math.round((i * 82) / notes.length) + Math.floor(rng() * 5);
+    events.push({ minute: Math.min(89, minute), text: notes[i].text, type: notes[i].type });
   }
+  // the real chances: a handful in ninety minutes
+  events.push({ minute: 8 + Math.floor(rng() * 26), text: `${homeName} create a dangerous chance.`, type: "chance", team: "home" });
+  events.push({ minute: 38 + Math.floor(rng() * 24), text: `${awayName} try a shot from distance.`, type: "save", team: "away" });
+  events.push({ minute: 66 + Math.floor(rng() * 20), text: `A big save from the goalkeeper.`, type: rng() > 0.5 ? "chance" : "save", team: rng() > 0.5 ? "home" : "away" });
 
   // now and then the VAR takes a goal away (offside, a foul in the build-up). It never touches the score:
   // the goal was never counted. Its own random stream, so the scores of every fixture stay what they were.

@@ -369,7 +369,7 @@ export default function EuropePage() {
           penalties={playing.mine.result.pens_home !== null ? [playing.mine.result.pens_home, playing.mine.result.pens_away ?? 0] : null}
           myClub={myClub}
           label={`${comp.name} · ${euroRoundLabel(playing.mine.match.round_no)}`}
-          othersTitle={`Other matches, ${euroRoundLabel(playing.mine.match.round_no)}`}
+          othersTitle={`نتايج تانيه، ${euroRoundLabel(playing.mine.match.round_no)}`}
           others={playing.others.map(({ match }) => ({
             id: match.id,
             home_club: match.home_club,
@@ -378,7 +378,7 @@ export default function EuropePage() {
             away_score: match.away_score,
             pens: match.pens_home !== null ? `pens ${match.pens_home}-${match.pens_away}` : undefined,
           }))}
-          closeLabel="Back to the competition"
+          closeLabel="رجوع للبطولة"
           onClose={closeMatch}
         />
       )}

@@ -408,7 +408,7 @@ export default function ContinentalPage() {
           penalties={playing.mine.result.pens_home !== null ? [playing.mine.result.pens_home, playing.mine.result.pens_away ?? 0] : null}
           myClub={myClub}
           label={`${cup.name} · ${roundLabel(playing.mine.match.round_no, setup.comp_id)}`}
-          othersTitle={`Other matches, ${roundLabel(playing.mine.match.round_no, setup.comp_id)}`}
+          othersTitle={`نتايج تانيه، ${roundLabel(playing.mine.match.round_no, setup.comp_id)}`}
           others={playing.others.map(({ match }) => ({
             id: match.id,
             home_club: match.home_club,
@@ -417,7 +417,7 @@ export default function ContinentalPage() {
             away_score: match.away_score,
             pens: match.pens_home !== null ? `pens ${match.pens_home}-${match.pens_away}` : undefined,
           }))}
-          closeLabel="Back to the competition"
+          closeLabel="رجوع للبطولة"
           onClose={closeMatch}
         />
       )}

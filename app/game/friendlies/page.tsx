@@ -312,7 +312,7 @@ export default function FriendliesPage() {
       />
 
       {statsOf?.events && (
-        <MatchStats homeClub={statsOf.home_club} awayClub={statsOf.away_club} homeScore={statsOf.home_score} awayScore={statsOf.away_score} events={statsOf.events} label="Friendly match" onClose={() => setStatsOf(null)} />
+        <MatchStats homeClub={statsOf.home_club} awayClub={statsOf.away_club} homeScore={statsOf.home_score} awayScore={statsOf.away_score} events={statsOf.events} label="Friendly" onClose={() => setStatsOf(null)} />
       )}
 
       {played && (
@@ -325,14 +325,14 @@ export default function FriendliesPage() {
           awayScore={played.result.away_score}
           events={played.result.events}
           myClub={myClub}
-          label="Friendly match"
+          label="Friendly"
           teamRatings={{
             home: played.home === myClub ? myStrength : ratingOf(played.home),
             away: played.away === myClub ? myStrength : ratingOf(played.away),
           }}
           othersTitle=""
           others={[]}
-          closeLabel="Back to friendlies"
+          closeLabel="رجوع للودّيات"
           onClose={() => {
             setPlayed(null);
             refresh(userId, season);

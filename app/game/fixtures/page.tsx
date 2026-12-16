@@ -1013,9 +1013,9 @@ export default function FixturesPage() {
             teamRatings={{ home: playing.mine.match.home_club === myClub ? myRating : undefined, away: playing.mine.match.away_club === myClub ? myRating : undefined }}
             press={{ userId, season: playing.mine.match.season, matchday: playing.mine.match.matchday, kind: "league", roomId: manager?.room_id, managerName: manager?.manager_name }}
             halftime={halftimeProps(playing.mine.match)}
-            othersTitle={`Other results, matchday ${playing.mine.match.matchday}`}
+            othersTitle={`نتايج تانيه، الجولة ${playing.mine.match.matchday}`}
             others={playing.others.map(({ match }) => match)}
-            closeLabel="Back to match centre"
+            closeLabel="رجوع لمركز المباريات"
             onClose={closeMatch}
           />
         )
@@ -1035,9 +1035,9 @@ export default function FixturesPage() {
           label={`${cupTitle(manager.selected_league)} · ${CUP_ROUNDS[cupPlaying.mine.match.round_no]?.label ?? "Cup"}`}
           teamRatings={{ home: cupPlaying.mine.match.home_club === myClub ? myRating : undefined, away: cupPlaying.mine.match.away_club === myClub ? myRating : undefined }}
           press={{ userId, season: cupPlaying.mine.match.season, matchday: cupPlaying.mine.match.round_no, kind: "cup", roomId: manager?.room_id, managerName: manager?.manager_name }}
-          othersTitle="Other ties"
+          othersTitle="نتايج تانيه"
           others={cupPlaying.others.map(({ match }) => ({ id: match.id, home_club: match.home_club, away_club: match.away_club, home_score: match.home_score, away_score: match.away_score, pens: match.pens_home !== null ? `pens ${match.pens_home}-${match.pens_away}` : undefined }))}
-          closeLabel="Back to match centre"
+          closeLabel="رجوع لمركز المباريات"
           onClose={closeCup}
         />
       )}

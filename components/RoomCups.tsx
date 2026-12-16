@@ -218,9 +218,9 @@ export default function RoomCups({ open, onOpenChange }: Props) {
           myClub={myClub}
           label={`${sharedCompName(playing.tie.comp_id)} · ${sharedRoundLabel(playing.tie.comp_id, playing.tie.round_no)}`}
           press={{ userId: ctx?.userId ?? "", season, matchday: playing.tie.round_no, kind: "cup", roomId, managerName: manager?.manager_name ?? null }}
-          othersTitle={`Other matches, ${sharedRoundLabel(playing.tie.comp_id, playing.tie.round_no)}`}
+          othersTitle={`نتايج تانيه، ${sharedRoundLabel(playing.tie.comp_id, playing.tie.round_no)}`}
           others={[]}
-          closeLabel="Back to the cups"
+          closeLabel="رجوع للبطولات"
           onClose={() => setPlaying(null)}
         />
       )}
