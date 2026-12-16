@@ -368,10 +368,13 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
         // the quiet entries: possession, a corner, an offside, a knock. No shot,
         // no commentary, just the minute and the line.
         if (row.kind === "note") {
+          // the quiet spells are his as well: he is the one explaining the match
+          setFigure(true);
+          setLine(row.text ?? "");
+          await wait(3400);
+          if (stop) return;
           setFigure(false);
           setLine("");
-          await wait(900);
-          if (stop) return;
           continue;
         }
 
@@ -436,7 +439,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           setTimeout(() => sfx("card"), 240);
           setFigure(true);
           setLine(voice.foul(teamAr(row.team), row.card, row.player, `${seed}|${row.id}`));
-          await wait(1600);
+          await wait(3500);
           if (stop) return;
           setFigure(false);
           setLine("");
@@ -446,7 +449,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
         if (row.kind === "sub") {
           setFigure(true);
           setLine(`تبديل في صفوف ${teamAr(row.team)}${row.player ? `: ${row.player} خارج الملعب` : ""}.`);
-          await wait(1300);
+          await wait(3000);
           if (stop) return;
           setFigure(false);
           setLine("");
@@ -463,7 +466,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           setLiveRow(row);
           setLine(voice.build(teamAr(row.team), row.minute, `${seed}|${row.id}|b`));
           // he speaks first: the ball does not move until he has called the attack
-          await wait(4000);
+          await wait(5000);
           if (stop) return;
           // the ball is away: the whole block leaves the screen first, and only then
           // does the ball move, with a beat in between so the lead is visible
@@ -494,7 +497,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
                 ? voice.penGoal(teamAr(row.team), h, a, row.team === "home" ? myIsHome : !myIsHome, `${seed}|${row.id}|g`, { player: row.player })
                 : voice.goal(teamAr(row.team), h, a, row.team === "home" ? myIsHome : !myIsHome, row.minute, `${seed}|${row.id}|g`, { player: row.player, assist: row.assist })
           );
-          await wait(1900);
+          await wait(4000);
           if (stop) return;
           setBanner(null);
           setMoment(false);
@@ -509,7 +512,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           setLiveRow(row);
           setLine(voice.build(teamAr(row.team), row.minute, `${seed}|${row.id}|b`));
           // he speaks first: the ball does not move until he has called the attack
-          await wait(4000);
+          await wait(5000);
           if (stop) return;
           // the ball is away: the whole block leaves the screen first, and only then
           // does the ball move, with a beat in between so the lead is visible
@@ -530,7 +533,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           setBanner({ kind: "miss", text: row.kind === "save" ? "SAVED" : "CHANCE WASTED" });
           setFigure(true);
           setLine(row.pen ? voice.penMiss(teamAr(row.team), row.kind === "save", `${seed}|${row.id}`) : voice.miss(teamAr(row.team), row.kind === "save", `${seed}|${row.id}`));
-          await wait(1400);
+          await wait(3800);
           if (stop) return;
           setBanner(null);
           setFigure(false);
