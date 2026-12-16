@@ -192,8 +192,8 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           // the mouth is the half of the goal that faces the middle of the row
           const hitX = goalLeft + gw * (home ? 0.46 + aim * 0.06 : 0.54 - aim * 0.06);
           const hitY = goalTop + (gr.height || H * 0.7) * (0.5 - Math.min(1, shot.height) * 0.2);
-          const startX = home ? W * 1.02 : -W * 0.02;
-          const startY = H * 1.02;
+          const startX = home ? W * 1.06 : -W * 0.06;
+          const startY = hitY + H * 0.1;
           const outX = home ? W * (0.98 + Math.abs(aim) * 0.1) : -W * (0.98 + Math.abs(aim) * 0.1);
           const outY = shot.miss === "over" ? -H * 0.25 : H * (0.34 + Math.abs(aim) * 0.24);
           const at = (x: number, y: number, sc: number) => `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${sc})`;
@@ -471,7 +471,12 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
         </div>
       </div>
 
-      <div className={`osm-figure${figure ? " is-on" : ""}`} aria-hidden="true">
+      {/* the commentator: small, in the corner, and his line comes out of his mouth */}
+      <div className={`osm-figure${figure ? " is-talking" : ""}`}>
+        <div className={`osm-bubble${line ? " is-on" : ""}`}>
+          <b>{commentator.name}</b>
+          <p>{bidi(line)}</p>
+        </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={commentator.photo} alt="" />
       </div>
@@ -570,13 +575,6 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
             );
           })}
         </ul>
-      </div>
-
-      <div className="osm-voice">
-        <span className="osm-voice-say">
-          <b>{commentator.name}</b>
-          <p>{bidi(line)}</p>
-        </span>
       </div>
 
       {banner && <div className={`osm-banner is-${banner.kind}`} key={banner.text + shown.length}>{banner.text}</div>}
