@@ -39,7 +39,7 @@ import {
   type PresidentRoom,
   type PresidentState,
 } from "@/lib/football/fifa";
-import { banEndText, buildClubBans, dayOf, type ClubBan } from "@/lib/football/registration";
+import { banEndText, buildClubBans, dayOf, matchesLabel, type ClubBan } from "@/lib/football/registration";
 import { rememberPresident } from "@/lib/presidentCookie";
 
 type Section = "overview" | "table" | "money" | "rulings" | "fine" | "points" | "reg" | "log" | "interest";
@@ -1258,7 +1258,7 @@ function RegistrationSection({
     if (!club || count <= 0) return;
     await onAct(
       { roomId: state.room_id, act: "suspend", clubId: club, matches: count, reason, matchday: issueMatchday },
-      `أوقف الاتحاد قيد ${nameOf(club)} — ${count} مباريات`
+      `أوقف الاتحاد قيد ${nameOf(club)} — ${matchesLabel(count)}`
     );
     setReason("");
   };
@@ -1292,7 +1292,7 @@ function RegistrationSection({
         </div>
         {ends && (
           <div className="pres-effect">
-            <span>ينتهي بعد {count} مباريات</span>
+            <span>ينتهي بعد {matchesLabel(count)}</span>
             <b>{ends}</b>
           </div>
         )}
@@ -1330,7 +1330,7 @@ function RegistrationSection({
                 <div>
                   <b>
                     <i className={`pres-mark-dot ${on ? "" : "pres-good"}`} aria-hidden="true" />
-                    {nameOf(b.clubId)} · {on ? "قيد ساري" : b.lifted ? "مرفوع" : "منتهٍ"} · {b.matches} مباريات
+                    {nameOf(b.clubId)} · {on ? "قيد ساري" : b.lifted ? "مرفوع" : "منتهٍ"} · {matchesLabel(b.matches)}
                   </b>
                   <small>
                     {b.reason || "بدون نص"} · ينتهي مع {banEndText(b, state.season)}

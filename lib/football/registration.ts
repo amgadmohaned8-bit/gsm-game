@@ -140,6 +140,14 @@ export function clubBanOn(clubId: string, season: string, matchday: number | nul
   return registry.find((b) => b.clubId === clubId && !b.lifted && day <= b.toDay) ?? null;
 }
 
+/** "مباراة واحدة" / "مباراتان" / "3 مباريات" — the panel says the count the way Arabic does. */
+export function matchesLabel(n: number): string {
+  if (n === 1) return "مباراة واحدة";
+  if (n === 2) return "مباراتان";
+  if (n <= 10) return `${n} مباريات`;
+  return `${n} مباراة`;
+}
+
 /** The last matchday a ban covers, as the panel writes it: «الجولة 22». */
 export function banEndText(ban: ClubBan, season: string): string {
   const md = matchdayOfDay(ban.toDay);
