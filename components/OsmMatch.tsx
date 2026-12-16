@@ -208,8 +208,8 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           // a miss ends on the crossbar: the same line as a goal, until the very last moment
           const barY = goalTop + gh * 0.03;
           const away = home ? 1 : -1;
-          // a miss is aimed at the bar, so the ball never sinks into the net on the way up
-          const aimY = shot.goal ? hitY : barY + gh * 0.045;
+          // a miss flies the goal's own line: the same start, the same arc, the same pace
+          const aimY = hitY;
           const startX = home ? W * 1.06 : -W * 0.06;
           const startY = aimY + H * 0.1;
           const at = (x: number, y: number, sc: number) => `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${sc})`;
@@ -227,15 +227,15 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
             { transform: at(startX, startY, 0.55), opacity: 0 },
             { transform: at(startX + (hitX - startX) * 0.18, startY - (startY - aimY) * 0.12, 0.66), opacity: 1, offset: 0.16 },
             { transform: at(midX, midY, 0.82), opacity: 1, offset: 0.52 },
-            { transform: at(hitX, aimY, 1), opacity: 1, offset: shot.goal ? 0.96 : 0.9 },
+            { transform: at(hitX, aimY, 1), opacity: 1, offset: shot.goal ? 0.96 : 0.85 },
           ];
           const flight = s.ball.animate(
             shot.goal
               ? [...path, { transform: at(hitX, hitY + 3, 1), opacity: 1 }]
               : [
                   ...path,
-                  // the ball meets the bar and stays on it long enough to be seen
-                  { transform: at(hitX, barY, 1), opacity: 1, offset: 0.93 },
+                  // nothing gives the miss away until here: the deflection happens in the final instant
+                  { transform: at(hitX, barY, 1), opacity: 1, offset: 0.97 },
                   { transform: at(hitX, barY, 1), opacity: 1 },
                 ],
             { duration: dur, easing: "cubic-bezier(.36,.05,.28,1)", fill: "forwards" },
@@ -257,10 +257,11 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
                 const bounce = s.ball.animate(
                   [
                     { transform: at(hitX, barY, 1), opacity: 1 },
-                    { transform: at(hitX + away * gw * 0.1, barY - gh * 0.16, 1.06), opacity: 1, offset: 0.55 },
-                    { transform: at(hitX + away * gw * 0.22, barY - gh * 0.34, 1.12), opacity: 0 },
+                    // it comes off the bar towards the near post and out of shot, never into the net
+                    { transform: at(hitX - away * gw * 0.38, barY + gh * 0.42, 1.2), opacity: 1, offset: 0.45 },
+                    { transform: at(hitX - away * gw * 0.98, barY + gh * 1.2, 1.36), opacity: 0 },
                   ],
-                  { duration: (slow ? 560 : 420) * (reduced ? 0.4 : 1), easing: "cubic-bezier(.42,.02,.72,.62)", fill: "forwards" },
+                  { duration: (slow ? 300 : 240) * (reduced ? 0.4 : 1), easing: "cubic-bezier(.3,.1,.7,.5)", fill: "forwards" },
                 );
                 return bounce.finished.then(() => resolve()).catch(() => resolve());
               }
