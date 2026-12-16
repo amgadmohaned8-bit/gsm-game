@@ -348,7 +348,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           mark(setSettled, row.id);
           setLiveRow(null);
           sfx(row.kind === "void" ? "groan" : "goal");
-          setBanner({ kind: "goal", text: row.kind === "void" ? "هدف ملغي" : "جوووووول!" });
+          setBanner(row.kind === "void" ? { kind: "info", text: "هدف ملغي" } : null);
           setLine(
             row.kind === "void"
               ? `الفار بيلغي الهدف! مفيش جون لـ${teamName(row.team)}.`
@@ -422,8 +422,14 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
     if (row.team !== side) return <div className="osm-slot" />;
     const p = playerOf(side, row.player);
     const photo = p ? photoOf(p) : null;
+    const note =
+      row.kind === "goal" ? (row.pen ? "هدف من ضربة جزاء" : "هدف") :
+      row.kind === "void" ? "هدف ملغي" :
+      row.kind === "miss" ? (row.pen ? "ضربة جزاء ضائعة" : "فرصة ضائعة") :
+      row.kind === "save" ? "تصدي الحارس" :
+      null;
     return (
-      <div className={`osm-card is-${side}`}>
+      <div className={`osm-card is-${side}${note ? ` has-${row.kind}` : ""}`}>
         <span className="osm-face" style={{ borderColor: clubBlockColor(side === "home" ? homeClub : awayClub) }}>
           {photo ? (
             /* eslint-disable-next-line @next/next/no-img-element */
@@ -434,7 +440,8 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
         </span>
         <span className="osm-who">
           <b>{bidi(row.player ?? teamName(side))}</b>
-          <small>{p ? `${p.position} · ${p.rating}` : teamName(side)}</small>
+          <small>{note ?? (p ? `${p.position} · ${p.rating}` : teamName(side))}</small>
+          {row.kind === "goal" && row.assist && <small className="osm-assist">صناعة {bidi(row.assist)}</small>}
         </span>
       </div>
     );
@@ -544,13 +551,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
                     <span>{titleFor(row)}</span>
                   </div>
                 )}
-                {shotRow && settled.has(row.id) && landed.has(row.id) && (
-                  <div className={`osm-ribbon is-${row.kind}`}>
-                    <span>{titleFor(row)}</span>
-                    {row.kind === "goal" && <i>{`${homeGoalsAt(shown, row, "home")} - ${homeGoalsAt(shown, row, "away")}`}</i>}
-                    {row.kind === "goal" && row.assist && <em>صناعة {bidi(row.assist)}</em>}
-                  </div>
-                )}
+
               </li>
             );
           })}

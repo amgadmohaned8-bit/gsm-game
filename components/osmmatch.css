@@ -339,6 +339,10 @@
 .osm-who { display: grid; gap: 1px; min-width: 0; }
 .osm-who b { font-size: 11.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .osm-who small { font-size: 9.5px; color: rgba(238, 244, 238, 0.5); }
+.osm-who .osm-assist { font-size: 8.5px; color: rgba(232, 199, 122, 0.75); }
+.osm-card.has-goal .osm-who small { color: #e8c77a; font-weight: 700; }
+.osm-card.has-goal .osm-face { box-shadow: 0 0 0 2px rgba(232, 199, 122, 0.35); }
+.osm-card.has-miss .osm-who small, .osm-card.has-save .osm-who small, .osm-card.has-void .osm-who small { color: rgba(238, 244, 238, 0.72); }
 
 /* ---- a shot, inside its own row ---- */
 .osm-row.is-shot { grid-template-columns: 1fr; padding: 4px 8px 6px; }
