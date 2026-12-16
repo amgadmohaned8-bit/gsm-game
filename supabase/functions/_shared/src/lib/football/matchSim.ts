@@ -456,6 +456,12 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
     { type: "possession", text: `A quiet spell. ${awayName} keep it in midfield.` },
     { type: "pass", text: `${homeName} go long, and it is headed clear.` },
     { type: "corner", text: `${awayName} win another corner.` },
+    { type: "possession", text: `${homeName} slow it down, keeping the ball.` },
+    { type: "pass", text: `A long spell of passing from ${awayName}.` },
+    { type: "corner", text: `${homeName} force a corner off the full-back.` },
+    { type: "offside", text: `${awayName} are caught offside again.` },
+    { type: "possession", text: `${homeName} push forward in numbers.` },
+    { type: "pass", text: `${awayName} switch it to the far side.` },
   ];
   for (let i = 0; i < notes.length; i++) {
     const minute = 4 + Math.round((i * 82) / notes.length) + Math.floor(rng() * 5);

@@ -191,7 +191,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           if (stop) return resolve();
           // a watchable match: the clock takes about two real seconds to a match
           // minute, so the quiet spells between incidents actually pass on screen
-          clock = Math.min(target, clock + (reduced ? 4 : 0.055 / pace));
+          clock = Math.min(target, clock + (reduced ? 4 : 0.075 / pace));
           setMinute(clock);
           if (clock >= target) {
             setTimeout(resolve, reduced ? 0 : 160);
@@ -428,16 +428,22 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
         if (row.kind === "card") {
           sfx("foul");
           setTimeout(() => sfx("card"), 240);
+          setFigure(true);
           setLine(voice.foul(teamAr(row.team), row.card, row.player, `${seed}|${row.id}`));
-          await wait(1100);
+          await wait(1600);
           if (stop) return;
+          setFigure(false);
+          setLine("");
           continue;
         }
 
         if (row.kind === "sub") {
+          setFigure(true);
           setLine(`تبديل في صفوف ${teamAr(row.team)}${row.player ? `: ${row.player} خارج الملعب` : ""}.`);
-          await wait(800);
+          await wait(1300);
           if (stop) return;
+          setFigure(false);
+          setLine("");
           continue;
         }
 
@@ -451,12 +457,13 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           setLiveRow(row);
           setLine(voice.build(teamAr(row.team), row.minute, `${seed}|${row.id}|b`));
           // he speaks first: the ball does not move until he has called the attack
-          await wait(2400);
+          await wait(4000);
           if (stop) return;
+          // the ball is away: the whole block leaves the screen
+          setFigure(false);
+          setLine("");
           setMoment(true);
           sfx("kick");
-          // the moment belongs to the ball: no voice over it
-          setLine("");
           await shootNow(row, shot, true, () => {
             mark(setLanded, row.id);
             if (row.kind !== "goal") return;
@@ -470,6 +477,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           setLiveRow(null);
           sfx(row.kind === "void" ? "groan" : "goal");
           setBanner(row.kind === "void" ? { kind: "info", text: "GOAL RULED OUT" } : null);
+          setFigure(true);
           setLine(
             row.kind === "void"
               ? `الفار بيلغي الهدف! مفيش جون لـ${teamAr(row.team)}.`
@@ -492,10 +500,12 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           setLiveRow(row);
           setLine(voice.build(teamAr(row.team), row.minute, `${seed}|${row.id}|b`));
           // he speaks first: the ball does not move until he has called the attack
-          await wait(2400);
+          await wait(4000);
           if (stop) return;
-          sfx("kick");
+          // the ball is away: the whole block leaves the screen
+          setFigure(false);
           setLine("");
+          sfx("kick");
           // a miss travels exactly like a goal, at the same pace
           await shootNow(row, shot, true);
           if (stop) return;
@@ -506,6 +516,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           sfx("chance");
           setTimeout(() => sfx("groan"), 320);
           setBanner({ kind: "miss", text: row.kind === "save" ? "SAVED" : "CHANCE WASTED" });
+          setFigure(true);
           setLine(row.pen ? voice.penMiss(teamAr(row.team), row.kind === "save", `${seed}|${row.id}`) : voice.miss(teamAr(row.team), row.kind === "save", `${seed}|${row.id}`));
           await wait(1400);
           if (stop) return;
@@ -721,14 +732,17 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
       )}
 
       {/* the commentator: in the corner, and his line comes out of his mouth */}
-      <div className={`osm-figure${figure ? " is-talking" : ""}`}>
-        <div className={`osm-bubble${line ? " is-on" : ""}`}>
-          <b>{commentator.english}</b>
-          <p>{bidi(line)}</p>
+      {/* the whole block exists only while there is something to say: no line, no photo, no name */}
+      {figure && line !== "" && (
+        <div className="osm-figure is-talking">
+          <div className="osm-bubble is-on">
+            <b>{commentator.english}</b>
+            <p>{bidi(line)}</p>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={commentator.photo} alt="" />
         </div>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={commentator.photo} alt="" />
-      </div>
+      )}
 
       {liveRow && (
         <div className={`osm-live is-${liveRow.team} is-${liveRow.kind}${lost ? " is-lost" : ""}`}>
@@ -858,7 +872,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           {/* after the whistle the buttons sit where SKIP TO FULL TIME sits, in the same glass */}
           <div className="osm-endbar">
             <button type="button" className="osm-skip" onClick={() => setStats(true)}>STATISTICS</button>
-            <button type="button" className="osm-skip is-gold" onClick={onClose}>{closeLabel ?? "Back"}</button>
+            <button type="button" className="osm-skip" onClick={onClose}>{closeLabel ?? "Back"}</button>
           </div>
         </div>
       )}

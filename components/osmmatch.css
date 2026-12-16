@@ -320,7 +320,7 @@
 .osm-figure {
   position: absolute;
   left: 10px;
-  bottom: 62px;
+  bottom: 56px;
   z-index: 7;
   height: 172px;
   display: flex;
@@ -338,7 +338,7 @@
 .osm-bubble {
   position: absolute;
   left: 146px;
-  bottom: 104px;
+  bottom: 76px;
   min-width: 170px;
   max-width: 286px;
   font-size: 13px;
@@ -644,13 +644,18 @@
   z-index: 30;
   display: grid;
   place-items: center;
-  padding: 16px;
-  background: radial-gradient(70% 60% at 50% 50%, rgba(3, 8, 11, 0.7), rgba(3, 8, 11, 0.93));
+  padding: 16px 16px 84px;
+  /* the timeline stays readable after the whistle: only the foot of the screen dims */
+  place-items: end center;
+  background: linear-gradient(180deg, transparent 0%, rgba(3, 8, 11, 0.18) 42%, rgba(3, 8, 11, 0.78) 100%);
   animation: osm-fade 260ms ease-out;
 }
 @keyframes osm-fade { from { opacity: 0; } to { opacity: 1; } }
 .osm-endcard {
-  width: min(100%, 420px);
+  width: min(100%, 460px);
+  max-height: 46vh;
+  overflow-y: auto;
+  scrollbar-width: none;
   display: grid;
   justify-items: center;
   gap: 9px;
@@ -961,4 +966,11 @@
 @media (max-height: 560px) and (orientation: landscape) {
   .osm-endbar { bottom: 8px; gap: 8px; }
   .osm-endbar .osm-skip { padding: 8px 14px; font-size: 9px; }
+}
+
+/* the bubble sits at the very bottom edge, out of the pitch */
+.osm-bubble { bottom: 96px; }
+@media (max-height: 560px) and (orientation: landscape) {
+  .osm-bubble { bottom: 62px; }
+  .osm-endcard { max-height: 52vh; }
 }
