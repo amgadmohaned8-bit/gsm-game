@@ -170,6 +170,13 @@ export default function PresidentApp() {
     }
   };
 
+  /**
+   * Out of the office and back into the game.
+   *
+   * The office and the game share one session, so signing out here ends the game session too.
+   * The office's own sign-in form only lets a president in, so leaving him there was a dead end:
+   * he wants his manager account back. The game's own door is where that happens.
+   */
   const signOut = async () => {
     await supabase.auth.signOut();
     // The marker belongs to the account that was signed in, not the browser.
@@ -178,6 +185,7 @@ export default function PresidentApp() {
     setState(null);
     setRoomId(null);
     setRooms([]);
+    window.location.assign("/");
   };
 
   const join = async (e: React.FormEvent) => {
@@ -303,6 +311,9 @@ export default function PresidentApp() {
                     </button>
                   </form>
                   <div className="pres-docfoot">هذا الحساب لا يلعب في الدوري ولا يملك ناديًا. صلاحيته الحكم فقط.</div>
+                  <button className="pres-btn pres-quiet" type="button" onClick={() => window.location.assign("/")}>
+                    الدخول كلاعب
+                  </button>
                 </div>
               </div>
             </div>
@@ -319,8 +330,12 @@ export default function PresidentApp() {
           <div className="pres-col">
             <div className="pres-body">
               <div className="pres-note pres-bad">هذا الحساب ليس حساب رئيس الاتحاد.</div>
+              <div className="pres-note">حساب المدير بيدخل من بوابة اللعبة، مش من مكتب الرئيس.</div>
+              <button className="pres-btn" onClick={() => window.location.assign("/")}>
+                الدخول كلاعب
+              </button>
               <button className="pres-btn pres-quiet" onClick={signOut}>
-                خروج
+                خروج من حساب الاتحاد
               </button>
             </div>
           </div>
