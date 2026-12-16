@@ -3,7 +3,7 @@
    Layout only. Colours live in myteams-palette.css.
    ========================================================================== */
 
-.mt {
+.mtm {
   height: 100vh;
   height: 100dvh;
   min-height: 100vh;
@@ -15,7 +15,7 @@
 }
 
 /* ---- the bar ------------------------------------------------------------- */
-.mt-top {
+.mtm-top {
   flex: 0 0 auto;
   height: clamp(38px, 7vh, 54px);
   width: 100%;
@@ -26,18 +26,18 @@
   justify-content: space-between;
   padding: 0 clamp(10px, 3vw, 20px);
 }
-.mt-brand { display: flex; align-items: center; gap: 7px; font-size: 11px; letter-spacing: .18em; }
-.mt-top-r { display: flex; align-items: center; gap: 6px; }
-.mt-top-r button {
+.mtm-brand { display: flex; align-items: center; gap: 7px; font-size: 11px; letter-spacing: .18em; }
+.mtm-top-r { display: flex; align-items: center; gap: 6px; }
+.mtm-top-r button {
   display: inline-flex; align-items: center; gap: 5px;
   font: 700 clamp(8px, 2.4vw, 10px)/1 "Alexandria", sans-serif; letter-spacing: .06em;
   padding: clamp(4px, 1.4vw, 7px) clamp(7px, 2.4vw, 12px);
   border-radius: 9px; cursor: pointer;
 }
-.mt-top-r button span { display: inline; }
+.mtm-top-r button span { display: inline; }
 
 /* ---- the stage ----------------------------------------------------------- */
-.mt-stage {
+.mtm-stage {
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
@@ -45,7 +45,7 @@
   margin-inline: auto;
   padding: clamp(8px, 2vw, 16px);
 }
-.mt-layout {
+.mtm-layout {
   height: 100%;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -53,7 +53,7 @@
   gap: clamp(7px, 1.6vw, 12px);
 }
 
-.mt-left {
+.mtm-left {
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: auto auto auto auto;
@@ -62,7 +62,7 @@
 }
 
 /* ---- every surface is the same cut --------------------------------------- */
-.mt-hero, .mt-mini, .mt-mission, .mt-news, .mt-stat, .mt-slot {
+.mtm-hero, .mtm-mini, .mtm-mission, .mtm-news, .mtm-stat, .mtm-slot {
   position: relative;
   border-radius: clamp(10px, 2.4vw, 14px);
   border: 1px solid var(--line);
@@ -74,156 +74,156 @@
 }
 
 /* ---- profile ------------------------------------------------------------- */
-.mt-hero {
+.mtm-hero {
   grid-column: 1 / 3;
   display: flex;
   flex-direction: column;
   padding: clamp(8px, 2vw, 13px) clamp(9px, 2.2vw, 14px) 0;
 }
-.mt-hero-top { display: flex; align-items: flex-start; justify-content: space-between; }
-.mt-tools { display: flex; gap: 6px; }
-.mt-tools button {
+.mtm-hero-top { display: flex; align-items: flex-start; justify-content: space-between; }
+.mtm-tools { display: flex; gap: 6px; }
+.mtm-tools button {
   width: clamp(24px, 7vw, 32px); height: clamp(24px, 7vw, 32px);
   display: grid; place-items: center; border-radius: 9px; cursor: pointer;
   background: var(--chip); border: 1px solid var(--line);
 }
-.mt-mark { width: clamp(18px, 5vw, 26px); height: clamp(18px, 5vw, 26px); object-fit: contain; opacity: .95; }
+.mtm-mark { width: clamp(18px, 5vw, 26px); height: clamp(18px, 5vw, 26px); object-fit: contain; opacity: .95; }
 
-.mt-me {
+.mtm-me {
   flex: 1 1 auto; min-height: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
   gap: clamp(3px, 1vw, 6px);
   margin-top: clamp(4px, 1.4vw, 10px);
   padding-bottom: clamp(6px, 2vw, 14px);
 }
-.mt-avatar {
-  width: clamp(38px, 12vw, 60px); height: clamp(38px, 12vw, 60px);
+.mtm-avatar {
+  width: clamp(46px, 15vw, 74px); height: clamp(46px, 15vw, 74px);
   border-radius: 50%; display: grid; place-items: center; overflow: hidden;
   background: var(--chip); border: 1px solid var(--line);
 }
-.mt-avatar img { width: 72%; height: 72%; object-fit: contain; }
-.mt-avatar b { font-size: clamp(15px, 4.4vw, 22px); font-weight: 800; }
-.mt-me h1 {
+.mtm-avatar img { width: 72%; height: 72%; object-fit: contain; }
+.mtm-avatar b { font-size: clamp(15px, 4.4vw, 22px); font-weight: 800; }
+.mtm-me h1 {
   font-size: clamp(13px, 4.2vw, 18px); font-weight: 800; letter-spacing: -.01em;
   line-height: 1.1; text-align: center; white-space: nowrap;
   overflow: hidden; text-overflow: ellipsis; max-width: 100%;
 }
 
-.mt-rank {
+.mtm-rank {
   flex: 0 0 auto;
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
   gap: clamp(6px, 2vw, 10px);
   padding: clamp(5px, 1.6vw, 9px) 0 clamp(6px, 1.8vw, 11px);
   border-top: 1px solid var(--line);
 }
-.mt-shield {
+.mtm-shield {
   width: clamp(22px, 7vw, 32px); height: clamp(25px, 8vw, 36px);
   display: grid; place-items: center;
   background: var(--chip);
   clip-path: polygon(50% 0, 100% 14%, 100% 66%, 50% 100%, 0 66%, 0 14%);
 }
-.mt-shield b { font-size: clamp(12px, 3.6vw, 17px); font-weight: 800; line-height: 1; }
-.mt-xp small {
+.mtm-shield b { font-size: clamp(12px, 3.6vw, 17px); font-weight: 800; line-height: 1; }
+.mtm-xp small {
   display: block; font-size: clamp(7px, 2.2vw, 9px); letter-spacing: .12em; text-transform: uppercase;
   font-weight: 700; color: var(--dim); margin-bottom: clamp(2px, .8vw, 4px);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.mt-xp i { display: block; height: clamp(3px, .8vw, 4px); border-radius: 99px; background: var(--track); overflow: hidden; }
-.mt-xp i b { display: block; height: 100%; border-radius: 99px; background: var(--bar); }
-.mt-played { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; white-space: nowrap; }
-.mt-played b { font-size: clamp(12px, 3.6vw, 16px); font-weight: 800; line-height: 1; }
-.mt-played small { font-size: clamp(6px, 1.9vw, 8px); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.mtm-xp i { display: block; height: clamp(3px, .8vw, 4px); border-radius: 99px; background: var(--track); overflow: hidden; }
+.mtm-xp i b { display: block; height: 100%; border-radius: 99px; background: var(--bar); }
+.mtm-played { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; white-space: nowrap; }
+.mtm-played b { font-size: clamp(12px, 3.6vw, 16px); font-weight: 800; line-height: 1; }
+.mtm-played small { font-size: clamp(6px, 1.9vw, 8px); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
 
 /* ---- the two small cards ------------------------------------------------- */
-.mt-pair {
+.mtm-pair {
   grid-column: 1 / 3;
   display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr;
   gap: clamp(7px, 1.6vw, 10px);
   min-height: 0;
 }
-.mt-mini {
+.mtm-mini {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: clamp(2px, .8vw, 5px); padding: clamp(6px, 1.8vw, 11px) 6px; cursor: pointer; text-align: center;
 }
-.mt-mini-ic {
+.mtm-mini-ic {
   width: clamp(20px, 6vw, 28px); height: clamp(20px, 6vw, 28px);
   display: grid; place-items: center; border-radius: 7px;
   background: var(--chip); border: 1px solid var(--line);
 }
-.mt-mini b { font-size: clamp(9px, 2.8vw, 12px); font-weight: 700; line-height: 1.1; }
-.mt-mini small { font-size: clamp(7px, 2.1vw, 9px); color: var(--dim); line-height: 1.1; }
+.mtm-mini b { font-size: clamp(9px, 2.8vw, 12px); font-weight: 700; line-height: 1.1; }
+.mtm-mini small { font-size: clamp(7px, 2.1vw, 9px); color: var(--dim); line-height: 1.1; }
 
 /* ---- mission + news ------------------------------------------------------ */
-.mt-mid {
+.mtm-mid {
   grid-column: 1 / 3;
   display: grid; grid-template-columns: 1fr 1fr;
   gap: clamp(7px, 1.6vw, 10px);
   min-height: 0;
 }
-.mt-mission {
+.mtm-mission {
   display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
   gap: clamp(2px, .8vw, 5px); padding: clamp(7px, 2vw, 12px); cursor: pointer; text-align: left;
 }
-.mt-k {
+.mtm-k {
   display: inline-flex; align-items: center; gap: 4px;
   font-size: clamp(6.5px, 2vw, 8.5px); letter-spacing: .16em; text-transform: uppercase;
   font-weight: 700; color: var(--dim); white-space: nowrap;
 }
-.mt-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--gold); }
-.mt-big { font-size: clamp(14px, 4.6vw, 22px); font-weight: 800; line-height: 1.05; letter-spacing: -.01em; }
-.mt-bar { display: block; width: min(78%, 180px); height: clamp(3px, .8vw, 4px); border-radius: 99px; background: var(--track); overflow: hidden; }
-.mt-bar b { display: block; height: 100%; border-radius: 99px; background: var(--bar); }
-.mt-sub { font-size: clamp(6.5px, 2vw, 9px); color: var(--dim); line-height: 1.25; }
+.mtm-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--gold); }
+.mtm-big { font-size: clamp(14px, 4.6vw, 22px); font-weight: 800; line-height: 1.05; letter-spacing: -.01em; }
+.mtm-bar { display: block; width: min(78%, 180px); height: clamp(3px, .8vw, 4px); border-radius: 99px; background: var(--track); overflow: hidden; }
+.mtm-bar b { display: block; height: 100%; border-radius: 99px; background: var(--bar); }
+.mtm-sub { font-size: clamp(6.5px, 2vw, 9px); color: var(--dim); line-height: 1.25; }
 
-.mt-news {
+.mtm-news {
   display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start;
   gap: clamp(1px, .6vw, 3px); padding: clamp(7px, 2vw, 12px); cursor: pointer; text-align: left;
 }
-.mt-news-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .3; }
-.mt-news > *:not(.mt-news-bg) { position: relative; z-index: 1; }
-.mt-headline {
+.mtm-news-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .3; }
+.mtm-news > *:not(.mtm-news-bg) { position: relative; z-index: 1; }
+.mtm-headline {
   font-size: clamp(9px, 2.8vw, 12.5px); font-weight: 800; line-height: 1.2;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 
 /* ---- counters ------------------------------------------------------------ */
-.mt-stats {
+.mtm-stats {
   grid-column: 1 / 3;
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(6px, 1.4vw, 10px);
   min-height: 0;
 }
-.mt-stat {
+.mtm-stat {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 1px; padding: clamp(5px, 1.6vw, 9px) 4px 0; cursor: pointer; text-align: center;
 }
-.mt-stat small {
+.mtm-stat small {
   font-size: clamp(5px, 1.55vw, 8px); letter-spacing: 0; text-transform: uppercase;
   font-weight: 700; color: var(--dim); white-space: nowrap;
   max-width: 100%; overflow: hidden; text-overflow: ellipsis;
 }
-.mt-stat strong { font-size: clamp(11px, 3.4vw, 19px); font-weight: 800; line-height: 1.05; white-space: nowrap; }
-.mt-obj { margin-top: clamp(1px, .5vw, 3px); display: grid; place-items: center; padding-bottom: 1px; color: var(--gold); opacity: .9; }
+.mtm-stat strong { font-size: clamp(11px, 3.4vw, 19px); font-weight: 800; line-height: 1.05; white-space: nowrap; }
+.mtm-obj { margin-top: clamp(1px, .5vw, 3px); display: grid; place-items: center; padding-bottom: 1px; color: var(--gold); opacity: .9; }
 
 /* ---- manager slots ------------------------------------------------------- */
-.mt-slots { display: flex; flex-direction: column; gap: clamp(6px, 1.4vw, 9px); min-height: 0; }
-.mt-h {
+.mtm-slots { display: flex; flex-direction: column; gap: clamp(6px, 1.4vw, 9px); min-height: 0; }
+.mtm-h {
   flex: 0 0 auto;
   font-size: clamp(7.5px, 2.2vw, 10px); letter-spacing: .18em; text-transform: uppercase;
   font-weight: 700; color: var(--dim); padding: 0 2px;
   display: flex; align-items: center; justify-content: space-between;
 }
-.mt-h b { color: var(--gold); }
-.mt-grid {
+.mtm-h b { color: var(--gold); }
+.mtm-grid {
   flex: 1 1 auto; min-height: 0;
   display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr;
   gap: clamp(6px, 1.4vw, 10px);
 }
-.mt-slot {
+.mtm-slot {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: clamp(4px, 1.2vw, 10px); padding: clamp(7px, 2vw, 14px); cursor: pointer; text-align: center;
 }
-.mt-num {
+.mtm-num {
   position: absolute; top: 0; left: 0;
   width: clamp(22px, 6.6vw, 34px); height: clamp(20px, 6vw, 32px);
   display: grid; place-items: center;
@@ -231,125 +231,125 @@
   background: var(--chip); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
   border-bottom-right-radius: 9px;
 }
-.mt-plus {
+.mtm-plus {
   position: relative; flex: 0 0 auto;
   width: clamp(30px, 10vw, 54px); height: clamp(30px, 10vw, 54px);
   border-radius: 50%; background: var(--chip); border: 1px solid var(--line);
 }
-.mt-plus::before, .mt-plus::after {
+.mtm-plus::before, .mtm-plus::after {
   content: ""; position: absolute; inset: 0; margin: auto; background: var(--ink); border-radius: 2px;
 }
-.mt-plus::before { width: 42%; height: 2px; }
-.mt-plus::after { width: 2px; height: 42%; }
-.mt-start { font-size: clamp(7px, 2.2vw, 10px); letter-spacing: .14em; text-transform: uppercase; font-weight: 800; }
+.mtm-plus::before { width: 42%; height: 2px; }
+.mtm-plus::after { width: 2px; height: 42%; }
+.mtm-start { font-size: clamp(7px, 2.2vw, 10px); letter-spacing: .14em; text-transform: uppercase; font-weight: 800; }
 
-.mt-slot.is-active { justify-content: flex-start; align-items: stretch; text-align: left; padding-top: clamp(24px, 7vw, 44px); }
-.mt-slot-body {
+.mtm-slot.is-active { justify-content: flex-start; align-items: stretch; text-align: left; padding-top: clamp(24px, 7vw, 44px); }
+.mtm-slot-body {
   display: grid; grid-template-columns: auto minmax(0, 1fr);
   align-items: center; gap: clamp(3px, 1vw, 6px) clamp(6px, 1.8vw, 10px);
   min-width: 0;
 }
-.mt-crest { flex: 0 0 auto; width: clamp(20px, 6.4vw, 32px); height: clamp(20px, 6.4vw, 32px); display: grid; place-items: center; }
-.mt-crest img { width: 100%; height: 100%; object-fit: contain; }
-.mt-crest b { font-size: clamp(8px, 2.4vw, 11px); font-weight: 800; }
-.mt-slot-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.mt-club {
+.mtm-crest { flex: 0 0 auto; width: clamp(20px, 6.4vw, 32px); height: clamp(20px, 6.4vw, 32px); display: grid; place-items: center; }
+.mtm-crest img { width: 100%; height: 100%; object-fit: contain; }
+.mtm-crest b { font-size: clamp(8px, 2.4vw, 11px); font-weight: 800; }
+.mtm-slot-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.mtm-club {
   font-size: clamp(9.5px, 3vw, 13px); font-weight: 800; line-height: 1.1;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.mt-league {
+.mtm-league {
   font-size: clamp(6.5px, 2vw, 9px); color: var(--dim); line-height: 1.2;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-.mt-pill {
+.mtm-pill {
   grid-column: 1 / -1; justify-self: start; margin-top: 2px; flex: 0 0 auto;
   font-size: clamp(5.5px, 1.7vw, 7.5px); letter-spacing: .1em; text-transform: uppercase; font-weight: 800;
   padding: 2px 6px; border-radius: 99px; background: var(--chip); border: 1px solid var(--line);
 }
-.mt-status {
+.mtm-status {
   margin-top: auto;
   font-size: clamp(6.5px, 2vw, 8.5px); color: var(--dim); line-height: 1.25;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-.mt-skel { opacity: .35; }
-.mt-err { font-size: 9px; color: #ffb4a8; padding: 0 2px; }
+.mtm-skel { opacity: .35; }
+.mtm-err { font-size: 9px; color: #ffb4a8; padding: 0 2px; }
 
 /* ---- wide: the reference two-column stage -------------------------------- */
 @media (min-width: 760px) {
-  .mt-layout { grid-template-columns: 1.02fr minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-  .mt-left {
+  .mtm-layout { grid-template-columns: 1.02fr minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .mtm-left {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-template-rows: 1.5fr .95fr auto;
     gap: 10px;
   }
-  .mt-hero { grid-column: 1 / 4; grid-row: 1; }
-  .mt-pair { grid-column: 4; grid-row: 1; grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
-  .mt-mid { grid-column: 1 / 5; grid-row: 2; }
-  .mt-stats { grid-column: 1 / 5; grid-row: 3; }
-  .mt-me h1 { font-size: 21px; }
-  .mt-top-r button { font-size: 10px; }
-  .mt-slot.is-active { justify-content: flex-start; }
+  .mtm-hero { grid-column: 1 / 4; grid-row: 1; }
+  .mtm-pair { grid-column: 4; grid-row: 1; grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+  .mtm-mid { grid-column: 1 / 5; grid-row: 2; }
+  .mtm-stats { grid-column: 1 / 5; grid-row: 3; }
+  .mtm-me h1 { font-size: 21px; }
+  .mtm-top-r button { font-size: 10px; }
+  .mtm-slot.is-active { justify-content: flex-start; }
   /* the stage is bigger, so the pieces scale with it (the reference proportions) */
-  .mt-avatar { width: 76px; height: 76px; }
-  .mt-avatar b { font-size: 24px; }
-  .mt-tools button { width: 34px; height: 34px; }
-  .mt-mark { width: 28px; height: 28px; }
-  .mt-shield { width: 30px; height: 34px; }
-  .mt-shield b { font-size: 16px; }
-  .mt-xp small { font-size: 9px; }
-  .mt-played b { font-size: 16px; }
-  .mt-played small { font-size: 8px; }
-  .mt-mini-ic { width: 30px; height: 30px; }
-  .mt-mini b { font-size: 13px; }
-  .mt-mini small { font-size: 10px; }
-  .mt-k { font-size: 9px; }
-  .mt-big { font-size: 24px; }
-  .mt-sub { font-size: 10px; }
-  .mt-headline { font-size: 13px; }
-  .mt-stat small { font-size: 8.5px; }
-  .mt-stat strong { font-size: 20px; }
-  .mt-h { font-size: 10px; }
-  .mt-club { font-size: 14px; }
-  .mt-league { font-size: 9.5px; }
-  .mt-num { font-size: 15px; }
+  .mtm-avatar { width: 96px; height: 96px; }
+  .mtm-avatar b { font-size: 24px; }
+  .mtm-tools button { width: 34px; height: 34px; }
+  .mtm-mark { width: 28px; height: 28px; }
+  .mtm-shield { width: 30px; height: 34px; }
+  .mtm-shield b { font-size: 16px; }
+  .mtm-xp small { font-size: 9px; }
+  .mtm-played b { font-size: 16px; }
+  .mtm-played small { font-size: 8px; }
+  .mtm-mini-ic { width: 30px; height: 30px; }
+  .mtm-mini b { font-size: 13px; }
+  .mtm-mini small { font-size: 10px; }
+  .mtm-k { font-size: 9px; }
+  .mtm-big { font-size: 24px; }
+  .mtm-sub { font-size: 10px; }
+  .mtm-headline { font-size: 13px; }
+  .mtm-stat small { font-size: 8.5px; }
+  .mtm-stat strong { font-size: 20px; }
+  .mtm-h { font-size: 10px; }
+  .mtm-club { font-size: 14px; }
+  .mtm-league { font-size: 9.5px; }
+  .mtm-num { font-size: 15px; }
 }
 
 @media (min-width: 1280px) {
-  .mt-stage { padding: 18px; }
-  .mt-left { grid-template-rows: 1.55fr 1fr auto; }
+  .mtm-stage { padding: 18px; }
+  .mtm-left { grid-template-rows: 1.55fr 1fr auto; }
 }
 
 /* ---- very short phones (<=640px tall): tighten the active slot ----------- */
 @media (max-height: 660px) and (max-width: 759px) {
-  .mt-slot.is-active { padding-top: 17px; padding-bottom: 5px; gap: 1px; }
-  .mt-slot-body { gap: 1px 5px; }
-  .mt-crest { width: 16px; height: 16px; }
-  .mt-club { font-size: 9px; }
-  .mt-league { font-size: 6px; line-height: 1.15; -webkit-line-clamp: 1; }
-  .mt-pill { padding: 1px 5px; font-size: 5.5px; margin-top: 0; }
-  .mt-status { font-size: 6px; line-height: 1.15; -webkit-line-clamp: 1; }
-  .mt-h { font-size: 7px; }
+  .mtm-slot.is-active { padding-top: 17px; padding-bottom: 5px; gap: 1px; }
+  .mtm-slot-body { gap: 1px 5px; }
+  .mtm-crest { width: 16px; height: 16px; }
+  .mtm-club { font-size: 9px; }
+  .mtm-league { font-size: 6px; line-height: 1.15; -webkit-line-clamp: 1; }
+  .mtm-pill { padding: 1px 5px; font-size: 5.5px; margin-top: 0; }
+  .mtm-status { font-size: 6px; line-height: 1.15; -webkit-line-clamp: 1; }
+  .mtm-h { font-size: 7px; }
 }
 
 /* ---- short landscape (phone on its side, small laptop): compact stage ----- */
 @media (max-height: 520px) and (min-width: 760px) {
-  .mt-top { height: 40px; }
-  .mt-stage { padding: 10px; }
-  .mt-left { grid-template-rows: 1.45fr 1fr auto; gap: 8px; }
-  .mt-hero { padding: 8px 10px 0; }
-  .mt-tools button { width: 22px; height: 22px; border-radius: 7px; }
-  .mt-mark { width: 16px; height: 16px; }
-  .mt-me { gap: 2px; margin-top: -4px; }
-  .mt-avatar { width: 34px; height: 34px; }
-  .mt-me h1 { font-size: 13px; }
-  .mt-rank { padding: 4px 0 5px; gap: 6px; }
-  .mt-shield { width: 18px; height: 20px; }
-  .mt-xp small { margin-bottom: 1px; }
-  .mt-mini { padding: 4px; gap: 1px; }
-  .mt-mini-ic { width: 16px; height: 16px; border-radius: 5px; }
-  .mt-mini b { font-size: 9px; }
-  .mt-mini small { font-size: 7px; }
-  .mt-mission, .mt-news { padding: 6px 8px; }
-  .mt-big { font-size: 14px; }
-  .mt-slot.is-active { padding-top: 20px; }
+  .mtm-top { height: 40px; }
+  .mtm-stage { padding: 10px; }
+  .mtm-left { grid-template-rows: 1.45fr 1fr auto; gap: 8px; }
+  .mtm-hero { padding: 8px 10px 0; }
+  .mtm-tools button { width: 22px; height: 22px; border-radius: 7px; }
+  .mtm-mark { width: 16px; height: 16px; }
+  .mtm-me { gap: 2px; margin-top: -4px; }
+  .mtm-avatar { width: 34px; height: 34px; }
+  .mtm-me h1 { font-size: 13px; }
+  .mtm-rank { padding: 4px 0 5px; gap: 6px; }
+  .mtm-shield { width: 18px; height: 20px; }
+  .mtm-xp small { margin-bottom: 1px; }
+  .mtm-mini { padding: 4px; gap: 1px; }
+  .mtm-mini-ic { width: 16px; height: 16px; border-radius: 5px; }
+  .mtm-mini b { font-size: 9px; }
+  .mtm-mini small { font-size: 7px; }
+  .mtm-mission, .mtm-news { padding: 6px 8px; }
+  .mtm-big { font-size: 14px; }
+  .mtm-slot.is-active { padding-top: 20px; }
 }

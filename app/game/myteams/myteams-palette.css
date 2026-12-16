@@ -6,7 +6,7 @@
    page's light coming from above.
    ========================================================================== */
 
-.mt {
+.mtm {
   --bg-top: #0d1526;
   --bg-mid: #080d18;
   --bg-low: #04060c;
@@ -28,40 +28,40 @@
 }
 
 /* the bar */
-.mt .mt-brand { color: #c8d6ea; }
-.mt .mt-brand b { color: #eaf0f8; font-weight: 800; }
-.mt .mt-top-r button { background: transparent; border: 1px solid var(--line); color: var(--ink); }
-.mt .mt-top-r button:hover { background: rgba(38, 54, 90, .6); }
-.mt .mt-top-r button svg { stroke: #cfdcee; }
+.mtm .mtm-brand { color: #c8d6ea; }
+.mtm .mtm-brand b { color: #eaf0f8; font-weight: 800; }
+.mtm .mtm-top-r button { background: transparent; border: 1px solid var(--line); color: var(--ink); }
+.mtm .mtm-top-r button:hover { background: rgba(38, 54, 90, .6); }
+.mtm .mtm-top-r button svg { stroke: #cfdcee; }
 
 /* the panels carry no shine: one navy fill, a hairline, a shadow */
-.mt .mt-hero,
-.mt .mt-mini,
-.mt .mt-mission,
-.mt .mt-news,
-.mt .mt-stat,
-.mt .mt-slot { background: linear-gradient(180deg, var(--panel-a) 0%, var(--panel-b) 100%); }
+.mtm .mtm-hero,
+.mtm .mtm-mini,
+.mtm .mtm-mission,
+.mtm .mtm-news,
+.mtm .mtm-stat,
+.mtm .mtm-slot { background: linear-gradient(180deg, var(--panel-a) 0%, var(--panel-b) 100%); }
 
 /* text */
-.mt .mt-me h1 { color: #fff; }
-.mt .mt-shield b { color: #fff; }
-.mt .mt-played b { color: #fff; }
-.mt .mt-mini b { color: #fff; }
-.mt .mt-big { color: #fff; }
-.mt .mt-stat strong { color: #fff; }
-.mt .mt-headline { color: #fff; }
-.mt .mt-club { color: #fff; }
-.mt .mt-start { color: #fff; }
+.mtm .mtm-me h1 { color: #fff; }
+.mtm .mtm-shield b { color: #fff; }
+.mtm .mtm-played b { color: #fff; }
+.mtm .mtm-mini b { color: #fff; }
+.mtm .mtm-big { color: #fff; }
+.mtm .mtm-stat strong { color: #fff; }
+.mtm .mtm-headline { color: #fff; }
+.mtm .mtm-club { color: #fff; }
+.mtm .mtm-start { color: #fff; }
 
 /* the news card keeps its photo under a navy wash, never a bright banner */
-.mt .mt-news-bg { filter: saturate(.55) brightness(.85); }
-.mt .mt-news::after {
+.mtm .mtm-news-bg { filter: saturate(.55) brightness(.85); }
+.mtm .mtm-news::after {
   content: ""; position: absolute; inset: 0; z-index: 0;
   background: linear-gradient(180deg, rgba(20, 32, 56, .55) 0%, rgba(11, 18, 33, .93) 70%);
 }
 
 /* the live slot reads a shade lighter than the empty ones */
-.mt .mt-slot.is-active { background: linear-gradient(180deg, #243657 0%, #1a2745 100%); }
+.mtm .mtm-slot.is-active { background: linear-gradient(180deg, #243657 0%, #1a2745 100%); }
 
 /* focus, plainly visible, no glow */
-.mt button:focus-visible { outline: 2px solid #8fb4ee; outline-offset: 2px; }
+.mtm button:focus-visible { outline: 2px solid #8fb4ee; outline-offset: 2px; }

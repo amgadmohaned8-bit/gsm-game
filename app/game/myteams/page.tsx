@@ -217,109 +217,109 @@ export default function MyTeamsPage() {
   const mark = manager?.selected_league ? leagueOf(manager.selected_league) : null;
 
   return (
-    <main className="mt">
-      <header className="mt-top">
-        <span className="mt-brand"><GsmMark size={28} /><b>GSM</b></span>
-        <div className="mt-top-r">
+    <main className="mtm">
+      <header className="mtm-top">
+        <span className="mtm-brand"><GsmMark size={28} /><b>GSM</b></span>
+        <div className="mtm-top-r">
           <button type="button" onClick={() => router.push("/game/manager")}><Icon name="user" size={16} /><span>Profile</span></button>
           <button type="button" onClick={signOut}><Icon name="logout" size={16} /><span>Sign out</span></button>
         </div>
       </header>
 
-      <section className="mt-stage">
-        <div className="mt-layout">
-          <div className="mt-left">
-            <article className="mt-hero" aria-label="Profile">
-              <div className="mt-hero-top">
-                <div className="mt-tools">
+      <section className="mtm-stage">
+        <div className="mtm-layout">
+          <div className="mtm-left">
+            <article className="mtm-hero" aria-label="Profile">
+              <div className="mtm-hero-top">
+                <div className="mtm-tools">
                   <button type="button" onClick={() => router.push("/game/settings")} aria-label="Settings"><Icon name="sliders" size={16} strokeWidth={2} /></button>
                   <button type="button" onClick={() => router.push("/game/social")} aria-label="Social"><Icon name="chat" size={16} strokeWidth={2} /></button>
                 </div>
-                {mark && <img className="mt-mark" src={mark.logo} alt="" />}
+                {mark && <img className="mtm-mark" src={mark.logo} alt="" />}
               </div>
-              <div className="mt-me">
-                <span className="mt-avatar">{manager?.avatar ? <img src={manager.avatar} alt="" /> : <b>{(manager?.manager_name ?? "M").slice(0, 1).toUpperCase()}</b>}</span>
+              <div className="mtm-me">
+                <span className="mtm-avatar">{manager?.avatar ? <img src={manager.avatar} alt="" /> : <b>{(manager?.manager_name ?? "M").slice(0, 1).toUpperCase()}</b>}</span>
                 <h1>{manager?.manager_name || "Manager"}</h1>
               </div>
-              <div className="mt-rank">
-                <span className="mt-shield"><b>{me?.level ?? "–"}</b></span>
-                <span className="mt-xp">
+              <div className="mtm-rank">
+                <span className="mtm-shield"><b>{me?.level ?? "–"}</b></span>
+                <span className="mtm-xp">
                   <small>{me ? coachTitle(me.level) : "Coach"}</small>
                   <i><b style={{ width: `${me?.pct ?? 0}%` }} /></i>
                 </span>
-                <span className="mt-played"><b>{totals.played}</b><small>matches</small></span>
+                <span className="mtm-played"><b>{totals.played}</b><small>matches</small></span>
               </div>
             </article>
 
-            <div className="mt-pair">
-              <button type="button" className="mt-mini" onClick={add} disabled={!!busy}>
-                <span className="mt-mini-ic"><Icon name="squad" size={16} strokeWidth={2} /></span>
+            <div className="mtm-pair">
+              <button type="button" className="mtm-mini" onClick={add} disabled={!!busy}>
+                <span className="mtm-mini-ic"><Icon name="squad" size={16} strokeWidth={2} /></span>
                 <b>Join a league</b>
                 <small>with a code</small>
               </button>
-              <button type="button" className="mt-mini" onClick={() => router.push("/game/board")}>
-                <span className="mt-mini-ic"><Icon name="contract" size={16} strokeWidth={2} /></span>
+              <button type="button" className="mtm-mini" onClick={() => router.push("/game/board")}>
+                <span className="mtm-mini-ic"><Icon name="contract" size={16} strokeWidth={2} /></span>
                 <b>Board</b>
                 <small>targets &amp; offers</small>
               </button>
             </div>
 
-            <div className="mt-mid">
-              <button type="button" className="mt-mission" onClick={() => router.push("/game/achievements")}>
-                <small className="mt-k">Objectives</small>
-                <strong className="mt-big">{me ? `${me.done} / ${me.total}` : "–"}</strong>
-                <i className="mt-bar"><b style={{ width: `${xpPct}%` }} /></i>
-                <small className="mt-sub">the board&rsquo;s targets</small>
+            <div className="mtm-mid">
+              <button type="button" className="mtm-mission" onClick={() => router.push("/game/achievements")}>
+                <small className="mtm-k">Objectives</small>
+                <strong className="mtm-big">{me ? `${me.done} / ${me.total}` : "–"}</strong>
+                <i className="mtm-bar"><b style={{ width: `${xpPct}%` }} /></i>
+                <small className="mtm-sub">the board&rsquo;s targets</small>
               </button>
-              <button type="button" className="mt-news" onClick={() => router.push("/game/fixtures")}>
-                <img className="mt-news-bg" src="/images/stadium-night.jpg" alt="" />
-                <small className="mt-k"><i className="mt-dot" />News</small>
+              <button type="button" className="mtm-news" onClick={() => router.push("/game/fixtures")}>
+                <img className="mtm-news-bg" src="/images/stadium-night.jpg" alt="" />
+                <small className="mtm-k"><i className="mtm-dot" />News</small>
                 {season?.last ? (
                   <>
-                    <strong className="mt-headline">{season.last.home} {season.last.hs}&ndash;{season.last.as} {season.last.away}</strong>
-                    <small className="mt-sub">{season.last.md ? `matchday ${season.last.md}` : "last match"} &middot; your result</small>
+                    <strong className="mtm-headline">{season.last.home} {season.last.hs}&ndash;{season.last.as} {season.last.away}</strong>
+                    <small className="mtm-sub">{season.last.md ? `matchday ${season.last.md}` : "last match"} &middot; your result</small>
                   </>
                 ) : (
                   <>
-                    <strong className="mt-headline">No result yet</strong>
-                    <small className="mt-sub">your first score lands here</small>
+                    <strong className="mtm-headline">No result yet</strong>
+                    <small className="mtm-sub">your first score lands here</small>
                   </>
                 )}
               </button>
             </div>
 
-            <div className="mt-stats">
-              <button type="button" className="mt-stat" onClick={() => router.push("/game/achievements")}>
+            <div className="mtm-stats">
+              <button type="button" className="mtm-stat" onClick={() => router.push("/game/achievements")}>
                 <small>Achievements</small>
                 <strong>{me ? `${me.done}/${me.total}` : "–"}</strong>
-                <span className="mt-obj"><Icon name="star" size={22} strokeWidth={1.4} /></span>
+                <span className="mtm-obj"><Icon name="star" size={22} strokeWidth={1.4} /></span>
               </button>
-              <button type="button" className="mt-stat" onClick={() => router.push("/game/manager#mgr-history")}>
+              <button type="button" className="mtm-stat" onClick={() => router.push("/game/manager#mgr-history")}>
                 <small>Win rate</small>
                 <strong>{totals.played ? `${winRate}%` : "–"}</strong>
-                <span className="mt-obj"><Icon name="ball" size={22} strokeWidth={1.4} /></span>
+                <span className="mtm-obj"><Icon name="ball" size={22} strokeWidth={1.4} /></span>
               </button>
-              <button type="button" className="mt-stat" onClick={() => router.push("/game/standings")}>
+              <button type="button" className="mtm-stat" onClick={() => router.push("/game/standings")}>
                 <small>Ranking</small>
                 <strong>{season?.pos ? ord(season.pos) : "–"}</strong>
-                <span className="mt-obj"><Icon name="table" size={22} strokeWidth={1.4} /></span>
+                <span className="mtm-obj"><Icon name="table" size={22} strokeWidth={1.4} /></span>
               </button>
-              <button type="button" className="mt-stat" onClick={() => router.push("/game/trophies")}>
+              <button type="button" className="mtm-stat" onClick={() => router.push("/game/trophies")}>
                 <small>Trophies</small>
                 <strong>{me ? me.trophies : "–"}</strong>
-                <span className="mt-obj"><Icon name="flag" size={22} strokeWidth={1.4} /></span>
+                <span className="mtm-obj"><Icon name="flag" size={22} strokeWidth={1.4} /></span>
               </button>
             </div>
           </div>
 
-          <div className="mt-slots">
-            <h2 className="mt-h">Manager slots <b>{slots.length} / {MAX}</b></h2>
+          <div className="mtm-slots">
+            <h2 className="mtm-h">Manager slots <b>{slots.length} / {MAX}</b></h2>
             {loading ? (
-              <div className="mt-grid" aria-busy="true">
-                {Array.from({ length: MAX }).map((_, i) => <div key={i} className="mt-slot mt-skel" />)}
+              <div className="mtm-grid" aria-busy="true">
+                {Array.from({ length: MAX }).map((_, i) => <div key={i} className="mtm-slot mtm-skel" />)}
               </div>
             ) : (
-              <div className="mt-grid">
+              <div className="mtm-grid">
                 {slots.map((s, i) => {
                   const l = leagueOf(s.comp);
                   const club = clubOf(s.club);
@@ -328,33 +328,33 @@ export default function MyTeamsPage() {
                     <button
                       key={s.key}
                       type="button"
-                      className={`mt-slot ${active ? "is-active" : ""}`}
+                      className={`mtm-slot ${active ? "is-active" : ""}`}
                       onClick={() => enter(s)}
                       disabled={!!busy}
                     >
-                      <span className="mt-num">{i + 1}</span>
-                      <span className="mt-slot-body">
-                        <span className="mt-crest">{club?.logo ? <img src={club.logo} alt="" /> : <b>{(club?.name ?? s.club).slice(0, 2)}</b>}</span>
-                        <span className="mt-slot-text">
-                          <strong className="mt-club">{club?.name ?? s.club}</strong>
-                          <span className="mt-league">{l.name}</span>
+                      <span className="mtm-num">{i + 1}</span>
+                      <span className="mtm-slot-body">
+                        <span className="mtm-crest">{club?.logo ? <img src={club.logo} alt="" /> : <b>{(club?.name ?? s.club).slice(0, 2)}</b>}</span>
+                        <span className="mtm-slot-text">
+                          <strong className="mtm-club">{club?.name ?? s.club}</strong>
+                          <span className="mtm-league">{l.name}</span>
                         </span>
-                        {active && <span className="mt-pill">Current</span>}
+                        {active && <span className="mtm-pill">Current</span>}
                       </span>
-                      <span className="mt-status">{busy === s.key ? "Opening…" : s.status}</span>
+                      <span className="mtm-status">{busy === s.key ? "Opening…" : s.status}</span>
                     </button>
                   );
                 })}
                 {Array.from({ length: empty }).map((_, i) => (
-                  <button key={`e${i}`} type="button" className="mt-slot mt-add" onClick={add} disabled={!!busy}>
-                    <span className="mt-num">{slots.length + i + 1}</span>
-                    <span className="mt-plus" aria-hidden="true" />
-                    <strong className="mt-start">Start new league</strong>
+                  <button key={`e${i}`} type="button" className="mtm-slot mtm-add" onClick={add} disabled={!!busy}>
+                    <span className="mtm-num">{slots.length + i + 1}</span>
+                    <span className="mtm-plus" aria-hidden="true" />
+                    <strong className="mtm-start">Start new league</strong>
                   </button>
                 ))}
               </div>
             )}
-            {error && <p className="mt-err" role="alert">{error}</p>}
+            {error && <p className="mtm-err" role="alert">{error}</p>}
           </div>
         </div>
       </section>
