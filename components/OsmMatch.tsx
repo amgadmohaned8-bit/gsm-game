@@ -15,8 +15,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MatchEvent } from "@/lib/football/matchSim";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
-import { commentatorFor } from "@/lib/football/commentators";
-import { voiceEn } from "@/lib/football/voiceEn";
+import { commentatorFor, voiceOf } from "@/lib/football/commentators";
+import { egyptNamesAr } from "@/lib/football/egyptAr";
 import { clubBlockColor } from "@/lib/football/crestColors";
 import { photoOf } from "@/lib/football/playerPhotos";
 import { squadOf, type Player } from "@/lib/football/squads";
@@ -108,8 +108,8 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
   const awayName = away?.name ?? awayClub;
   const seed = `${homeClub}-${awayClub}-${homeScore}-${awayScore}`;
   const commentator = useMemo(() => commentatorFor(homeClub, awayClub, seed), [homeClub, awayClub, seed]);
-  // the match screen speaks English
-  const voice = useMemo(() => voiceEn(), []);
+  // the screen is English; the commentator speaks Arabic, as he always has
+  const voice = useMemo(() => voiceOf(commentator.id), [commentator.id]);
   const myIsHome = myClub === homeClub;
   const myInvolved = myClub === homeClub || myClub === awayClub;
 
@@ -149,8 +149,15 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
   const [settled, setSettled] = useState<Set<string>>(new Set());
   const mark = (set: typeof setLanded, id: string) => set((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
   const [done, setDone] = useState(false);
+  /** the manager asked for the result: the screen goes straight to full time */
+  const [skipped, setSkipped] = useState(false);
 
   const teamName = useCallback((team: Side) => (team === "home" ? homeName : awayName), [homeName, awayName]);
+  /** the club as the Arabic commentator says it */
+  const teamAr = useCallback(
+    (team: Side) => egyptNamesAr[team === "home" ? homeClub : awayClub] ?? (team === "home" ? homeName : awayName),
+    [homeClub, awayClub, homeName, awayName]
+  );
 
   useEffect(() => {
     const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -160,8 +167,9 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
     let stop = false;
     const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, reduced ? Math.min(240, ms / 4) : Math.round(ms * pace)));
 
-    // "instant": the whole match is already played, so the screen shows its result at once
-    if (opts.speed === "instant") {
+    // "instant", or the manager pressed skip: the whole match is already played,
+    // so the screen shows its result at once
+    if (opts.speed === "instant" || skipped) {
       const all = rowsRef.current;
       // every shot has already happened: the cards stand, none waits for a ball
       setShown(all);
@@ -182,7 +190,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           if (stop) return resolve();
           // a watchable match: the clock takes about two real seconds to a match
           // minute, so the quiet spells between incidents actually pass on screen
-          clock = Math.min(target, clock + (reduced ? 4 : 0.02 / pace));
+          clock = Math.min(target, clock + (reduced ? 4 : 0.035 / pace));
           setMinute(clock);
           if (clock >= target) {
             setTimeout(resolve, reduced ? 0 : 160);
@@ -417,7 +425,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
         if (row.kind === "card") {
           sfx("foul");
           setTimeout(() => sfx("card"), 240);
-          setLine(voice.foul(teamName(row.team), row.card, row.player, `${seed}|${row.id}`));
+          setLine(voice.foul(teamAr(row.team), row.card, row.player, `${seed}|${row.id}`));
           await wait(1100);
           if (stop) return;
           continue;
@@ -439,8 +447,8 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           setFigure(true);
           setLost(false);
           setLiveRow(row);
-          setLine(voice.build(teamName(row.team), row.minute, `${seed}|${row.id}|b`));
-          await wait(1500);
+          setLine(voice.build(teamAr(row.team), row.minute, `${seed}|${row.id}|b`));
+          await wait(2000);
           if (stop) return;
           sfx("kick");
           // the moment belongs to the ball: no voice over it
@@ -462,8 +470,8 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
             row.kind === "void"
               ? `VAR rules the goal out. No goal for ${teamName(row.team)}.`
               : row.pen
-                ? voice.penGoal(teamName(row.team), h, a, row.team === "home" ? myIsHome : !myIsHome, `${seed}|${row.id}|g`, { player: row.player })
-                : voice.goal(teamName(row.team), h, a, row.team === "home" ? myIsHome : !myIsHome, row.minute, `${seed}|${row.id}|g`, { player: row.player, assist: row.assist })
+                ? voice.penGoal(teamAr(row.team), h, a, row.team === "home" ? myIsHome : !myIsHome, `${seed}|${row.id}|g`, { player: row.player })
+                : voice.goal(teamAr(row.team), h, a, row.team === "home" ? myIsHome : !myIsHome, row.minute, `${seed}|${row.id}|g`, { player: row.player, assist: row.assist })
           );
           await wait(1900);
           if (stop) return;
@@ -477,8 +485,8 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           setFigure(true);
           setLost(false);
           setLiveRow(row);
-          setLine(voice.build(teamName(row.team), row.minute, `${seed}|${row.id}|b`));
-          await wait(700);
+          setLine(voice.build(teamAr(row.team), row.minute, `${seed}|${row.id}|b`));
+          await wait(2000);
           if (stop) return;
           sfx("kick");
           setLine("");
@@ -492,7 +500,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           sfx("chance");
           setTimeout(() => sfx("groan"), 320);
           setBanner({ kind: "miss", text: row.kind === "save" ? "SAVED" : "CHANCE WASTED" });
-          setLine(row.pen ? voice.penMiss(teamName(row.team), row.kind === "save", `${seed}|${row.id}`) : voice.miss(teamName(row.team), row.kind === "save", `${seed}|${row.id}`));
+          setLine(row.pen ? voice.penMiss(teamAr(row.team), row.kind === "save", `${seed}|${row.id}`) : voice.miss(teamAr(row.team), row.kind === "save", `${seed}|${row.id}`));
           await wait(1400);
           if (stop) return;
           setBanner(null);
@@ -532,8 +540,8 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           setBanner({ kind: kick.scored ? "goal" : "miss", text: kick.scored ? "GOAL" : kick.save ? "SAVED" : "WIDE" });
           setLine(
             kick.scored
-              ? voice.penGoal(teamName(kick.team), ph, pa, kick.team === "home" ? myIsHome : !myIsHome, `${seed}|pk${k}`, { player: kick.taker })
-              : voice.penMiss(teamName(kick.team), kick.save, `${seed}|pk${k}`)
+              ? voice.penGoal(teamAr(kick.team), ph, pa, kick.team === "home" ? myIsHome : !myIsHome, `${seed}|pk${k}`, { player: kick.taker })
+              : voice.penMiss(teamAr(kick.team), kick.save, `${seed}|pk${k}`)
           );
           sfx(kick.scored ? "goal" : "chance");
           await wait(1300);
@@ -554,7 +562,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
       stopCrowd();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [skipped]);
 
   useEffect(() => {
     const el = listRef.current;
@@ -620,7 +628,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
         <span className="osm-who">
           <b>{bidi(row.player ?? teamName(side))}</b>
           <span className="osm-pos">
-            {p ? `${POSITION_AR[p.position]}${p.number ? ` · ${p.number}` : ""}` : teamName(side)}
+            {p ? `${POSITION_AR[p.position]}${p.number ? ` · ${p.number}` : ""}` : ""}
           </span>
           {outcome && <span className="osm-flag">{outcome}</span>}
           {row.kind === "goal" && row.assist && <span className="osm-assist">Assist {bidi(row.assist)}</span>}
@@ -681,7 +689,14 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
         </div>
       </div>
 
-      {/* the commentator: small, in the corner, and his line comes out of his mouth */}
+      {!done && !over && (
+        <button type="button" className="osm-skip" onClick={() => setSkipped(true)}>
+          <span aria-hidden="true" className="osm-skip-sheen" />
+          SKIP TO FULL TIME
+        </button>
+      )}
+
+      {/* the commentator: in the corner, and his line comes out of his mouth */}
       <div className={`osm-figure${figure ? " is-talking" : ""}`}>
         <div className={`osm-bubble${line ? " is-on" : ""}`}>
           <b>{commentator.english}</b>

@@ -484,7 +484,7 @@ export default function CupPage() {
           myClub={myClub}
           label={`${cupTitle(manager?.selected_league)} · ${roundLabel(playing.mine.match.round_no)}`}
           press={{ userId, season: playing.mine.match.season, matchday: playing.mine.match.round_no, kind: "cup", roomId: manager?.room_id, managerName: manager?.manager_name }}
-          othersTitle={`نتايج تانيه، ${roundLabel(playing.mine.match.round_no)}`}
+          othersTitle={`Other results, ${roundLabel(playing.mine.match.round_no)}`}
           others={playing.others.map(({ match }) => ({
             id: match.id,
             home_club: match.home_club,
@@ -494,7 +494,7 @@ export default function CupPage() {
             pens:
               match.pens_home !== null ? `pens ${match.pens_home}-${match.pens_away}` : undefined,
           }))}
-          closeLabel="رجوع للكأس"
+          closeLabel="Back to the cup"
           onClose={closeMatch}
         />
       )}

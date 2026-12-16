@@ -383,9 +383,9 @@ export default function SuperCupPage() {
             myClub={room.myClub}
             label={`Egyptian Super Cup · ${sharedRoundLabel("egypt-super-cup", playing.tie.round_no)}`}
             press={{ userId: "", season: room.season, matchday: playing.tie.round_no, kind: "cup", roomId: room.roomId, managerName: room.managerName }}
-            othersTitle={`نتايج تانيه، ${sharedRoundLabel("egypt-super-cup", playing.tie.round_no)}`}
+            othersTitle={`Other results, ${sharedRoundLabel("egypt-super-cup", playing.tie.round_no)}`}
             others={[]}
-            closeLabel="رجوع للسوبر"
+            closeLabel="Back to the Super Cup"
             onClose={() => setPlaying(null)}
           />
         )}
@@ -541,9 +541,9 @@ export default function SuperCupPage() {
           penalties={soloPlaying.mine.result.pens_home !== null ? [soloPlaying.mine.result.pens_home, soloPlaying.mine.result.pens_away ?? 0] : null}
           myClub={view.myClub}
           label={`Egyptian Super Cup · ${roundLabel(soloPlaying.mine.match.round_no, "egypt-super-cup")}`}
-          othersTitle={`نتايج تانيه، ${roundLabel(soloPlaying.mine.match.round_no, "egypt-super-cup")}`}
+          othersTitle={`Other results, ${roundLabel(soloPlaying.mine.match.round_no, "egypt-super-cup")}`}
           others={[]}
-          closeLabel="رجوع للسوبر"
+          closeLabel="Back to the Super Cup"
           onClose={() => setSoloPlaying(null)}
         />
       )}

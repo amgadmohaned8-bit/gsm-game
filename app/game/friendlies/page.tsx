@@ -332,7 +332,7 @@ export default function FriendliesPage() {
           }}
           othersTitle=""
           others={[]}
-          closeLabel="رجوع للودّيات"
+          closeLabel="Back to friendlies"
           onClose={() => {
             setPlayed(null);
             refresh(userId, season);
