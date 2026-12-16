@@ -31,7 +31,6 @@ type Shot = {
   aim: number;
   height: number;
   power: number;
-  miss: "over" | "wide";
 };
 
 type Row = {
@@ -54,6 +53,8 @@ type Props = {
   myClub: string;
   label?: string;
   managers?: { home?: string; away?: string };
+  /** which premium card treatment the timeline uses */
+  cardStyle?: "a" | "b" | "c";
   onClose: () => void;
 };
 
@@ -73,9 +74,20 @@ function hash(seed: string) {
 
 const SHOT_KINDS = new Set<Row["kind"]>(["goal", "void", "miss", "save"]);
 
+/** a club colour, darkened for the shaded half of a card */
+function shade(hex: string, k: number) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.max(0, Math.min(255, Math.round(v * k))));
+  return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
+}
+
+const POSITION_AR: Record<Player["position"], string> = { GK: "حارس", DF: "مدافع", MF: "وسط", FW: "مهاجم" };
+
 type Stage = { stage: HTMLDivElement; net: HTMLImageElement; hit: HTMLImageElement; ball: HTMLImageElement; spark: HTMLSpanElement };
 
-export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, events, myClub, label, managers, onClose }: Props) {
+export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, events, myClub, label, managers, cardStyle = "a", onClose }: Props) {
   const home = clubs.find((c) => c.id === homeClub);
   const away = clubs.find((c) => c.id === awayClub);
   const homeName = egyptNamesAr[homeClub] ?? home?.name ?? homeClub;
@@ -123,6 +135,8 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
   const [moment, setMoment] = useState(false);
   const [figure, setFigure] = useState(false);
   const [liveRow, setLiveRow] = useState<Row | null>(null);
+  /** the ball has clearly gone: only then does the goal light go red */
+  const [lost, setLost] = useState(false);
   const [landed, setLanded] = useState<Set<string>>(new Set());
   const [settled, setSettled] = useState<Set<string>>(new Set());
   const mark = (set: typeof setLanded, id: string) => set((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
@@ -154,14 +168,13 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
     const shotFor = (row: Row, index: number): Shot => {
       const r = hash(`${seed}|${row.id}|${index}`);
       const r2 = hash(`${seed}|${row.id}|${index}|y`);
-      const goal = row.kind === "goal";
+      // a miss takes the goal's own line: same aim, same height, same pace
       return {
-        goal,
+        goal: row.kind === "goal",
         side: row.team,
-        aim: goal ? (r * 1.5 - 0.75) : (r > 0.5 ? 1 : -1) * (1.08 + r2 * 0.45),
-        height: goal ? 0.18 + r2 * 0.62 : r2 > 0.45 ? 1.12 : 0.2 + r2 * 0.45,
+        aim: r * 1.5 - 0.75,
+        height: 0.18 + r2 * 0.62,
         power: 0.85 + r * 0.4,
-        miss: !goal && r2 > 0.45 ? "over" : "wide",
       };
     };
 
@@ -195,11 +208,9 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           const hitY = goalTop + (gr.height || H * 0.7) * (0.5 - Math.min(1, shot.height) * 0.2);
           const startX = home ? W * 1.06 : -W * 0.06;
           const startY = hitY + H * 0.1;
-          // a miss still goes for the goal: it clears the bar or the near post, in frame
-          const gh = gr.height || H * 0.7;
-          const wide = shot.miss === "wide";
-          const outX = hitX + (home ? 1 : -1) * gw * (wide ? 0.66 : 0.22);
-          const outY = wide ? hitY - gh * 0.08 : goalTop - gh * 0.24;
+          // a miss ends on the ground in front of the mouth instead of in the net
+          const groundY = H * 0.95;
+          const frontX = hitX + (home ? 1 : -1) * gw * 0.18;
           const at = (x: number, y: number, sc: number) => `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${sc})`;
 
           s.ball.getAnimations().forEach((a) => a.cancel());
@@ -210,21 +221,20 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           const dur = (slow ? 2600 : 1300) * (reduced ? 0.35 : 1);
           const midX = startX + (hitX - startX) * 0.52;
           const midY = startY - (startY - hitY) * 0.62;
+          // the goal's path, frame for frame
+          const path = [
+            { transform: at(startX, startY, 0.55), opacity: 0 },
+            { transform: at(startX + (hitX - startX) * 0.18, startY - (startY - hitY) * 0.12, 0.66), opacity: 1, offset: 0.16 },
+            { transform: at(midX, midY, 0.82), opacity: 1, offset: 0.52 },
+            { transform: at(hitX, hitY, 1), opacity: 1, offset: shot.goal ? 0.96 : 0.9 },
+          ];
           const flight = s.ball.animate(
             shot.goal
-              ? [
-                  { transform: at(startX, startY, 0.55), opacity: 0 },
-                  { transform: at(startX + (hitX - startX) * 0.18, startY - (startY - hitY) * 0.12, 0.66), opacity: 1, offset: 0.16 },
-                  { transform: at(midX, midY, 0.82), opacity: 1, offset: 0.52 },
-                  { transform: at(hitX, hitY, 1), opacity: 1, offset: 0.96 },
-                  { transform: at(hitX, hitY + 3, 1), opacity: 1 },
-                ]
+              ? [...path, { transform: at(hitX, hitY + 3, 1), opacity: 1 }]
               : [
-                  { transform: at(startX, startY, 0.55), opacity: 0 },
-                  { transform: at(startX + (hitX - startX) * 0.42, startY - (startY - hitY) * 0.52, 0.7), opacity: 1, offset: 0.34 },
-                  { transform: at(hitX, hitY - gh * 0.16, 0.86), opacity: 1, offset: 0.74 },
-                  { transform: at(outX, outY, 0.95), opacity: 1, offset: 0.95 },
-                  { transform: at(outX, outY - 8, 0.95), opacity: 0 },
+                  ...path,
+                  { transform: at(frontX, groundY, 0.92), opacity: 1, offset: 0.98 },
+                  { transform: at(frontX, groundY - 7, 0.9), opacity: 1 },
                 ],
             { duration: dur, easing: "cubic-bezier(.36,.05,.28,1)", fill: "forwards" },
           );
@@ -334,11 +344,14 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           // then the scoring plays out slowly inside the timeline
           setMoment(true);
           setFigure(true);
+          setLost(false);
           setLiveRow(row);
           setLine(voice.build(teamName(row.team), row.minute, `${seed}|${row.id}|b`));
           await wait(1500);
           if (stop) return;
           sfx("kick");
+          // the moment belongs to the ball: no voice over it
+          setLine("");
           await shootNow(row, shot, true, () => {
             mark(setLanded, row.id);
             if (row.kind !== "goal") return;
@@ -369,13 +382,18 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           await wait(420);
         } else {
           setFigure(true);
+          setLost(false);
           setLiveRow(row);
           setLine(voice.build(teamName(row.team), row.minute, `${seed}|${row.id}|b`));
           await wait(700);
           if (stop) return;
           sfx("kick");
-          await shootNow(row, shot, false);
+          setLine("");
+          // a miss travels exactly like a goal, at the same pace
+          await shootNow(row, shot, true);
           if (stop) return;
+          // only now, with the ball gone, does the goal light turn red and the voice drop
+          setLost(true);
           mark(setLanded, row.id);
           mark(setSettled, row.id);
           sfx("chance");
@@ -420,20 +438,24 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
     stages.current.set(id, next);
   };
 
-  /** the man's photo and rating, on his own club's side */
+  /** his card, on his own club's side: the face in it and the goal inside it */
   const card = (row: Row, side: Side) => {
     if (row.team !== side) return <div className="osm-slot" />;
     const p = playerOf(side, row.player);
     const photo = p ? photoOf(p) : null;
-    const note =
-      row.kind === "goal" ? (row.pen ? "هدف من ضربة جزاء" : "هدف") :
+    const club = clubBlockColor(side === "home" ? homeClub : awayClub);
+    const outcome =
+      row.kind === "goal" ? (row.pen ? "هدف من ركلة جزاء" : "هدف") :
       row.kind === "void" ? "هدف ملغي" :
-      row.kind === "miss" ? (row.pen ? "ضربة جزاء ضائعة" : "فرصة ضائعة") :
+      row.kind === "miss" ? (row.pen ? "ركلة جزاء ضائعة" : "فرصة ضائعة") :
       row.kind === "save" ? "تصدي الحارس" :
       null;
     return (
-      <div className={`osm-card is-${side}${note ? ` has-${row.kind}` : ""}`}>
-        <span className="osm-face" style={{ borderColor: clubBlockColor(side === "home" ? homeClub : awayClub) }}>
+      <div
+        className={`osm-card is-${side}${outcome ? ` has-${row.kind}` : ""}`}
+        style={{ ["--club" as string]: club, ["--club-soft" as string]: shade(club, 0.62), ["--club-dark" as string]: shade(club, 0.3) }}
+      >
+        <span className="osm-face">
           {photo ? (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img src={photo} alt="" />
@@ -443,15 +465,24 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
         </span>
         <span className="osm-who">
           <b>{bidi(row.player ?? teamName(side))}</b>
-          <small>{note ?? (p ? `${p.position} · ${p.rating}` : teamName(side))}</small>
-          {row.kind === "goal" && row.assist && <small className="osm-assist">صناعة {bidi(row.assist)}</small>}
+          <span className="osm-pos">
+            {p ? `${POSITION_AR[p.position]}${p.number ? ` · ${p.number}` : ""}` : teamName(side)}
+          </span>
+          {outcome && <span className="osm-flag">{outcome}</span>}
+          {row.kind === "goal" && row.assist && <span className="osm-assist">صناعة {bidi(row.assist)}</span>}
         </span>
+        {p && (
+          <span className="osm-rate">
+            <b>{p.rating}</b>
+            <i>تقييم</i>
+          </span>
+        )}
       </div>
     );
   };
 
   return (
-    <div className={`osm${moment ? " is-moment" : ""}${figure ? " is-figure" : ""}${liveRow ? " is-live" : ""}`} role="dialog" aria-modal="true" aria-label="مباراة">
+    <div data-card={cardStyle} className={`osm${moment ? " is-moment" : ""}${figure ? " is-figure" : ""}${liveRow ? " is-live" : ""}`} role="dialog" aria-modal="true" aria-label="مباراة">
       <div className="osm-night" aria-hidden="true" />
 
       <header className="osm-top">
@@ -497,7 +528,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
       </div>
 
       {liveRow && (
-        <div className={`osm-live is-${liveRow.team} is-${liveRow.kind}`}>
+        <div className={`osm-live is-${liveRow.team} is-${liveRow.kind}${lost ? " is-lost" : ""}`}>
           <div className="osm-strip">
             <div className={`osm-goalbox is-${liveRow.team}`} ref={register(liveRow.id, "stage") as (el: HTMLDivElement | null) => void}>
               <span className="osm-netwrap">

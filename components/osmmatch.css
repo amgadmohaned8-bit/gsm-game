@@ -70,12 +70,11 @@
   content: "";
   position: absolute;
   inset: -46px -6px;
-  background: radial-gradient(56% 62% at 50% 56%, rgba(186, 222, 255, 0.18), rgba(120, 170, 210, 0.05) 46%, transparent 72%);
+  background: radial-gradient(56% 62% at 50% 56%, rgba(232, 199, 122, 0.26), rgba(186, 143, 66, 0.08) 46%, transparent 72%);
   filter: blur(20px);
   pointer-events: none;
 }
-.osm-live.is-miss::before,
-.osm-live.is-save::before {
+.osm-live.is-lost::before {
   background: radial-gradient(56% 62% at 50% 56%, rgba(255, 116, 104, 0.24), rgba(198, 52, 44, 0.07) 46%, transparent 72%);
 }
 .osm-live .osm-strip { height: 210px; background: none; border: 0; overflow: visible; }
@@ -91,8 +90,11 @@
 }
 .osm.is-live .osm-top,
 .osm.is-live .osm-score,
-.osm.is-live .osm-feed,
-.osm.is-live .osm-figure { filter: blur(7px) brightness(0.42); transition: filter 220ms ease; }
+.osm.is-live .osm-feed { filter: blur(7px) brightness(0.42); transition: filter 220ms ease; }
+/* the moment belongs to the ball: he steps off screen and speaks once it is over */
+.osm.is-live .osm-figure { z-index: 13; }
+.osm.is-live .osm-figure > img { opacity: 0; transform: translateY(10px); transition: opacity 180ms ease, transform 240ms ease; }
+.osm.is-live .osm-bubble { left: 10px; }
 
 .osm > .osm-top, .osm > .osm-score, .osm > .osm-feed { position: relative; z-index: 1; }
 
@@ -153,12 +155,11 @@
   content: "";
   position: absolute;
   inset: -46px -6px;
-  background: radial-gradient(56% 62% at 50% 56%, rgba(186, 222, 255, 0.18), rgba(120, 170, 210, 0.05) 46%, transparent 72%);
+  background: radial-gradient(56% 62% at 50% 56%, rgba(232, 199, 122, 0.26), rgba(186, 143, 66, 0.08) 46%, transparent 72%);
   filter: blur(20px);
   pointer-events: none;
 }
-.osm-live.is-miss::before,
-.osm-live.is-save::before {
+.osm-live.is-lost::before {
   background: radial-gradient(56% 62% at 50% 56%, rgba(255, 116, 104, 0.24), rgba(198, 52, 44, 0.07) 46%, transparent 72%);
 }
 .osm-live .osm-strip { height: 210px; background: none; border: 0; overflow: visible; }
@@ -174,8 +175,11 @@
 }
 .osm.is-live .osm-top,
 .osm.is-live .osm-score,
-.osm.is-live .osm-feed,
-.osm.is-live .osm-figure { filter: blur(7px) brightness(0.42); transition: filter 220ms ease; }
+.osm.is-live .osm-feed { filter: blur(7px) brightness(0.42); transition: filter 220ms ease; }
+/* the moment belongs to the ball: he steps off screen and speaks once it is over */
+.osm.is-live .osm-figure { z-index: 13; }
+.osm.is-live .osm-figure > img { opacity: 0; transform: translateY(10px); transition: opacity 180ms ease, transform 240ms ease; }
+.osm.is-live .osm-bubble { left: 10px; }
 
 .osm-feed {
   flex: 1 1 auto;
@@ -328,29 +332,133 @@
 }
 .osm-bub.is-goal { color: #06120b; background: linear-gradient(180deg, #ffe9a8, #e8c77a); border-color: transparent; }
 
-.osm-card { direction: rtl; display: flex; align-items: center; gap: 7px; min-width: 0; }
+/* ---- the player card: a game card, not a row with a photo ---- */
+.osm-card {
+  direction: rtl;
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 7px 8px 7px 6px;
+  border-radius: 10px;
+  isolation: isolate;
+}
 .osm-card.is-home { grid-column: 1; }
-.osm-card.is-away { grid-column: 3; flex-direction: row-reverse; text-align: left; }
+.osm-card.is-away { grid-column: 3; }
 .osm-slot { min-height: 1px; }
 .osm-face {
   flex: 0 0 auto;
-  width: 30px; height: 30px;
-  border-radius: 50%;
+  display: grid;
+  place-items: center;
   overflow: hidden;
-  display: grid; place-items: center;
-  border: 1.5px solid rgba(255, 255, 255, 0.25);
-  background: rgba(255, 255, 255, 0.06);
-  font-size: 12px; font-weight: 800; color: rgba(238, 244, 238, 0.75);
+  font-size: 13px;
+  font-weight: 800;
+  color: rgba(238, 244, 238, 0.8);
 }
-.osm-face.is-sm { width: 24px; height: 24px; font-size: 10.5px; }
-.osm-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.osm-who { display: grid; gap: 1px; min-width: 0; }
-.osm-who b { font-size: 11.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.osm-who small { font-size: 9.5px; color: rgba(238, 244, 238, 0.5); }
-.osm-who .osm-assist { font-size: 8.5px; color: rgba(232, 199, 122, 0.75); }
-.osm-card.has-goal .osm-who small { color: #e8c77a; font-weight: 700; }
-.osm-card.has-goal .osm-face { box-shadow: 0 0 0 2px rgba(232, 199, 122, 0.35); }
-.osm-card.has-miss .osm-who small, .osm-card.has-save .osm-who small, .osm-card.has-void .osm-who small { color: rgba(238, 244, 238, 0.72); }
+.osm-face img { width: 100%; height: 100%; display: block; }
+.osm-who { display: grid; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.osm-who b { font-size: 12px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.osm-pos { font-size: 8.5px; letter-spacing: 0.05em; color: rgba(238, 244, 238, 0.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.osm-flag { font-size: 9px; font-weight: 800; color: #e8c77a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.osm-assist { font-size: 8.5px; color: rgba(232, 199, 122, 0.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.osm-rate {
+  position: absolute;
+  inset-block-end: 5px;
+  inset-inline-start: 5px;
+  display: grid;
+  place-items: center;
+  width: 25px;
+  padding: 3px 0 2px;
+  border-radius: 6px;
+  line-height: 1;
+  background: rgba(5, 9, 12, 0.66);
+  border: 1px solid rgba(232, 199, 122, 0.45);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.osm-rate b { font-size: 14px; font-weight: 900; }
+.osm-rate i { font-size: 6.5px; font-style: normal; letter-spacing: 0.06em; color: rgba(238, 244, 238, 0.45); margin-top: 1px; }
+
+/* a: club colour carried across a foil surface, the photo blended in from the edge */
+.osm[data-card="a"] .osm-card {
+  min-height: 64px;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--club-soft) 0%, var(--club-dark) 58%, #070d11 100%);
+  border: 1px solid rgba(232, 199, 122, 0.32);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -16px 24px rgba(0, 0, 0, 0.38), 0 6px 14px rgba(0, 0, 0, 0.35);
+}
+.osm[data-card="a"] .osm-card::after {
+  content: "";
+  position: absolute;
+  top: -45%;
+  bottom: -45%;
+  left: -12%;
+  width: 62%;
+  z-index: -1;
+  background: linear-gradient(100deg, transparent 32%, rgba(255, 255, 255, 0.15) 50%, transparent 68%);
+  transform: rotate(7deg);
+  pointer-events: none;
+}
+.osm[data-card="a"] .osm-face { width: 44px; height: 60px; align-self: flex-end; }
+.osm[data-card="a"] .osm-face img {
+  object-fit: cover;
+  object-position: top center;
+  -webkit-mask-image: linear-gradient(180deg, #000 74%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 74%, transparent 100%);
+}
+.osm[data-card="a"] .osm-who b { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55); }
+.osm[data-card="a"] .osm-pos { color: rgba(255, 255, 255, 0.62); }
+.osm[data-card="a"] .osm-rate { padding: 3px 0 2px; border-radius: 7px; background: rgba(5, 9, 12, 0.55); border: 1px solid rgba(232, 199, 122, 0.45); }
+.osm[data-card="a"] .osm-rate b { color: #ffe9a8; }
+
+/* b: a dark ticket with the club's colour down its spine, the rating read as a stat */
+.osm[data-card="b"] .osm-card {
+  min-height: 62px;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(23, 33, 37, 0.95), rgba(7, 13, 17, 0.97));
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 6px 14px rgba(0, 0, 0, 0.4);
+}
+.osm[data-card="b"] .osm-card::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 4px;
+  background: linear-gradient(180deg, var(--club), var(--club-dark));
+}
+.osm[data-card="b"] .osm-face { width: 42px; height: 52px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.12); background: linear-gradient(180deg, var(--club-dark), rgba(6, 12, 16, 0.9)); }
+.osm[data-card="b"] .osm-face img { object-fit: cover; object-position: top center; }
+.osm[data-card="b"] .osm-rate { width: 30px; }
+.osm[data-card="b"] .osm-rate b { font-size: 18px; color: rgba(238, 244, 238, 0.94); }
+.osm[data-card="b"] .osm-card.has-goal .osm-rate b { color: #e8c77a; }
+.osm[data-card="b"] .osm-flag { padding-top: 2px; border-top: 1px solid rgba(232, 199, 122, 0.24); }
+
+/* c: a sticker, club colour behind him, a thin gold frame, the rating in gold */
+.osm[data-card="c"] .osm-card {
+  min-height: 66px;
+  padding: 5px 6px;
+  overflow: hidden;
+  background: radial-gradient(125% 105% at 10% 0%, var(--club-soft) 0%, var(--club-dark) 44%, rgba(6, 12, 16, 0.98) 84%);
+  border: 1px solid rgba(232, 199, 122, 0.3);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55), 0 8px 16px rgba(0, 0, 0, 0.42);
+}
+.osm[data-card="c"] .osm-card::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 8px;
+  border: 1px solid rgba(232, 199, 122, 0.15);
+  pointer-events: none;
+}
+.osm[data-card="c"] .osm-face { width: 48px; height: 58px; border-radius: 7px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(0, 0, 0, 0.28)); }
+.osm[data-card="c"] .osm-face img { object-fit: cover; object-position: top center; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.5)); }
+.osm[data-card="c"] .osm-who b { color: #fff; }
+.osm[data-card="c"] .osm-rate { width: 24px; padding: 3px 0 2px; border-radius: 6px; background: linear-gradient(180deg, #ffe9a8, #d8b25e); }
+.osm-card.is-away .osm-rate { inset-inline-start: auto; inset-inline-end: 5px; }
+.osm[data-card="c"] .osm-rate b { color: #0a1013; }
+.osm[data-card="c"] .osm-rate i { color: rgba(10, 16, 19, 0.62); }
 
 /* ---- a shot, inside its own row ---- */
 .osm-row.is-shot { grid-template-columns: 1fr; padding: 4px 8px 6px; }
@@ -449,25 +557,28 @@
 .osm-tag { font-size: 10.5px; color: rgba(238, 244, 238, 0.55); }
 
 /* ---- the goal banner ---- */
+/* a thin ribbon under the goal, never over the net */
 .osm-banner {
   position: absolute;
   z-index: 20;
   left: 50%;
-  top: 46%;
-  transform: translate(-50%, -50%) rotate(-2deg);
-  padding: 10px 22px;
-  border-radius: 14px;
-  font-size: 22px;
-  font-weight: 900;
-  letter-spacing: 0.01em;
+  top: calc(50% + 104px);
+  transform: translate(-50%, -50%);
+  padding: 4px 15px 5px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
   pointer-events: none;
+  backdrop-filter: blur(6px);
   animation: osm-banner 320ms cubic-bezier(0.2, 1.5, 0.4, 1);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
 }
-.osm-banner.is-goal { color: #06120b; background: linear-gradient(180deg, #fff3c9, #e8c77a); }
-.osm-banner.is-miss { color: #eef4ee; background: rgba(20, 30, 32, 0.92); border: 1px solid rgba(255, 255, 255, 0.16); }
-.osm-banner.is-info { color: #06120b; background: linear-gradient(180deg, #ffffff, #d8e6ea); }
-@keyframes osm-banner { from { opacity: 0; transform: translate(-50%, -50%) scale(0.86) rotate(-2deg); } to { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-2deg); } }
+.osm-banner.is-goal { color: #f6e3b4; background: rgba(14, 22, 24, 0.6); border: 1px solid rgba(232, 199, 122, 0.5); }
+.osm-banner.is-miss { color: rgba(238, 244, 238, 0.92); background: rgba(14, 22, 24, 0.55); border: 1px solid rgba(255, 255, 255, 0.18); }
+.osm-banner.is-info { color: rgba(238, 244, 238, 0.92); background: rgba(14, 22, 24, 0.55); border: 1px solid rgba(255, 255, 255, 0.18); }
+@keyframes osm-banner { from { opacity: 0; transform: translate(-50%, -50%) scale(0.9); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
 
 @media (prefers-reduced-motion: reduce) {
   .osm-row, .osm-banner, .osm-nums { animation: none; }
