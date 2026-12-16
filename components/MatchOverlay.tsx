@@ -82,8 +82,8 @@ function bidi(text: string) {
   return text.replace(/[A-Za-z][A-Za-z0-9'’.&-]*(?:\s+[A-Za-z0-9][A-Za-z0-9'’.&-]*)*|\d+(?:[-–]\d+)?/g, (m) => `\u2066${m}\u2069`);
 }
 
-/** The OSM-style screen is finished but not switched on: he sees it before it goes live. */
-const OSM_ENTRY = false;
+/** The OSM-style screen is open: the scoreboard carries its entry button. */
+const OSM_ENTRY = true;
 
 /** How the manager wants matches to run (see the settings page). */
 const options = () => (typeof window === "undefined" ? null : readSettings());
@@ -406,8 +406,7 @@ export function Match({
   label,
 }: Props) {
   const [data, setData] = useState({ events, homeScore, awayScore });
-  /* the OSM-style screen is built and in the repo, but its door stays shut until he
-     says he likes it: flip OSM_ENTRY to true to put the button back on the scoreboard */
+  /* the OSM-style screen opens over the scoreboard when its button is pressed */
   const [osm, setOsm] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
   const home = clubOf(homeClub);
