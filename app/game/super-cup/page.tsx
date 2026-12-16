@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * The Egyptian Super Cup: the top four at the halfway point play 1v4 and 2v3,
+ * The Egyptian Super Cup: the top four of the final table play 1v4 and 2v3,
  * then the final, as two matches back to back when the league season is done.
- * The entry appears once the halfway point is played; until the season ends it
- * says it has not opened yet.
+ * The entry appears once the league season is played out; until then it says it
+ * has not opened yet.
  *
  * In a room the competition belongs to the room (play-caf writes it, every
  * member sees the same ties), so this screen reads the room's own rows. A
@@ -292,7 +292,7 @@ export default function SuperCupPage() {
           <div className="sc-floor" aria-hidden="true" />
           <h1 className="sc-title">Super Cup</h1>
           <p className="sc-sub">
-            The top four at the halfway point play 1v4 and 2v3, then the final. Two matches, back to back,
+            The top four of the final table play 1v4 and 2v3, then the final. Two matches, back to back,
             when the league season is done.
           </p>
           {winnerClub && <p className="sc-lock" role="status">Won by {winnerClub}.</p>}
@@ -300,7 +300,7 @@ export default function SuperCupPage() {
             <p className="sc-lock" role="status">Not opened yet. The two matches are played when the league season ends.</p>
           )}
           {!winnerClub && room.seasonOver && !room.seeded && (
-            <p className="sc-lock" role="status">The four are seeded from the table as it stood at the halfway point.</p>
+            <p className="sc-lock" role="status">The four are seeded from the final table, once the last matchday is played.</p>
           )}
         </section>
 
@@ -415,7 +415,7 @@ export default function SuperCupPage() {
         <div className="sc-floor" aria-hidden="true" />
         <h1 className="sc-title">Super Cup</h1>
         <p className="sc-sub">
-          The top four at the halfway point play 1v4 and 2v3, then the final. Two matches, back to back,
+          The top four of the final table play 1v4 and 2v3, then the final. Two matches, back to back,
           when the league season is done.
         </p>
         {view.open ? null : (

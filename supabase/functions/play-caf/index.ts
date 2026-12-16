@@ -86,22 +86,33 @@ async function handle(req: Request): Promise<Response> {
     const { data: entrants } = await admin.from("caf_entrants").select("club_id, manager_id, seed, source").eq("room_id", roomId).eq("comp_id", compId).eq("season", season).order("seed");
     let field = entrants ?? [];
 
+    // A room seeded under the old halfway rule is corrected while nothing has been
+    // played: the four now come from the final table, so the old entrants and the
+    // unplayed semis are cleared and the seeding block below writes them again.
+    if (action === "ensure" && compId === "egypt-super-cup" && field.length > 0 && field.some((e) => e.source === "halfway")) {
+      const { data: playedTies } = await admin.from("caf_ties").select("id").eq("room_id", roomId).eq("comp_id", compId).eq("season", season).eq("status", "completed").limit(1);
+      if (!(playedTies ?? []).length) {
+        await admin.from("caf_ties").delete().eq("room_id", roomId).eq("comp_id", compId).eq("season", season);
+        await admin.from("caf_entrants").delete().eq("room_id", roomId).eq("comp_id", compId).eq("season", season);
+        field = [];
+      }
+    }
+
     // the two Super Cups are single matches seeded from results, not from a draw
     if (action === "ensure" && field.length === 0 && (compId === "egypt-super-cup" || compId === "caf-super-cup")) {
       const managerOf = (club: string) => (members ?? []).find((m) => m.club_id === club)?.user_id ?? null;
       let seeds: { club: string; source: string }[] = [];
       if (compId === "egypt-super-cup") {
-        // the top four at the halfway point: 1v4 and 2v3, then the final
+        // the four come from the final table: 1v4 and 2v3, then the final
         const { data: curFixtures } = await admin.from("room_fixtures").select("matchday").eq("room_id", roomId).eq("season", season);
         const curRounds = new Set((curFixtures ?? []).map((f) => f.matchday)).size;
-        const half = Math.ceil(curRounds / 2);
-        const { data: table, error: tableError } = await admin.rpc("caf_final_table", { p_room_id: roomId, p_league_id: leagueId, p_season: season, p_upto_matchday: half });
+        const { data: table, error: tableError } = await admin.rpc("caf_final_table", { p_room_id: roomId, p_league_id: leagueId, p_season: season, p_upto_matchday: null });
         if (tableError) return reply(500, { error: "Could not read the room's table." });
         const rows = (table ?? []) as { club_id: string; played: number }[];
-        if (rows.length < 4 || Math.min(...rows.map((r) => r.played)) < half) return reply(409, { error: "The first half of the season is not finished yet." });
-        seeds = rows.slice(0, 4).map((r, i) => ({ club: r.club_id, source: "halfway" }));
+        if (rows.length < 4 || Math.min(...rows.map((r) => r.played)) < curRounds) return reply(409, { error: "The league season has to finish before the Super Cup four are decided." });
+        seeds = rows.slice(0, 4).map((r, i) => ({ club: r.club_id, source: "final" }));
         const pairs: [string, string][] = [[seeds[0].club, seeds[3].club], [seeds[1].club, seeds[2].club]];
-        // The halfway table sets the bracket, not the kickoff. Leave it TBD
+        // The bracket is written when the season is over; the kickoff stays TBD
         // until the end-of-season block is actually scheduled.
         await admin.from("caf_entrants").upsert(seeds.map((s2, i) => ({ room_id: roomId, comp_id: compId, season, club_id: s2.club, manager_id: managerOf(s2.club), seed: i + 1, source: s2.source })), { onConflict: "room_id,comp_id,season,club_id", ignoreDuplicates: true });
         await admin.from("caf_ties").upsert(pairs.map(([home, away], slot) => ({ room_id: roomId, comp_id: compId, season, round_no: 0, slot, home_club: home, away_club: away, kickoff_at: null, status: "scheduled" })), { onConflict: "room_id,comp_id,season,round_no,slot", ignoreDuplicates: true });
@@ -174,8 +185,8 @@ async function handle(req: Request): Promise<Response> {
     const lastRound = compId === "egypt-super-cup" ? 1 : compId === "caf-super-cup" ? 0 : CONT_ROUNDS.length - 1;
     if (roundNo === null || roundNo < 0 || roundNo > lastRound) return reply(400, { error: "Bad round." });
 
-    // The Egyptian Super Cup is seeded at the halfway point but played at the end of the
-    // season: two matches back to back once the league is done. Every surface has to say
+    // The Egyptian Super Cup is seeded and played at the end of the season: the four come
+    // from the final table and the two matches follow back to back. Every surface has to say
     // the same thing, so the server is the one that enforces it.
     if (compId === "egypt-super-cup") {
       const { data: fx } = await admin.from("room_fixtures").select("matchday").eq("room_id", roomId).eq("season", season);

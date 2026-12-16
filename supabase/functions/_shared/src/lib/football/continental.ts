@@ -22,6 +22,7 @@ import { matchup, aiStyle } from "./tactics.ts";
 import type { SimContext } from "./strength.ts";
 import { nextSeason } from "./season.ts";
 import { calculateStandings, type Match } from "./table.ts";
+import { leagueSeasonOver } from "./leagueGate.ts";
 
 export const CONT_ROUNDS = [
   { no: 0, label: "Group stage · Matchday 1", ties: 8 },
@@ -40,7 +41,7 @@ export const GROUP_NAMES = ["A", "B", "C", "D"];
 /** The one-match Super Cup, played by the two clubs the manager picks. */
 export const SUPER_CUP_ID = "caf-super-cup";
 
-/** The Egyptian Super Cup: the top four of the manager's own league at the halfway point. */
+/** The Egyptian Super Cup: the top four of the manager's own league at the end of the season. */
 export const EGYPT_SUPER_ID = "egypt-super-cup";
 export const EGYPT_SUPER_ROUNDS = [
   { no: 0, label: "Semi-finals", ties: 2 },
@@ -494,9 +495,9 @@ export async function qualifyFromLeague(client: SupabaseClient, userId: string, 
 }
 
 /**
- * The Egyptian Super Cup of a career: the top four of the manager's own league table once the
- * first half of the season is in, saved the first time it applies. The competition happens
- * inside that season, so it carries the season it was played in, not the next one.
+ * The Egyptian Super Cup of a career: the top four of the manager's own league table once
+ * the whole season is played, saved the first time it applies. The competition is played at
+ * the end of that season, so it carries the season it was played in, not the next one.
  */
 export async function egyptSuperSetup(client: SupabaseClient, userId: string, clubId: string, roomId?: string | null): Promise<ContSetup | null> {
   // in a shared league the room's own Super Cup is the one that counts, seeded by play-caf:
@@ -518,15 +519,25 @@ export async function egyptSuperSetup(client: SupabaseClient, userId: string, cl
   for (const season of [...bySeason.keys()].sort().reverse()) {
     const all = bySeason.get(season) ?? [];
     const matchdays = [...new Set(all.map((m) => Number(m.matchday ?? 0)))].sort((a, b) => a - b);
-    // the halfway point is the nineteenth round played
-    if (matchdays.length < 19) continue;
-    const half = matchdays[18];
-    const table = calculateStandings(all.filter((m) => Number(m.matchday ?? 0) <= half), EGYPT_LEAGUE);
+    // the four come from the final table: nothing qualifies until the league season is played out
+    if (!leagueSeasonOver(matchdays.length, EGYPT_LEAGUE)) continue;
+    const table = calculateStandings(all, EGYPT_LEAGUE);
     const place = table.findIndex((r) => r.clubId === clubId) + 1;
     if (!place || place > 4) continue;
     const egypt = table.slice(0, 4).map((r) => r.clubId);
     const have = await fetchContSetup(client, userId, EGYPT_SUPER_ID, season);
-    if (have) return have;
+    if (have) {
+      // a field saved under the old halfway rule is corrected while nothing has been played
+      const played = await fetchCont(client, userId, EGYPT_SUPER_ID, season).catch(() => [] as ContMatch[]);
+      if (played.some((m) => m.status === "completed") || have.egypt.join() === egypt.join()) return have;
+      const refreshed: ContSetup = { ...have, egypt, source: "league" };
+      try {
+        await saveContSetup(client, userId, refreshed);
+        return refreshed;
+      } catch {
+        return have;
+      }
+    }
     const setup: ContSetup = { comp_id: EGYPT_SUPER_ID, season, club_id: clubId, egypt, source: "league" };
     try {
       await saveContSetup(client, userId, setup);

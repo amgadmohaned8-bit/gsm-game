@@ -410,7 +410,7 @@ export default function DashboardPage() {
             /* no continental row yet */
           }
 
-          // The Egyptian Super Cup enters the menu once the league's halfway point is played.
+          // The Egyptian Super Cup enters the menu once the league season is played out.
           // In a room the competition belongs to the room, so the entry opens the room's own
           // cup; a manager with no room opens his own. Either way there is one Super Cup.
           if (data.selected_league === "egyptian-premier-league") {

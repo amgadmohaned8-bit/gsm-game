@@ -6,10 +6,11 @@ matches are written by the browser, not the edge function.
 
 ## Shape (decided)
 
-- Top four of the manager's own Egyptian league table at the halfway point.
+- Top four of the manager's own Egyptian league table at the end of the season (the final table).
+  Changed on 16 Dec: it used to be the halfway table, he asked for the end of the season instead.
 - Order: points, goal difference, goals scored, club name. Same order the league screen shows, and the
   same order `public.caf_final_table` uses for the room.
-- Semi-finals 1v4 and 2v3, then the final. Semis on the day after the halfway matchday, final the day after that.
+- Semi-finals 1v4 and 2v3, then the final, both played after the last league matchday.
 - No tile in the CUPS tab (option b, same as the room). It appears on `/game/continental` when it is time.
 - Winner's trophy: `kind: continental_cup`, `league_id: egypt-super-cup`, written by the client on the solo
   route because the client owns those rows for a solo career.
@@ -27,12 +28,14 @@ matches are written by the browser, not the edge function.
    - `recordContWin`: for this comp the final is `round_no === 1`, not `round_no === 8` and not "the one
      completed match" that the CAF Super Cup uses.
    - `contStatus`: knockout shape like the cups (`next`, `last`, `final`, `champion`, `eliminated`), no groups.
-2. `app/game/continental/page.tsx`: build the setup when the career is in the Egyptian league and has 19
-   completed league matches. The four come from `calculateStandings` over `league_matches` cut at matchday 19,
-   not from the finished-season path `qualifyFromLeague` uses. Save it with `saveContSetup` under the same
-   season (the competition happens inside that season, unlike the African cups which open the next one).
-3. Gating: `CONT_UNLOCK` already carries 19. The page's `ready` flag currently requires the league season to
-   be over (`leagueSeasonOver`); this competition must be ready at 19, not at the end.
+2. `app/game/continental/page.tsx` / `egyptSuperSetup`: build the setup when the career's Egyptian league
+   season is played out (`leagueSeasonOver`). The four come from `calculateStandings` over the whole season's
+   `league_matches`. Save it with `saveContSetup` under the same season (the competition happens at the end of
+   that season, unlike the African cups which open the next one). A setup saved under the old halfway rule is
+   refreshed from the final table as long as no tie has been played.
+3. Gating: nothing opens before the league season is over (`leagueSeasonOver`), on both routes. In a room,
+   `play-caf` seeds the four from the final table (`p_upto_matchday: null`) and clears an unplayed halfway
+   seeding left by the old rule.
 
 ## Open checks before shipping
 

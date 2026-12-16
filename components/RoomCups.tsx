@@ -18,7 +18,7 @@ import { activeSeason, seasonLabel } from "@/lib/football/season";
 import { fetchShared, sharedCompName, sharedRoundLabel, sharedRounds, SHARED_COMPS, type SharedTie } from "@/lib/football/cafShared";
 
 /** every cup that belongs to the room, the Egyptian Super Cup included: it is played at
-    the halfway point of the room's own season, so it belongs with the rest of them */
+    the end of the room's own season, so it belongs with the rest of them */
 const ROOM_COMPS = SHARED_COMPS;
 import TeamSheet from "@/components/TeamSheet";
 import MatchOverlay from "@/components/MatchOverlay";

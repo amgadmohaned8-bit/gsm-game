@@ -8,7 +8,7 @@
  *
  * The places come from the room's final Egyptian table: 1st and 2nd into the CAF
  * Champions League, 3rd and 4th into the Confederation Cup. The Egyptian Super Cup
- * takes the top four at the halfway point, and the CAF Super Cup pairs the two
+ * takes the top four of the final table, and the CAF Super Cup pairs the two
  * winners of the previous season's competitions.
  */
 
@@ -46,14 +46,14 @@ export const SHARED_COMPS: SharedComp[] = [
   { compId: "caf-champions-league", name: "CAF Champions League", places: [1, 2], opensAfter: 0, blurb: "The champions and runners-up of the room's last finished season come here." },
   { compId: "caf-confederation-cup", name: "CAF Confederation Cup", places: [3, 4], opensAfter: 0, blurb: "Third and fourth of the room's last finished season come here." },
   // the two Super Cups: one match each, seeded from what already happened
-  { compId: "egypt-super-cup", name: "Egyptian Super Cup", places: [], opensAfter: 0, blurb: "The top four at the halfway point play 1v4 and 2v3, then the final." },
+  { compId: "egypt-super-cup", name: "Egyptian Super Cup", places: [], opensAfter: 0, blurb: "The top four of the final table play 1v4 and 2v3, then the final." },
   { compId: "caf-super-cup", name: "CAF Super Cup", places: [], opensAfter: 0, blurb: "The winners of the two African cups meet in one match." },
 ];
 
 /** The Super Cups are one-match cups, so they are drawn from their own seeds. */
 export const isSuperCup = (compId: string) => compId === "egypt-super-cup" || compId === "caf-super-cup";
 
-/** the top four at the halfway point play the Egyptian Super Cup: 1v4 and 2v3, then the final */
+/** the top four of the final table play the Egyptian Super Cup: 1v4 and 2v3, then the final */
 export const EGYPT_SUPER_PLACES = [1, 2, 3, 4];
 export const EGYPT_SUPER_ROUNDS = [
   { no: 0, label: "Semi-finals", ties: 2 },

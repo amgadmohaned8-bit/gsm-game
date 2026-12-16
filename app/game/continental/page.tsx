@@ -111,7 +111,7 @@ export default function ContinentalPage() {
         }
         // a standalone Super Cup is its own competition: fall back to it when the career qualifies for nothing
         if (!found && superSetup) found = superSetup;
-        // the Egyptian Super Cup happens inside the league season, at the halfway point
+        // the Egyptian Super Cup happens at the end of the league season, from the final table
         if (!found && contract?.selected_club && contract.selected_league === EGYPT_LEAGUE) {
           found = await egyptSuperSetup(supabase, user.id, contract.selected_club, contract.room_id ?? null);
         }
@@ -221,7 +221,7 @@ export default function ContinentalPage() {
     return (
       <main className="fx-loading">
         <p>{error || "No continental competition yet. Finish the Egyptian league season in the top four and you qualify for the CAF Champions League (1st-2nd) or the Confederation Cup (3rd-4th) in the next season."}</p>
-        <p>The Egyptian Super Cup is the other way in: the top four of your league at the halfway point play it there and then, in the season you are in, first against fourth and second against third, then the final.</p>
+        <p>The Egyptian Super Cup is the other way in: the top four of your league at the end of the season play it there and then, first against fourth and second against third, then the final.</p>
         <button type="button" onClick={() => router.push("/game/myteams")}>Back to my teams</button>
       </main>
     );
@@ -252,7 +252,7 @@ export default function ContinentalPage() {
             </h1>
             <p>
               {egyptSuper
-                ? "The top four of your league at the halfway point: first against fourth, second against third, then the final. Level after 90 minutes goes to a shoot-out."
+                ? "The top four of your league at the end of the season: first against fourth, second against third, then the final. Level after 90 minutes goes to a shoot-out."
                 : superCup
                 ? "One match: the Champions League winner against the Confederation Cup winner. Level after 90 minutes goes to a shoot-out."
                 : "16 clubs in four groups of four, home and away. The top two of each group go through to the quarter-finals, then the semi-finals and the final."}
