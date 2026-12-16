@@ -351,8 +351,6 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
       setLine(voice.kickoff(homeName, awayName, `${seed}|k`));
       await wait(2600);
       if (stop) return;
-      setFigure(false);
-      setLine("");
 
       let h = 0;
       let a = 0;
@@ -368,13 +366,12 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
         // the quiet entries: possession, a corner, an offside, a knock. No shot,
         // no commentary, just the minute and the line.
         if (row.kind === "note") {
-          // the quiet spells are his as well: he is the one explaining the match
+          // the quiet spells are his as well: he explains the match and stays up
+          // until something replaces his line or the ball moves
           setFigure(true);
           setLine(row.text ?? "");
-          await wait(3400);
+          await wait(1600);
           if (stop) return;
-          setFigure(false);
-          setLine("");
           continue;
         }
 
@@ -749,7 +746,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
       {/* the commentator: in the corner, and his line comes out of his mouth */}
       {/* the whole block exists only while there is something to say: no line, no photo, no name */}
       {figure && line !== "" && (
-        <div className="osm-figure is-talking">
+        <div className="osm-figure is-talking" data-voice="hold">
           <div className="osm-bubble is-on">
             <b>{commentator.english}</b>
             <p>{bidi(line)}</p>
