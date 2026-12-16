@@ -226,7 +226,9 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
         const ready = () => {
           const s = stages.current.get(row.id);
           if (!s || !s.stage || s.stage.getBoundingClientRect().height < 30) {
-            if (Date.now() - started > 1600) return resolve();
+            // a slow phone takes longer to lay the strip out: give it the time it
+            // needs, or the shot is skipped and the net shows with no ball on it
+            if (Date.now() - started > 3500) return resolve();
             requestAnimationFrame(ready);
             return;
           }
