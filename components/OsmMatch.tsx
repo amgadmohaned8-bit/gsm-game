@@ -53,8 +53,6 @@ type Props = {
   myClub: string;
   label?: string;
   managers?: { home?: string; away?: string };
-  /** which premium card treatment the timeline uses */
-  cardStyle?: "a" | "b" | "c";
   onClose: () => void;
 };
 
@@ -87,7 +85,7 @@ const POSITION_AR: Record<Player["position"], string> = { GK: "حارس", DF: "�
 
 type Stage = { stage: HTMLDivElement; net: HTMLImageElement; hit: HTMLImageElement; ball: HTMLImageElement; spark: HTMLSpanElement };
 
-export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, events, myClub, label, managers, cardStyle = "a", onClose }: Props) {
+export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, events, myClub, label, managers, onClose }: Props) {
   const home = clubs.find((c) => c.id === homeClub);
   const away = clubs.find((c) => c.id === awayClub);
   const homeName = egyptNamesAr[homeClub] ?? home?.name ?? homeClub;
@@ -453,7 +451,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
     return (
       <div
         className={`osm-card is-${side}${outcome ? ` has-${row.kind}` : ""}`}
-        style={{ ["--club" as string]: club, ["--club-soft" as string]: shade(club, 0.62), ["--club-dark" as string]: shade(club, 0.3) }}
+        style={{ ["--club" as string]: club, ["--club-soft" as string]: shade(club, 0.82), ["--club-dark" as string]: shade(club, 0.34) }}
       >
         <span className="osm-face">
           {photo ? (
@@ -482,7 +480,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
   };
 
   return (
-    <div data-card={cardStyle} className={`osm${moment ? " is-moment" : ""}${figure ? " is-figure" : ""}${liveRow ? " is-live" : ""}`} role="dialog" aria-modal="true" aria-label="مباراة">
+    <div className={`osm${moment ? " is-moment" : ""}${figure ? " is-figure" : ""}${liveRow ? " is-live" : ""}`} role="dialog" aria-modal="true" aria-label="مباراة">
       <div className="osm-night" aria-hidden="true" />
 
       <header className="osm-top">
