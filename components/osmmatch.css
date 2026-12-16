@@ -74,6 +74,10 @@
   filter: blur(20px);
   pointer-events: none;
 }
+.osm-live.is-miss::before,
+.osm-live.is-save::before {
+  background: radial-gradient(56% 62% at 50% 56%, rgba(255, 116, 104, 0.24), rgba(198, 52, 44, 0.07) 46%, transparent 72%);
+}
 .osm-live .osm-strip { height: 210px; background: none; border: 0; overflow: visible; }
 /* mid height, but to the attacking club's side, not the middle of the screen */
 .osm-live .osm-net { right: 6%; }
@@ -152,6 +156,10 @@
   background: radial-gradient(56% 62% at 50% 56%, rgba(186, 222, 255, 0.18), rgba(120, 170, 210, 0.05) 46%, transparent 72%);
   filter: blur(20px);
   pointer-events: none;
+}
+.osm-live.is-miss::before,
+.osm-live.is-save::before {
+  background: radial-gradient(56% 62% at 50% 56%, rgba(255, 116, 104, 0.24), rgba(198, 52, 44, 0.07) 46%, transparent 72%);
 }
 .osm-live .osm-strip { height: 210px; background: none; border: 0; overflow: visible; }
 /* mid height, but to the attacking club's side, not the middle of the screen */

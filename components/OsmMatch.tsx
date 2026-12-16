@@ -195,8 +195,11 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           const hitY = goalTop + (gr.height || H * 0.7) * (0.5 - Math.min(1, shot.height) * 0.2);
           const startX = home ? W * 1.06 : -W * 0.06;
           const startY = hitY + H * 0.1;
-          const outX = home ? W * (0.98 + Math.abs(aim) * 0.1) : -W * (0.98 + Math.abs(aim) * 0.1);
-          const outY = shot.miss === "over" ? -H * 0.25 : H * (0.34 + Math.abs(aim) * 0.24);
+          // a miss still goes for the goal: it clears the bar or the near post, in frame
+          const gh = gr.height || H * 0.7;
+          const wide = shot.miss === "wide";
+          const outX = hitX + (home ? 1 : -1) * gw * (wide ? 0.66 : 0.22);
+          const outY = wide ? hitY - gh * 0.08 : goalTop - gh * 0.24;
           const at = (x: number, y: number, sc: number) => `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${sc})`;
 
           s.ball.getAnimations().forEach((a) => a.cancel());
@@ -218,10 +221,10 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
                 ]
               : [
                   { transform: at(startX, startY, 0.55), opacity: 0 },
-                  { transform: at(startX + (outX - startX) * 0.2, startY - (startY - outY) * 0.2, 0.66), opacity: 1, offset: 0.2 },
-                  { transform: at((startX + outX) / 2, (startY + outY) / 2 - H * 0.12, 0.82), opacity: 1, offset: 0.6 },
-                  { transform: at(outX, outY, 0.92), opacity: 0.9, offset: 0.95 },
-                  { transform: at(outX, outY - 6, 0.9), opacity: 0 },
+                  { transform: at(startX + (hitX - startX) * 0.42, startY - (startY - hitY) * 0.52, 0.7), opacity: 1, offset: 0.34 },
+                  { transform: at(hitX, hitY - gh * 0.16, 0.86), opacity: 1, offset: 0.74 },
+                  { transform: at(outX, outY, 0.95), opacity: 1, offset: 0.95 },
+                  { transform: at(outX, outY - 8, 0.95), opacity: 0 },
                 ],
             { duration: dur, easing: "cubic-bezier(.36,.05,.28,1)", fill: "forwards" },
           );
@@ -494,7 +497,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
       </div>
 
       {liveRow && (
-        <div className={`osm-live is-${liveRow.team}`}>
+        <div className={`osm-live is-${liveRow.team} is-${liveRow.kind}`}>
           <div className="osm-strip">
             <div className={`osm-goalbox is-${liveRow.team}`} ref={register(liveRow.id, "stage") as (el: HTMLDivElement | null) => void}>
               <span className="osm-netwrap">
