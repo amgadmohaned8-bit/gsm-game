@@ -852,10 +852,13 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
                 </ul>
               </div>
             )}
-            <div className="osm-endacts">
-              <button type="button" className="osm-endbtn is-ghost" onClick={() => setStats(true)}>STATISTICS</button>
-              <button type="button" className="osm-endbtn" onClick={onClose}>{closeLabel ?? "Back"}</button>
-            </div>
+
+          </div>
+
+          {/* after the whistle the buttons sit where SKIP TO FULL TIME sits, in the same glass */}
+          <div className="osm-endbar">
+            <button type="button" className="osm-skip" onClick={() => setStats(true)}>STATISTICS</button>
+            <button type="button" className="osm-skip is-gold" onClick={onClose}>{closeLabel ?? "Back"}</button>
           </div>
         </div>
       )}

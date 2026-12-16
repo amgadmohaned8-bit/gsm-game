@@ -940,3 +940,25 @@
 }
 /* the top of the timeline fades instead of cutting a row in half */
 .osm-feed { mask-image: linear-gradient(180deg, transparent 0, #000 16px); -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 16px); }
+
+/* ---- after the whistle: the buttons take the skip button's place ---- */
+.osm-endbar {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  z-index: 32;
+}
+.osm-endbar .osm-skip { position: static; transform: none; }
+.osm-skip.is-gold {
+  color: #06120b;
+  border-color: rgba(255, 233, 168, 0.6);
+  background: linear-gradient(180deg, #ffe9a8, #e8c77a);
+}
+.osm-skip.is-gold .osm-skip-sheen { opacity: 0.35; }
+@media (max-height: 560px) and (orientation: landscape) {
+  .osm-endbar { bottom: 8px; gap: 8px; }
+  .osm-endbar .osm-skip { padding: 8px 14px; font-size: 9px; }
+}
