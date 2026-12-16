@@ -190,26 +190,6 @@
 .president-root .pres-recents b { font-family: var(--font-display); font-size: 11.5px; font-weight: 700; letter-spacing: .16em; color: var(--muted); border-bottom: 1px solid var(--line); padding: 2px 4px 4px; }
 .president-root .pres-recents b.pres-on { color: var(--brass-hi); border-color: var(--brass); }
 .president-root .pres-badge { position: fixed; inset-inline-end: 10px; bottom: 6px; font-size: 9.5px; color: var(--faint); border: 1px solid var(--line); padding: 3px 9px; background: rgba(5,7,10,.9); pointer-events: none; }
-/* A phone held upright: the rail becomes the tab strip, the same trade the short
-   landscape screen makes, so the section keeps the width instead of losing 110px
-   of it to the rail. The fonts stay the desktop ones: there is height to spare. */
-@media (max-width: 760px) {
-  .pres-stage { grid-template-columns: minmax(0, 1fr); }
-  .pres-rail { display: none; }
-  .pres-tabs { display: flex; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); padding: 0 6px; }
-  .pres-tabs::-webkit-scrollbar { display: none; }
-  .pres-tabs a { flex: none; display: grid; justify-items: center; gap: 2px; padding: 8px 10px; font-size: 11.5px; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; white-space: nowrap; }
-  .pres-tabs a b { font-family: var(--font-display); font-size: 9px; color: var(--faint); }
-  .pres-tabs a.pres-on { color: var(--ivory); border-bottom-color: var(--brass); }
-  .pres-mast { padding: 9px 12px 8px; gap: 9px; flex-wrap: wrap; }
-  .pres-mast-end { margin-inline-start: auto; }
-  .pres-body { padding: 13px 12px 18px; gap: 13px; }
-  .pres-runhead h1 { font-size: 26px; }
-  .pres-runhead .pres-meta { font-size: 11px; }
-  .pres-cols, .pres-cols.pres-cols-solo { grid-template-columns: minmax(0, 1fr); }
-  .pres-chips .pres-btn { flex: 1 1 46%; padding-inline: 10px; }
-}
-
 @media (max-height: 520px) {
   .pres-only-wide { display: none !important; }
   .pres-fxrow.pres-s { display: none; }
@@ -544,3 +524,29 @@
 .president-root .pres-panel > header em { font-style: normal; font-size: 11px; color: var(--faint); }
 .president-root select.pres-inp { appearance: none; }
 .president-root textarea.pres-inp { resize: vertical; min-height: 46px; line-height: 1.6; }
+
+/* ---------- a phone, either way up ----------
+   The rail costs 110px of width, which is a third of a phone held upright and half
+   its height when it is sideways. On a phone it becomes the tab strip instead, and
+   the section keeps the whole width. Written with the same prefix as the base rules
+   and last in the file, so it is the rule that wins. */
+@media (max-width: 760px), (max-height: 520px) {
+  .president-root .pres-stage { grid-template-columns: minmax(0, 1fr); }
+  .president-root .pres-rail { display: none; }
+  .president-root .pres-tabs { display: flex; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); padding: 0 6px; }
+  .president-root .pres-tabs::-webkit-scrollbar { display: none; }
+  .president-root .pres-tabs a { flex: none; display: grid; justify-items: center; gap: 2px; padding: 7px 10px; font-size: 11.5px; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; white-space: nowrap; }
+  .president-root .pres-tabs a b { font-family: var(--font-display); font-size: 9px; color: var(--faint); }
+  .president-root .pres-tabs a.pres-on { color: var(--ivory); border-bottom-color: var(--brass); }
+}
+
+/* upright, where there is height to spare: the desktop sizes stay, the padding does not */
+@media (max-width: 760px) and (min-height: 521px) {
+  .president-root .pres-mast { padding: 9px 12px 8px; gap: 9px; flex-wrap: wrap; }
+  .president-root .pres-mast-end { margin-inline-start: auto; }
+  .president-root .pres-body { padding: 13px 12px 18px; gap: 13px; }
+  .president-root .pres-runhead h1 { font-size: 26px; }
+  .president-root .pres-runhead .pres-meta { font-size: 11px; }
+  .president-root .pres-cols, .president-root .pres-cols.pres-cols-solo { grid-template-columns: minmax(0, 1fr); }
+  .president-root .pres-chips .pres-btn { flex: 1 1 46%; padding-inline: 10px; }
+}
