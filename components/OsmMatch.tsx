@@ -122,6 +122,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
   const [banner, setBanner] = useState<{ kind: "goal" | "miss" | "info"; text: string } | null>(null);
   const [moment, setMoment] = useState(false);
   const [figure, setFigure] = useState(false);
+  const [liveRow, setLiveRow] = useState<Row | null>(null);
   const [landed, setLanded] = useState<Set<string>>(new Set());
   const [settled, setSettled] = useState<Set<string>>(new Set());
   const mark = (set: typeof setLanded, id: string) => set((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
@@ -330,6 +331,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           // then the scoring plays out slowly inside the timeline
           setMoment(true);
           setFigure(true);
+          setLiveRow(row);
           setLine(voice.build(teamName(row.team), row.minute, `${seed}|${row.id}|b`));
           await wait(1500);
           if (stop) return;
@@ -342,8 +344,9 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
             setScore({ h, a });
           });
           if (stop) return;
-          // the goal has done its job: the row becomes a card and a recorded minute
+          // the goal has done its job: it leaves the screen and the row becomes a card
           mark(setSettled, row.id);
+          setLiveRow(null);
           sfx(row.kind === "void" ? "groan" : "goal");
           setBanner({ kind: "goal", text: row.kind === "void" ? "هدف ملغي" : "جوووووول!" });
           setLine(
@@ -363,6 +366,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           await wait(420);
         } else {
           setFigure(true);
+          setLiveRow(row);
           setLine(voice.build(teamName(row.team), row.minute, `${seed}|${row.id}|b`));
           await wait(700);
           if (stop) return;
@@ -379,6 +383,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           if (stop) return;
           setBanner(null);
           setFigure(false);
+          setLiveRow(null);
         }
         await wait(240);
       }
@@ -412,6 +417,27 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
     stages.current.set(id, next);
   };
 
+  const chip = (row: Row) => {
+    const p = playerOf(row.team, row.player);
+    const photo = p ? photoOf(p) : null;
+    return (
+      <span className={`osm-chip is-${row.team}`}>
+        <span className="osm-face is-sm" style={{ borderColor: clubBlockColor(row.team === "home" ? homeClub : awayClub) }}>
+          {photo ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img src={photo} alt="" />
+          ) : (
+            <b>{(row.player ?? teamName(row.team)).slice(0, 1)}</b>
+          )}
+        </span>
+        <span className="osm-who">
+          <b>{bidi(row.player ?? teamName(row.team))}</b>
+          <small>{p ? `${p.position} · ${p.rating}` : teamName(row.team)}</small>
+        </span>
+      </span>
+    );
+  };
+
   /** the man's photo and rating, on his own club's side */
   const card = (row: Row, side: Side) => {
     if (row.team !== side) return <div className="osm-slot" />;
@@ -436,7 +462,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
   };
 
   return (
-    <div className={`osm${moment ? " is-moment" : ""}${figure ? " is-figure" : ""}`} role="dialog" aria-modal="true" aria-label="مباراة">
+    <div className={`osm${moment ? " is-moment" : ""}${figure ? " is-figure" : ""}${liveRow ? " is-live" : ""}`} role="dialog" aria-modal="true" aria-label="مباراة">
       <div className="osm-night" aria-hidden="true" />
 
       <header className="osm-top">
@@ -481,6 +507,26 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
         <img src={commentator.photo} alt="" />
       </div>
 
+      {liveRow && (
+        <div className={`osm-live is-${liveRow.team}`}>
+          <div className="osm-strip">
+            <div className={`osm-goalbox is-${liveRow.team}`} ref={register(liveRow.id, "stage") as (el: HTMLDivElement | null) => void}>
+              <span className="osm-netwrap">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="osm-net" ref={register(liveRow.id, "net") as (el: HTMLImageElement | null) => void} src="/match/goal-hero.png" alt="" aria-hidden="true" />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="osm-net is-hit" ref={register(liveRow.id, "hit") as (el: HTMLImageElement | null) => void} src="/match/goal-hero.png" alt="" aria-hidden="true" />
+              </span>
+              <span className="osm-spark" ref={register(liveRow.id, "spark") as (el: HTMLSpanElement | null) => void} aria-hidden="true" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="osm-ball" ref={register(liveRow.id, "ball") as (el: HTMLImageElement | null) => void} src="/match/ball-efa.png" alt="" aria-hidden="true" />
+            </div>
+            <span className={`osm-bub is-${liveRow.kind}`}>{liveRow.minute}'</span>
+            {chip(liveRow)}
+          </div>
+        </div>
+      )}
+
       <div className="osm-feed" ref={listRef}>
         {shown.length < 3 && !done && (
           <div className="osm-wait">
@@ -505,52 +551,9 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
               );
             }
             if (shotRow && !settled.has(row.id)) {
-              const home = row.team === "home";
               return (
-                <li key={row.id} className={`osm-row is-${row.kind} is-shot is-${row.team}`}>
-                  <div className="osm-strip">
-                    <div className={`osm-goalbox is-${row.team}`} ref={register(row.id, "stage") as (el: HTMLDivElement | null) => void}>
-                      <span className="osm-netwrap">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img className="osm-net" ref={register(row.id, "net") as (el: HTMLImageElement | null) => void} src="/match/goal-hero.png" alt="" aria-hidden="true" />
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img className="osm-net is-hit" ref={register(row.id, "hit") as (el: HTMLImageElement | null) => void} src="/match/goal-hero.png" alt="" aria-hidden="true" />
-                      </span>
-                      <span className="osm-spark" ref={register(row.id, "spark") as (el: HTMLSpanElement | null) => void} aria-hidden="true" />
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img className="osm-ball" ref={register(row.id, "ball") as (el: HTMLImageElement | null) => void} src="/match/ball-efa.png" alt="" aria-hidden="true" />
-                    </div>
-                    <span className={`osm-bub is-${row.kind}`}>{row.minute}'</span>
-                    <span className={`osm-chip is-${row.team}`}>
-                      {(() => {
-                        const p = playerOf(row.team, row.player);
-                        const photo = p ? photoOf(p) : null;
-                        return (
-                          <>
-                            <span className="osm-face is-sm" style={{ borderColor: clubBlockColor(home ? homeClub : awayClub) }}>
-                              {photo ? (
-                                /* eslint-disable-next-line @next/next/no-img-element */
-                                <img src={photo} alt="" />
-                              ) : (
-                                <b>{(row.player ?? teamName(row.team)).slice(0, 1)}</b>
-                              )}
-                            </span>
-                            <span className="osm-who">
-                              <b>{bidi(row.player ?? teamName(row.team))}</b>
-                              <small>{p ? `${p.position} · ${p.rating}` : teamName(row.team)}</small>
-                            </span>
-                          </>
-                        );
-                      })()}
-                    </span>
-                  </div>
-                  {landed.has(row.id) && (
-                    <div className={`osm-ribbon is-${row.kind}`}>
-                      <span>{titleFor(row)}</span>
-                      {row.kind === "goal" && <i>{`${homeGoalsAt(shown, row, "home")} - ${homeGoalsAt(shown, row, "away")}`}</i>}
-                      {row.kind === "goal" && row.assist && <em>صناعة {bidi(row.assist)}</em>}
-                    </div>
-                  )}
+                <li key={row.id} className="osm-row is-pending">
+                  <span className={`osm-bub is-${row.kind}`}>{row.minute}'</span>
                 </li>
               );
             }

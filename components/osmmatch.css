@@ -55,6 +55,42 @@
   opacity: 0.45;
 }
 
+/* the shot, centred on the screen with only the goal and the ball in focus */
+.osm-live {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 12;
+  padding: 0 14px;
+  pointer-events: none;
+}
+.osm-live::before {
+  content: "";
+  position: absolute;
+  inset: -46px -6px;
+  background: radial-gradient(56% 62% at 50% 56%, rgba(186, 222, 255, 0.18), rgba(120, 170, 210, 0.05) 46%, transparent 72%);
+  filter: blur(20px);
+  pointer-events: none;
+}
+.osm-live .osm-strip { height: 210px; background: none; border: 0; overflow: visible; }
+/* the goal sits in the middle of the screen, not at the edge */
+.osm-live .osm-goalbox { left: 50%; right: auto; width: 200px; margin-left: -100px; }
+.osm-live .osm-net { right: 5px; }
+.osm.is-live::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 11;
+  background: radial-gradient(70% 50% at 50% 50%, rgba(2, 6, 10, 0.35), rgba(2, 6, 10, 0.82));
+  pointer-events: none;
+}
+.osm.is-live .osm-top,
+.osm.is-live .osm-score,
+.osm.is-live .osm-feed,
+.osm.is-live .osm-figure { filter: blur(7px) brightness(0.42); transition: filter 220ms ease; }
+
 .osm > .osm-top, .osm > .osm-score, .osm > .osm-feed { position: relative; z-index: 1; }
 
 /* ---- top bar ---- */
@@ -99,6 +135,42 @@
 .osm-clock i b { display: block; height: 100%; background: #e8c77a; transition: width 120ms linear; }
 
 /* ---- the timeline ---- */
+/* the shot, centred on the screen with only the goal and the ball in focus */
+.osm-live {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 12;
+  padding: 0 14px;
+  pointer-events: none;
+}
+.osm-live::before {
+  content: "";
+  position: absolute;
+  inset: -46px -6px;
+  background: radial-gradient(56% 62% at 50% 56%, rgba(186, 222, 255, 0.18), rgba(120, 170, 210, 0.05) 46%, transparent 72%);
+  filter: blur(20px);
+  pointer-events: none;
+}
+.osm-live .osm-strip { height: 210px; background: none; border: 0; overflow: visible; }
+/* the goal sits in the middle of the screen, not at the edge */
+.osm-live .osm-goalbox { left: 50%; right: auto; width: 200px; margin-left: -100px; }
+.osm-live .osm-net { right: 5px; }
+.osm.is-live::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 11;
+  background: radial-gradient(70% 50% at 50% 50%, rgba(2, 6, 10, 0.35), rgba(2, 6, 10, 0.82));
+  pointer-events: none;
+}
+.osm.is-live .osm-top,
+.osm.is-live .osm-score,
+.osm.is-live .osm-feed,
+.osm.is-live .osm-figure { filter: blur(7px) brightness(0.42); transition: filter 220ms ease; }
+
 .osm-feed {
   flex: 1 1 auto;
   min-height: 0;
@@ -153,9 +225,9 @@
 .osm-figure {
   position: absolute;
   left: 10px;
-  bottom: 10px;
+  bottom: 62px;
   z-index: 7;
-  height: 96px;
+  height: 132px;
   display: flex;
   align-items: flex-end;
   pointer-events: none;
@@ -170,8 +242,8 @@
 .osm-figure.is-talking img { transform: translateY(-2px); }
 .osm-bubble {
   position: absolute;
-  left: 84px;
-  bottom: 58px;
+  left: 112px;
+  bottom: 84px;
   min-width: 150px;
   max-width: 230px;
   padding: 8px 11px 9px;
@@ -369,7 +441,7 @@
 /* ---- the goal banner ---- */
 .osm-banner {
   position: absolute;
-  z-index: 8;
+  z-index: 20;
   left: 50%;
   top: 46%;
   transform: translate(-50%, -50%) rotate(-2deg);
