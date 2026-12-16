@@ -18,7 +18,7 @@ import { buildFinance } from "@/lib/football/finance";
 import { evaluateBoard } from "@/lib/football/board";
 import { presidentName } from "@/lib/football/president";
 import { calculateStandings } from "@/lib/football/table";
-import { loadRoomPoints } from "@/lib/football/fifa";
+import { clubMoney, loadRoomPoints } from "@/lib/football/fifa";
 import { teamRating, type Player } from "@/lib/football/squads";
 import { loadTransferState } from "@/lib/football/transfers";
 import { settleOnServer } from "@/lib/football/serverPlay";
@@ -290,7 +290,18 @@ export default function DashboardPage() {
             transferBranch,
             data.room_id ? loadRoomPoints(supabase, data.room_id, season) : Promise.resolve({}),
           ]);
-          clubBalance = buildFinance(data.selected_club, matchData ?? [], ts.net * 1_000_000).balance;
+          // the president's money and the prizes banked in earlier seasons belong in this number too:
+          // they used to reach the finances page alone, so an award showed up on one screen and nowhere else
+          clubBalance = (
+            await clubMoney(supabase, {
+              userId: authData.user.id,
+              clubId: data.selected_club,
+              roomId: data.room_id ?? null,
+              season,
+              matches: (matchData ?? []) as never,
+              transfersNet: ts.net * 1_000_000,
+            })
+          ).balance;
           setMySquad(ts.squads[data.selected_club] ?? []);
           const deductions: Record<string, number> = { ...roomPoints };
           deductions[data.selected_club] = (deductions[data.selected_club] ?? 0) + ts.bank.deduction;

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { activeSeason } from "@/lib/football/season";
-import { buildFinance } from "@/lib/football/finance";
+import { clubMoney } from "@/lib/football/fifa";
 import { spendable } from "@/lib/football/bank";
 import { loadTransferState, type TransferState } from "@/lib/football/transfers";
 import type { StatMatch } from "@/lib/football/stats";
@@ -78,7 +78,15 @@ export function useTransfers() {
         loadTransferState(supabase, user.id, contract.selected_club, season, matchday, leagueId, true, !served),
         LOAD_TIMEOUT_MS,
       );
-      const finance = buildFinance(contract.selected_club, rows, state.net * 1_000_000);
+      // the same balance every other screen shows: transfers, the president's acts and the prizes
+      const finance = await clubMoney(supabase, {
+        userId: user.id,
+        clubId: contract.selected_club,
+        roomId: (contract.room_id as string | null) ?? null,
+        season,
+        matches: rows as never,
+        transfersNet: state.net * 1_000_000,
+      });
 
       setCtx({
         userId: user.id,

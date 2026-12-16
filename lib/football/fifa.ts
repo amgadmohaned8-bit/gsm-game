@@ -16,7 +16,8 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { buildFinance, type FinanceMatch } from "@/lib/football/finance";
+import { buildFinance, type FinanceMatch, type FinanceSummary } from "@/lib/football/finance";
+import { loadCarriedPrizeMoney } from "@/lib/football/prizes";
 
 export type PresidentActKind =
   | "fine"
@@ -286,6 +287,34 @@ export async function loadPresidentBans(
     });
   }
   return bans.filter((b) => !lifted.has(b.playerId));
+}
+
+/**
+ * The club's money, read the same way on every screen.
+ *
+ * A balance is not stored anywhere: it is the opening money plus what the transfers left, plus
+ * what the FIFA president put in or took out, plus the prize money banked at the end of earlier
+ * seasons. The finances page added the last two and the dashboard and the transfer screens did
+ * not, so a مكافأة the president sent showed up on one screen and on no other. One function, used
+ * by all of them, so the numbers cannot disagree again.
+ */
+export async function clubMoney(
+  client: SupabaseClient,
+  opts: {
+    userId: string;
+    clubId: string;
+    roomId?: string | null;
+    season: string;
+    matches: FinanceMatch[];
+    /** money in or out through transfers, in euros */
+    transfersNet: number;
+  }
+): Promise<FinanceSummary> {
+  const [federationNet, prizesCarried] = await Promise.all([
+    loadFederationNet(client, opts.roomId, opts.season, opts.clubId),
+    loadCarriedPrizeMoney(client, opts.userId, opts.clubId, opts.season),
+  ]);
+  return buildFinance(opts.clubId, opts.matches, opts.transfersNet, federationNet, prizesCarried);
 }
 
 /** The president's money acts on one club, in euros, signed: what he took away is
