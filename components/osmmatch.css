@@ -644,10 +644,11 @@
   z-index: 30;
   display: grid;
   place-items: center;
-  padding: 16px 16px 84px;
-  /* the timeline stays readable after the whistle: only the foot of the screen dims */
+  padding: 0;
+  /* no result card: after the whistle the timeline is the screen, and only the buttons sit at its foot */
   place-items: end center;
-  background: linear-gradient(180deg, transparent 0%, rgba(3, 8, 11, 0.18) 42%, rgba(3, 8, 11, 0.78) 100%);
+  background: linear-gradient(180deg, transparent 0%, transparent 72%, rgba(3, 8, 11, 0.55) 100%);
+  pointer-events: none;
   animation: osm-fade 260ms ease-out;
 }
 @keyframes osm-fade { from { opacity: 0; } to { opacity: 1; } }
@@ -948,6 +949,7 @@
 
 /* ---- after the whistle: the buttons take the skip button's place ---- */
 .osm-endbar {
+  pointer-events: auto;
   position: absolute;
   left: 50%;
   bottom: 14px;
@@ -973,4 +975,10 @@
 @media (max-height: 560px) and (orientation: landscape) {
   .osm-bubble { bottom: 62px; }
   .osm-endcard { max-height: 52vh; }
+}
+
+/* on a narrow phone the two buttons stack, full width, still the skip button's glass */
+@media (max-width: 430px) {
+  .osm-endbar { flex-direction: column; width: calc(100% - 24px); gap: 8px; }
+  .osm-endbar .osm-skip { width: 100%; }
 }

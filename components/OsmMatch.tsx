@@ -834,41 +834,6 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
 
       {over && (
         <div className="osm-end">
-          <div className="osm-endcard">
-            <span className="osm-endtag">FULL TIME</span>
-            <strong className={`osm-verdict is-${outcome}`}>{bidi(verdict)}</strong>
-            {others && others.length > 0 && (
-              <div className="osm-others">
-                <span className="osm-others-t">{othersTitle ?? "OTHER RESULTS"}</span>
-                <ul>
-                  {others.slice(0, 9).map((o) => (
-                    <li key={o.id}>
-                      <span>{bidi(clubName(o.home_club))}</span>
-                      <b>{o.home_score ?? "-"} - {o.away_score ?? "-"}</b>
-                      <span>{bidi(clubName(o.away_club))}</span>
-                      {o.pens && <i>{bidi(o.pens)}</i>}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {goals.length > 0 && (
-              <div className="osm-scorers">
-                <span className="osm-others-t">Goals</span>
-                <ul>
-                  {goals.map((g) => (
-                    <li key={g.id}>
-                      <b>{g.minute}'</b>
-                      <span>{bidi(g.player ?? clubName(g.team === "home" ? homeClub : awayClub))}</span>
-                      <i>{bidi(g.team === "home" ? homeName : awayName)}</i>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-          </div>
-
           {/* after the whistle the buttons sit where SKIP TO FULL TIME sits, in the same glass */}
           <div className="osm-endbar">
             <button type="button" className="osm-skip" onClick={() => setStats(true)}>STATISTICS</button>
