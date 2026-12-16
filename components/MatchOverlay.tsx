@@ -136,7 +136,35 @@ export default function MatchOverlay(props: Props) {
       />
     );
   }
-  return phase === "studio" ? <Studio {...props} onDone={() => setPhase("match")} /> : <Match {...props} />;
+  return phase === "studio" ? <Studio {...props} onDone={() => setPhase("match")} /> : <MatchScreen {...props} />;
+}
+
+/**
+ * The match screen a player sees: the timeline view, and nothing else. It owns
+ * the whistle-to-whistle run of the match, the half-time decision and the result.
+ */
+function MatchScreen(props: Props) {
+  return (
+    <OsmMatch
+      homeClub={props.homeClub}
+      awayClub={props.awayClub}
+      homeScore={props.homeScore}
+      awayScore={props.awayScore}
+      events={props.events}
+      myClub={props.myClub}
+      label={props.label}
+      managers={{
+        home: props.homeClub === props.myClub ? props.press?.managerName ?? undefined : undefined,
+        away: props.awayClub === props.myClub ? props.press?.managerName ?? undefined : undefined,
+      }}
+      penalties={props.penalties ?? null}
+      halftime={props.halftime}
+      others={props.others}
+      othersTitle={props.othersTitle}
+      closeLabel={props.closeLabel}
+      onClose={props.onClose}
+    />
+  );
 }
 
 /* ---------- the studio ---------- */

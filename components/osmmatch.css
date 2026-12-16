@@ -544,3 +544,99 @@
 @media (prefers-reduced-motion: reduce) {
   .osm-row, .osm-banner, .osm-nums { animation: none; }
 }
+
+/* ---- the result, once the whistle goes ---- */
+.osm-end {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: radial-gradient(70% 60% at 50% 50%, rgba(3, 8, 11, 0.7), rgba(3, 8, 11, 0.93));
+  animation: osm-fade 260ms ease-out;
+}
+@keyframes osm-fade { from { opacity: 0; } to { opacity: 1; } }
+.osm-endcard {
+  width: min(100%, 420px);
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  padding: 18px 16px 16px;
+  border-radius: 16px;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(12, 24, 28, 0.97), rgba(6, 14, 17, 0.97));
+  border: 1px solid rgba(232, 199, 122, 0.28);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+}
+.osm-endtag { font-size: 10.5px; letter-spacing: 0.04em; color: rgba(238, 244, 238, 0.55); }
+.osm-verdict { font-size: 19px; font-weight: 800; }
+.osm-verdict.is-win { color: #ffe9a8; }
+.osm-verdict.is-lose { color: #ff9b9b; }
+.osm-verdict.is-draw { color: rgba(238, 244, 238, 0.9); }
+.osm-others { width: 100%; display: grid; gap: 6px; }
+.osm-others-t { font-size: 10px; color: rgba(238, 244, 238, 0.45); }
+.osm-others ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 150px; overflow-y: auto; scrollbar-width: none; }
+.osm-others ul::-webkit-scrollbar { display: none; }
+.osm-others li {
+  direction: rtl;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 7px;
+  border-radius: 8px;
+  font-size: 10.5px;
+  color: rgba(238, 244, 238, 0.82);
+  background: rgba(255, 255, 255, 0.04);
+}
+.osm-others li span:first-child { justify-self: end; }
+.osm-others li span:last-of-type { justify-self: start; }
+.osm-others li b { font-variant-numeric: tabular-nums; color: #fff; }
+.osm-others li i { grid-column: 1 / -1; font-style: normal; font-size: 9px; color: rgba(232, 199, 122, 0.8); }
+.osm-endbtn {
+  margin-top: 4px;
+  width: 100%;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  color: #06120b;
+  background: linear-gradient(180deg, #ffe9a8, #e8c77a);
+}
+.osm-endbtn:active { transform: translateY(1px); }
+
+/* ---- a wide screen: one column, not a stretched one ----
+   The screen was built for a phone. On a desktop the same parts sit in a
+   measured column instead of running edge to edge: the score strip and the
+   timeline are capped, and the shot plays inside a band so the goal stays
+   where the eye is rather than in the far corner. */
+@media (min-width: 820px) {
+  .osm-top { width: min(100%, 900px); margin-inline: auto; padding: 10px 18px 0; }
+  .osm-score { width: min(100% - 36px, 860px); margin: 8px auto 0; padding: 10px 24px; }
+  .osm-side strong { font-size: 13.5px; }
+  .osm-side small { font-size: 10px; }
+  .osm-crest { width: 34px; height: 34px; }
+  .osm-crest img { width: 30px; height: 30px; }
+  .osm-nums { font-size: 28px; }
+  .osm-clock i { width: 84px; }
+
+  .osm-feed { width: min(100%, 760px); margin: 0 auto 198px; }
+  .osm-row { padding: 4px 0; }
+  .osm-card { min-height: 68px; }
+  .osm-card .osm-face { width: 48px; height: 64px; }
+  .osm-card .osm-who b { font-size: 12px; }
+
+  .osm-live { padding: 0 max(18px, calc((100% - 900px) / 2)); }
+  .osm-live .osm-strip { height: min(44vh, 340px); }
+  .osm-live .osm-net { right: 12%; }
+  .osm-banner { top: calc(50% + min(24vh, 188px)); }
+
+  .osm-figure { left: max(16px, calc((100% - 900px) / 2)); bottom: 30px; height: 160px; }
+  .osm-bubble { max-width: 300px; left: 152px; bottom: 66px; }
+
+  .osm-endcard { width: min(100%, 460px); }
+}

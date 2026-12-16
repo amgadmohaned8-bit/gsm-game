@@ -21,6 +21,9 @@ import { clubBlockColor } from "@/lib/football/crestColors";
 import { photoOf } from "@/lib/football/playerPhotos";
 import { squadOf, type Player } from "@/lib/football/squads";
 import { sfx, startCrowd, stopCrowd } from "@/lib/sound";
+import { readSettings } from "@/lib/settings";
+import HalftimePanel, { type HalftimeChange } from "@/components/HalftimePanel";
+import type { Revised } from "@/lib/football/halftime";
 import "./osmmatch.css";
 
 type Side = "home" | "away";
@@ -44,6 +47,8 @@ type Row = {
   pen?: boolean;
 };
 
+type Other = { id: string; home_club: string; away_club: string; home_score: number | null; away_score: number | null; pens?: string };
+
 type Props = {
   homeClub: string;
   awayClub: string;
@@ -53,6 +58,13 @@ type Props = {
   myClub: string;
   label?: string;
   managers?: { home?: string; away?: string };
+  /** the shoot-out score after a draw, as [home, away] */
+  penalties?: [number, number] | null;
+  /** the manager picks how the second half is played */
+  halftime?: { clubId: string; apply: (change: HalftimeChange, now: Revised) => Revised | Promise<Revised> };
+  othersTitle?: string;
+  others?: Other[];
+  closeLabel?: string;
   onClose: () => void;
 };
 
@@ -85,7 +97,7 @@ const POSITION_AR: Record<Player["position"], string> = { GK: "حارس", DF: "�
 
 type Stage = { stage: HTMLDivElement; net: HTMLImageElement; hit: HTMLImageElement; ball: HTMLImageElement; spark: HTMLSpanElement };
 
-export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, events, myClub, label, managers, onClose }: Props) {
+export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, events, myClub, label, managers, penalties, halftime, othersTitle, others, closeLabel, onClose }: Props) {
   const home = clubs.find((c) => c.id === homeClub);
   const away = clubs.find((c) => c.id === awayClub);
   const homeName = egyptNamesAr[homeClub] ?? home?.name ?? homeClub;
@@ -94,6 +106,7 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
   const commentator = useMemo(() => commentatorFor(homeClub, awayClub, seed), [homeClub, awayClub, seed]);
   const voice = useMemo(() => voiceOf(commentator.id), [commentator.id]);
   const myIsHome = myClub === homeClub;
+  const myInvolved = myClub === homeClub || myClub === awayClub;
 
   const squads = useMemo(() => ({ home: squadOf(homeClub) ?? [], away: squadOf(awayClub) ?? [] }), [homeClub, awayClub]);
   const playerOf = useCallback(
@@ -101,27 +114,15 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
     [squads]
   );
 
-  const rows = useMemo<Row[]>(() => {
-    const list: Row[] = [{ id: "kick", minute: 0, kind: "kick", team: "home" }];
-    const sorted = [...events].sort((a, b) => a.minute - b.minute);
-    sorted.forEach((e, n) => {
-      const team: Side = e.team ?? "home";
-      const id = `${n}-${e.minute}`;
-      if (e.type === "goal") list.push({ id, minute: e.minute, kind: "goal", team, player: e.player, assist: e.assist, pen: e.pen });
-      else if (e.type === "disallowed") list.push({ id, minute: e.minute, kind: "void", team, player: e.player, pen: e.pen });
-      else if (e.type === "chance") list.push({ id, minute: e.minute, kind: "miss", team, player: e.player, pen: e.pen });
-      else if (e.type === "pen_miss") list.push({ id, minute: e.minute, kind: "miss", team, player: e.player, pen: true });
-      else if (e.type === "save") list.push({ id, minute: e.minute, kind: "save", team, player: e.player });
-      else if (e.type === "foul" && e.card) list.push({ id, minute: e.minute, kind: "card", team, player: e.out ?? e.player, card: e.card });
-      else if (e.type === "sub") list.push({ id, minute: e.minute, kind: "sub", team, player: e.out });
-    });
-    list.push({ id: "half", minute: 45, kind: "half", team: "home" });
-    list.push({ id: "end", minute: 90, kind: "end", team: "home" });
-    return list.sort((a, b) => a.minute - b.minute || (a.kind === "kick" ? -1 : 0));
-  }, [events]);
-
-  const rowsRef = useRef(rows);
-  rowsRef.current = rows;
+  const rows = useMemo<Row[]>(() => buildRows(events), [events]);
+  /** the list the loop walks: half-time can replace everything after the break */
+  const rowsRef = useRef<Row[]>(rows);
+  const eventsRef = useRef(events);
+  const finalScore = useRef({ h: homeScore, a: awayScore });
+  const changed = useRef(false);
+  const htPick = useRef<((c: HalftimeChange | null) => void) | null>(null);
+  const [ht, setHt] = useState(false);
+  const [over, setOver] = useState(false);
 
   const stages = useRef(new Map<string, Stage>());
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -144,8 +145,26 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
 
   useEffect(() => {
     const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    // the manager's own speed setting: quick, or straight to the result
+    const opts = readSettings();
+    const pace = opts.speed === "fast" ? 0.45 : 1;
     let stop = false;
-    const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, reduced ? Math.min(240, ms / 4) : ms));
+    const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, reduced ? Math.min(240, ms / 4) : Math.round(ms * pace)));
+
+    // "instant": the whole match is already played, so the screen shows its result at once
+    if (opts.speed === "instant") {
+      const all = rowsRef.current;
+      // every shot has already happened: the cards stand, none waits for a ball
+      setShown(all);
+      setSettled(new Set(all.map((r) => r.id)));
+      setLanded(new Set(all.map((r) => r.id)));
+      setMinute(90);
+      setScore({ h: finalScore.current.h, a: finalScore.current.a });
+      setLine(voice.full(myClub === homeClub || myClub === awayClub ? (finalScore.current.h === finalScore.current.a ? "draw" : (finalScore.current.h > finalScore.current.a) === myIsHome ? "win" : "lose") : null, finalScore.current.h, finalScore.current.a, `${seed}|f`));
+      setDone(true);
+      setOver(true);
+      return;
+    }
 
     let clock = 0;
     const clockTo = (target: number) =>
@@ -219,7 +238,8 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           s.spark.getAnimations().forEach((a) => a.cancel());
           s.spark.style.opacity = "0";
 
-          const dur = (slow ? 2600 : 1300) * (reduced ? 0.35 : 1);
+          // the same pace on any width: a wider band means a longer flight, not a faster ball
+          const dur = (slow ? 2600 : 1300) * (reduced ? 0.35 : 1) * Math.min(1.25, Math.max(1, W / 430)) * pace;
           const midX = startX + (hitX - startX) * 0.52;
           const midY = startY - (startY - aimY) * 0.62;
           // the goal's path, frame for frame
@@ -327,6 +347,28 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           setLine(voice.half(h, a, `${seed}|h`));
           await wait(1100);
           if (stop) return;
+          // the manager's own match: he says how the second half is played
+          if (halftime && myInvolved && !changed.current) {
+            changed.current = true;
+            setHt(true);
+            const choice = await new Promise<HalftimeChange | null>((resolve) => { htPick.current = resolve; });
+            htPick.current = null;
+            if (stop) return;
+            setHt(false);
+            if (choice) {
+              try {
+                const revised = await halftime.apply(choice, { events: eventsRef.current, home_score: homeScore, away_score: awayScore });
+                const after = buildRows(revised.events).filter((r) => r.minute > 45);
+                rowsRef.current = rowsRef.current.slice(0, i + 1).concat(after);
+                finalScore.current = { h: revised.home_score, a: revised.away_score };
+                setLine("المدرب غيّر الأسلوب للشوط التاني!");
+                await wait(1000);
+                if (stop) return;
+              } catch {
+                /* the match goes on as it was */
+              }
+            }
+          }
           setLine("بداية الشوط الثاني.. يلا بينا!");
           await wait(700);
           continue;
@@ -335,12 +377,22 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
         if (row.kind === "end") {
           sfx("whistleEnd");
           stopCrowd();
-          const my: "win" | "lose" | "draw" | null = !myClub ? null : h === a ? "draw" : (h > a) === myIsHome ? "win" : "lose";
-          setLine(voice.full(my, h, a, `${seed}|f`));
+          const fin = finalScore.current;
+          const drawn = fin.h === fin.a;
+          const decidedOnPens = drawn && !!penalties;
+          const minePens = penalties ? (myIsHome ? penalties[0] : penalties[1]) : 0;
+          const theirPens = penalties ? (myIsHome ? penalties[1] : penalties[0]) : 0;
+          const my: "win" | "lose" | "draw" | null = !myClub
+            ? null
+            : decidedOnPens
+              ? minePens > theirPens ? "win" : "lose"
+              : drawn ? "draw" : (fin.h > fin.a) === myIsHome ? "win" : "lose";
+          setLine(voice.full(my, fin.h, fin.a, `${seed}|f`) + (decidedOnPens ? " والماتش اتحسم بركلات الترجيح!" : ""));
           setDone(true);
-          setScore({ h: homeScore, a: awayScore });
-          await wait(1600);
+          setScore({ h: fin.h, a: fin.a });
+          await wait(1400);
           if (stop) return;
+          setOver(true);
           continue;
         }
 
@@ -450,6 +502,17 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
   const goals = shown.filter((r) => r.kind === "goal");
   const homeGoals = goals.filter((r) => r.team === "home").length;
   const awayGoals = goals.filter((r) => r.team === "away").length;
+
+  /* the result, as the screen states it when the whistle goes */
+  const mine = myIsHome ? score.h : score.a;
+  const theirs = myIsHome ? score.a : score.h;
+  const minePens = penalties ? (myIsHome ? penalties[0] : penalties[1]) : 0;
+  const theirPens = penalties ? (myIsHome ? penalties[1] : penalties[0]) : 0;
+  const onPens = !!penalties && score.h === score.a;
+  const outcome: "win" | "lose" | "draw" = !myInvolved ? "draw" : onPens ? (minePens > theirPens ? "win" : "lose") : mine > theirs ? "win" : mine < theirs ? "lose" : "draw";
+  const verdict = onPens
+    ? `${minePens > theirPens ? "فوز" : "خسارة"} بركلات الترجيح ${minePens}-${theirPens}`
+    : outcome === "win" ? `فوز ${mine}-${theirs}` : outcome === "lose" ? `خسارة ${mine}-${theirs}` : `تعادل ${mine}-${theirs}`;
 
   const register = (id: string, key: keyof Stage) => (el: HTMLElement | null) => {
     const cur = stages.current.get(id);
@@ -616,8 +679,66 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
       </div>
 
       {banner && <div className={`osm-banner is-${banner.kind}`} key={banner.text + shown.length}>{banner.text}</div>}
+
+      {ht && halftime && (
+        <HalftimePanel
+          score={`${homeName} ${score.h}-${score.a} ${awayName}`}
+          onApply={(c) => htPick.current?.(c)}
+          onSkip={() => htPick.current?.(null)}
+        />
+      )}
+
+      {over && (
+        <div className="osm-end">
+          <div className="osm-endcard">
+            <span className="osm-endtag">نهاية المباراة</span>
+            <strong className={`osm-verdict is-${outcome}`}>{bidi(verdict)}</strong>
+            {others && others.length > 0 && (
+              <div className="osm-others">
+                <span className="osm-others-t">{othersTitle ?? "نتايج تانية"}</span>
+                <ul>
+                  {others.slice(0, 9).map((o) => (
+                    <li key={o.id}>
+                      <span>{bidi(clubName(o.home_club))}</span>
+                      <b>{o.home_score ?? "-"} - {o.away_score ?? "-"}</b>
+                      <span>{bidi(clubName(o.away_club))}</span>
+                      {o.pens && <i>{bidi(o.pens)}</i>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <button type="button" className="osm-endbtn" onClick={onClose}>{closeLabel ?? "رجوع"}</button>
+          </div>
+        </div>
+      )}
     </div>
   );
+}
+
+/** the events as the timeline rows the screen walks through */
+function buildRows(events: MatchEvent[]): Row[] {
+  const list: Row[] = [{ id: "kick", minute: 0, kind: "kick", team: "home" }];
+  const sorted = [...events].sort((a, b) => a.minute - b.minute);
+  sorted.forEach((e, n) => {
+    const team: Side = e.team ?? "home";
+    const id = `${n}-${e.minute}`;
+    if (e.type === "goal") list.push({ id, minute: e.minute, kind: "goal", team, player: e.player, assist: e.assist, pen: e.pen });
+    else if (e.type === "disallowed") list.push({ id, minute: e.minute, kind: "void", team, player: e.player, pen: e.pen });
+    else if (e.type === "chance") list.push({ id, minute: e.minute, kind: "miss", team, player: e.player, pen: e.pen });
+    else if (e.type === "pen_miss") list.push({ id, minute: e.minute, kind: "miss", team, player: e.player, pen: true });
+    else if (e.type === "save") list.push({ id, minute: e.minute, kind: "save", team, player: e.player });
+    else if (e.type === "foul" && e.card) list.push({ id, minute: e.minute, kind: "card", team, player: e.out ?? e.player, card: e.card });
+    else if (e.type === "sub") list.push({ id, minute: e.minute, kind: "sub", team, player: e.out });
+  });
+  list.push({ id: "half", minute: 45, kind: "half", team: "home" });
+  list.push({ id: "end", minute: 90, kind: "end", team: "home" });
+  return list.sort((a, b) => a.minute - b.minute || (a.kind === "kick" ? -1 : 0));
+}
+
+/** a club's Arabic name, for the other results */
+function clubName(id: string) {
+  return egyptNamesAr[id] ?? clubs.find((c) => c.id === id)?.name ?? id;
 }
 
 /** the score as it stood when this goal went in, so a ribbon carries its own number */
