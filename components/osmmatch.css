@@ -92,10 +92,10 @@
 .osm.is-live .osm-top,
 .osm.is-live .osm-score,
 .osm.is-live .osm-feed { filter: blur(7px) brightness(0.42); transition: filter 220ms ease; }
-/* the moment belongs to the ball: he steps off screen and speaks once it is over */
+/* the moment belongs to the ball: he steps off screen and speaks once it is over.
+   While the ball is away the whole block is unmounted, so nothing here may
+   move or fade him: the shot's own call has to come back in the same place. */
 .osm.is-moment .osm-figure { z-index: 13; opacity: 0; visibility: hidden; }
-.osm.is-live .osm-figure > img { opacity: 0; transform: translateY(10px); transition: opacity 180ms ease, transform 240ms ease; }
-.osm.is-live .osm-bubble { left: 10px; }
 
 .osm > .osm-top, .osm > .osm-score, .osm > .osm-feed { position: relative; z-index: 1; }
 
@@ -259,10 +259,10 @@
 .osm.is-live .osm-top,
 .osm.is-live .osm-score,
 .osm.is-live .osm-feed { filter: blur(7px) brightness(0.42); transition: filter 220ms ease; }
-/* the moment belongs to the ball: he steps off screen and speaks once it is over */
+/* the moment belongs to the ball: he steps off screen and speaks once it is over.
+   While the ball is away the whole block is unmounted, so nothing here may
+   move or fade him: the shot's own call has to come back in the same place. */
 .osm.is-moment .osm-figure { z-index: 13; opacity: 0; visibility: hidden; }
-.osm.is-live .osm-figure > img { opacity: 0; transform: translateY(10px); transition: opacity 180ms ease, transform 240ms ease; }
-.osm.is-live .osm-bubble { left: 10px; }
 
 .osm-feed {
   flex: 1 1 auto;
@@ -735,7 +735,7 @@
   .osm-banner { top: calc(50% + min(24vh, 188px)); }
 
   .osm-figure { left: max(16px, calc((100% - 900px) / 2)); bottom: 30px; height: 160px; }
-  .osm-bubble { max-width: 300px; left: 152px; bottom: 66px; }
+  .osm-bubble { width: 330px; max-width: 330px; left: 152px; bottom: 66px; }
 
   .osm-endcard { width: min(100%, 460px); }
 }

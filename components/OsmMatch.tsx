@@ -497,11 +497,9 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           if (stop) return;
           setBanner(null);
           setMoment(false);
-          await wait(900);
-          if (stop) return;
-          setFigure(false);
-          setLine("");
-          await wait(420);
+          // he keeps the goal call up after the ball is gone: the next attack
+          // replaces it, so the timeline is never left with an empty mouth
+          await wait(1300);
         } else {
           setFigure(true);
           setLost(false);
@@ -527,14 +525,14 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
           sfx("chance");
           setTimeout(() => sfx("groan"), 320);
           setBanner({ kind: "miss", text: row.kind === "save" ? "SAVED" : "CHANCE WASTED" });
+          // the shot is over the moment the ball lands: the screen comes back
+          // sharp, and he stays on it with the last word
+          setLiveRow(null);
           setFigure(true);
           setLine(row.pen ? voice.penMiss(teamAr(row.team), row.kind === "save", `${seed}|${row.id}`) : voice.miss(teamAr(row.team), row.kind === "save", `${seed}|${row.id}`));
           await wait(3800);
           if (stop) return;
           setBanner(null);
-          setFigure(false);
-          setLine("");
-          setLiveRow(null);
         }
         await wait(240);
       }
