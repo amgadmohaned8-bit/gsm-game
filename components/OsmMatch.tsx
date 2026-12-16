@@ -417,27 +417,6 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
     stages.current.set(id, next);
   };
 
-  const chip = (row: Row) => {
-    const p = playerOf(row.team, row.player);
-    const photo = p ? photoOf(p) : null;
-    return (
-      <span className={`osm-chip is-${row.team}`}>
-        <span className="osm-face is-sm" style={{ borderColor: clubBlockColor(row.team === "home" ? homeClub : awayClub) }}>
-          {photo ? (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img src={photo} alt="" />
-          ) : (
-            <b>{(row.player ?? teamName(row.team)).slice(0, 1)}</b>
-          )}
-        </span>
-        <span className="osm-who">
-          <b>{bidi(row.player ?? teamName(row.team))}</b>
-          <small>{p ? `${p.position} · ${p.rating}` : teamName(row.team)}</small>
-        </span>
-      </span>
-    );
-  };
-
   /** the man's photo and rating, on his own club's side */
   const card = (row: Row, side: Side) => {
     if (row.team !== side) return <div className="osm-slot" />;
@@ -521,8 +500,6 @@ export default function OsmMatch({ homeClub, awayClub, homeScore, awayScore, eve
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img className="osm-ball" ref={register(liveRow.id, "ball") as (el: HTMLImageElement | null) => void} src="/match/ball-efa.png" alt="" aria-hidden="true" />
             </div>
-            <span className={`osm-bub is-${liveRow.kind}`}>{liveRow.minute}'</span>
-            {chip(liveRow)}
           </div>
         </div>
       )}

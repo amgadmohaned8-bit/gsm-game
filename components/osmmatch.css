@@ -75,9 +75,8 @@
   pointer-events: none;
 }
 .osm-live .osm-strip { height: 210px; background: none; border: 0; overflow: visible; }
-/* the goal sits in the middle of the screen, not at the edge */
-.osm-live .osm-goalbox { left: 50%; right: auto; width: 200px; margin-left: -100px; }
-.osm-live .osm-net { right: 5px; }
+/* mid height, but to the attacking club's side, not the middle of the screen */
+.osm-live .osm-net { right: 6%; }
 .osm.is-live::after {
   content: "";
   position: absolute;
@@ -155,9 +154,8 @@
   pointer-events: none;
 }
 .osm-live .osm-strip { height: 210px; background: none; border: 0; overflow: visible; }
-/* the goal sits in the middle of the screen, not at the edge */
-.osm-live .osm-goalbox { left: 50%; right: auto; width: 200px; margin-left: -100px; }
-.osm-live .osm-net { right: 5px; }
+/* mid height, but to the attacking club's side, not the middle of the screen */
+.osm-live .osm-net { right: 6%; }
 .osm.is-live::after {
   content: "";
   position: absolute;
