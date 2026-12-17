@@ -484,8 +484,9 @@
   .fmb-slot-body { gap: 8px; }
   .fmb-versus { flex: none; gap: 9px; }
   .fmb-versus img { flex: none; width: 22px; height: 22px; }
-  .fmb-versus b { min-width: 46px; justify-content: center; gap: 2px; font-size: 20px; }
-  .fmb-versus b i { font-size: 0.72em; color: var(--chalk-2); }
+  /* a fixed box, not a minimum: a minimum lets the digits grow past it and sit on the crests */
+  .fmb-versus b { width: 54px; min-width: 0; flex: none; justify-content: center; gap: 2px; font-size: 19px; white-space: nowrap; }
+  .fmb-versus b i { font-size: 0.7em; color: var(--chalk-2); }
   .fmb-slot-who { max-width: 24%; }
 }
 
