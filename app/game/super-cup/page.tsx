@@ -415,8 +415,8 @@ export default function SuperCupPage() {
         <div className="sc-floor" aria-hidden="true" />
         <h1 className="sc-title">Super Cup</h1>
         <p className="sc-sub">
-          The top four of the final table play 1v4 and 2v3, then the final. Two matches, back to back,
-          when the league season is done.
+          The top four of the final table play 1v4 and 2v3, then the final. The two beaten semi-finalists
+          play for third place. Three matches, when the league season is done.
         </p>
         {view.open ? null : (
           <p className="sc-lock" role="status">
