@@ -118,7 +118,12 @@ export default function FriendliesPage() {
         const live = sim.squads?.[contract.selected_club] ?? squadOf(contract.selected_club);
         // Use the same XI and tactical contribution as the match engine.
         const lu = currentLineup(user.id, contract.selected_club, live, { key: contract.room_id ?? user.id, season: s, matchday: openSlot ?? 1, noAbsence: true });
-        const strength = Math.round(getRating(contract.selected_club) + (sim.bonus[contract.selected_club] ?? 0));
+        /* The squad's own strength, the number the rest of the game shows him.
+
+           It used to be getRating(club) plus the room's stored strength: a club rating out of
+           100 (zed 74) plus a bonus on another scale entirely (29.9), which read as 104. Two
+           different scales added together is not a strength. */
+        const strength = Math.round(teamRating(live));
         if (!cancelled) {
           setMyStrength(strength);
           setMyXi(lu.formation);

@@ -60,7 +60,7 @@ const outcomeWord = { win: "Win", draw: "Draw", loss: "Loss" } as const;
  * to your squad on the rail under them, and one tap to put a club on a slot.
  */
 export default function FriendliesBoard({
-  clubName, crest, squadRating, xi, seasonText, beforeMatchday, slots, played, total, opponents,
+  clubName, crest, squadRating, seasonText, beforeMatchday, slots, played, total, opponents,
   busy, error, closed, onBack, onPlay, onStats,
 }: Props) {
   const [picking, setPicking] = useState(false);
@@ -108,10 +108,7 @@ export default function FriendliesBoard({
           <dl className="fmb-side-stats">
             <div>
               <dt>Squad</dt>
-              <dd>
-                {squadRating}
-                {xi ? <small> · {xi}</small> : null}
-              </dd>
+              <dd>{squadRating}</dd>
             </div>
             <div>
               <dt>Played</dt>
@@ -179,12 +176,9 @@ export default function FriendliesBoard({
                     </span>
                     <strong className="fmb-card-name">{o.name}</strong>
                     <small className="fmb-card-sub">{o.friend ? `Friend · ${o.friend}` : o.tier}</small>
-                    <span className="fmb-card-num">
-                      {o.rating}
-                      <i className={o.diff > 0 ? "is-up" : o.diff < 0 ? "is-down" : ""}>
-                        {o.diff === 0 ? "level" : o.diff > 0 ? `+${o.diff}` : `${o.diff}`}
-                      </i>
-                    </span>
+                    {/* the strength on its own: a +1 or a -2 beside it read as if the
+                        number were a guess that needed correcting */}
+                    <span className="fmb-card-num">{o.rating}</span>
                     <span className="fmb-card-go">{busy ? "…" : "Play"}</span>
                   </button>
                 </li>
