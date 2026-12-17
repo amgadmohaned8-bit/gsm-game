@@ -81,7 +81,7 @@
 @keyframes tc-draw { from { opacity: 0; } to { opacity: 1; } }
 .tc-dot { transition: transform .6s var(--ease-out); }
 .tc-dot circle { fill: #101826; stroke: #fff; stroke-width: .8; }
-.tc-dot text { fill: #fff; font: 700 3.3px var(--font-text); paint-order: stroke; stroke: rgba(0, 0, 0, .8); stroke-width: .8px; }
+.tc-dot text { fill: #fff; font: 700 3.1px var(--font-text); paint-order: stroke; stroke: rgba(0, 0, 0, .8); stroke-width: .8px; }
 
 @media (max-width: 1100px) { .tk-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .tk-grid > .tk-col:last-child { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); } .tk-grid > .tk-col:last-child > .tk-opts, .tk-grid > .tk-col:last-child > .tk-save { grid-column: 1 / -1; } .tk-opts { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 720px) { .tk-grid { grid-template-columns: 1fr; } .tk-grid > .tk-col:last-child { grid-template-columns: 1fr; } .tk-opts { grid-template-columns: 1fr 1fr; } }

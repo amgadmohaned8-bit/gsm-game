@@ -137,6 +137,8 @@ export default function TacticsPage() {
       name: p.name.split(" ").slice(-1)[0],
       x: list.length === 1 ? 50 : 50 - spread / 2 + (spread / (list.length - 1)) * i,
       y: g === "GK" ? y : y + lift,
+      // neighbouring names sit on two levels, so a line of three stays readable at phone width
+      dy: i % 2 === 0 ? 8.6 : 14.6,
     }));
   });
   const play = PLAYS[tactic.style];
@@ -192,7 +194,7 @@ export default function TacticsPage() {
                 {dots.map((d) => (
                   <g key={d.id} className="tc-dot" style={{ transform: `translate(${d.x}px, ${d.y}px)` }}>
                     <circle r="4.2" />
-                    <text y="8.6" textAnchor="middle">{d.name}</text>
+                    <text y={d.dy} textAnchor="middle">{d.name}</text>
                   </g>
                 ))}
               </svg>
