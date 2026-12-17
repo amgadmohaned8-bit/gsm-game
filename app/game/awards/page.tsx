@@ -15,7 +15,7 @@ import { activeSeason, seasonLabel } from "@/lib/football/season";
 import { calculateStandings, type Match } from "@/lib/football/table";
 import { summarizeSeason } from "@/lib/football/achievements";
 import { buildAwards, loadAwardRows, prevSeason, prizeFor, saveAwards, type AwardPlayer, type AwardRow } from "@/lib/football/awards";
-import { seasonPrizes, paySeasonPrizes, knockoutWinner, loadSeasonPrizes, type SeasonPrizes } from "@/lib/football/prizes";
+import { seasonPrizes, paySeasonPrizes, knockoutLoser, knockoutWinner, loadSeasonPrizes, type SeasonPrizes } from "@/lib/football/prizes";
 import { SUPER_CUP_ID } from "@/lib/football/continental";
 import { cupTitle } from "@/lib/football/competitionNames";
 import SeasonPrizesCard from "@/components/SeasonPrizesCard";
@@ -137,7 +137,9 @@ export default function AwardsPage() {
                   table: table.map((t) => ({ clubId: t.clubId })),
                   cupWinner: await knockoutWinner(supabase, "cup_matches", uid, season),
                   cafWinner: await knockoutWinner(supabase, "continental_matches", uid, season, ["caf-champions-league"]),
-                  superCupWinner: await knockoutWinner(supabase, "continental_matches", uid, season, [SUPER_CUP_ID]),
+                  superCupWinner: await knockoutWinner(supabase, "continental_matches", uid, season, [SUPER_CUP_ID], 1),
+                  superCupRunnerUp: await knockoutLoser(supabase, "continental_matches", uid, season, [SUPER_CUP_ID], 1),
+                  superCupThird: await knockoutWinner(supabase, "continental_matches", uid, season, [SUPER_CUP_ID], 2),
                   cupLabel: cupTitle(league),
                 })
               );

@@ -23,6 +23,10 @@ export const PRIZE_MONEY = {
   cup: 20_000_000,
   /** winning the Super Cup */
   supercup: 20_000_000,
+  /** losing the Super Cup final */
+  supercupRunnerUp: 10_000_000,
+  /** winning the Super Cup third-place match */
+  supercupThird: 5_000_000,
 } as const;
 
 /** The positions the league pays. */
@@ -71,6 +75,10 @@ export type SeasonResult = {
   cafWinner?: string | null;
   /** the Super Cup winner, if it was played */
   superCupWinner?: string | null;
+  /** the club beaten in the Super Cup final */
+  superCupRunnerUp?: string | null;
+  /** the club that won the Super Cup third-place match */
+  superCupThird?: string | null;
   /** the cup's own name for this league: "Egypt Cup", "DFB-Pokal"... */
   cupLabel?: string;
   /** the Super Cup's own name for this league */
@@ -108,6 +116,12 @@ export function seasonPrizeLines(result: SeasonResult): PrizeLine[] {
   if (result.superCupWinner) {
     lines.push({ competition: "supercup", label: result.superCupLabel ?? "Super Cup winner", clubId: result.superCupWinner, amount: PRIZE_MONEY.supercup });
   }
+  if (result.superCupRunnerUp) {
+    lines.push({ competition: "supercup", label: "Super Cup runners-up", clubId: result.superCupRunnerUp, amount: PRIZE_MONEY.supercupRunnerUp });
+  }
+  if (result.superCupThird) {
+    lines.push({ competition: "supercup", label: "Super Cup third place", clubId: result.superCupThird, amount: PRIZE_MONEY.supercupThird });
+  }
 
   return lines;
 }
@@ -144,6 +158,7 @@ export async function knockoutWinner(
   userId: string,
   season: string,
   compIds?: string[],
+  roundNo?: number,
 ): Promise<string | null> {
   let query = client
     .from(table)
@@ -155,8 +170,34 @@ export async function knockoutWinner(
     .order("round_no", { ascending: false })
     .limit(1);
   if (compIds && compIds.length) query = query.in("comp_id", compIds);
+  if (roundNo !== undefined) query = query.eq("round_no", roundNo);
   const { data } = await query;
   return (data?.[0]?.winner as string | undefined) ?? null;
+}
+
+/** The club beaten in one tie: the winner's opponent, for the round that has a winner. */
+export async function knockoutLoser(
+  client: SupabaseClient,
+  table: "cup_matches" | "continental_matches",
+  userId: string,
+  season: string,
+  compIds: string[],
+  roundNo: number,
+): Promise<string | null> {
+  let query = client
+    .from(table)
+    .select("home_club, away_club, winner, round_no, comp_id")
+    .eq("user_id", userId)
+    .eq("season", season)
+    .eq("status", "completed")
+    .eq("round_no", roundNo)
+    .not("winner", "is", null)
+    .limit(1);
+  if (compIds.length) query = query.in("comp_id", compIds);
+  const { data } = await query;
+  const row = data?.[0] as { home_club?: string; away_club?: string; winner?: string } | undefined;
+  if (!row?.winner) return null;
+  return row.winner === row.home_club ? (row.away_club ?? null) : (row.home_club ?? null);
 }
 
 /**

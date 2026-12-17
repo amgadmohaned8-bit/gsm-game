@@ -46,7 +46,7 @@ export const SHARED_COMPS: SharedComp[] = [
   { compId: "caf-champions-league", name: "CAF Champions League", places: [1, 2], opensAfter: 0, blurb: "The champions and runners-up of the room's last finished season come here." },
   { compId: "caf-confederation-cup", name: "CAF Confederation Cup", places: [3, 4], opensAfter: 0, blurb: "Third and fourth of the room's last finished season come here." },
   // the two Super Cups: one match each, seeded from what already happened
-  { compId: "egypt-super-cup", name: "Egyptian Super Cup", places: [], opensAfter: 0, blurb: "The top four of the final table play 1v4 and 2v3, then the final." },
+  { compId: "egypt-super-cup", name: "Egyptian Super Cup", places: [], opensAfter: 0, blurb: "The top four of the final table play 1v4 and 2v3, then the final and the third-place match." },
   { compId: "caf-super-cup", name: "CAF Super Cup", places: [], opensAfter: 0, blurb: "The winners of the two African cups meet in one match." },
 ];
 
@@ -58,6 +58,8 @@ export const EGYPT_SUPER_PLACES = [1, 2, 3, 4];
 export const EGYPT_SUPER_ROUNDS = [
   { no: 0, label: "Semi-finals", ties: 2 },
   { no: 1, label: "Final", ties: 1 },
+  // the two beaten semi-finalists play for third place, after the final
+  { no: 2, label: "Third place", ties: 1 },
 ] as const;
 
 export type TableRow = { club_id: string; played: number; points: number; goal_difference: number };

@@ -323,6 +323,12 @@ export async function settleCont(client: SupabaseClient, userId: string, setup: 
       await insertRound(client, userId, compId, season, 1, [{ home: semis[0].winner as string, away: semis[1].winner as string, group: null }]);
       rows = await fetchCont(client, userId, compId, season);
     }
+    // the two beaten semi-finalists play the third-place match
+    if (decided && !rows.some((m) => m.round_no === 2)) {
+      const beaten = semis.map((m) => (m.winner === m.home_club ? m.away_club : m.home_club));
+      await insertRound(client, userId, compId, season, 2, [{ home: beaten[0], away: beaten[1], group: null }]);
+      rows = await fetchCont(client, userId, compId, season);
+    }
     return rows;
   }
 
@@ -392,13 +398,15 @@ export async function recordContWin(client: SupabaseClient, userId: string, setu
 
 /** Where the manager stands. */
 export function contStatus(rows: ContMatch[], myClub: string, groups: string[][], compId?: string) {
-  // two rounds decide the Egyptian Super Cup: the semis, then the final
+  // three matches decide the Egyptian Super Cup: the semis, the final and the third-place match
   if (compId === EGYPT_SUPER_ID) {
     const mine = rows.filter((m) => m.home_club === myClub || m.away_club === myClub);
     const next = mine.find((m) => m.status === "scheduled") ?? null;
     const last = [...mine].reverse().find((m) => m.status === "completed") ?? null;
     const final = rows.find((m) => m.round_no === 1 && m.status === "completed");
-    return { next, last, final, champion: !!final && final.winner === myClub, eliminated: !!final && final.winner !== myClub, outInGroup: false, tables: [] as GroupRow[][], myGroup: -1 };
+    // a beaten semi-finalist still has the third-place match, so they are not out until it is played
+    const stillToPlay = mine.some((m) => m.status === "scheduled");
+    return { next, last, final, champion: !!final && final.winner === myClub, eliminated: !!final && final.winner !== myClub && !stillToPlay, outInGroup: false, tables: [] as GroupRow[][], myGroup: -1 };
   }
 
   // one match decides the Super Cup: win it and you are champion, lose it and you are out

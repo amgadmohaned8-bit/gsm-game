@@ -275,6 +275,14 @@ async function handle(req: Request): Promise<Response> {
         const semis = rowsNow.filter((t) => t.round_no === 0).sort((a, b) => a.slot - b.slot);
         await admin.from("caf_ties").upsert([{ room_id: roomId, comp_id: compId, season, round_no: 1, slot: 0, home_club: semis[0].winner, away_club: semis[1].winner, kickoff_at: null, status: "scheduled" }], { onConflict: "room_id,comp_id,season,round_no,slot", ignoreDuplicates: true });
       }
+      // the two beaten semi-finalists play the third-place match
+      if (roundDone(0) && !rowsNow.some((t) => t.round_no === 2)) {
+        const semis = rowsNow.filter((t) => t.round_no === 0).sort((a, b) => a.slot - b.slot);
+        const beaten = semis.map((m) => (m.winner === m.home_club ? m.away_club : m.home_club));
+        if (beaten.length === 2 && beaten.every(Boolean)) {
+          await admin.from("caf_ties").upsert([{ room_id: roomId, comp_id: compId, season, round_no: 2, slot: 0, home_club: beaten[0], away_club: beaten[1], kickoff_at: null, status: "scheduled" }], { onConflict: "room_id,comp_id,season,round_no,slot", ignoreDuplicates: true });
+        }
+      }
       const final = rowsNow.find((t) => t.round_no === 1 && t.status === "completed");
       if (final?.winner) {
         await admin.from("caf_competitions").update({ status: "done", winner_club: final.winner, finished_at: new Date().toISOString() }).eq("id", comp.id);

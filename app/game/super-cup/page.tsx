@@ -279,7 +279,7 @@ export default function SuperCupPage() {
 
   // ---------- the room's own competition ----------
   if (room) {
-    const rounds = [0, 1];
+    const rounds = [0, 1, 2];
     const winnerClub = room.winner ? byId.get(room.winner)?.name ?? room.winner : null;
     return (
       <main className="sc-wrap">
@@ -292,12 +292,12 @@ export default function SuperCupPage() {
           <div className="sc-floor" aria-hidden="true" />
           <h1 className="sc-title">Super Cup</h1>
           <p className="sc-sub">
-            The top four of the final table play 1v4 and 2v3, then the final. Two matches, back to back,
-            when the league season is done.
+            The top four of the final table play 1v4 and 2v3, then the final. The two beaten semi-finalists
+            play for third place. Three matches, when the league season is done.
           </p>
           {winnerClub && <p className="sc-lock" role="status">Won by {winnerClub}.</p>}
           {!winnerClub && !room.seasonOver && (
-            <p className="sc-lock" role="status">Not opened yet. The two matches are played when the league season ends.</p>
+            <p className="sc-lock" role="status">Not opened yet. The three matches are played when the league season ends.</p>
           )}
           {!winnerClub && room.seasonOver && !room.seeded && (
             <p className="sc-lock" role="status">The four are seeded from the final table, once the last matchday is played.</p>
