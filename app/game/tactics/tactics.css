@@ -1,6 +1,6 @@
-/* Tactics: cards on black and gold, laid out for a wide screen */
-.tk { --gold: #A855F7; --gold-hi: #C084FC; --gold-lo: #7E22CE; --edge: #4A2F6B; --panel: #14120c; --panel-2: #0a0907; position: relative; min-height: 100svh; isolation: isolate; overflow-x: clip; color: #fff; background: #060606; }
-.tk-bg { position: fixed; inset: 0; z-index: -2; background: radial-gradient(ellipse 60% 50% at 85% 0%, rgba(168, 85, 247, .2), transparent 70%), radial-gradient(ellipse 50% 60% at 5% 100%, rgba(168, 85, 247, .1), transparent 70%), linear-gradient(180deg, #0d0c09, #060606 60%, #050505); }
+/* Tactics: the old board, in the game navy. Layout untouched; colour only. */
+.tk { --gold: #9fb0c9; --gold-hi: #e7d6ab; --gold-lo: #8a7742; --edge: rgba(150, 182, 235, .22); --panel: #16203a; --panel-2: #101a2e; position: relative; min-height: 100svh; isolation: isolate; overflow-x: clip; color: #eaf0f8; background: #0d1526; }
+.tk-bg { position: fixed; inset: 0; z-index: -2; background: radial-gradient(ellipse 60% 50% at 85% 0%, rgba(88, 124, 188, .22), transparent 70%), radial-gradient(ellipse 50% 60% at 5% 100%, rgba(52, 80, 138, .14), transparent 70%), linear-gradient(180deg, #0d1526, #080d18 60%, #04060c); }
 .tk-wrap { width: min(1320px, 100% - 32px); margin: 0 auto; padding: 14px 0 56px; }
 .tk-head { text-align: center; margin-bottom: 16px; }
 .tk-head small { color: var(--gold); font: 800 12px var(--font-text); letter-spacing: .18em; text-transform: uppercase; }
@@ -9,74 +9,74 @@
 .tk-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
 .tk-col { display: grid; gap: 10px; align-content: start; }
 
-.tk-card { position: relative; display: grid; gap: 4px; padding: 12px 16px; text-align: left; color: #fff; font: inherit; border: 1px solid var(--edge); border-radius: 12px; background: linear-gradient(160deg, #1c160a, var(--panel-2)); box-shadow: 0 4px 0 #000; }
+.tk-card { position: relative; display: grid; gap: 4px; padding: 12px 16px; text-align: left; color: #fff; font: inherit; border: 1px solid var(--edge); border-radius: 12px; background: linear-gradient(160deg, #1b2740, var(--panel-2)); box-shadow: 0 8px 18px rgba(2, 5, 12, .42), inset 0 1px 0 rgba(255, 255, 255, .04); }
 .tk-card small { color: var(--gold); font: 800 11px var(--font-text); letter-spacing: .12em; text-transform: uppercase; }
 .tk-card strong { font: 800 18px var(--font-display); }
-.is-up { color: #6fdc8c; } .is-down { color: #ff7a7a; }
+.is-up { color: #e7d6ab; } .is-down { color: #ef8a7e; }
 
 /* style of play + board */
 .tk-stylecard { padding: 14px 16px 16px; gap: 10px; }
 .tk-stylecard header { display: grid; gap: 2px; text-align: center; }
 .tk-stylecard header strong { font: 900 clamp(24px, 3vw, 32px) var(--font-display); color: var(--gold-hi); text-transform: uppercase; }
-.tk-stylecard header em { font-style: normal; color: #cfc7b0; font-size: 13px; line-height: 1.45; }
+.tk-stylecard header em { font-style: normal; color: #9fb0c9; font-size: 13px; line-height: 1.45; }
 .tk-board { width: min(100%, 340px); margin: 0 auto; display: block; background: repeating-linear-gradient(180deg, #14301f 0 10%, #112b1b 10% 20%); border: 1px solid var(--edge); border-radius: 6px; }
-.tk-needs { text-align: center; color: #b9b19a; font-size: 12px; }
+.tk-needs { text-align: center; color: #8fa1bb; font-size: 12px; }
 
 /* style picker */
 .tk-styles { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 6px; }
-.tk-chip { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; cursor: pointer; color: #fff; font: inherit; border: 1px solid var(--edge); border-radius: 10px; background: var(--panel); }
+.tk-chip { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; cursor: pointer; color: #eaf0f8; font: inherit; border: 1px solid var(--edge); border-radius: 10px; background: var(--panel); }
 .tk-chip strong { font: 700 14px var(--font-text); } .tk-chip b { font: 800 15px var(--font-display); color: var(--gold-hi); }
 .tk-chip:hover { border-color: var(--gold-lo); }
 .tk-chip.is-on { background: linear-gradient(180deg, var(--gold-hi), var(--gold)); border-color: var(--gold-hi); }
-.tk-chip.is-on strong, .tk-chip.is-on b { color: #160922; }
+.tk-chip.is-on strong, .tk-chip.is-on b { color: #0b1220; }
 
 /* sliders: name, wording, track, value */
 .tk-slider { grid-template-columns: 1fr auto; grid-template-areas: "n w" "t v"; align-items: center; column-gap: 14px; padding-bottom: 14px; cursor: pointer; }
 .tk-slider small { grid-area: n; } .tk-slider strong { grid-area: w; text-align: right; color: var(--gold-hi); font-size: 16px; }
 .tk-range { grid-area: t; position: relative; display: block; padding: 6px 0; }
-.tk-slider output { grid-area: v; min-width: 52px; padding: 6px 0; text-align: center; font: 800 20px var(--font-display); color: var(--gold-hi); background: #000; border: 1px solid var(--edge); border-radius: 6px; }
+.tk-slider output { grid-area: v; min-width: 52px; padding: 6px 0; text-align: center; font: 800 20px var(--font-display); color: var(--gold-hi); background: #070b14; border: 1px solid var(--edge); border-radius: 6px; }
 .tk-range input { width: 100%; height: 6px; margin: 0; appearance: none; -webkit-appearance: none; border-radius: 4px; background: linear-gradient(90deg, var(--gold) var(--v), rgba(255, 255, 255, .14) var(--v)); cursor: pointer; }
-.tk-range input::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--gold-hi); border: 3px solid #160922; box-shadow: 0 0 0 2px var(--gold); }
-.tk-range input::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--gold-hi); border: 3px solid #160922; box-shadow: 0 0 0 2px var(--gold); }
-.tk-range i { position: absolute; top: 50%; width: 2px; height: 16px; background: #6fdc8c; transform: translate(-1px, -50%); pointer-events: none; }
+.tk-range input::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--gold-hi); border: 3px solid #0b1220; box-shadow: 0 0 0 2px var(--gold); }
+.tk-range input::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--gold-hi); border: 3px solid #0b1220; box-shadow: 0 0 0 2px var(--gold); }
+.tk-range i { position: absolute; top: 50%; width: 2px; height: 16px; background: #8fd8a4; transform: translate(-1px, -50%); pointer-events: none; }
 
 /* effect */
 .tk-effect { text-align: center; justify-items: center; gap: 2px; padding: 14px 16px; }
 .tk-effect strong { font: 900 52px var(--font-display); line-height: 1; }
-.tk-effect em { font-style: normal; color: #b9b19a; font-size: 13px; }
+.tk-effect em { font-style: normal; color: #9fb0c9; font-size: 13px; }
 .tk-meters { width: 100%; display: grid; gap: 8px; margin: 10px 0 0; text-align: left; }
-.tk-meters dt { color: #cfc7b0; font-size: 13px; margin-bottom: 3px; }
+.tk-meters dt { color: #9fb0c9; font-size: 13px; margin-bottom: 3px; }
 .tk-meters dd { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; font: 800 16px var(--font-display); color: var(--gold-hi); }
-.tk-meters span { height: 6px; background: rgba(255, 255, 255, .12); border-radius: 3px; overflow: hidden; } .tk-meters i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold-lo), var(--gold-hi)); transition: width .4s var(--ease-out); }
-.tk-note { margin: 6px 0 0; color: #b9b19a; font-size: 12px; }
+.tk-meters span { height: 6px; background: rgba(207, 220, 238, .16); border-radius: 3px; overflow: hidden; } .tk-meters i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold-lo), var(--gold-hi)); transition: width .4s var(--ease-out); }
+.tk-note { margin: 6px 0 0; color: #8fa1bb; font-size: 12px; }
 
 /* opponent */
 .tk-scout { grid-template-columns: 48px 1fr; align-items: center; gap: 12px; }
 .tk-scout > div { display: grid; gap: 3px; min-width: 0; }
 .tk-scout img { width: 48px; height: 48px; object-fit: contain; }
-.tk-scout em.tk-tie { font-style: normal; font-size: 12px; line-height: 1.4; color: #b9b19a; }
-.tk-scout p { margin: 2px 0 0; font-size: 13px; line-height: 1.4; color: #cfc7b0; }
-.tk-scout p.is-up { color: #6fdc8c; } .tk-scout p.is-down { color: #ff7a7a; }
+.tk-scout em.tk-tie { font-style: normal; font-size: 12px; line-height: 1.4; color: #8fa1bb; }
+.tk-scout p { margin: 2px 0 0; font-size: 13px; line-height: 1.4; color: #9fb0c9; }
+.tk-scout p.is-up { color: #e7d6ab; } .tk-scout p.is-down { color: #ef8a7e; }
 
 /* instructions as tiles */
 .tk-opts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .tk-opts button { width: 100%; height: 100%; min-height: 84px; cursor: pointer; align-content: space-between; }
 .tk-opts strong { font-size: 14px; line-height: 1.2; }
-.tk-opts b { font: 900 18px var(--font-display); color: #8c8470; }
-.tk-opts .is-on { border-color: var(--gold); background: linear-gradient(160deg, #3a2d0d, #14100a); }
+.tk-opts b { font: 900 18px var(--font-display); color: #6f82a0; }
+.tk-opts .is-on { border-color: var(--gold-hi); background: linear-gradient(160deg, #2a3d5f, #16203a); }
 .tk-opts .is-on b { color: var(--gold-hi); }
 .tk-opts button:hover { border-color: var(--gold-lo); }
 
-.tk-save { min-height: 52px; cursor: pointer; font: 900 18px var(--font-display); letter-spacing: .06em; text-transform: uppercase; color: #160922; border: 0; border-radius: 12px; background: linear-gradient(180deg, var(--gold-hi), var(--gold)); box-shadow: 0 5px 0 var(--gold-lo), 0 10px 20px rgba(0, 0, 0, .5); }
+.tk-save { min-height: 52px; cursor: pointer; font: 900 18px var(--font-display); letter-spacing: .06em; text-transform: uppercase; color: #0b1220; border: 0; border-radius: 12px; background: linear-gradient(180deg, #f0e3c2, var(--gold-hi)); box-shadow: 0 5px 0 var(--gold-lo), 0 10px 20px rgba(0, 0, 0, .45); }
 .tk-save:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--gold-lo); }
 .tk-save:disabled { opacity: .55; cursor: default; }
 .tk :is(button, input):focus-visible { outline: 3px solid var(--gold-hi); outline-offset: 2px; }
 
 /* the board keeps its drawing styles */
-.tc-line { fill: none; stroke: rgba(255, 255, 255, .28); stroke-width: .5; }
-.tc-zone { fill: rgba(192, 132, 252, .12); stroke: rgba(192, 132, 252, .5); stroke-width: .4; stroke-dasharray: 2 2; animation: tc-zone 2.4s ease-in-out infinite; }
-@keyframes tc-zone { 50% { fill: rgba(192, 132, 252, .22); } }
-.tc-arrow { fill: none; stroke: #C084FC; stroke-width: 1; stroke-linecap: round; stroke-dasharray: 3 2.4; animation: tc-flow 1.2s linear infinite, tc-draw .8s var(--ease-out) both; }
+.tc-line { fill: none; stroke: rgba(207, 220, 238, .3); stroke-width: .5; }
+  .tc-zone { fill: rgba(231, 214, 171, .10); stroke: rgba(231, 214, 171, .45); stroke-width: .4; stroke-dasharray: 2 2; animation: tc-zone 2.4s ease-in-out infinite; }
+@keyframes tc-zone { 50% { fill: rgba(231, 214, 171, .18); } }
+.tc-arrow { fill: none; stroke: #cfdcee; stroke-width: 1; stroke-linecap: round; stroke-dasharray: 3 2.4; animation: tc-flow 1.2s linear infinite, tc-draw .8s var(--ease-out) both; }
 @keyframes tc-flow { to { stroke-dashoffset: -11; } }
 @keyframes tc-draw { from { opacity: 0; } to { opacity: 1; } }
 .tc-dot { transition: transform .6s var(--ease-out); }
@@ -88,9 +88,9 @@
 @media (prefers-reduced-motion: reduce) { .tc-arrow, .tc-zone { animation: none; } }
 
 .tk-analyst-link { text-decoration: none; cursor: pointer; }
-.tk-analyst-link em { font-style: normal; color: #cfc7b0; font-size: 13px; }
+.tk-analyst-link em { font-style: normal; color: #9fb0c9; font-size: 13px; }
 .tk-analyst-link:hover { border-color: var(--gold-lo); }
 
 /* the match this screen sets up: always said, whether or not the opponent has a club record */
 .tk-next { text-align: left; align-content: start; align-self: start; }
-.tk-next em.tk-tie { font-style: normal; font-size: 12px; line-height: 1.4; color: #b9b19a; }
+.tk-next em.tk-tie { font-style: normal; font-size: 12px; line-height: 1.4; color: #8fa1bb; }
