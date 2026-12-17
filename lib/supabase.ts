@@ -120,6 +120,21 @@ if (!authClient.__gsmMemo) {
   authClient.__gsmMemo = true;
 }
 
+/** Did the server reject the session, or did we simply fail to reach it?
+
+    Only the server's own word may cost the player their session. A timeout, a cold
+    start on a phone, a dead connection on the underground: all of those come back as
+    an error too, and signing out on one of them is how a session disappears while the
+    player did nothing. 401/403 and the token complaints are rejections; everything
+    else is "try again". */
+export function authRejected(error: { status?: number; message?: string; name?: string } | null | undefined): boolean {
+  if (!error) return false;
+  const status = Number(error.status ?? 0);
+  if (status === 401 || status === 403) return true;
+  const text = `${error.message ?? ""} ${error.name ?? ""}`;
+  return /invalid (jwt|token|claim)|jwt expired|token (is )?expired|refresh token|user not found|session not found|invalid credentials/i.test(text);
+}
+
 /** the session exactly as the frame last wrote it: read, never refreshed */
 function storedSession(): { user?: unknown } | null {
   try {

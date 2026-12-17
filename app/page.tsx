@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { supabase } from "../lib/supabase";
+import { supabase, authRejected } from "../lib/supabase";
 import { useRouter } from "next/navigation";
 import { nextRoute } from "@/lib/onboarding";
 import GsmMark from "@/components/GsmMark";
@@ -36,9 +36,19 @@ export default function Home() {
         }
         const { data: { session } } = await supabase.auth.getSession();
         if (session?.user && !off) {
-          // the saved session can belong to an account that was deleted: ask the server before trusting it
-          const { data: check, error: checkError } = await supabase.auth.getUser();
-          if (checkError || !check.user) {
+          /* The saved session can belong to an account that was deleted, so the server is
+             asked before it is trusted. But only the server's own refusal may clear it: a
+             timeout, a cold start or a dead connection looks like an error too, and
+             clearing the session on one of those is what signed the player out while he
+             had done nothing. */
+          let check = await supabase.auth.getUser();
+          if (check.error && !authRejected(check.error)) {
+            // one more go with a fresh token before deciding anything
+            const { error: refreshError } = await supabase.auth.refreshSession();
+            if (!refreshError) check = await supabase.auth.getUser();
+          }
+          const rejected = authRejected(check.error) || (!check.error && !check.data?.user);
+          if (rejected) {
             await supabase.auth.signOut({ scope: "local" });
           } else {
             router.replace(await nextRoute(supabase, session.user.id));
