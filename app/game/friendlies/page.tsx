@@ -111,13 +111,18 @@ export default function FriendliesPage() {
       // the strength he really fields: his squad as it is today, his eleven and his tactic
       const openSlot = open.length ? Math.min(...open) : list.length === 0 ? 1 : null;
       try {
+        /* The squad is read as of the manager's next league matchday, not as of the
+           friendly slot. loadSim applies training up to the matchday it is given, so
+           handing it the slot made the same squad rate 77 while slot 5 was open and 80
+           once the slots were filled: a strength that moved on its own. */
+        const strengthDay = nextDay ?? openSlot ?? 1;
         const sim = await withTimeout(
-          loadSim(supabase, { userId: user.id, clubId: contract.selected_club, roomId: contract.room_id ?? null, season: s, matchday: openSlot, leagueId, friendly: true }),
+          loadSim(supabase, { userId: user.id, clubId: contract.selected_club, roomId: contract.room_id ?? null, season: s, matchday: strengthDay, leagueId, friendly: true }),
           8000
         );
         const live = sim.squads?.[contract.selected_club] ?? squadOf(contract.selected_club);
         // Use the same XI and tactical contribution as the match engine.
-        const lu = currentLineup(user.id, contract.selected_club, live, { key: contract.room_id ?? user.id, season: s, matchday: openSlot ?? 1, noAbsence: true });
+        const lu = currentLineup(user.id, contract.selected_club, live, { key: contract.room_id ?? user.id, season: s, matchday: strengthDay, noAbsence: true });
         /* The squad's own strength, the number the rest of the game shows him.
 
            It used to be getRating(club) plus the room's stored strength: a club rating out of
