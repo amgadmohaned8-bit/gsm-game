@@ -15,7 +15,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { bestEleven, squadOf, formations, type FormationName, type Player, type Position } from "@/lib/football/squads";
 import { availableSquad } from "@/lib/football/availability";
 import { loadFitness, tired } from "@/lib/football/fitness";
-import { readTactic, tacticBonus, type StyleId, type Tactic } from "@/lib/football/tactics";
+import { cardShape, readTactic, tacticBonus, type CardShape, type StyleId, type Tactic } from "@/lib/football/tactics";
 import { loadTransferState, type Squads } from "@/lib/football/transfers";
 import { squadsAt } from "@/lib/football/stats";
 
@@ -28,6 +28,8 @@ export type SimContext = {
   squads?: Squads;
   /** the style my club plays, for the match-up against the opponent */
   style?: StyleId;
+  /** what tackling, marking and the per-line calls do to my matches */
+  cards?: CardShape;
   myClub?: string;
   /** how fresh each of my players is */
   fitness?: Record<string, number>;
@@ -259,7 +261,7 @@ export async function loadSim(
       /* the other managers play at base strength */
     }
   }
-  return { bonus, roomId: opts.roomId ?? null, squads, style: readTactic(opts.userId, opts.clubId)?.style, myClub: opts.clubId, fitness, penalty: savedExtras(opts.userId, opts.clubId).penalty, xi };
+  return { bonus, roomId: opts.roomId ?? null, squads, style: readTactic(opts.userId, opts.clubId)?.style, cards: cardShape(readTactic(opts.userId, opts.clubId)), myClub: opts.clubId, fitness, penalty: savedExtras(opts.userId, opts.clubId).penalty, xi };
 }
 
 /* ---------- shared results ---------- */

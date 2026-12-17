@@ -275,6 +275,45 @@ export const GOAL_SHAPE: Record<StyleId, { scores: number; concedes: number }> =
   bus: { scores: 0.78, concedes: 0.78 },
 };
 
+/** What the three cards do to a match: multipliers on the goals each side expects, and on how
+    often the referee is involved. Holding every line is the neutral setting, so a tactic saved
+    before these cards existed plays exactly as it did. */
+export type CardShape = { scores: number; concedes: number; fouls: number };
+
+export function cardShape(t: Tactic | null): CardShape {
+  const out: CardShape = { scores: 1, concedes: 1, fouls: 1 };
+  if (!t) return out;
+  const tack = t.tackling ?? "normal";
+  if (tack === "careful") {
+    out.scores *= 0.985;
+    out.concedes *= 0.975;
+    out.fouls *= 0.8;
+  } else if (tack === "aggressive") {
+    out.scores *= 1.03;
+    out.concedes *= 1.035;
+    out.fouls *= 1.35;
+  }
+  // man marking steps out to meet the opponent: a little more of the ball won, a little more space left
+  if ((t.marking ?? "zonal") === "man") {
+    out.scores *= 1.005;
+    out.concedes *= 1.015;
+  }
+  const lines: Lines = t.lines ?? { fw: "back", mf: "up", df: "hold" };
+  // each line moves the match in its own way: the forwards weigh on your goals, the defence on
+  // theirs, and the midfield on both
+  const CALL: Record<keyof Lines, Record<LineCall, { s: number; c: number }>> = {
+    fw: { up: { s: 1.045, c: 1.02 }, back: { s: 0.955, c: 0.985 }, hold: { s: 1, c: 1 } },
+    mf: { up: { s: 1.02, c: 1.03 }, back: { s: 0.975, c: 0.965 }, hold: { s: 1, c: 1 } },
+    df: { up: { s: 1.01, c: 1.045 }, back: { s: 0.985, c: 0.955 }, hold: { s: 1, c: 1 } },
+  };
+  for (const k of ["fw", "mf", "df"] as const) {
+    const m = CALL[k][lines[k]];
+    out.scores *= m.s;
+    out.concedes *= m.c;
+  }
+  return out;
+}
+
 /** Rating points from the style, the sliders and the instructions. */
 export function tacticBonus(t: Tactic | null, eleven: Player[], formation?: FormationName): number {
   if (!t) return 0;
@@ -287,7 +326,10 @@ export function tacticBonus(t: Tactic | null, eleven: Player[], formation?: Form
   const opts = (Object.entries(t.opts) as [OptId, boolean][])
     .filter(([, on]) => on)
     .reduce((sum, [id]) => sum + (syn.includes(id) ? 0.3 : -0.1), 0);
-  const total = (fitPart + coh + opts) * 3.5 + shape;
+  // the cards are worth a little on their own, so the effect number on screen moves with them
+  const cards = cardShape(t);
+  const cardPart = (cards.scores + cards.concedes - 2) * 2;
+  const total = (fitPart + coh + opts) * 3.5 + shape + cardPart;
   return Math.max(-MAX_TACTIC, Math.min(MAX_TACTIC, Math.round(total * 10) / 10));
 }
 
