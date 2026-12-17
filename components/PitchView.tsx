@@ -142,7 +142,7 @@ export default function PitchView({ home, away, homeColor, awayColor, ev, seed, 
     mq.addEventListener("change", on);
     return () => mq.removeEventListener("change", on);
   }, []);
-  const nameSize = compact ? 2.35 : 1.8;
+  const nameSize = compact ? 2.1 : 1.8;
   const roleSize = compact ? 0 : 1.28;
 
   /**
@@ -152,34 +152,60 @@ export default function PitchView({ home, away, homeColor, awayColor, ev, seed, 
    */
   const labels = useMemo(() => {
     const rows: { key: string; side: "home" | "away"; x: number; y: number; name: string; role: Role; accent: string }[] = [];
+    // the two teams are drawn a little apart from where the formation puts them, so a
+    // name has to be measured where it is actually drawn, not where its slot is
+    const sx = (sd: "home" | "away") => (!ev ? 0 : (sd === ev.team ? 7 : -2.5) * (sd === "home" ? 1 : -1));
     for (const s of sides) {
       s.data.players.slice(0, 11).forEach((p, i) => {
-        const [x, y] = s.slots[i] ?? [30, 34];
+        const [slotX, y] = s.slots[i] ?? [30, 34];
+        const x = slotX + sx(s.side);
         rows.push({ key: `${s.side}-${p.id || i}`, side: s.side, x, y, name: shirtName(p.name), role: p.role, accent: s.accent });
       });
     }
     const placed: { x0: number; x1: number; y0: number; y1: number }[] = [];
-    const widthOf = (t: string) => Math.max(2.6, t.length * nameSize * 0.6);
-    const free = (box: { x0: number; x1: number; y0: number; y1: number }) =>
-      !placed.some((p) => box.x0 < p.x1 && box.x1 > p.x0 && box.y0 < p.y1 && box.y1 > p.y0);
+    const widthOf = (t: string) => Math.max(2.6, t.length * nameSize * 0.62);
+    const overlap = (box: { x0: number; x1: number; y0: number; y1: number }) =>
+      placed.reduce((sum, q) => {
+        const w = Math.min(box.x1, q.x1) - Math.max(box.x0, q.x0);
+        const h = Math.min(box.y1, q.y1) - Math.max(box.y0, q.y0);
+        return w > 0 && h > 0 ? sum + w * h : sum;
+      }, 0);
+    const boxAt = (lx: number, ny: number, name: string) => {
+      const hw = widthOf(name) / 2;
+      return { x0: lx - hw, x1: lx + hw, y0: ny - nameSize * 0.95, y1: ny + nameSize * 0.45 };
+    };
+    // the near row under the shirt, then the near row over it, then further out: on a
+    // phone the pitch is small and the near rows run out before all twenty-two fit
+    const dy = [4.55, -3.85, 8.5, -7.8, 12.4, -11.7, 16.2, -15.5];
     return rows.map((r) => {
       const base = Math.min(94, Math.max(11, r.x));
-      const order = r.side === "home" ? [true, false] : [false, true];
-      for (const dx of [0, -3.4, 3.4, -6.8, 6.8, -10, 10]) {
+      const order = r.side === "home" ? dy : [...dy].reverse();
+      let best: { lx: number; ny: number; d: number } | null = null;
+      let least = Infinity;
+      const sideOff = sx(r.side);
+      for (const dx of [0, -3.4, 3.4, -6.8, 6.8, -10, 10, -13.4, 13.4]) {
         const lx = Math.min(94, Math.max(11, base + dx));
-        for (const below of order) {
-          const ny = below ? r.y + 4.55 : r.y - 3.85;
-          const hw = widthOf(r.name) / 2;
-          const box = { x0: lx - hw, x1: lx + hw, y0: ny - nameSize, y1: ny + nameSize * 0.55 };
-          if (free(box)) {
+        // a name is never clipped by the touchline, however far the side has been drawn out
+        const vx = lx + sideOff;
+        const hw0 = widthOf(r.name) / 2;
+        if (vx - hw0 < 1.6 || vx + hw0 > 104.4) continue;
+        for (const d of order) {
+          const ny = r.y + d;
+          if (ny < 2 || ny > 69) continue;
+          const box = boxAt(lx, ny, r.name);
+          const area = overlap(box);
+          if (area === 0) {
             placed.push(box);
-            return { ...r, lx, ny, ry: below ? r.y + 6.25 : r.y - 5.95 };
+            return { ...r, lx, ny, ry: d > 0 ? ny + 1.7 : ny - 1.4 };
           }
+          if (area < least) { least = area; best = { lx, ny, d }; }
         }
       }
-      return { ...r, lx: base, ny: r.y + 4.55, ry: r.y + 6.25 };
+      const at = best ?? { lx: base, ny: r.y + 4.55, d: 4.55 };
+      placed.push(boxAt(at.lx, at.ny, r.name));
+      return { ...r, lx: at.lx, ny: at.ny, ry: at.d > 0 ? at.ny + 1.7 : at.ny - 1.4 };
     });
-  }, [sides, nameSize]);
+  }, [sides, nameSize, ev]);
 
   // where the shot goes, always the same for the same moment
   const off = pick([-3, -1.6, 1.6, 3], key + "o");
@@ -327,7 +353,9 @@ export default function PitchView({ home, away, homeColor, awayColor, ev, seed, 
                   {gk && <circle cx={x} cy={y} r="2.95" fill="none" stroke="rgba(232,208,155,.85)" strokeWidth=".26" />}
                   {hot && <circle cx={x} cy={y} r="3.5" fill="none" stroke="#f7db96" strokeWidth=".26" className="pv-hot" />}
                   <circle cx={x} cy={y} r="2.4" fill={shirt} stroke={rim} strokeWidth=".24" />
-                  <text x={x} y={y + 0.08} className="pv-num" fill={ink}>{p.number ?? "-"}</text>
+                  {p.number != null && (
+                    <text x={x} y={y + 0.08} className="pv-num" fill={ink}>{p.number}</text>
+                  )}
                 </g>
               );
             })}
