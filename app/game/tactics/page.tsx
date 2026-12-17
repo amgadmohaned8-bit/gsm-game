@@ -10,7 +10,10 @@ import {
   OFFSIDE_CALLS,
   STYLES,
   TACKLING_CALLS,
+  coherence,
   defaultTactic,
+  fitOf,
+  formationEdge,
   readTactic,
   saveTactic,
   styleOf,
@@ -19,7 +22,7 @@ import {
   type StyleId,
   type Tactic,
 } from "@/lib/football/tactics";
-import { currentLineup } from "@/lib/football/strength";
+import { currentLineup, matchEffect } from "@/lib/football/strength";
 import { squadOf, teamRating } from "@/lib/football/squads";
 import { resolveNextMatch, type NextMatch } from "@/lib/football/nextMatch";
 import { useTransfers } from "@/lib/football/useTransfers";
@@ -71,8 +74,7 @@ function LinePitch({ lines }: { lines: Lines }) {
   };
   const path = (pts: [number, number][], close = true) =>
     "M" + pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" L") + (close ? " Z" : "");
-  const box = (u0: number, v0: number, u1: number, v1: number) =>
-    path([PP(u0, v0), PP(u1, v0), PP(u1, v1), PP(u0, v1)]);
+  const box = (u0: number, v0: number, u1: number, v1: number) => path([PP(u0, v0), PP(u1, v0), PP(u1, v1), PP(u0, v1)]);
   const ell = (cu: number, cv: number, ru: number, rv: number, n = 36) =>
     path(Array.from({ length: n + 1 }, (_, i) => PP(cu + ru * Math.cos((2 * Math.PI * i) / n), cv + rv * Math.sin((2 * Math.PI * i) / n))));
 
@@ -195,6 +197,7 @@ export default function TacticsPage() {
   const squad = ctx?.state.squads[ctx.clubId] ?? [];
   const day = ctx && ctx.matchday !== null ? { key: ctx.roomId ?? ctx.userId, season: ctx.season, matchday: ctx.matchday } : undefined;
   const lineup = useMemo(() => (ctx ? currentLineup(ctx.userId, ctx.clubId, squad, day) : null), [ctx, squad, day]);
+  const eleven = useMemo(() => lineup?.starters ?? [], [lineup]);
 
   if (loading || !ctx) {
     return (
@@ -215,9 +218,12 @@ export default function TacticsPage() {
   const lines: Lines = tactic.lines ?? { fw: "back", mf: "up", df: "hold" };
   const offside = !!tactic.opts.offside;
 
-  const tack = TACKLING_CALLS.find((c) => c.id === tackling) ?? TACKLING_CALLS[1];
-  const mark = MARKING_CALLS.find((c) => c.id === marking) ?? MARKING_CALLS[0];
-  const flag = OFFSIDE_CALLS[offside ? 1 : 0];
+  const formation = lineup?.formation;
+  const fit = fitOf(tactic.style, eleven);
+  const coh = coherence(tactic);
+  const effect = matchEffect(ctx.userId, ctx.clubId, eleven, formation, undefined, tactic);
+  const bonus = effect.total;
+  const shape = formation ? formationEdge(tactic.style, formation) : 0;
 
   const dirty = JSON.stringify(saved ?? defaultTactic()) !== JSON.stringify(tactic);
 
@@ -243,7 +249,6 @@ export default function TacticsPage() {
     setTimeout(() => setFlash(false), 1800);
   }
 
-  const planIndex = STYLES.findIndex((s) => s.id === tactic.style);
   const sliders = [
     { k: "press" as const, name: "Pressing" },
     { k: "line" as const, name: "Line height" },
@@ -273,10 +278,8 @@ export default function TacticsPage() {
             </div>
           </div>
           <div className="nm-strip">
-            {lineup && <span className="fc">{lineup.formation}</span>}
-            <span>
-              {next ? `${next.comp ? `${next.comp} · ` : ""}Matchday ${next.matchday} · ${whenLabel(next.when)}` : ""}
-            </span>
+            {formation && <span className="fc">{formation}</span>}
+            <span>{next ? `${next.comp ? `${next.comp} · ` : ""}Matchday ${next.matchday} · ${whenLabel(next.when)}` : ""}</span>
           </div>
         </header>
 
@@ -284,48 +287,60 @@ export default function TacticsPage() {
 
         <div className="main">
           <div className="col">
+            <article className="card">
+              <div className="lbl">Game plan</div>
+              <div className="val">{def.name}</div>
+              <div className="plans">
+                {STYLES.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={`pick ${s.id === tactic.style ? "on" : ""}`}
+                    onClick={() => pickStyle(s.id)}
+                    aria-pressed={s.id === tactic.style}
+                    title={s.name}
+                  >
+                    <img src={`/tactics/plans/${PLAN_ART[s.id]}.png`} alt={s.name} />
+                  </button>
+                ))}
+              </div>
+            </article>
+
             <div className="row">
               <article className="card">
-                <div className="lbl">Game plan</div>
-                <div className="val">{def.name}</div>
-                <button
-                  type="button"
-                  className="art"
-                  onClick={() => pickStyle(STYLES[(planIndex + 1) % STYLES.length].id)}
-                  aria-label={`Game plan ${def.name}. Tap for the next plan.`}
-                >
-                  <img src={`/tactics/plans/${PLAN_ART[tactic.style]}.png`} alt="" />
-                </button>
-                <div className="dots">
-                  {STYLES.map((s) => (
+                <div className="lbl">Tackling</div>
+                <div className="val">{TACKLING_CALLS.find((c) => c.id === tackling)?.name}</div>
+                <div className="choices">
+                  {TACKLING_CALLS.map((c) => (
                     <button
-                      key={s.id}
+                      key={c.id}
                       type="button"
-                      className={s.id === tactic.style ? "on" : ""}
-                      onClick={() => pickStyle(s.id)}
-                      aria-label={s.name}
-                      aria-pressed={s.id === tactic.style}
-                    />
+                      className={`pick ${c.id === tackling ? "on" : ""}`}
+                      onClick={() => set("tackling", c.id)}
+                      aria-pressed={c.id === tackling}
+                      title={c.name}
+                    >
+                      <img src={c.art} alt={c.name} />
+                    </button>
                   ))}
                 </div>
               </article>
 
               <article className="card">
-                <div className="lbl">Tackling</div>
-                <div className="val">{tack.name}</div>
-                <div className="fig">
-                  <img src={tack.art} alt="" />
-                </div>
-                <div className="dots">
-                  {TACKLING_CALLS.map((c) => (
+                <div className="lbl">Marking</div>
+                <div className="val">{MARKING_CALLS.find((c) => c.id === marking)?.name}</div>
+                <div className="choices">
+                  {MARKING_CALLS.map((c) => (
                     <button
                       key={c.id}
                       type="button"
-                      className={c.id === tackling ? "on" : ""}
-                      onClick={() => set("tackling", c.id)}
-                      aria-label={c.name}
-                      aria-pressed={c.id === tackling}
-                    />
+                      className={`pick ${c.id === marking ? "on" : ""}`}
+                      onClick={() => set("marking", c.id)}
+                      aria-pressed={c.id === marking}
+                      title={c.name}
+                    >
+                      <img src={c.art} alt={c.name} />
+                    </button>
                   ))}
                 </div>
               </article>
@@ -395,45 +410,65 @@ export default function TacticsPage() {
 
             <div className="row">
               <article className="card">
-                <div className="lbl">Marking</div>
-                <div className="val">{mark.name}</div>
-                <div className="fig small">
-                  <img src={mark.art} alt="" />
-                </div>
-                <div className="dots">
-                  {MARKING_CALLS.map((c) => (
+                <div className="lbl">Offside trap</div>
+                <div className="val">{offside ? "Yes" : "No"}</div>
+                <div className="choices">
+                  {OFFSIDE_CALLS.map((c) => (
                     <button
                       key={c.id}
                       type="button"
-                      className={c.id === marking ? "on" : ""}
-                      onClick={() => set("marking", c.id)}
-                      aria-label={c.name}
-                      aria-pressed={c.id === marking}
-                    />
+                      className={`pick ${(c.id === "yes") === offside ? "on" : ""}`}
+                      onClick={() => setTactic((t) => ({ ...t, opts: { ...t.opts, offside: c.id === "yes" } }))}
+                      aria-pressed={(c.id === "yes") === offside}
+                      title={c.name}
+                    >
+                      <img src={c.art} alt={c.name} />
+                    </button>
                   ))}
                 </div>
               </article>
 
               <article className="card">
-                <div className="lbl">Offside trap</div>
-                <div className="val">{flag.name}</div>
-                <div className="fig small">
-                  <img src={flag.art} alt="" />
-                </div>
-                <div className="dots">
-                  {OFFSIDE_CALLS.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      className={(c.id === "yes") === offside ? "on" : ""}
-                      onClick={() => setTactic((t) => ({ ...t, opts: { ...t.opts, offside: c.id === "yes" } }))}
-                      aria-label={c.name}
-                      aria-pressed={(c.id === "yes") === offside}
-                    />
-                  ))}
+                <div className="lbl">Your shape</div>
+                <div className="val">{formation ?? "—"}</div>
+                <div className="shape">
+                  {!formation
+                    ? "Set your eleven to see this"
+                    : shape > 0
+                      ? `Suits ${def.name.toLowerCase()} +${shape}`
+                      : shape < 0
+                        ? `Works against ${def.name.toLowerCase()} ${shape}`
+                        : "A neutral shape for this style"}
                 </div>
               </article>
             </div>
+
+            <article className="card">
+              <div className="lbl">Match effect</div>
+              <div className={`big ${bonus >= 0 ? "is-up" : "is-down"}`}>
+                {bonus > 0 ? "+" : ""}
+                {bonus.toFixed(1)}
+              </div>
+              <em>
+                rating points in a match: your eleven {effect.xi > 0 ? "+" : ""}
+                {effect.xi.toFixed(1)}, your tactics {effect.tactics > 0 ? "+" : ""}
+                {effect.tactics.toFixed(1)}
+              </em>
+              <div className="meter">
+                <span>Suits your players</span>
+                <span className="bar">
+                  <i style={{ width: `${fit.score}%` }} />
+                </span>
+                <b>{fit.score}</b>
+              </div>
+              <div className="meter">
+                <span>Plan is coherent</span>
+                <span className="bar">
+                  <i style={{ width: `${coh}%` }} />
+                </span>
+                <b>{coh}</b>
+              </div>
+            </article>
 
             <button type="button" className="save" onClick={save} disabled={!dirty && !flash}>
               {flash ? "Tactics saved" : dirty ? "Save tactics" : "Saved"}

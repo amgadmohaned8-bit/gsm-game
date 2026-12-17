@@ -84,6 +84,31 @@
 .tb .pline .mid .dots{margin-top:3px}
 .tb .pline .mid .dots button{width:3px;height:3px}
 
+/* every option as its own picture, so the choice is made by looking */
+.tb .plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:7px}
+.tb .plans .pick{padding:0;border:0;background:none;border-radius:8px;overflow:hidden;cursor:pointer;opacity:.45;
+  transition:opacity .15s ease}
+.tb .plans .pick img{display:block;width:100%;height:auto}
+.tb .plans .pick.on{opacity:1;box-shadow:0 0 0 1px var(--gold),0 8px 16px rgba(2,5,12,.5)}
+.tb .choices{display:flex;gap:6px;align-items:flex-end;justify-content:center;margin-top:7px;height:92px}
+.tb .choices .pick{flex:1 1 0;min-width:0;height:100%;padding:2px;border:0;background:none;border-radius:8px;cursor:pointer;
+  opacity:.45;display:flex;align-items:flex-end;justify-content:center;transition:opacity .15s ease}
+.tb .choices .pick img{max-height:100%;max-width:100%;width:auto;height:auto;object-fit:contain;
+  filter:drop-shadow(0 6px 10px rgba(2,5,12,.5))}
+.tb .choices .pick.on{opacity:1;box-shadow:0 0 0 1px var(--gold),0 6px 14px rgba(2,5,12,.45)}
+
+/* the shape line and the match effect */
+.tb .shape{margin-top:6px;text-align:center;font-size:9.5px;color:var(--dim);padding:0 2px;line-height:1.35}
+.tb .big{text-align:center;font-size:26px;font-weight:800;line-height:1.1;margin-top:3px}
+.tb .big.is-up{color:var(--gold)}
+.tb .big.is-down{color:#ef8a7e}
+.tb .eff em{display:block;text-align:center;font-style:normal;font-size:9px;color:var(--dim);margin-top:3px;padding:0 2px;line-height:1.35}
+.tb .meter{display:grid;grid-template-columns:auto minmax(0,1fr) 22px;gap:6px;align-items:center;
+  font-size:8.5px;color:var(--dim);margin-top:6px}
+.tb .meter .bar{display:block;height:3px;border-radius:2px;background:rgba(207,220,238,.16);overflow:hidden}
+.tb .meter .bar i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#9db6d6,var(--bar))}
+.tb .meter b{font-size:9px;color:var(--ink);text-align:right}
+
 /* sliders */
 .tb .sl{padding:7px 10px 9px}
 .tb .sl .val{font-size:12.5px;margin-top:1px}
