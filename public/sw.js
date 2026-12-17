@@ -8,7 +8,7 @@
    The cache name carries a version. Bumping it drops every previously cached image on activate,
    which is what clears a logo that was replaced before this worker was in place. */
 
-const CACHE = "gsm-images-v2";
+const CACHE = "gsm-images-v3";
 const IMAGE_PATHS = ["/club-logos/", "/league-logos/", "/trophies/", "/studio/", "/icons/"];
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -29,17 +29,21 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (!IMAGE_PATHS.some((p) => url.pathname.startsWith(p))) return;
 
+  /* The network answers first, and the cache is only a fallback for being offline.
+
+     Serving the cached copy first is what a player sees as "the crest never changed":
+     a crest replaced in the repo was still the old picture on the phone until some
+     later visit happened to revalidate it. Crests are small and the browser still
+     revalidates them with their ETag, so asking the network costs a 304 and never a
+     stale badge. */
   event.respondWith(
-    caches.open(CACHE).then((cache) => {
-      const hit = cache.match(req);
-      // always revalidate: the cached copy is served at once, the fresh one replaces it
-      const fresh = fetch(req)
+    caches.open(CACHE).then((cache) =>
+      fetch(req)
         .then((res) => {
           if (res.ok) cache.put(req, res.clone());
           return res;
         })
-        .catch(() => hit);
-      return hit.then((cached) => cached || fresh);
-    })
+        .catch(() => cache.match(req).then((cached) => cached || Response.error()))
+    )
   );
 });
