@@ -246,7 +246,7 @@ export default function TacticsPage() {
   const planIndex = STYLES.findIndex((s) => s.id === tactic.style);
   const sliders = [
     { k: "press" as const, name: "Pressing" },
-    { k: "line" as const, name: "Style" },
+    { k: "line" as const, name: "Line height" },
     { k: "tempo" as const, name: "Tempo" },
   ];
 
