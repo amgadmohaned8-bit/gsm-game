@@ -48,6 +48,8 @@
 .tb .main{display:flex;flex-direction:column;gap:8px}
 .tb .col{display:flex;flex-direction:column;gap:8px}
 .tb .row{display:grid;gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.tb .cardbtn{font:inherit;color:inherit;text-align:center;cursor:pointer;width:100%}
+.tb .cardbtn:active{transform:scale(.995)}
 .tb .card{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;
   background:linear-gradient(180deg,rgba(32,48,79,.6),rgba(22,32,58,.88));
   box-shadow:0 8px 20px rgba(2,5,12,.35),inset 0 1px 0 rgba(255,255,255,.04);
@@ -58,9 +60,9 @@
   font-size:7px;color:var(--dim);flex:none}
 .tb .val{text-align:center;font-size:13.5px;font-weight:800;margin-top:2px}
 .tb .dots{display:flex;gap:4px;justify-content:center;margin-top:6px}
-.tb .dots button{width:3.5px;height:3.5px;padding:0;border:0;border-radius:50%;background:rgba(150,182,235,.3);
-  cursor:pointer}
-.tb .dots button.on{background:var(--gold);box-shadow:0 0 5px rgba(231,214,171,.55)}
+.tb .dots i{width:3.5px;height:3.5px;border-radius:50%;background:rgba(150,182,235,.3)}
+.tb .dots button{width:3.5px;height:3.5px;padding:0;border:0;border-radius:50%;background:rgba(150,182,235,.3);cursor:pointer}
+.tb .dots i.on,.tb .dots button.on{background:var(--gold);box-shadow:0 0 5px rgba(231,214,171,.55)}
 
 .tb .art{position:relative;margin-top:6px;background:none;border:0;padding:0;cursor:pointer}
 .tb .art img{display:block;width:100%;height:auto;filter:drop-shadow(0 14px 20px rgba(2,5,12,.55))}
@@ -82,7 +84,7 @@
 .tb .pline .mid u{display:block;text-decoration:none;font-size:7px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
 .tb .pline .mid b{display:block;font-size:11.5px;font-weight:800;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tb .pline .mid .dots{margin-top:3px}
-.tb .pline .mid .dots button{width:3px;height:3px}
+.tb .pline .mid .dots i,.tb .pline .mid .dots button{width:3px;height:3px}
 
 /* every option as its own picture, so the choice is made by looking */
 .tb .plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:7px}

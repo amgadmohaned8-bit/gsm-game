@@ -51,6 +51,10 @@ const SLIDER_WORDS = {
 const word = (k: keyof typeof SLIDER_WORDS, v: number) => SLIDER_WORDS[k][v < 34 ? 0 : v < 67 ? 1 : 2];
 
 const CAIRO = "Africa/Cairo";
+
+/** the card is the control: a tap moves to the next alternative */
+const advance = <T extends { id: string }>(list: T[], id: string): T["id"] =>
+  list[(list.findIndex((x) => x.id === id) + 1) % list.length].id;
 function whenLabel(ms: number): string {
   if (!Number.isFinite(ms)) return "";
   const d = new Date(ms);
@@ -287,63 +291,60 @@ export default function TacticsPage() {
 
         <div className="main">
           <div className="col">
-            <article className="card">
+            <button
+              type="button"
+              className="card cardbtn"
+              onClick={() => pickStyle(advance(STYLES, tactic.style))}
+              aria-label={`Game plan ${def.name}. Tap for the next plan.`}
+            >
               <div className="lbl">Game plan</div>
               <div className="val">{def.name}</div>
-              <div className="plans">
-                {STYLES.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    className={`pick ${s.id === tactic.style ? "on" : ""}`}
-                    onClick={() => pickStyle(s.id)}
-                    aria-pressed={s.id === tactic.style}
-                    title={s.name}
-                  >
-                    <img src={`/tactics/plans/${PLAN_ART[s.id]}.png`} alt={s.name} />
-                  </button>
+              <div className="art">
+                <img src={`/tactics/plans/${PLAN_ART[tactic.style]}.png`} alt="" />
+              </div>
+              <div className="dots">
+                {STYLES.map((st) => (
+                  <i key={st.id} className={st.id === tactic.style ? "on" : ""} />
                 ))}
               </div>
-            </article>
+            </button>
 
             <div className="row">
-              <article className="card">
+              <button
+                type="button"
+                className="card cardbtn"
+                onClick={() => set("tackling", advance(TACKLING_CALLS, tackling))}
+                aria-label={`Tackling ${TACKLING_CALLS.find((c) => c.id === tackling)?.name}. Tap for the next one.`}
+              >
                 <div className="lbl">Tackling</div>
                 <div className="val">{TACKLING_CALLS.find((c) => c.id === tackling)?.name}</div>
-                <div className="choices">
+                <div className="fig">
+                  <img src={TACKLING_CALLS.find((c) => c.id === tackling)?.art} alt="" />
+                </div>
+                <div className="dots">
                   {TACKLING_CALLS.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      className={`pick ${c.id === tackling ? "on" : ""}`}
-                      onClick={() => set("tackling", c.id)}
-                      aria-pressed={c.id === tackling}
-                      title={c.name}
-                    >
-                      <img src={c.art} alt={c.name} />
-                    </button>
+                    <i key={c.id} className={c.id === tackling ? "on" : ""} />
                   ))}
                 </div>
-              </article>
+              </button>
 
-              <article className="card">
+              <button
+                type="button"
+                className="card cardbtn"
+                onClick={() => set("marking", advance(MARKING_CALLS, marking))}
+                aria-label={`Marking ${MARKING_CALLS.find((c) => c.id === marking)?.name}. Tap for the other one.`}
+              >
                 <div className="lbl">Marking</div>
                 <div className="val">{MARKING_CALLS.find((c) => c.id === marking)?.name}</div>
-                <div className="choices">
+                <div className="fig small">
+                  <img src={MARKING_CALLS.find((c) => c.id === marking)?.art} alt="" />
+                </div>
+                <div className="dots">
                   {MARKING_CALLS.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      className={`pick ${c.id === marking ? "on" : ""}`}
-                      onClick={() => set("marking", c.id)}
-                      aria-pressed={c.id === marking}
-                      title={c.name}
-                    >
-                      <img src={c.art} alt={c.name} />
-                    </button>
+                    <i key={c.id} className={c.id === marking ? "on" : ""} />
                   ))}
                 </div>
-              </article>
+              </button>
             </div>
 
             <article className="card">
@@ -409,24 +410,23 @@ export default function TacticsPage() {
             ))}
 
             <div className="row">
-              <article className="card">
+              <button
+                type="button"
+                className="card cardbtn"
+                onClick={() => setTactic((t) => ({ ...t, opts: { ...t.opts, offside: !offside } }))}
+                aria-label={`Offside trap ${offside ? "Yes" : "No"}. Tap to switch.`}
+              >
                 <div className="lbl">Offside trap</div>
                 <div className="val">{offside ? "Yes" : "No"}</div>
-                <div className="choices">
+                <div className="fig small">
+                  <img src={offside ? OFFSIDE_CALLS[1].art : OFFSIDE_CALLS[0].art} alt="" />
+                </div>
+                <div className="dots">
                   {OFFSIDE_CALLS.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      className={`pick ${(c.id === "yes") === offside ? "on" : ""}`}
-                      onClick={() => setTactic((t) => ({ ...t, opts: { ...t.opts, offside: c.id === "yes" } }))}
-                      aria-pressed={(c.id === "yes") === offside}
-                      title={c.name}
-                    >
-                      <img src={c.art} alt={c.name} />
-                    </button>
+                    <i key={c.id} className={(c.id === "yes") === offside ? "on" : ""} />
                   ))}
                 </div>
-              </article>
+              </button>
 
               <article className="card">
                 <div className="lbl">Your shape</div>
