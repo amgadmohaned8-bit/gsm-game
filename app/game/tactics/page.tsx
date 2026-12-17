@@ -20,7 +20,7 @@ import {
   type Tactic,
 } from "@/lib/football/tactics";
 import { currentLineup } from "@/lib/football/strength";
-import { squadOf, type Player } from "@/lib/football/squads";
+import { squadOf, teamRating } from "@/lib/football/squads";
 import { resolveNextMatch, type NextMatch } from "@/lib/football/nextMatch";
 import { useTransfers } from "@/lib/football/useTransfers";
 import GsmMark from "@/components/GsmMark";
@@ -46,13 +46,6 @@ const SLIDER_WORDS = {
 } as const;
 
 const word = (k: keyof typeof SLIDER_WORDS, v: number) => SLIDER_WORDS[k][v < 34 ? 0 : v < 67 ? 1 : 2];
-
-/** the average of a club's best eleven, which is the number the header shows for each side */
-function xiRating(list: Player[]): number {
-  if (!list.length) return 0;
-  const top = [...list].sort((a, b) => b.rating - a.rating).slice(0, 11);
-  return Math.round(top.reduce((s, p) => s + p.rating, 0) / top.length);
-}
 
 const CAIRO = "Africa/Cairo";
 function whenLabel(ms: number): string {
@@ -270,9 +263,9 @@ export default function TacticsPage() {
               <b>{me?.name ?? "Your club"}</b>
             </div>
             <div className="score">
-              <b>{xiRating(squad)}</b>
+              <b>{squad.length ? teamRating(squad) : 0}</b>
               <em>VS</em>
-              <b>{next ? xiRating(squadOf(next.club)) : "—"}</b>
+              <b>{next ? teamRating(squadOf(next.club)) : "—"}</b>
             </div>
             <div className="cl">
               {opp && <img src={opp.logo} alt="" />}
