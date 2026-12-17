@@ -22,7 +22,18 @@ export type Tactic = {
   press: number;
   line: number;
   opts: Partial<Record<OptId, boolean>>;
+  /** the three cards the tactics screen shows. They are saved with the tactic, but no
+      engine reads them yet: the match still comes from style, the sliders and the options. */
+  tackling?: Tackling;
+  marking?: Marking;
+  lines?: Lines;
 };
+
+export type Tackling = "careful" | "normal" | "aggressive";
+export type Marking = "zonal" | "man";
+/** which way a line is sent: up the pitch, back toward your own goal, or held */
+export type LineCall = "up" | "back" | "hold";
+export type Lines = { fw: LineCall; mf: LineCall; df: LineCall };
 
 type Slider = Pick<Tactic, "tempo" | "width" | "press" | "line">;
 
@@ -131,7 +142,55 @@ export const OPTIONS: { id: OptId; name: string; note: string }[] = [
 
 export const styleOf = (id: StyleId) => STYLES.find((s) => s.id === id) ?? STYLES[0];
 
-export const defaultTactic = (): Tactic => ({ style: "balanced", ...STYLES[0].ideal, opts: {} });
+export const defaultTactic = (): Tactic => ({ style: "balanced", ...STYLES[0].ideal, opts: {}, tackling: "normal", marking: "zonal", lines: { fw: "back", mf: "up", df: "hold" } });
+
+/** the three cards: the value, the words on it, and the picture that follows it */
+export const TACKLING_CALLS: { id: Tackling; name: string; art: string }[] = [
+  { id: "careful", name: "Careful", art: "/tactics/head-careful.png" },
+  { id: "normal", name: "Normal", art: "/tactics/head-normal.png" },
+  { id: "aggressive", name: "Aggressive", art: "/tactics/head-aggressive.png" },
+];
+
+export const MARKING_CALLS: { id: Marking; name: string; art: string }[] = [
+  { id: "zonal", name: "Zonal marking", art: "/tactics/player.png" },
+  { id: "man", name: "Man marking", art: "/tactics/duel.png" },
+];
+
+/** offside trap is the one engine option the reference layout gives a card of its own */
+export const OFFSIDE_CALLS: { id: "no" | "yes"; name: string; art: string }[] = [
+  { id: "no", name: "No", art: "/tactics/ref-flagdown.png" },
+  { id: "yes", name: "Yes", art: "/tactics/ref-flagup.png" },
+];
+
+export const LINE_ROWS: { key: keyof Lines; name: string; calls: { id: LineCall; label: string }[] }[] = [
+  {
+    key: "fw",
+    name: "Forwards",
+    calls: [
+      { id: "up", label: "Attack" },
+      { id: "back", label: "Drop into midfield" },
+      { id: "hold", label: "Hold position" },
+    ],
+  },
+  {
+    key: "mf",
+    name: "Midfielders",
+    calls: [
+      { id: "up", label: "Attack the midfield" },
+      { id: "back", label: "Defend the midfield" },
+      { id: "hold", label: "Hold position" },
+    ],
+  },
+  {
+    key: "df",
+    name: "Defenders",
+    calls: [
+      { id: "up", label: "Push up" },
+      { id: "back", label: "Drop deep" },
+      { id: "hold", label: "Hold position" },
+    ],
+  },
+];
 
 const key = (userId: string, clubId: string) => `gsm-tactic:${userId}:${clubId}`;
 

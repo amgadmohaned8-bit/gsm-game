@@ -1,0 +1,131 @@
+/* The tactics screen: the reference layout in the game navy.
+   Every rule is scoped under .tb so the generic names (.card, .val, .row) cannot
+   reach any other page of the game. */
+
+.tb{
+  --panel-a:#20304f; --panel-b:#16203a;
+  --line:rgba(150,182,235,.18); --line-2:rgba(150,182,235,.30);
+  --ink:#eaf0f8; --dim:#9fb0c9; --gold:#e7d6ab; --bar:#cfdcee; --black:#070b14;
+  min-height:100dvh; color:var(--ink);
+  font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  background:
+    radial-gradient(120% 70% at 50% -14%,rgba(88,124,188,.22),rgba(88,124,188,0) 62%),
+    radial-gradient(90% 60% at 50% 106%,rgba(52,80,138,.12),rgba(52,80,138,0) 70%),
+    linear-gradient(180deg,#0d1526,#080d18 46%,#04060c);
+  background-size:100% 100%; background-repeat:no-repeat;
+}
+.tb *{box-sizing:border-box}
+.tb .wrap{max-width:1040px;margin:0 auto;padding:8px 8px 18px;display:flex;flex-direction:column;gap:8px}
+
+/* next match */
+.tb .nm{position:relative;border-radius:12px;overflow:hidden;border:1px solid rgba(231,214,171,.26);
+  box-shadow:0 12px 30px rgba(2,5,12,.55);background:#0b1322}
+.tb .nm-bg{position:absolute;inset:0;background:url("/images/stadium-night.jpg") center 46%/cover no-repeat;
+  filter:saturate(.3) brightness(.4) hue-rotate(-6deg);transform:scale(1.08)}
+.tb .nm-bg::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(9,15,28,.5),rgba(9,15,28,.88) 58%,rgba(6,10,20,.96))}
+.tb .nm-top{position:relative;text-align:center;font-size:8px;letter-spacing:.22em;text-transform:uppercase;
+  color:rgba(234,240,248,.66);padding:4px 0 3px;border-bottom:1px solid rgba(231,214,171,.14)}
+.tb .nm-body{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;
+  gap:6px;padding:8px 10px 7px;max-width:440px;margin:0 auto}
+.tb .cl{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;text-align:center}
+.tb .cl img{width:32px;height:32px;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
+.tb .cl b{font-size:10.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tb .score{display:flex;align-items:center;gap:6px}
+.tb .score b{font-size:22px;font-weight:800;line-height:1}
+.tb .score em{font-style:normal;font-size:10px;font-weight:800;color:var(--gold)}
+.tb .nm-strip{position:relative;display:flex;align-items:center;gap:7px;padding:4px 10px;font-size:8.5px;
+  color:rgba(234,240,248,.78);border-top:1px solid rgba(231,214,171,.14)}
+.tb .nm-strip .fc{font-weight:800;letter-spacing:.08em;padding:1px 5px;border:1px solid rgba(231,214,171,.4);
+  color:var(--gold);border-radius:3px}
+.tb .nm-strip .sp{margin-left:auto;display:flex;align-items:center;gap:6px}
+.tb .nm-strip .tg{width:11px;height:11px;border:1px solid rgba(150,182,235,.32);border-radius:2px}
+.tb .kick{text-align:center;font-size:11px;color:var(--gold);padding:1px 0 0}
+
+/* cards */
+.tb .main{display:flex;flex-direction:column;gap:8px}
+.tb .col{display:flex;flex-direction:column;gap:8px}
+.tb .row{display:grid;gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.tb .card{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;
+  background:linear-gradient(180deg,rgba(32,48,79,.6),rgba(22,32,58,.88));
+  box-shadow:0 8px 20px rgba(2,5,12,.35),inset 0 1px 0 rgba(255,255,255,.04);
+  padding:8px 9px 9px;min-width:0;display:flex;flex-direction:column;margin:0}
+.tb .lbl{display:flex;align-items:center;justify-content:center;gap:5px;font-size:9px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--dim)}
+.tb .q{width:12px;height:12px;border:1px solid var(--line-2);border-radius:50%;display:inline-grid;place-items:center;
+  font-size:7px;color:var(--dim);flex:none}
+.tb .val{text-align:center;font-size:13.5px;font-weight:800;margin-top:2px}
+.tb .dots{display:flex;gap:4px;justify-content:center;margin-top:6px}
+.tb .dots button{width:3.5px;height:3.5px;padding:0;border:0;border-radius:50%;background:rgba(150,182,235,.3);
+  cursor:pointer}
+.tb .dots button.on{background:var(--gold);box-shadow:0 0 5px rgba(231,214,171,.55)}
+
+.tb .art{position:relative;margin-top:6px;background:none;border:0;padding:0;cursor:pointer}
+.tb .art img{display:block;width:100%;height:auto;filter:drop-shadow(0 14px 20px rgba(2,5,12,.55))}
+
+.tb .fig{position:relative;height:104px;margin-top:6px;display:flex;align-items:flex-end;justify-content:center}
+.tb .fig img{display:block;height:104px;width:auto;filter:drop-shadow(0 8px 12px rgba(2,5,12,.55))}
+.tb .fig.small{height:88px}
+.tb .fig.small img{height:88px}
+
+/* line tactics */
+.tb .lt-grid{display:grid;grid-template-columns:132px minmax(0,1fr);gap:9px;align-items:start;margin-top:5px}
+.tb .lt-pitch{position:relative;height:196px;border-radius:6px;overflow:hidden;box-shadow:0 10px 18px rgba(0,0,0,.45)}
+.tb .lt-pitch svg{display:block;width:100%;height:100%}
+.tb .plines{display:flex;flex-direction:column;justify-content:space-between;height:196px}
+.tb .pline{display:grid;grid-template-columns:20px minmax(0,1fr) 20px;align-items:center;gap:5px}
+.tb .arrowbtn{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:9px;color:#0b1220;
+  background:linear-gradient(180deg,#eef3fb,#b9cbe4);box-shadow:0 2px 5px rgba(0,0,0,.45);border:0;cursor:pointer}
+.tb .pline .mid{text-align:center;min-width:0}
+.tb .pline .mid u{display:block;text-decoration:none;font-size:7px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.tb .pline .mid b{display:block;font-size:11.5px;font-weight:800;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb .pline .mid .dots{margin-top:3px}
+.tb .pline .mid .dots button{width:3px;height:3px}
+
+/* sliders */
+.tb .sl{padding:7px 10px 9px}
+.tb .sl .val{font-size:12.5px;margin-top:1px}
+.tb .slrow{display:flex;align-items:center;gap:9px;margin-top:8px}
+.tb .rng{-webkit-appearance:none;appearance:none;flex:1;height:15px;margin:0;background:transparent;cursor:pointer}
+.tb .rng::-webkit-slider-runnable-track{height:3px;border-radius:2px;
+  background:linear-gradient(90deg,#9db6d6 0 var(--v,50%),rgba(207,220,238,.16) var(--v,50%) 100%)}
+.tb .rng::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;margin-top:-6px;border-radius:50%;
+  background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.55)}
+.tb .rng::-moz-range-track{height:3px;border-radius:2px;background:rgba(207,220,238,.16)}
+.tb .rng::-moz-range-progress{height:3px;border-radius:2px;background:linear-gradient(90deg,#9db6d6,var(--bar))}
+.tb .rng::-moz-range-thumb{width:15px;height:15px;border:0;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.55)}
+.tb .numbox{min-width:25px;padding:3px 0;text-align:center;border-radius:3px;background:var(--black);
+  border:1px solid rgba(150,182,235,.16);font-size:10px;font-weight:800;color:#fff}
+
+.tb .save{margin-top:2px;border:1px solid rgba(231,214,171,.5);border-radius:10px;padding:10px 14px;
+  font-size:12px;font-weight:800;letter-spacing:.04em;color:#0b1220;cursor:pointer;
+  background:linear-gradient(180deg,#f0e3c2,var(--gold));box-shadow:0 8px 18px rgba(2,5,12,.45)}
+.tb .save:disabled{opacity:.45;cursor:default;box-shadow:none}
+.tb .loading{min-height:60dvh;display:grid;place-items:center;gap:12px;text-align:center;color:var(--dim)}
+
+@media(min-width:680px){
+  .tb .wrap{gap:9px;padding:10px 12px 16px}
+  .tb .row{gap:9px}
+  .tb .cl img{width:42px;height:42px}
+  .tb .cl b{font-size:13px}
+  .tb .score b{font-size:28px}
+  .tb .val{font-size:15px}
+  .tb .fig{height:124px}
+  .tb .fig img{height:124px}
+  .tb .fig.small{height:104px}
+  .tb .fig.small img{height:104px}
+  .tb .lt-grid{grid-template-columns:130px minmax(0,1fr);gap:14px}
+  .tb .lt-pitch,.tb .plines{height:196px}
+  .tb .main{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:9px;align-items:start}
+  .tb .main .col{display:flex;flex-direction:column;gap:9px}
+}
+@media(max-height:470px) and (min-width:680px){
+  .tb .wrap{gap:7px;padding:7px 10px 10px}
+  .tb .fig{height:96px}
+  .tb .fig img{height:96px}
+  .tb .fig.small{height:80px}
+  .tb .fig.small img{height:80px}
+  .tb .lt-pitch,.tb .plines{height:158px}
+  .tb .score b{font-size:23px}
+}
