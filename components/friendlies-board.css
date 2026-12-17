@@ -486,7 +486,7 @@
   .fmb-versus img { flex: none; width: 22px; height: 22px; }
   /* a fixed box, not a minimum: a minimum lets the digits grow past it and sit on the crests */
   .fmb-versus b { width: 54px; min-width: 0; flex: none; justify-content: center; gap: 2px; font-size: 19px; white-space: nowrap; }
-  .fmb-versus b i { font-size: 0.7em; color: var(--chalk-2); }
+  .fmb-versus b i { align-self: center; font-size: 0.62em; color: var(--chalk-2); }
   .fmb-slot-who { max-width: 24%; }
 }
 
