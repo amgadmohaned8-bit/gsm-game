@@ -106,6 +106,26 @@ export function pairingsFor(
   leagueId = "premier-league"
 ): [string, string][] | null {
   const draw = drawCup(userId, season, leagueId);
+  /* One bracket for the whole league.
+
+     The draw is one list - the qualifying ties first, then the clubs that came in
+     direct - and every later round is paired from that list, never from the order the
+     rows happen to be stored in. The winners of a round are put in the draw's own
+     order and then meet across the bracket: the first of them with the last, the
+     second with the second to last. Two managers of one league who have the same
+     results therefore always meet the same clubs, whatever order their rows were
+     written in. */
+  const order = [...draw.qualifiers.flat(), ...draw.direct];
+  const rank = (club: string) => {
+    const i = order.indexOf(club);
+    return i < 0 ? order.length : i;
+  };
+  const across = (winners: string[]): [string, string][] => {
+    const list = [...winners].sort((a, b) => rank(a) - rank(b));
+    const ties: [string, string][] = [];
+    for (let k = 0; k < list.length / 2; k++) ties.push([list[k], list[list.length - 1 - k]]);
+    return ties;
+  };
 
   if (roundNo === 0) return draw.qualifiers;
 
@@ -116,17 +136,14 @@ export function pairingsFor(
   }
 
   if (roundNo === 1) {
+    const through = [...prev.map((m) => m.winner!)].sort((a, b) => rank(a) - rank(b));
     const ties: [string, string][] = [];
-    for (let k = 0; k < 4; k++) ties.push([draw.direct[k], prev[k].winner!]);
+    for (let k = 0; k < 4; k++) ties.push([draw.direct[k], through[k]]);
     for (let k = 0; k < 4; k++) ties.push([draw.direct[4 + 2 * k], draw.direct[5 + 2 * k]]);
     return ties;
   }
 
-  const ties: [string, string][] = [];
-  for (let k = 0; k < CUP_ROUNDS[roundNo].ties; k++) {
-    ties.push([prev[2 * k].winner!, prev[2 * k + 1].winner!]);
-  }
-  return ties;
+  return across(prev.map((m) => m.winner!));
 }
 
 /* ---------- playing a tie ---------- */
