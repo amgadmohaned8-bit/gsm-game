@@ -23,6 +23,7 @@ import type { SimContext } from "./strength.ts";
 import { nextSeason } from "./season.ts";
 import { calculateStandings, type Match } from "./table.ts";
 import { leagueSeasonOver } from "./leagueGate.ts";
+import { runShootout, shootingOrder, type Shooter } from "./shootout.ts";
 
 export const CONT_ROUNDS = [
   { no: 0, label: "Group stage · Matchday 1", ties: 8 },
@@ -206,6 +207,26 @@ export function simOptions(home: string, away: string, sim?: SimContext): SimOpt
   };
 }
 
+
+/** The men who take the penalties: the eleven that played, chosen taker first. Null when the tie
+    was played without squads, in which case the shoot-out has no names to give. */
+function shootersOf(home: string, away: string, options: SimOptions): { home: Shooter[]; away: Shooter[] } | null {
+  const squads = options.squads;
+  if (!squads) return null;
+  const of = (club: string, xi?: { ids: string[] }, pen?: string): Shooter[] | null => {
+    const squad = squads[club] ?? [];
+    if (!squad.length) return null;
+    const eleven = xi?.ids?.length ? xi.ids.map((id) => squad.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => !!p && p.position !== "GK") : [];
+    const list = eleven.length >= 5 ? eleven : squad.filter((p) => p.position !== "GK").sort((a, b) => b.rating - a.rating).slice(0, 11);
+    if (!list.length) return null;
+    return shootingOrder(list.map((p) => ({ id: p.id, name: p.name, rating: p.rating })), pen);
+  };
+  const h = of(home, options.homeXi, options.homePen);
+  const a = of(away, options.awayXi, options.awayPen);
+  if (!h || !a) return null;
+  return { home: h, away: a };
+}
+
 export function simulateContMatch(userId: string, season: string, compId: string, roundNo: number, home: string, away: string, options: SimOptions = {}): ContResult {
   const base = simulateFixture({ leagueKey: `${userId}:${compId}`, season, matchday: 200 + roundNo, homeClub: home, awayClub: away, ...options });
   // the Egyptian Super Cup's two rounds are numbered 0 and 1, so the group test has to skip it
@@ -215,18 +236,31 @@ export function simulateContMatch(userId: string, season: string, compId: string
     return { ...base, pens_home: null, pens_away: null, winner: base.home_score > base.away_score ? home : away };
   }
 
-  // level after 90 minutes: a shoot-out
+  // level after 90 minutes: a shoot-out, taken by the players who are on the pitch
   const random = rng(`${userId}|${season}|${compId}|${roundNo}|${home}|${away}|pens`);
-  const homeWins = random() < 0.5;
-  const high = 3 + Math.floor(random() * 3);
-  const low = Math.max(1, high - 1 - Math.floor(random() * 2));
-  const winner = homeWins ? home : away;
+  const shooters = shootersOf(home, away, options);
   const events = [...base.events];
-  const whistle = events.findIndex((e) => e.type === "whistle" && e.minute >= 90);
-  const shootout = { minute: 90, text: `Level after 90 minutes. ${nameOf(winner)} win ${high}-${low} on penalties.`, type: "whistle" as const };
-  if (whistle >= 0) events.splice(whistle, 0, shootout);
-  else events.push(shootout);
-  return { ...base, events, pens_home: homeWins ? high : low, pens_away: homeWins ? low : high, winner };
+  let pens_home: number;
+  let pens_away: number;
+  let winner: string;
+  if (shooters) {
+    const out = runShootout({ home: shooters.home, away: shooters.away, homeName: nameOf(home), awayName: nameOf(away), random });
+    pens_home = out.pensHome;
+    pens_away = out.pensAway;
+    winner = out.homeWins ? home : away;
+    for (const k of out.kicks) events.push({ minute: 90, type: "whistle" as const, text: k.text });
+    events.push({ minute: 90, type: "whistle" as const, text: out.finalText });
+  } else {
+    // no squads to take them from: the tie is decided without names rather than not at all
+    const homeWins = random() < 0.5;
+    const high = 3 + Math.floor(random() * 3);
+    const low = Math.max(1, high - 1 - Math.floor(random() * 2));
+    pens_home = homeWins ? high : low;
+    pens_away = homeWins ? low : high;
+    winner = homeWins ? home : away;
+    events.push({ minute: 90, type: "whistle" as const, text: `Level after 90 minutes. ${nameOf(winner)} win ${high}-${low} on penalties.` });
+  }
+  return { ...base, events, pens_home, pens_away, winner };
 }
 
 async function saveMatch(client: SupabaseClient, m: ContMatch, userId: string, playedAt: string, sim?: SimContext, fixed?: { home: number; away: number }) {
