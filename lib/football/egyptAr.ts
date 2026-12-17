@@ -14,7 +14,7 @@ export const egyptNamesAr: Record<string, string> = {
   "modern-sport": "مودرن سبورت",
   "al-ittihad": "الاتحاد",
   "arab-contractors": "المقاولون العرب",
-  petrojet: "بتروجت",
+  petrojet: "السويس بتروجت",
   canal: "القناة",
   "tala3-el-gaish": "طلائع الجيش",
   zed: "زد",

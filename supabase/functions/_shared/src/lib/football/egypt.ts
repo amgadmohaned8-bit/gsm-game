@@ -21,7 +21,7 @@ export const egyptClubs: EgyptClub[] = [
   { id: "modern-sport", name: "Modern Sport", city: "Cairo", stadium: "Al Salam Stadium", logo: "/club-logos/modern-sport.png", colors: ["#0b3d91", "#ffffff"] },
   { id: "al-ittihad", name: "Al Ittihad", city: "Alexandria", stadium: "Alexandria Stadium", logo: "/club-logos/al-ittihad.png", colors: ["#1a8a3c", "#ffffff"] },
   { id: "arab-contractors", name: "Arab Contractors", city: "Cairo", stadium: "Osman Ahmed Osman Stadium", logo: "/club-logos/arab-contractors.png", colors: ["#f5a300", "#1a1a1a"] },
-  { id: "petrojet", name: "Petrojet", city: "Suez", stadium: "Suez Stadium", logo: "/club-logos/petrojet.png", colors: ["#e4572e", "#14213d"] },
+  { id: "petrojet", name: "Suez Petrojet", city: "Suez", stadium: "Suez Stadium", logo: "/club-logos/petrojet.png", colors: ["#e4572e", "#14213d"] },
   { id: "canal", name: "Canal SC", city: "Ismailia", stadium: "Ismailia Stadium", logo: "/club-logos/canal.png", colors: ["#0077b6", "#ffffff"] },
   { id: "tala3-el-gaish", name: "Tala'ea El Gaish", city: "Cairo", stadium: "Gehaz El Reyada Stadium", logo: "/club-logos/tala3-el-gaish.png", colors: ["#556b2f", "#f0e6c8"] },
   { id: "zed", name: "ZED FC", city: "Cairo", stadium: "Cairo International Stadium", logo: "/club-logos/zed.png", colors: ["#6a0dad", "#ffffff"] },
