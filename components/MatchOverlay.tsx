@@ -433,6 +433,13 @@ export function Match({
   }, [homeClub, awayClub, playedXi]);
 
   // the moments of the match, from the saved data.events
+  // the kicks the engine actually played, in order, so the screen shows what happened
+  const realKicks = useMemo(() => {
+    const list = data.events.filter((e) => e.type === "kick" && e.team);
+    if (!list.length) return undefined;
+    return list.map((e, n) => ({ team: e.team as "home" | "away", scored: !!e.scored, save: !e.scored && pick([true, true, false], `${seedBase}|rk${n}`), taker: e.player ?? "" }));
+  }, [data.events, seedBase]);
+
   const moments = useMemo<Moment[]>(() => {
     const list: Moment[] = [];
     let extras = 0;
@@ -742,6 +749,7 @@ export function Match({
             <div className="msc-stage">
               {!done && stage === "shoot" && penalties && (
                 <Shootout
+                  kicks={realKicks}
                   homeClub={homeClub}
                   awayClub={awayClub}
                   homeTakers={takers(lineups.home)}

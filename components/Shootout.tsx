@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import PitchView from "@/components/PitchView";
+import PitchView, { type PitchPlayer, type PitchSide } from "@/components/PitchView";
 import { pick } from "@/lib/football/commentary";
 import { squads } from "@/lib/football/squads";
 import "./shootout.css";
@@ -26,6 +26,8 @@ type Props = {
       been sold */
   homeTakers?: string[];
   awayTakers?: string[];
+  /** the kicks the engine played, in order: when given, they are the shoot-out */
+  kicks?: Kick[];
   lines: {
     build: (team: string, seed: string) => string;
     goal: (team: string, h: number, a: number, mine: boolean | null, seed: string, who: string) => string;
@@ -71,8 +73,25 @@ export function buildKicks(a: Pick<Props, "homeClub" | "awayClub" | "seed" | "pe
   return out;
 }
 
+
+/** The eleven on the pitch for the shoot-out, by the names that played: without them the pitch
+    draws eleven bare shirts with nothing to tell them apart. */
+function side(color: string, names: string[] | undefined, tag: string): PitchSide {
+  const list = (names ?? []).filter(Boolean).slice(0, 11);
+  const players: PitchPlayer[] = list.length
+    ? list.map((name, i) => ({
+        id: `${tag}-${i}`,
+        name,
+        number: null,
+        role: (i === 0 ? "GK" : i < 5 ? "DF" : i < 8 ? "MF" : "FW") as PitchPlayer["role"],
+        rating: 0,
+      }))
+    : [];
+  return { color, formation: "4-3-3", players };
+}
+
 export default function Shootout(p: Props) {
-  const kicks = useMemo(() => buildKicks(p), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const kicks = useMemo(() => (p.kicks?.length ? p.kicks : buildKicks(p)), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [i, setI] = useState(0);
   const [phase, setPhase] = useState<"build" | "result">("build");
   const gap = (ms: number) => (p.fast ? Math.round(ms * 0.45) : ms);
@@ -124,8 +143,8 @@ export default function Shootout(p: Props) {
       </div>
       <p className="so-taker" key={i}>{k.taker}</p>
       <PitchView
-        homeColor={p.homeColor}
-        awayColor={p.awayColor}
+        home={side(p.homeColor, p.homeTakers, "home")}
+        away={side(p.awayColor, p.awayTakers, "away")}
         seed={p.seed}
         ev={{ id: 9000 + i, kind: k.scored ? "goal" : k.save ? "save" : "chance", team: k.team, stage: phase, pen: true }}
       />

@@ -214,7 +214,7 @@ export function simulateTie(
     pens_home = out.pensHome;
     pens_away = out.pensAway;
     winner = out.homeWins ? home : away;
-    for (const k of out.kicks) events.push({ minute: 90, type: "whistle" as const, text: k.text });
+    for (const k of out.kicks) events.push({ minute: 90, type: "kick" as const, team: k.side, player: k.taker, scored: k.scored, text: k.text });
     events.push({ minute: 90, type: "whistle" as const, text: out.finalText });
   } else {
     const homeWins = random() < 0.5;

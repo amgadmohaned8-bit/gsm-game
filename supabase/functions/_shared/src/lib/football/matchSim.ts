@@ -23,7 +23,7 @@ import { absenceOn, availableSquad, injuryBonus } from "./availability.ts";
 export type MatchEvent = {
   minute: number;
   text: string;
-  type: "goal" | "chance" | "save" | "whistle" | "foul" | "pen_miss" | "disallowed" | "sub" | "possession" | "pass" | "corner" | "offside" | "injury";
+  type: "goal" | "chance" | "save" | "whistle" | "foul" | "pen_miss" | "disallowed" | "sub" | "possession" | "pass" | "corner" | "offside" | "injury" | "kick";
   /** goals, chances: who attacks. fouls: the side that was fouled */
   team?: "home" | "away";
   /** a goal scored from the penalty spot */
@@ -32,6 +32,8 @@ export type MatchEvent = {
   card?: "yellow" | "red";
   /** pen_miss: true when the keeper saved it */
   saved?: boolean;
+  /** kick: a penalty in the shoot-out, and whether it went in */
+  scored?: boolean;
   /** a substitution: the man going off */
   out?: string;
   outId?: string;
