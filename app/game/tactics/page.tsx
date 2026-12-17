@@ -275,8 +275,7 @@ export default function TacticsPage() {
           <div className="nm-strip">
             {lineup && <span className="fc">{lineup.formation}</span>}
             <span>
-              {next?.comp ?? "League"}
-              {next ? ` · Matchday ${next.matchday} · ${whenLabel(next.when)}` : ""}
+              {next ? `${next.comp ? `${next.comp} · ` : ""}Matchday ${next.matchday} · ${whenLabel(next.when)}` : ""}
             </span>
           </div>
         </header>
