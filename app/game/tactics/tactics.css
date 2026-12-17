@@ -76,7 +76,7 @@
 .tc-line { fill: none; stroke: rgba(207, 220, 238, .3); stroke-width: .5; }
   .tc-zone { fill: rgba(231, 214, 171, .10); stroke: rgba(231, 214, 171, .45); stroke-width: .4; stroke-dasharray: 2 2; animation: tc-zone 2.4s ease-in-out infinite; }
 @keyframes tc-zone { 50% { fill: rgba(231, 214, 171, .18); } }
-.tc-arrow { fill: none; stroke: #cfdcee; stroke-width: 1; stroke-linecap: round; stroke-dasharray: 3 2.4; animation: tc-flow 1.2s linear infinite, tc-draw .8s var(--ease-out) both; }
+.tc-arrow { fill: none; stroke: #e7d6ab; stroke-width: 1; stroke-linecap: round; stroke-dasharray: 3 2.4; animation: tc-flow 1.2s linear infinite, tc-draw .8s var(--ease-out) both; }
 @keyframes tc-flow { to { stroke-dashoffset: -11; } }
 @keyframes tc-draw { from { opacity: 0; } to { opacity: 1; } }
 .tc-dot { transition: transform .6s var(--ease-out); }
