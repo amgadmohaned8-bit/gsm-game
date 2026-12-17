@@ -479,6 +479,14 @@
   .fmb-rail-hint { display: none; }
   .fmb-legend span { display: none; }
   .fmb-sheet { max-height: min(84svh, 640px); }
+  /* the score gets its own room: the crests keep clear of it, and the dash is a real
+     dash rather than a hairline between two digits that read as separate numbers */
+  .fmb-slot-body { gap: 8px; }
+  .fmb-versus { flex: none; gap: 9px; }
+  .fmb-versus img { flex: none; width: 22px; height: 22px; }
+  .fmb-versus b { min-width: 46px; justify-content: center; gap: 2px; font-size: 20px; }
+  .fmb-versus b i { font-size: 0.72em; color: var(--chalk-2); }
+  .fmb-slot-who { max-width: 24%; }
 }
 
 /* ---------- held sideways: five scoreboards, the rail underneath ---------- */
