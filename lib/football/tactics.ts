@@ -142,7 +142,7 @@ export const OPTIONS: { id: OptId; name: string; note: string }[] = [
 
 export const styleOf = (id: StyleId) => STYLES.find((s) => s.id === id) ?? STYLES[0];
 
-export const defaultTactic = (): Tactic => ({ style: "balanced", ...STYLES[0].ideal, opts: {}, tackling: "normal", marking: "zonal", lines: { fw: "back", mf: "up", df: "hold" } });
+export const defaultTactic = (): Tactic => ({ style: "balanced", ...STYLES[0].ideal, opts: {}, tackling: "normal", marking: "zonal", lines: { fw: "hold", mf: "hold", df: "hold" } });
 
 /** the three cards: the value, the words on it, and the picture that follows it */
 export const TACKLING_CALLS: { id: Tackling; name: string; art: string }[] = [
@@ -298,7 +298,7 @@ export function cardShape(t: Tactic | null): CardShape {
     out.scores *= 1.005;
     out.concedes *= 1.015;
   }
-  const lines: Lines = t.lines ?? { fw: "back", mf: "up", df: "hold" };
+  const lines: Lines = t.lines ?? { fw: "hold", mf: "hold", df: "hold" };
   // each line moves the match in its own way: the forwards weigh on your goals, the defence on
   // theirs, and the midfield on both
   const CALL: Record<keyof Lines, Record<LineCall, { s: number; c: number }>> = {

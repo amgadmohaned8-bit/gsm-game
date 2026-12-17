@@ -215,7 +215,7 @@ export default function TacticsPage() {
   const def = styleOf(tactic.style);
   const tackling = tactic.tackling ?? "normal";
   const marking = tactic.marking ?? "zonal";
-  const lines: Lines = tactic.lines ?? { fw: "back", mf: "up", df: "hold" };
+  const lines: Lines = tactic.lines ?? { fw: "hold", mf: "hold", df: "hold" };
   const offside = !!tactic.opts.offside;
 
   const formation = lineup?.formation;

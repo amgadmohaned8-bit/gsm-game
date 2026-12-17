@@ -78,4 +78,4 @@ console.log(row("midfield defend", { tackling: "normal", marking: "zonal", lines
 console.log(row("defence push up", { tackling: "normal", marking: "zonal", lines: { fw: "hold", mf: "hold", df: "up" } }));
 console.log(row("defence drop deep", { tackling: "normal", marking: "zonal", lines: { fw: "hold", mf: "hold", df: "back" } }));
 console.log("");
-console.log(row("saved default (back/up/hold)", defaultTactic()));
+console.log(row("saved default (all hold)", defaultTactic()));
