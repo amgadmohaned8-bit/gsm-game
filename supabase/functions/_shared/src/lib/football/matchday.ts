@@ -44,7 +44,12 @@ function runner(leagueKey: string, sim?: SimContext) {
     sim?.myClub === club && sim.style && base !== undefined ? base + matchup(sim.style, aiStyle(opp)) : base;
   const styles = (m: StoredMatch) =>
     sim?.style && sim.myClub && (m.home_club === sim.myClub || m.away_club === sim.myClub)
-      ? { homeStyle: m.home_club === sim.myClub ? sim.style : aiStyle(m.home_club), awayStyle: m.away_club === sim.myClub ? sim.style : aiStyle(m.away_club) }
+      ? {
+          homeStyle: m.home_club === sim.myClub ? sim.style : aiStyle(m.home_club),
+          awayStyle: m.away_club === sim.myClub ? sim.style : aiStyle(m.away_club),
+          ...(sim.cards && m.home_club === sim.myClub ? { homeCards: sim.cards } : {}),
+          ...(sim.cards && m.away_club === sim.myClub ? { awayCards: sim.cards } : {}),
+        }
       : {};
   return (match: StoredMatch, fixed?: { home: number; away: number; events?: MatchEvent[] }) => {
     const r = simulateFixture({

@@ -12,29 +12,6 @@ import { pushPref } from "../prefsSync.ts";
 
 export type Absence = { kind: "injury" | "ban"; from: number; to: number; label: string };
 
-/* ---------- bans the FIFA president issued ----------
-   A registration suspension means one thing: the player cannot be named in the
-   matchday squad while it runs. This registry is filled once per session from
-   supabase/053_president.sql (see components/PresidentBans.tsx) and read by
-   absenceOn, which is the one place the squad, the lineup and the match result
-   all ask who is available. */
-export type PresidentBan = { playerId: string; from: number; to: number; label: string };
-let presidentBans: PresidentBan[] = [];
-
-export function setPresidentBans(list: PresidentBan[]) {
-  // a row that cannot be read must not make every player's availability throw: it is
-  // dropped, and the rest of the registry still bans who it should
-  presidentBans = Array.isArray(list)
-    ? list
-        .filter((b): b is PresidentBan => !!b && typeof b.playerId === "string" && typeof b.from === "number" && typeof b.to === "number")
-        .map((b) => ({ ...b, label: typeof b.label === "string" && b.label.trim() ? b.label : "إيقاف قيد من الاتحاد" }))
-    : [];
-}
-
-export function presidentBanOn(playerId: string, matchday: number): PresidentBan | null {
-  return presidentBans.find((b) => b.playerId === playerId && matchday >= b.from && matchday <= b.to) ?? null;
-}
-
 const INJURY = 0.015;
 const BAN = 0; // bans now come from real cards (see recordCards)
 const SCALE = 2.5;
@@ -151,8 +128,6 @@ const warned = new Set<string>();
 
 export function absenceOn(key: string, season: string, playerId: string, matchday: number): Absence | null {
   try {
-    const ban = presidentBanOn(playerId, matchday);
-    if (ban) return { kind: "ban", from: matchday, to: matchday, label: ban.label };
     if (banDays(playerId, season).includes(matchday)) {
       const red = readCards().some((c) => c.id === playerId && c.season === season && c.kind === "red" && c.matchday + 1 === matchday);
       return { kind: "ban", from: matchday, to: matchday, label: red ? "Red card ban" : `Yellow card ban (${YELLOWS_FOR_BAN} yellows)` };

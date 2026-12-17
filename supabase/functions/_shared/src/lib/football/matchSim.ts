@@ -8,7 +8,7 @@
  * league owner).
  */
 
-import { GOAL_SHAPE, aiStyle, loggedStyle, type StyleId } from "./tactics.ts";
+import { GOAL_SHAPE, aiStyle, loggedStyle, type CardShape, type StyleId } from "./tactics.ts";
 import { allClubs as clubs } from "./leagueClubs.ts";
 import { egyptRatings } from "./egypt.ts";
 import { africaRatings } from "./africa.ts";
@@ -145,6 +145,9 @@ export type SimOptions = {
   /** how each side plays (only given for the manager's match): changes how many goals there are */
   homeStyle?: StyleId;
   awayStyle?: StyleId;
+  /** what the manager's cards do to his own match: goals for and against, and bookings */
+  homeCards?: CardShape;
+  awayCards?: CardShape;
   fixed?: { home: number; away: number };
   /** the manager's chosen penalty taker (player id), for his own club */
   homePen?: string;
@@ -270,8 +273,10 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
 
   const hs = key.homeStyle ? GOAL_SHAPE[key.homeStyle] : null;
   const as = key.awayStyle ? GOAL_SHAPE[key.awayStyle] : null;
-  const homeExpected = Math.max(0.4, Math.min(3.4, (1.35 + difference) * (hs?.scores ?? 1) * (as?.concedes ?? 1)));
-  const awayExpected = Math.max(0.3, Math.min(3.0, (1.15 - difference) * (as?.scores ?? 1) * (hs?.concedes ?? 1)));
+  const hc = key.homeCards;
+  const ac = key.awayCards;
+  const homeExpected = Math.max(0.4, Math.min(3.4, (1.35 + difference) * (hs?.scores ?? 1) * (as?.concedes ?? 1) * (hc?.scores ?? 1) * (ac?.concedes ?? 1)));
+  const awayExpected = Math.max(0.3, Math.min(3.0, (1.15 - difference) * (as?.scores ?? 1) * (hs?.concedes ?? 1) * (ac?.scores ?? 1) * (hc?.concedes ?? 1)));
 
   const rolledHome = goalsFrom(homeExpected, rng());
   const rolledAway = goalsFrom(awayExpected, rng());
@@ -299,12 +304,17 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
     return l[l.length - 1];
   };
   const incidents: MatchEvent[] = [];
+  // who the referee books follows how hard each side tackles
+  const hFouls = key.homeCards?.fouls ?? 1;
+  const aFouls = key.awayCards?.fouls ?? 1;
+  const homeShare = hFouls / (hFouls + aFouls);
+  const bookedSide = (roll: number): Side => (roll < homeShare ? "home" : "away");
   const adjust = { home: 0, away: 0 };
   const penalty = { home: false, away: false };
 
   // a friendly has no cards: nobody is booked or sent off
   for (const s of sides) {
-    if (!friendly && er() < 0.04) {
+    if (!friendly && er() < 0.04 * (s === "home" ? hFouls : aFouls)) {
       const minute = 20 + Math.floor(er() * 65);
       const p = someone(s);
       incidents.push({ minute, type: "foul", team: other(s), card: "red", player: p?.name, playerId: p?.id, text: `Red card! ${p?.name ?? "A player"} (${nameOfSide(s)}) is sent off.` });
@@ -313,17 +323,17 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
       if (er() < 0.35 * left) adjust[s] -= 1;
     }
   }
-  const yellows = friendly ? 0 : Math.floor(er() * 4);
+  const yellows = friendly ? 0 : Math.floor(er() * 4 * ((hFouls + aFouls) / 2));
   for (let i = 0; i < yellows; i++) {
-    const s: Side = er() < 0.5 ? "home" : "away";
+    const s: Side = bookedSide(er());
     const p = someone(s);
     incidents.push({ minute: 8 + Math.floor(er() * 80), type: "foul", team: other(s), card: "yellow", player: p?.name, playerId: p?.id, text: `Yellow card for ${p?.name ?? "a player"} (${nameOfSide(s)}).` });
   }
   // a match has more bookings than that: a few more from a stream of their own
   const yr = createRng(seedFromString([key.leagueKey, key.season, key.matchday, key.homeClub, key.awayClub, "yellows"].join("|")));
-  const more = friendly ? 0 : Math.floor(yr() * 3);
+  const more = friendly ? 0 : Math.floor(yr() * 3 * ((hFouls + aFouls) / 2));
   for (let i = 0; i < more; i++) {
-    const s: Side = yr() < 0.5 ? "home" : "away";
+    const s: Side = bookedSide(yr());
     const p = someone(s, yr());
     incidents.push({ minute: 8 + Math.floor(yr() * 80), type: "foul", team: other(s), card: "yellow", player: p?.name, playerId: p?.id, text: `Yellow card for ${p?.name ?? "a player"} (${nameOfSide(s)}).` });
   }

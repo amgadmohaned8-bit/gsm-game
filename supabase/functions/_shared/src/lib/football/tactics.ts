@@ -23,7 +23,18 @@ export type Tactic = {
   press: number;
   line: number;
   opts: Partial<Record<OptId, boolean>>;
+  /** the three cards the tactics screen shows. They are saved with the tactic, but no
+      engine reads them yet: the match still comes from style, the sliders and the options. */
+  tackling?: Tackling;
+  marking?: Marking;
+  lines?: Lines;
 };
+
+export type Tackling = "careful" | "normal" | "aggressive";
+export type Marking = "zonal" | "man";
+/** which way a line is sent: up the pitch, back toward your own goal, or held */
+export type LineCall = "up" | "back" | "hold";
+export type Lines = { fw: LineCall; mf: LineCall; df: LineCall };
 
 type Slider = Pick<Tactic, "tempo" | "width" | "press" | "line">;
 
@@ -132,7 +143,55 @@ export const OPTIONS: { id: OptId; name: string; note: string }[] = [
 
 export const styleOf = (id: StyleId) => STYLES.find((s) => s.id === id) ?? STYLES[0];
 
-export const defaultTactic = (): Tactic => ({ style: "balanced", ...STYLES[0].ideal, opts: {} });
+export const defaultTactic = (): Tactic => ({ style: "balanced", ...STYLES[0].ideal, opts: {}, tackling: "normal", marking: "zonal", lines: { fw: "hold", mf: "hold", df: "hold" } });
+
+/** the three cards: the value, the words on it, and the picture that follows it */
+export const TACKLING_CALLS: { id: Tackling; name: string; art: string }[] = [
+  { id: "careful", name: "Careful", art: "/tactics/head-careful.png" },
+  { id: "normal", name: "Normal", art: "/tactics/head-normal.png" },
+  { id: "aggressive", name: "Aggressive", art: "/tactics/head-aggressive.png" },
+];
+
+export const MARKING_CALLS: { id: Marking; name: string; art: string }[] = [
+  { id: "zonal", name: "Zonal marking", art: "/tactics/player.png" },
+  { id: "man", name: "Man marking", art: "/tactics/duel.png" },
+];
+
+/** offside trap is the one engine option the reference layout gives a card of its own */
+export const OFFSIDE_CALLS: { id: "no" | "yes"; name: string; art: string }[] = [
+  { id: "no", name: "No", art: "/tactics/ref-flagdown.png" },
+  { id: "yes", name: "Yes", art: "/tactics/ref-flagup.png" },
+];
+
+export const LINE_ROWS: { key: keyof Lines; name: string; calls: { id: LineCall; label: string }[] }[] = [
+  {
+    key: "fw",
+    name: "Forwards",
+    calls: [
+      { id: "up", label: "Attack" },
+      { id: "back", label: "Drop into midfield" },
+      { id: "hold", label: "Hold position" },
+    ],
+  },
+  {
+    key: "mf",
+    name: "Midfielders",
+    calls: [
+      { id: "up", label: "Attack the midfield" },
+      { id: "back", label: "Defend the midfield" },
+      { id: "hold", label: "Hold position" },
+    ],
+  },
+  {
+    key: "df",
+    name: "Defenders",
+    calls: [
+      { id: "up", label: "Push up" },
+      { id: "back", label: "Drop deep" },
+      { id: "hold", label: "Hold position" },
+    ],
+  },
+];
 
 const key = (userId: string, clubId: string) => `gsm-tactic:${userId}:${clubId}`;
 
@@ -217,6 +276,45 @@ export const GOAL_SHAPE: Record<StyleId, { scores: number; concedes: number }> =
   bus: { scores: 0.78, concedes: 0.78 },
 };
 
+/** What the three cards do to a match: multipliers on the goals each side expects, and on how
+    often the referee is involved. Holding every line is the neutral setting, so a tactic saved
+    before these cards existed plays exactly as it did. */
+export type CardShape = { scores: number; concedes: number; fouls: number };
+
+export function cardShape(t: Tactic | null): CardShape {
+  const out: CardShape = { scores: 1, concedes: 1, fouls: 1 };
+  if (!t) return out;
+  const tack = t.tackling ?? "normal";
+  if (tack === "careful") {
+    out.scores *= 0.985;
+    out.concedes *= 0.975;
+    out.fouls *= 0.8;
+  } else if (tack === "aggressive") {
+    out.scores *= 1.03;
+    out.concedes *= 1.035;
+    out.fouls *= 1.35;
+  }
+  // man marking steps out to meet the opponent: a little more of the ball won, a little more space left
+  if ((t.marking ?? "zonal") === "man") {
+    out.scores *= 1.005;
+    out.concedes *= 1.015;
+  }
+  const lines: Lines = t.lines ?? { fw: "hold", mf: "hold", df: "hold" };
+  // each line moves the match in its own way: the forwards weigh on your goals, the defence on
+  // theirs, and the midfield on both
+  const CALL: Record<keyof Lines, Record<LineCall, { s: number; c: number }>> = {
+    fw: { up: { s: 1.045, c: 1.02 }, back: { s: 0.955, c: 0.985 }, hold: { s: 1, c: 1 } },
+    mf: { up: { s: 1.02, c: 1.03 }, back: { s: 0.975, c: 0.965 }, hold: { s: 1, c: 1 } },
+    df: { up: { s: 1.01, c: 1.045 }, back: { s: 0.985, c: 0.955 }, hold: { s: 1, c: 1 } },
+  };
+  for (const k of ["fw", "mf", "df"] as const) {
+    const m = CALL[k][lines[k]];
+    out.scores *= m.s;
+    out.concedes *= m.c;
+  }
+  return out;
+}
+
 /** Rating points from the style, the sliders and the instructions. */
 export function tacticBonus(t: Tactic | null, eleven: Player[], formation?: FormationName): number {
   if (!t) return 0;
@@ -229,7 +327,10 @@ export function tacticBonus(t: Tactic | null, eleven: Player[], formation?: Form
   const opts = (Object.entries(t.opts) as [OptId, boolean][])
     .filter(([, on]) => on)
     .reduce((sum, [id]) => sum + (syn.includes(id) ? 0.3 : -0.1), 0);
-  const total = (fitPart + coh + opts) * 3.5 + shape;
+  // the cards are worth a little on their own, so the effect number on screen moves with them
+  const cards = cardShape(t);
+  const cardPart = (cards.scores + cards.concedes - 2) * 2;
+  const total = (fitPart + coh + opts) * 3.5 + shape + cardPart;
   return Math.max(-MAX_TACTIC, Math.min(MAX_TACTIC, Math.round(total * 10) / 10));
 }
 
