@@ -9,7 +9,8 @@ import { loadFeed, type Feed, type Post, type Slide, type Story } from "@/lib/fo
 import type { Tone } from "@/lib/football/press";
 import {
   activityFor, addComment, ago, deleteComment, deletePost, emptySocial, loadSocial, setLike, MAX_COMMENT,
-  type RComment, type RPost, type Social,
+  loadReactions, setPostLike, addPostComment,
+  type RComment, type RPost, type RReaction, type PostReactions, type Social,
 } from "@/lib/football/socialPosts";
 import SocialArt from "@/components/SocialArt";
 import SocialComposer from "@/components/SocialComposer";
@@ -121,26 +122,44 @@ async function shareLine(text: string, onNote: (m: string) => void) {
   onNote("Copied to the clipboard.");
 }
 
-function PostCard({ post, mine, update, meName, onNote }: { post: Post; mine: Mine; update: (m: Mine) => void; meName: string; onNote: (t: string) => void }) {
+function PostCard({
+  post, mine, update, meName, me, react, onLike, onComment, onNote,
+}: {
+  post: Post;
+  mine: Mine;
+  update: (m: Mine) => void;
+  meName: string;
+  me: string;
+  react?: PostReactions;
+  onLike: (key: string, on: boolean) => void;
+  onComment: (key: string, body: string) => void;
+  onNote: (t: string) => void;
+}) {
   const [idx, setIdx] = useState(0);
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const rail = useRef<HTMLDivElement>(null);
-  const liked = mine.liked.includes(post.id);
+  /* once the database answers, the like and the comments are the shared ones: every manager
+     who can see me sees the same count and the same replies */
+  const liked = react ? react.liked : mine.liked.includes(post.id);
   const saved = mine.saved.includes(post.id);
-  const extra = mine.comments[post.id] ?? [];
+  const extra = react
+    ? react.comments.map((c) => ({ who: c.name, text: c.body, me: c.uid === me }))
+    : (mine.comments[post.id] ?? []).map((t) => ({ who: meName, text: t, me: true }));
   const toggle = (key: "liked" | "saved") => {
+    if (key === "liked" && react) return onLike(post.id, !react.liked);
     const list = mine[key];
     update({ ...mine, [key]: list.includes(post.id) ? list.filter((x) => x !== post.id) : [...list, post.id] });
   };
   const add = () => {
     const t = text.trim();
     if (!t) return;
-    update({ ...mine, comments: { ...mine.comments, [post.id]: [...extra, t.slice(0, 160)] } });
+    if (react) onComment(post.id, t.slice(0, 160));
+    else update({ ...mine, comments: { ...mine.comments, [post.id]: [...(mine.comments[post.id] ?? []), t.slice(0, 160)] } });
     setText("");
     setOpen(true);
   };
-  const all = [...post.comments, ...extra.map((t) => ({ who: meName, text: t, me: true }))];
+  const all = [...post.comments, ...extra];
   const inputRef = useRef<HTMLInputElement>(null);
   const reply = (who: string) => { setText(`@${who} `); setOpen(true); inputRef.current?.focus(); };
   const share = () => void shareLine(`${post.handle}: ${post.caption}`, onNote);
@@ -180,7 +199,7 @@ function PostCard({ post, mine, update, meName, onNote }: { post: Post; mine: Mi
         <button type="button" className={`sc-save ${saved ? "is-liked" : ""}`} aria-pressed={saved} aria-label="Save" onClick={() => toggle("saved")}><Mark on={saved} /></button>
       </div>
 
-      {!post.hideLikes && <p className="sc-likes">{(post.likes + (liked ? 1 : 0)).toLocaleString("en")} likes</p>}
+      {!post.hideLikes && <p className="sc-likes">{(post.likes + (react ? react.likes : liked ? 1 : 0)).toLocaleString("en")} likes</p>}
       <p className="sc-caption" dir="auto"><b>{post.handle}</b> {post.caption}</p>
       {post.captionEn && <p className="sc-caption-en" dir="ltr">{post.captionEn}</p>}
       {all.length > 2 && !open && <button type="button" className="sc-more" onClick={() => setOpen(true)}>View all {all.length} comments</button>}
@@ -308,6 +327,7 @@ export default function SocialPage() {
   const [error, setError] = useState("");
   const [filter, setFilter] = useState<string | null>(null);
   const [mine, setMine] = useState<Mine>({ liked: [], saved: [], comments: {} });
+  const [react, setReact] = useState<Record<string, PostReactions>>({});
   const [seen, setSeen] = useState<string[]>([]);
   const [seenStories, setSeenStories] = useState<string[]>([]);
   const [compose, setCompose] = useState<null | "post" | "story">(null);
@@ -318,7 +338,10 @@ export default function SocialPage() {
 
   const refresh = useCallback(async () => {
     const { data } = await supabase.auth.getUser();
-    if (data.user) setSoc(await loadSocial(supabase, data.user.id));
+    if (data.user) {
+      setSoc(await loadSocial(supabase, data.user.id));
+      setReact(await loadReactions(supabase, data.user.id));
+    }
   }, []);
 
   useEffect(() => {
@@ -366,13 +389,15 @@ export default function SocialPage() {
             }
           }
         } catch { /* no tifos yet is not an error */ }
-        const [f, sc] = await Promise.all([
+        const [f, sc, rc] = await Promise.all([
           loadFeed(supabase, data.user.id, { club: c.selected_club, league, season, name: c.manager_name ?? "Manager", roomId: c.room_id ?? null, tifos }),
           loadSocial(supabase, data.user.id),
+          loadReactions(supabase, data.user.id),
         ]);
         if (off) return;
         setFeed(f);
         setSoc(sc);
+        setReact(rc);
       } catch {
         if (!off) setError("Could not load the feed. Check your connection and try again.");
       }
@@ -384,6 +409,24 @@ export default function SocialPage() {
 
   const save = (m: Mine) => { setMine(m); writeMine(m); };
   const flash = (t: string) => { setToast(t); window.setTimeout(() => setToast(""), 2600); };
+
+  /* a like or a comment on a generated post goes to the database, like the real posts do,
+     so the next manager to open the feed reads it */
+  const reactTo = async (key: string, on: boolean) => {
+    setReact((m) => {
+      const cur = m[key] ?? { likes: 0, liked: false, comments: [] };
+      return { ...m, [key]: { ...cur, liked: on, likes: Math.max(0, cur.likes + (on ? 1 : -1)) } };
+    });
+    try { await setPostLike(supabase, uid, key, on); } catch { await refresh(); }
+  };
+  const commentOn = async (key: string, body: string) => {
+    setReact((m) => {
+      const cur = m[key] ?? { likes: 0, liked: false, comments: [] };
+      const row: RReaction = { id: `tmp-${Date.now()}`, post: key, uid, name: shortName, parent: null, replyTo: null, body, at: Date.now() };
+      return { ...m, [key]: { ...cur, comments: [...cur.comments, row] } };
+    });
+    try { await addPostComment(supabase, { userId: uid, name: shortName, post: key, body }); } catch { await refresh(); }
+  };
 
   const myStories = useMemo(() => soc.stories.filter((p) => p.uid === uid), [soc.stories, uid]);
   const groups = useMemo(() => {
@@ -524,7 +567,20 @@ export default function SocialPage() {
               {generated.length === 0 && real.length === 0 ? (
                 <div className="sc-state">Nothing posted here yet. Share your first post, or play a match and face the press.</div>
               ) : (
-                generated.map((p) => <PostCard key={p.id} post={p} mine={mine} update={save} meName={shortName} onNote={flash} />)
+                generated.map((p) => (
+                  <PostCard
+                    key={p.id}
+                    post={p}
+                    mine={mine}
+                    update={save}
+                    meName={shortName}
+                    me={uid}
+                    react={react[p.id]}
+                    onLike={reactTo}
+                    onComment={commentOn}
+                    onNote={flash}
+                  />
+                ))
               )}
             </div>
           </>
