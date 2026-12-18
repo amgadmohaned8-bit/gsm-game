@@ -11,6 +11,7 @@ import { FRIENDLIES_PER_ROUND, loadFriendlies, sendFriendNotice, type Friendly }
 import { myRoom } from "@/lib/football/rooms";
 import { friendlyOnServer, ownPrefs } from "@/lib/football/serverPlay";
 import { currentLineup, loadSim, withTimeout } from "@/lib/football/strength";
+import { useTransfers } from "@/lib/football/useTransfers";
 import { pushPrefNow } from "@/lib/prefsSync";
 import { squadOf, teamRating } from "@/lib/football/squads";
 import { aiStyle, matchup } from "@/lib/football/tactics";
@@ -25,8 +26,9 @@ type Played = { home: string; away: string; result: SimulationResult; income: nu
 
 const tierLabel = (id: string) => (getTier(id) === "elite" ? "Big club" : getTier(id) === "mid" ? "Mid-table" : "Smaller club");
 
-/** a club's squad rating, or 0 when the squad is not there (a cup side, an empty slot) */
-function ratingOf(clubId: string): number {
+/** the club's squad rating from the squad list the game ships with: only a fallback, because a
+    club's squad today is not the squad it started with */
+function baseRatingOf(clubId: string): number {
   try {
     return teamRating(squadOf(clubId));
   } catch {
@@ -36,6 +38,10 @@ function ratingOf(clubId: string): number {
 
 export default function FriendliesPage() {
   const router = useRouter();
+  /* The same career state the squad page, the dashboard and the tactics board read: every club's
+     squad as it is today, with his transfers and the training already applied. The page used to
+     read the club's shipped squad list for both sides, which is the rating the club had on day one. */
+  const { ctx, loading: ctxLoading } = useTransfers();
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState("");
   const [myClub, setMyClub] = useState("");
@@ -108,34 +114,6 @@ export default function FriendliesPage() {
       setSeason(s);
       setSlot(open.length ? Math.min(...open) : list.length === 0 ? 1 : null);
       setOpponents(ids.length ? ids : fallback);
-      // the strength he really fields: his squad as it is today, his eleven and his tactic
-      const openSlot = open.length ? Math.min(...open) : list.length === 0 ? 1 : null;
-      try {
-        /* The squad is read as of the manager's next league matchday, not as of the
-           friendly slot. loadSim applies training up to the matchday it is given, so
-           handing it the slot made the same squad rate 77 while slot 5 was open and 80
-           once the slots were filled: a strength that moved on its own. */
-        const strengthDay = nextDay ?? openSlot ?? 1;
-        const sim = await withTimeout(
-          loadSim(supabase, { userId: user.id, clubId: contract.selected_club, roomId: contract.room_id ?? null, season: s, matchday: strengthDay, leagueId, friendly: true }),
-          8000
-        );
-        const live = sim.squads?.[contract.selected_club] ?? squadOf(contract.selected_club);
-        // Use the same XI and tactical contribution as the match engine.
-        const lu = currentLineup(user.id, contract.selected_club, live, { key: contract.room_id ?? user.id, season: s, matchday: strengthDay, noAbsence: true });
-        /* The squad's own strength, the number the rest of the game shows him.
-
-           It used to be getRating(club) plus the room's stored strength: a club rating out of
-           100 (zed 74) plus a bonus on another scale entirely (29.9), which read as 104. Two
-           different scales added together is not a strength. */
-        const strength = Math.round(teamRating(live));
-        if (!cancelled) {
-          setMyStrength(strength);
-          setMyXi(lu.formation);
-        }
-      } catch {
-        /* the base squad rating is shown */
-      }
       await refresh(user.id, s, leagueId, contract.selected_club);
     })()
       // a load that throws must still leave the loading screen: a page that stays on
@@ -236,7 +214,18 @@ export default function FriendliesPage() {
     }
   }
 
-  if (loading) {
+  /* his own number, read the way the squad page reads it: his saved eleven and formation on the
+     squad he has today, not the club's day-one squad */
+  useEffect(() => {
+    if (!ctx) return;
+    const squad = ctx.state.squads[ctx.clubId] ?? [];
+    if (!squad.length) return;
+    const lu = currentLineup(ctx.userId, ctx.clubId, squad, { key: ctx.roomId ?? ctx.userId, season: ctx.season, matchday: ctx.matchday ?? 1, noAbsence: true });
+    setMyStrength(teamRating(lu.starters.length ? lu.starters : squad, lu.formation));
+    setMyXi(lu.formation);
+  }, [ctx]);
+
+  if (loading || ctxLoading || !ctx) {
     return (
       <main className="fx-loading">
         <GsmMark size={60} />
@@ -244,6 +233,12 @@ export default function FriendliesPage() {
       </main>
     );
   }
+
+  const liveSquads = ctx?.state.squads;
+  const ratingOf = (clubId: string) => {
+    const squad = liveSquads?.[clubId];
+    return squad && squad.length ? teamRating(squad) : baseRatingOf(clubId);
+  };
 
   const name = (id: string) => clubs.find((c) => c.id === id)?.name ?? id;
   const logo = (id: string) => clubs.find((c) => c.id === id)?.logo;
