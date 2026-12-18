@@ -13,7 +13,7 @@ import {
 import { loadTransferState } from "@/lib/football/transfers";
 import { loadFederationNet } from "@/lib/football/fifa";
 import { loadCarriedPrizeMoney } from "@/lib/football/prizes";
-import { loadSlots, totalIncome as sponsorIncomePerWin } from "@/lib/sponsors";
+import { loadSlots, dealsSince, totalIncome as sponsorIncomePerWin } from "@/lib/sponsors";
 import { currentMatchday } from "@/lib/football/useTransfers";
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
@@ -65,6 +65,7 @@ export default function FinancesPage() {
   const [fedNet, setFedNet] = useState(0);
   const [prizesCarried, setPrizesCarried] = useState(0);
   const [sponsorPerWin, setSponsorPerWin] = useState(0);
+  const [sponsorSince, setSponsorSince] = useState("");
   const [error, setError] = useState("");
   const [barsReady, setBarsReady] = useState(false);
 
@@ -100,7 +101,7 @@ export default function FinancesPage() {
 
         const { data: matchData, error: matchesError } = await supabase
           .from("league_matches")
-          .select("home_club, away_club, home_score, away_score, status, matchday")
+          .select("home_club, away_club, home_score, away_score, status, matchday, played_at")
           .eq("user_id", user.id)
           .eq("league_id", contract.selected_league)
           .eq("season", season);
@@ -122,8 +123,10 @@ export default function FinancesPage() {
           );
           // prize money from the seasons before this one sits in the treasury
           setPrizesCarried(await loadCarriedPrizeMoney(supabase, user.id, contract.selected_club, season));
-          // the four stands' sponsor deals pay their rates for every win
-          setSponsorPerWin(sponsorIncomePerWin(await loadSlots(supabase, user.id, contract.selected_club, season)));
+          // the four stands' sponsor deals pay their rates for every win from the day they were made
+          const deals = await loadSlots(supabase, user.id, contract.selected_club, season);
+          setSponsorPerWin(sponsorIncomePerWin(deals));
+          setSponsorSince(dealsSince(deals));
         }
       } catch (err) {
         console.error("Finances loading error:", err);
@@ -152,9 +155,9 @@ export default function FinancesPage() {
   const finance = useMemo(
     () =>
       manager
-        ? buildFinance(manager.selected_club, matches, net * 1_000_000, fedNet, prizesCarried, sponsorPerWin)
+        ? buildFinance(manager.selected_club, matches, net * 1_000_000, fedNet, prizesCarried, sponsorPerWin, sponsorSince)
         : null,
-    [manager, matches, net, fedNet, prizesCarried, sponsorPerWin]
+    [manager, matches, net, fedNet, prizesCarried, sponsorPerWin, sponsorSince]
   );
 
   const animatedBalance = useCountUp(finance?.balance ?? 0);
@@ -183,8 +186,7 @@ export default function FinancesPage() {
 
   const incomeRows = [
     { label: "TV rights", value: finance.incomeByType.tv },
-    { label: "Sponsors", value: finance.incomeByType.sponsors },
-    ...(finance.incomeByType.deals > 0 || sponsorPerWin > 0
+    ...(sponsorPerWin > 0
       ? [{ label: "Sponsor deals (per win)", value: finance.incomeByType.deals }]
       : []),
     { label: "Matchday tickets", value: finance.incomeByType.gate },
