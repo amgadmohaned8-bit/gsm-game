@@ -2,13 +2,13 @@ import { createHash, randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import sharp from "sharp";
 import { allClubs, clubsOfLeague, hasClubs } from "@/lib/football/leagueClubs";
-import { isStadiumSection, MAX_TIFO_UPLOAD, type StadiumClub, type StadiumSection, type TifoImage, type StadiumTifos } from "@/lib/stadiumTifo";
+import { isStadiumSection, isTifoStyle, MAX_TIFO_UPLOAD, type StadiumClub, type StadiumSection, type TifoImage, type TifoStyle, type StadiumTifos } from "@/lib/stadiumTifo";
 
 // Node is the default runtime for a route handler; declaring it clashes with cacheComponents.
 const BUCKET = "stadium-tifos";
 const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 type Scope = { user: string; league: string; club: StadiumClub; room: string | null; key: string };
-type Row = { section: StadiumSection; object_path: string; version: string; updated_at: string };
+type Row = { section: StadiumSection; object_path: string; version: string; updated_at: string; style?: string | null };
 class Issue extends Error { constructor(public status: number, message: string) { super(message); } }
 const json = (data: object, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "private, no-store", Vary: "Authorization", "X-Content-Type-Options": "nosniff" } });
 const hex = (x: unknown): x is string => typeof x === "string" && /^#[a-f\d]{6}$/i.test(x);
@@ -74,7 +74,7 @@ async function imageBody(request: Request): Promise<Buffer> {
 
 async function sign(db: SupabaseClient, row: Row): Promise<TifoImage> {
   const signed = await db.storage.from(BUCKET).createSignedUrl(row.object_path, 600);
-  return { section: row.section, version: row.version, imageUrl: signed.data?.signedUrl ?? null, updatedAt: row.updated_at };
+  return { section: row.section, version: row.version, imageUrl: signed.data?.signedUrl ?? null, updatedAt: row.updated_at, style: row.style === "cutout" ? "cutout" : "cloth" };
 }
 const COMPETITIVE_TABLES = { league: "league_matches", cup: "cup_matches", euro: "euro_matches", continental: "continental_matches", shared: "caf_ties" } as const;
 async function matchArtwork(request: Request, db: SupabaseClient, scope: Scope) {
@@ -97,7 +97,7 @@ async function matchArtwork(request: Request, db: SupabaseClient, scope: Scope) 
     const {data:roomFixture}=await db.from("room_fixtures").select("home_club").eq("room_id",scope.room).eq("season",row.season).eq("matchday",row.matchday).eq("home_club",row.home_club).eq("away_club",row.away_club).maybeSingle();
     roomOpponent=!!roomFixture;
   }
-  let read=db.from("stadium_tifos").select("club_id,section,object_path,version,updated_at").eq("league_id",scope.league).in("club_id",roomOpponent?[scope.club.id,opponent]:[scope.club.id]);
+  let read=db.from("stadium_tifos").select("*").eq("league_id",scope.league).in("club_id",roomOpponent?[scope.club.id,opponent]:[scope.club.id]);
   read=scope.room ? read.eq("room_id",scope.room) : read.is("room_id",null).eq("owner_user_id",scope.user);
   const r=await read;
   if(r.error)throw new Issue(503,"Couldn't load match artwork.");
@@ -106,12 +106,12 @@ async function matchArtwork(request: Request, db: SupabaseClient, scope: Scope) 
   return json({ mine, away });
 }
 
-async function run(request: Request, action: "read" | "set" | "remove") {
+async function run(request: Request, action: "read" | "set" | "remove" | "style") {
   try {
     const { db, scope } = await authorize(request);
     if (action === "read") {
       if (new URL(request.url).searchParams.has("fixture")) return await matchArtwork(request,db,scope);
-      let query = db.from("stadium_tifos").select("section,object_path,version,updated_at").eq("league_id", scope.league).eq("club_id", scope.club.id);
+      let query = db.from("stadium_tifos").select("*").eq("league_id", scope.league).eq("club_id", scope.club.id);
       query = scope.room ? query.eq("room_id", scope.room) : query.is("room_id", null).eq("owner_user_id", scope.user);
       const { data, error } = await query;
       if (error) throw new Issue(503, "Couldn't load the saved tifos. Try again.");
@@ -124,6 +124,19 @@ async function run(request: Request, action: "read" | "set" | "remove") {
     const version = url.searchParams.get("version");
     if (!isStadiumSection(section) || (version !== null && !UUID.test(version)) || (action === "remove" && !version)) throw new Issue(400, "Pick a stand and refresh its tifo before making a change.");
     if (request.headers.get("x-stadium-scope") !== scope.key) throw new Issue(409, "Your active career changed. Refresh Stadium Display before editing.");
+    if (action === "style") {
+      const style = url.searchParams.get("style");
+      if (!isTifoStyle(style)) throw new Issue(400, "Pick cloth or cut-out for this stand.");
+      // authorize() has already proved this club is the caller's in this career; the service role
+      // writes only the row that belongs to it, and the version keeps two tabs from fighting.
+      let update = db.from("stadium_tifos").update({ style, updated_at: new Date().toISOString(), updated_by: scope.user })
+        .eq("league_id", scope.league).eq("club_id", scope.club.id).eq("section", section).eq("version", version);
+      update = scope.room ? update.eq("room_id", scope.room) : update.is("room_id", null).eq("owner_user_id", scope.user);
+      const saved = await update.select("*").maybeSingle();
+      if (saved.error) throw new Issue(503, "Couldn't save the style. Try again.");
+      if (!saved.data) throw new Issue(409, "This stand changed. Refresh before choosing its style.");
+      return json({ tifo: await sign(db, saved.data as Row) });
+    }
     let path: string | null = null;
     let hash: string | null = null;
     if (action === "set") {
@@ -155,3 +168,4 @@ async function run(request: Request, action: "read" | "set" | "remove") {
 export const GET = (request: Request) => run(request, "read");
 export const PUT = (request: Request) => run(request, "set");
 export const DELETE = (request: Request) => run(request, "remove");
+export const PATCH = (request: Request) => run(request, "style");
