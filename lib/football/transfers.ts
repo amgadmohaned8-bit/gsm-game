@@ -85,6 +85,9 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 
 /* ---------- squads after the deals ---------- */
 
+/** rows a single read of the league's training log asks for: the server's own cap on one response */
+const LEAGUE_LOG_PAGE = 1000;
+
 export type Squads = Record<string, Player[]>;
 
 export type SquadOpts = {
@@ -415,7 +418,27 @@ export async function loadTransferState(
   // requests instead of five in a row, which is most of the wait on a cold open
   const [friendlyRows, trainingRows, renewalRows, analystRows, awardRows] = await Promise.all([
     (async () => { try { return await loadFriendlies(client, userId, undefined, { leagueId }); } catch { return []; } })(),
-    (async () => { try { return (await client.from("training_sessions").select("season, matchday, player_id, gain, created_at, league_id").eq("user_id", userId)).data; } catch { return null; } })(),
+    // his own log is read the same way: one response carries at most a thousand rows, and a
+    // manager who has trained for long enough passes that, which would quietly drop the oldest
+    // sessions and take the rating back down for the players they belong to
+    (async () => {
+      try {
+        const rows: (TrainingRow & { league_id?: string | null })[] = [];
+        for (let from = 0; ; from += LEAGUE_LOG_PAGE) {
+          const { data } = await client
+            .from("training_sessions")
+            .select("season, matchday, player_id, gain, created_at, league_id")
+            .eq("user_id", userId)
+            .order("created_at", { ascending: true })
+            .order("player_id", { ascending: true })
+            .range(from, from + LEAGUE_LOG_PAGE - 1);
+          const page = (data ?? []) as (TrainingRow & { league_id?: string | null })[];
+          rows.push(...page);
+          if (page.length < LEAGUE_LOG_PAGE) break;
+        }
+        return rows;
+      } catch { return null; }
+    })(),
     (async () => { try { return (await client.from("contract_renewals").select("club_id, player_id, season, end_year, wage, fee").eq("user_id", userId).order("created_at", { ascending: true })).data; } catch { return null; } })(),
     (async () => { try { return (await client.from("analyst_reports").select("fee").eq("user_id", userId).eq("club_id", myClub)).data; } catch { return null; } })(),
     (async () => { try { return (await client.from("season_awards").select("prize, league_id").eq("user_id", userId).eq("club_id", myClub)).data; } catch { return null; } })(),
@@ -433,8 +456,23 @@ export async function loadTransferState(
   let leagueTraining: TrainingRow[] = training.slice();
   if (leagueId) {
     try {
-      const { data: leagueGains } = await client.rpc("league_training_gains", { p_league: leagueId });
-      const rows = (leagueGains ?? []) as TrainingRow[];
+      // one response carries at most a thousand rows, and a league's log is longer than that: read
+      // it page by page, in a fixed order so the pages do not overlap. Read in one go, everything
+      // past the first thousand rows never arrives, and those players are shown - and priced - at
+      // their day-one rating in every list that values another club's squad.
+      const rows: TrainingRow[] = [];
+      for (let from = 0; ; from += LEAGUE_LOG_PAGE) {
+        const { data: leagueGains } = await client
+          .rpc("league_training_gains", { p_league: leagueId })
+          .order("created_at", { ascending: true })
+          .order("player_id", { ascending: true })
+          .order("season", { ascending: true })
+          .order("matchday", { ascending: true })
+          .range(from, from + LEAGUE_LOG_PAGE - 1);
+        const page = (leagueGains ?? []) as TrainingRow[];
+        rows.push(...page);
+        if (page.length < LEAGUE_LOG_PAGE) break;
+      }
       if (rows.length) {
         // added to his own log, never in place of it: the function only returns rows that carry
         // this league's id, so an older row without one would otherwise drop out and a player he
