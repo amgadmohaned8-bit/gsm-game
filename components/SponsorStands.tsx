@@ -237,7 +237,7 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
       renderer.setPixelRatio(Math.min(1, fullDpr));
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.05;
+      renderer.toneMappingExposure = 1.0;
       renderer.shadowMap.enabled = false;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       el.appendChild(renderer.domElement);
@@ -381,8 +381,8 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
           }
           if (mt.envMapIntensity !== undefined) {
             if (n.includes("pitch") || n.includes("seat rows") || n.includes("grass")) mt.envMapIntensity = 0.18;
-            else if (n.includes("glass")) mt.envMapIntensity = 0.6;
-            else mt.envMapIntensity = 0.26;
+            else if (n.includes("glass")) mt.envMapIntensity = 0.45;
+            else mt.envMapIntensity = 0.12;
           }
           if (n.includes("architectural concrete")) {
             // the apron around the bowl: dark concrete with its panel joints, so the frame is not
