@@ -325,6 +325,37 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
           pg.strokeRect(Math.min(x0, x0 + dir * 46), 340 - 60, 46, 120);
         }
       }
+      // the concrete apron: dark slabs with joints and grain, drawn once and tiled
+      const apronCanvas = document.createElement("canvas");
+      apronCanvas.width = 512;
+      apronCanvas.height = 512;
+      const ag = apronCanvas.getContext("2d")!;
+      ag.fillStyle = "#3c454f";
+      ag.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 5200; i++) {
+        const v = 40 + Math.floor(Math.random() * 40);
+        ag.fillStyle = "rgba(" + v + "," + (v + 6) + "," + (v + 12) + ",0.5)";
+        ag.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+      }
+      ag.strokeStyle = "rgba(20,25,31,0.85)";
+      ag.lineWidth = 3;
+      for (let i = 0; i <= 512; i += 128) {
+        ag.beginPath();
+        ag.moveTo(i, 0);
+        ag.lineTo(i, 512);
+        ag.stroke();
+        ag.beginPath();
+        ag.moveTo(0, i);
+        ag.lineTo(512, i);
+        ag.stroke();
+      }
+      const apronTex = new THREE.CanvasTexture(apronCanvas);
+      apronTex.colorSpace = THREE.SRGBColorSpace;
+      apronTex.wrapS = THREE.RepeatWrapping;
+      apronTex.wrapT = THREE.RepeatWrapping;
+      apronTex.repeat.set(9, 9);
+      apronTex.anisotropy = 8;
+
       const pitchTex = new THREE.CanvasTexture(pitchCanvas);
       pitchTex.colorSpace = THREE.SRGBColorSpace;
       pitchTex.anisotropy = 8;
@@ -357,10 +388,17 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
             mt.roughness = 0.55;
             mt.emissive = new THREE.Color("#5c0a17");
             mt.emissiveIntensity = 0.22;
-          } else if (n.includes("architectural concrete")) mt.color = new THREE.Color("#8892a0");
+          } else if (n.includes("architectural concrete")) {
+            // the apron around the bowl: dark concrete with its panel joints, so the frame is not
+            // one flat grey mass next to the pitch
+            mt.map = apronTex;
+            mt.color = new THREE.Color("#5d6874");
+            mt.roughness = 0.94;
+            mt.metalness = 0;
+          }
           else if (n.includes("dark grey painted steel")) mt.color = new THREE.Color("#232e3a");
           else if (n.includes("profiled steel cladding")) {
-            mt.color = new THREE.Color("#323c47");
+            mt.color = new THREE.Color("#2b3540");
             mt.roughness = 0.9;
           } else if (n.includes("translucent polycarbonate")) mt.color = new THREE.Color("#3a4b58");
           else if (n.includes("aluminium screen")) mt.color = new THREE.Color("#55606c");
