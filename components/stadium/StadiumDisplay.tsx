@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { supabase } from "@/lib/supabase";
-import { MAX_TIFO_UPLOAD, SECTIONS, SECTION_NAMES, type StadiumManifest, type StadiumSection, type TifoImage } from "@/lib/stadiumTifo";
+import { MAX_TIFO_UPLOAD, SECTIONS, SECTION_NAMES, type StadiumManifest, type StadiumSection, type TifoImage, type TifoStyle } from "@/lib/stadiumTifo";
 import type { mountStadiumDisplay } from "./stadiumDisplayScene";
 
 type Scene = ReturnType<typeof mountStadiumDisplay>;
@@ -37,10 +37,10 @@ export default function StadiumDisplay() {
   const [confirm,setConfirm]=useState(false);
   const [section,setSection]=useState<StadiumSection>("goal_end");
   const [focus,setFocus]=useState<StadiumSection|null>(null);
-  const [style,setStyle]=useState<"cloth"|"cutout">("cloth");
+  const [styleBusy,setStyleBusy]=useState(false);
   const [sceneEpoch,setSceneEpoch]=useState(0);
   const selected=manifest?.tifos[section];
-  const latestView=useRef({ colors:DEFAULT_COLORS, tifos:manifest?.tifos??{}, focus, style });
+  const latestView=useRef({ colors:DEFAULT_COLORS, tifos:manifest?.tifos??{}, focus });
 
   const refresh = useCallback(async (signal?:AbortSignal, quiet=false) => {
     const epoch=++manifestEpoch.current;
@@ -78,9 +78,9 @@ export default function StadiumDisplay() {
     return ()=>{active=false;scene.current?.destroy();scene.current=null;};
   },[sceneEpoch]);
   useEffect(()=>{
-    latestView.current={colors:manifest?.club.colors??DEFAULT_COLORS,tifos:manifest?.tifos??{},focus,style};
+    latestView.current={colors:manifest?.club.colors??DEFAULT_COLORS,tifos:manifest?.tifos??{},focus};
     scene.current?.update(latestView.current);
-  },[manifest,focus,style]);
+  },[manifest,focus]);
 
   /* The kickoff banner follows the manager through every screen and parks in the bottom-right
      corner, which is where this bar now sits. Publish the height the bar occupies - the notice
@@ -128,6 +128,25 @@ export default function StadiumDisplay() {
       if(error instanceof FetchIssue && [401,403,409].includes(error.status))void refresh(undefined,true);
     }finally{setBusy(false);}
   };
+  /* The style belongs to the artwork of one stand: two stands can hang a cloth and the third a cut-out. */
+  const chooseStyle=async (next:TifoStyle)=>{
+    if(!manifest || !selected || busy || styleBusy || selected.style===next)return;
+    setStyleBusy(true);setNotice("");
+    const query=new URLSearchParams({section,version:selected.version,style:next});
+    try {
+      const {tifo}=await call<{tifo:TifoImage|null}>("PATCH",{path:`?${query}`,scope:manifest.scopeKey});
+      setManifest((last)=>{
+        if(!last || last.scopeKey!==manifest.scopeKey)return last;
+        const tifos={...last.tifos};
+        if(tifo)tifos[section]=tifo;
+        return {...last,tifos};
+      });
+      setNotice(next==="cutout"?"This stand now shows a cut-out.":"This stand now shows a cloth.");
+    }catch(error){
+      setNotice(error instanceof Error?error.message:"That stand couldn't be changed.");
+      if(error instanceof FetchIssue && [401,403,409].includes(error.status))void refresh(undefined,true);
+    }finally{setStyleBusy(false);}
+  };
   const chooseFile=(event: ChangeEvent<HTMLInputElement>)=>{
     const image=event.target.files?.[0];event.target.value="";if(image)void change(image);
   };
@@ -160,10 +179,10 @@ export default function StadiumDisplay() {
           </button>;
         })}
       </div>
-      <div className="stadium-display-style" role="group" aria-label="How the tifo is shown">
-        <button type="button" aria-pressed={style==="cloth"} onClick={()=>setStyle("cloth")}>Cloth</button>
-        <button type="button" aria-pressed={style==="cutout"} onClick={()=>setStyle("cutout")}>Cut-out</button>
-      </div>
+      {selected&&<div className="stadium-display-style" role="group" aria-label={`How the ${SECTION_NAMES[section].toLowerCase()} tifo is shown`}>
+        <button type="button" aria-pressed={(selected.style??"cloth")==="cloth"} disabled={busy||styleBusy} onClick={()=>void chooseStyle("cloth")}>Cloth</button>
+        <button type="button" aria-pressed={selected.style==="cutout"} disabled={busy||styleBusy} onClick={()=>void chooseStyle("cutout")}>Cut-out</button>
+      </div>}
       <div className="stadium-display-actions">
         {confirm?<><button type="button" onClick={()=>setConfirm(false)}>Keep tifo</button><button type="button" className="stadium-display-danger" onClick={()=>void change()}>Remove tifo</button></>:
         <><button type="button" className="stadium-display-primary" disabled={!manifest||busy} onClick={()=>file.current?.click()}>{busy?"Saving…":selected?"Replace image":"Add tifo"}</button>{selected&&<button type="button" disabled={busy} onClick={()=>setConfirm(true)}>Remove</button>}</>}

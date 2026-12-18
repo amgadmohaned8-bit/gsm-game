@@ -7,7 +7,7 @@ import { stadiumShot } from "@/lib/stadiumDirector";
 import { tifoClothGeometry, tifoCutoutGeometry } from "@/lib/stadiumTifoGeometry";
 
 const SOURCE = "/stadium-display/crowd-v1.webp";
-type View = { colors: [string, string]; tifos: StadiumTifos; focus: StadiumSection | null; style?: "cloth" | "cutout"; awayColors?: [string,string]; awayTifos?: StadiumTifos };
+type View = { colors: [string, string]; tifos: StadiumTifos; focus: StadiumSection | null; awayColors?: [string,string]; awayTifos?: StadiumTifos };
 type ClothKey = `${"mine"|"away"}:${StadiumSection}`;
 const vertexShader = `
   varying vec3 pos; varying vec3 normalWorld; varying vec2 texCoord;
@@ -88,7 +88,6 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
   const cutouts = new Map<StadiumSection, T.Mesh<T.BufferGeometry,T.ShaderMaterial>>();
   const cutoutImages = new Map<StadiumSection, { version: string; texture: T.Texture | null }>();
   const cutoutBacks = new Map<StadiumSection, T.Mesh<T.BufferGeometry,T.ShaderMaterial>>();
-  let cutoutMode = false;
   const images = new Map<ClothKey, { version: string; texture: T.Texture | null }>();
   const crowdUniform = { value: false };
   const crowdMap = { value: null as T.Texture | null };
@@ -340,7 +339,6 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
   renderer.domElement.addEventListener("webglcontextlost",lost);
   return {
     update(view:View) {
-      cutoutMode=view.style==="cutout";
       shirt.value=uiColor(view.colors[0]);trim.value=uiColor(view.colors[1]);
       if(view.awayColors) { visitor.value=uiColor(view.awayColors[0]);visitorTrim.value=uiColor(view.awayColors[1]); }
       if(view.focus!==requestedFocus) {
@@ -359,7 +357,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
         if(!art) {
           before?.texture?.dispose();images.delete(key);obj.visible=false;obj.material.uniforms.surface.value=null;continue;
         }
-        obj.visible=!cutoutMode;
+        obj.visible=art.style!=="cutout";
         if(!art.imageUrl || art.version===before?.version)continue;
         images.set(key,{version:art.version,texture:before?.texture??null});
         textures.load(art.imageUrl,(map)=>{
@@ -367,7 +365,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
           if(!alive || current?.version!==art.version){map.dispose();return;}
           map.colorSpace=T.SRGBColorSpace;map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
           current.texture?.dispose();current.texture=map;
-          obj.material.uniforms.surface.value=map;obj.material.uniforms.mapped.value=true;obj.visible=!cutoutMode;invalidate();
+          obj.material.uniforms.surface.value=map;obj.material.uniforms.mapped.value=true;obj.visible=art.style!=="cutout";invalidate();
         },undefined,()=>{
           const failed=images.get(key);
           if(alive && failed?.version===art.version){failed.version="";callbacks.artError();}
@@ -378,7 +376,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
         if (!board) continue;
         const art = view.tifos[section];
         const back = cutoutBacks.get(section);
-        if (!cutoutMode || !art?.imageUrl) { board.visible = false; if (back) back.visible = false; continue; }
+        if (art?.style !== "cutout" || !art?.imageUrl) { board.visible = false; if (back) back.visible = false; continue; }
         const known = cutoutImages.get(section);
         if (known?.version === art.version) { board.visible = true; if (back) back.visible = true; continue; }
         cutoutImages.set(section, { version: art.version, texture: known?.texture ?? null });
