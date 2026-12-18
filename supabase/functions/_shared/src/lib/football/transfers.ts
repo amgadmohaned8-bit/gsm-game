@@ -422,7 +422,19 @@ export async function loadTransferState(
   const friendlyMoney = (friendlyRows ?? [])
     .filter((f) => f.home_club === myClub || f.away_club === myClub)
     .reduce((sum, f) => sum + Number(f.income), 0);
-  const training: TrainingRow[] = mineOnly((trainingRows ?? []) as (TrainingRow & { league_id?: string | null })[]);
+  // every manager in the league trains his own players, and the row that records a gain belongs to
+  // him: read the whole league's training log so a player is valued at the rating he has today, not
+  // the one he had on day one. Only a manager's own rows are readable directly, hence the function.
+  let training: TrainingRow[] = mineOnly((trainingRows ?? []) as (TrainingRow & { league_id?: string | null })[]);
+  if (leagueId) {
+    try {
+      const { data: leagueGains } = await client.rpc("league_training_gains", { p_league: leagueId });
+      const rows = (leagueGains ?? []) as TrainingRow[];
+      if (rows.length) training = rows;
+    } catch {
+      /* his own rows still apply */
+    }
+  }
   const renewals: Renewal[] = (renewalRows ?? []) as Renewal[];
   // the performance analyst is paid for every match report this club ordered
   const analystFees = (analystRows ?? []).reduce((sum: number, r: { fee: number }) => sum + Number(r.fee), 0);
