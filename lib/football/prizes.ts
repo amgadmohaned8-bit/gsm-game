@@ -147,6 +147,50 @@ export function carriedPrizeMoney(seasons: SeasonPrizes[], clubId: string): numb
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+/** The Egyptian Super Cup: the top four, two semi-finals, the final and the third-place match. */
+const EGYPT_SUPER_CUP = "egypt-super-cup";
+
+/**
+ * The three clubs the Super Cup pays: the winner of the final, the club it beat,
+ * and the winner of the third-place match. A room keeps its competitions in
+ * caf_ties under the room; a career played alone keeps them in continental_matches
+ * under the manager. Nothing is invented: a match that has not been played pays nobody.
+ */
+export async function superCupPlaces(
+  client: SupabaseClient,
+  userId: string,
+  season: string,
+  roomId?: string | null
+): Promise<{ winner: string | null; runnerUp: string | null; third: string | null }> {
+  if (roomId) {
+    try {
+      const { data } = await client
+        .from("caf_ties")
+        .select("round_no, home_club, away_club, winner")
+        .eq("room_id", roomId)
+        .eq("comp_id", EGYPT_SUPER_CUP)
+        .eq("season", season);
+      const ties = (data ?? []) as { round_no: number; home_club: string; away_club: string; winner: string | null }[];
+      const final = ties.find((t) => t.round_no === 1 && !!t.winner);
+      const third = ties.find((t) => t.round_no === 2 && !!t.winner);
+      return {
+        winner: final?.winner ?? null,
+        runnerUp: final ? (final.winner === final.home_club ? final.away_club : final.home_club) : null,
+        third: third?.winner ?? null,
+      };
+    } catch {
+      return { winner: null, runnerUp: null, third: null };
+    }
+  }
+
+  const [winner, runnerUp, third] = await Promise.all([
+    knockoutWinner(client, "continental_matches", userId, season, [EGYPT_SUPER_CUP], 1),
+    knockoutLoser(client, "continental_matches", userId, season, [EGYPT_SUPER_CUP], 1),
+    knockoutWinner(client, "continental_matches", userId, season, [EGYPT_SUPER_CUP], 2),
+  ]);
+  return { winner, runnerUp, third };
+}
+
 /**
  * The winner of a knockout competition in a season, taken from its last
  * completed tie. Nothing is invented: a competition that has not been played to
@@ -251,7 +295,11 @@ export async function loadSeasonPrizes(
           ? "Cup winner"
           : r.competition === "caf"
             ? "CAF Champions League winner"
-            : "Super Cup winner",
+            : Number(r.amount) === PRIZE_MONEY.supercupThird
+              ? "Super Cup third place"
+              : Number(r.amount) === PRIZE_MONEY.supercupRunnerUp
+                ? "Super Cup runners-up"
+                : "Super Cup winner",
     position: r.position ?? undefined,
     clubId: r.club_id as string,
     amount: Number(r.amount),
