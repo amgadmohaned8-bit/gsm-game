@@ -1,8 +1,6 @@
 "use client";
 
-import { useStadiumKickoff } from "@/components/stadium/StadiumEntrance";
 import { exactSavedEleven } from "@/lib/stadiumSavedLineup";
-import { entranceFixture } from "@/lib/stadiumEntrance";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -147,11 +145,11 @@ export default function FriendliesPage() {
     [opponents, friends, history, slot]
   );
 
-  const showEntrance=useStadiumKickoff(null,slot!==null&&!used&&!busy&&!played&&!!ctx);
+  /* A friendly is played without the stadium: no entrance, no stands, no tifos. It is not an official match. */
   const requestFriendly=(target:string)=>{
     if(slot===null||!target||used||busy)return;
     if(!ctx || !exactSavedEleven(userId,myClub,ctx.state.squads[myClub]??[])){setError("Save a starting eleven in Lineups before playing.");router.push("/game/squad");return;}
-    showEntrance(()=>void play(target),entranceFixture("friendly",{id:`${season}:${slot}:${count}:${target}`,home_club:myClub,away_club:target},myClub,"Friendly"));
+    void play(target);
   };
 
   async function play(target: string) {
