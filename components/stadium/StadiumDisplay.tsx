@@ -37,9 +37,10 @@ export default function StadiumDisplay() {
   const [confirm,setConfirm]=useState(false);
   const [section,setSection]=useState<StadiumSection>("goal_end");
   const [focus,setFocus]=useState<StadiumSection|null>(null);
+  const [style,setStyle]=useState<"cloth"|"cutout">("cloth");
   const [sceneEpoch,setSceneEpoch]=useState(0);
   const selected=manifest?.tifos[section];
-  const latestView=useRef({ colors:DEFAULT_COLORS, tifos:manifest?.tifos??{}, focus });
+  const latestView=useRef({ colors:DEFAULT_COLORS, tifos:manifest?.tifos??{}, focus, style });
 
   const refresh = useCallback(async (signal?:AbortSignal, quiet=false) => {
     const epoch=++manifestEpoch.current;
@@ -77,9 +78,9 @@ export default function StadiumDisplay() {
     return ()=>{active=false;scene.current?.destroy();scene.current=null;};
   },[sceneEpoch]);
   useEffect(()=>{
-    latestView.current={colors:manifest?.club.colors??DEFAULT_COLORS,tifos:manifest?.tifos??{},focus};
+    latestView.current={colors:manifest?.club.colors??DEFAULT_COLORS,tifos:manifest?.tifos??{},focus,style};
     scene.current?.update(latestView.current);
-  },[manifest,focus]);
+  },[manifest,focus,style]);
 
   /* The kickoff banner follows the manager through every screen and parks in the bottom-right
      corner, which is where this bar now sits. Publish the height the bar occupies - the notice
@@ -158,6 +159,10 @@ export default function StadiumDisplay() {
             <span className="stadium-display-name">{SECTION_NAMES[stand]}</span>
           </button>;
         })}
+      </div>
+      <div className="stadium-display-style" role="group" aria-label="How the tifo is shown">
+        <button type="button" aria-pressed={style==="cloth"} onClick={()=>setStyle("cloth")}>Cloth</button>
+        <button type="button" aria-pressed={style==="cutout"} onClick={()=>setStyle("cutout")}>Cut-out</button>
       </div>
       <div className="stadium-display-actions">
         {confirm?<><button type="button" onClick={()=>setConfirm(false)}>Keep tifo</button><button type="button" className="stadium-display-danger" onClick={()=>void change()}>Remove tifo</button></>:
