@@ -36,3 +36,31 @@ export function tifoClothGeometry(section: StadiumSection, away = false) {
   mesh.computeVertexNormals();
   return mesh;
 }
+
+// A cut-out tifo is a flat board standing in the stand, the way a club prints one on
+// foam board: no background, just the artwork. The unit board is built here and the
+// scene scales it to the artwork's own aspect and stands it on the stand.
+export function tifoCutoutGeometry(section: StadiumSection) {
+  const positions: number[] = [], uvs: number[] = [], indices: number[] = [], normals: number[] = [];
+  const columns = 16;
+  for (let col = 0; col <= columns; col++) {
+    const u = col / columns, x = u - .5;
+    // A gentle bow across the board so it does not read as a flat billboard.
+    const bow = .06 * (2 * u - 1) ** 2;
+    const [px, pz] = section === "goal_end" ? [-bow, x] : [x, bow];
+    const [nx, nz] = section === "goal_end" ? [1, 0] : section === "left_sideline" ? [0, 1] : [0, -1];
+    positions.push(px, 0, pz, px, 1, pz);
+    normals.push(nx, 0, nz, nx, 0, nz);
+    uvs.push(u, 0, u, 1);
+  }
+  for (let col = 0; col < columns; col++) {
+    const a = col * 2;
+    indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+  }
+  const mesh = new BufferGeometry();
+  mesh.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  mesh.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+  mesh.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+  mesh.setIndex(indices);
+  return mesh;
+}
