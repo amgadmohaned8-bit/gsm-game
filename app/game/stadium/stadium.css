@@ -37,7 +37,7 @@
 .stadium-display-notice button{height:22px;min-height:0;padding:0 9px;border-radius:6px;border:1px solid #ffffff2e;background:transparent;color:#ffffffd9;font-size:9px;font-weight:700}
 .stadium-display a:focus-visible,.stadium-display button:focus-visible{outline:2px solid #a4ffe3;outline-offset:2px}
 @media(max-width:530px){.stadium-display-header{left:12px;right:12px;top:12px;gap:7px}.stadium-display-heading h1{font-size:19px}.stadium-display-back{width:32px;height:33px;font-size:20px}.stadium-display-club{font-size:10px;padding:4px 6px;gap:4px}.stadium-display-club img{width:22px;height:24px}.stadium-display-club span{font-size:9px}.stadium-display-orbit{right:12px;top:59px}
-  .stadium-display-bar{flex-direction:column;align-items:stretch;gap:0;padding:18px 18px 22px}
+  .stadium-display-bar{flex-direction:column;align-items:stretch;gap:0;padding:18px 18px 22px;background:linear-gradient(180deg,#030c12e2 0%,#030c12f7 32%,#030c12fd 100%)}
   .stadium-display-meta{width:auto}
   .stadium-display-meta strong{font-size:15px}
   .stadium-display-meta span{font-size:10.5px;margin-top:4px;white-space:normal}
@@ -61,3 +61,12 @@
    corner, which is where this bar lives now. Lift it by the height the bar publishes so the
    two never cover each other and Start match stays reachable. */
 :root .ko-banner{bottom:calc(var(--sd-bar-h,0px) + clamp(12px,2vw,28px))}
+/* Cloth or cut-out: the club's print either drapes over the tiers or stands in the stand as a
+   board with no background. Two states, one control, sitting with the stands it changes. */
+.stadium-display-style{display:flex;flex:none;border:1px solid #ffffff2e;border-radius:8px;overflow:hidden;background:#ffffff0a}
+.stadium-display .stadium-display-style button{height:31px;padding:0 11px;border:0;border-radius:0;background:transparent;box-shadow:none;color:#ffffffa8;font-size:10px;font-weight:700;letter-spacing:.01em}
+.stadium-display .stadium-display-style button[aria-pressed="true"]{background:#ffffff26;box-shadow:none;color:#fff}
+@media(max-width:530px){
+  .stadium-display-style{margin-top:13px}
+  .stadium-display .stadium-display-style button{flex:1;height:38px;font-size:12px}
+}

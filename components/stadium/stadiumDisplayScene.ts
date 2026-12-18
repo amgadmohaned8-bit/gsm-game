@@ -4,10 +4,10 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { STADIUM_ASSETS } from "@/lib/stadiumAssets";
 import { SECTIONS, type StadiumSection, type StadiumTifos } from "@/lib/stadiumTifo";
 import { stadiumShot } from "@/lib/stadiumDirector";
-import { tifoClothGeometry } from "@/lib/stadiumTifoGeometry";
+import { tifoClothGeometry, tifoCutoutGeometry } from "@/lib/stadiumTifoGeometry";
 
 const SOURCE = "/stadium-display/crowd-v1.webp";
-type View = { colors: [string, string]; tifos: StadiumTifos; focus: StadiumSection | null; awayColors?: [string,string]; awayTifos?: StadiumTifos };
+type View = { colors: [string, string]; tifos: StadiumTifos; focus: StadiumSection | null; style?: "cloth" | "cutout"; awayColors?: [string,string]; awayTifos?: StadiumTifos };
 type ClothKey = `${"mine"|"away"}:${StadiumSection}`;
 const vertexShader = `
   varying vec3 pos; varying vec3 normalWorld; varying vec2 texCoord;
@@ -49,6 +49,11 @@ const fragmentShader = `
     }else if(kind==5){
       vec3 a=pos.x<0.?clubA:awayA, b=pos.x<0.?clubB:awayB;
       col=mix(a,b,step(.63,texCoord.y)+step(.22,texCoord.y)*step(texCoord.y,.41));shade=.85+.15*sin(texCoord.x*6.+seconds*4.4);
+    }else if(kind==6){
+      vec4 print=texture2D(surface,texCoord);
+      if(print.a<.4) discard;
+      col=pow(max(vec3(0.),print.rgb),vec3(.48))*(1.14+.14*max(0.,dot(n,normalize(vec3(.35,.8,.45)))));
+      shade=1.;
     }else if(kind==4){
       vec2 p=abs(pos.xz);float l=10.;
       l=min(l,abs(p.x-52.5)+(p.y>34.3?8.:0.));l=min(l,abs(p.y-34.)+(p.x>52.8?8.:0.));
@@ -80,6 +85,10 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
   const allMaterials = new Set<T.Material>();
   const geometries = new Set<T.BufferGeometry>();
   const cloths = new Map<ClothKey, T.Mesh<T.BufferGeometry,T.ShaderMaterial>>();
+  const cutouts = new Map<StadiumSection, T.Mesh<T.BufferGeometry,T.ShaderMaterial>>();
+  const cutoutImages = new Map<StadiumSection, { version: string; texture: T.Texture | null }>();
+  const cutoutBacks = new Map<StadiumSection, T.Mesh<T.BufferGeometry,T.ShaderMaterial>>();
+  let cutoutMode = false;
   const images = new Map<ClothKey, { version: string; texture: T.Texture | null }>();
   const crowdUniform = { value: false };
   const crowdMap = { value: null as T.Texture | null };
@@ -135,6 +144,64 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     const local = el.getBoundingClientRect().width / Math.max(1, el.clientWidth);
     return Number.isFinite(local) && local > 0 ? Math.max(1, Math.min(4, local)) : 1;
   }
+  /* A cut-out tifo has no background: the club's print stands in the stand by itself, the way
+     a board does. An upload that already carries transparency is used as it is. An opaque one
+     has its background taken out from the edges inward, so only what is joined to the border
+     goes; if almost the whole print would go, there was no background to remove and the board
+     keeps the print as it is. */
+  function cutoutTexture(source: CanvasImageSource & { width: number; height: number }): { texture: T.Texture; cutout: boolean } | null {
+    const w = source.width, h = source.height;
+    const canvas = document.createElement("canvas");
+    canvas.width = w; canvas.height = h;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context || !w || !h) return null;
+    context.drawImage(source, 0, 0, w, h);
+    const data = context.getImageData(0, 0, w, h), pixels = data.data;
+    const texture = new T.CanvasTexture(canvas);
+    const alpha = new Uint8Array(w * h);
+    let r = 0, g = 0, b = 0, samples = 0, alreadyClear = 0, spread = 0;
+    const read = (x: number, y: number) => {
+      const i = (y * w + x) * 4;
+      alpha[y * w + x] = pixels[i + 3];
+      if (pixels[i + 3] < 250) alreadyClear++;
+      r += pixels[i]; g += pixels[i + 1]; b += pixels[i + 2]; samples++;
+    };
+    const stepX = Math.max(1, Math.floor(w / 64)), stepY = Math.max(1, Math.floor(h / 64));
+    for (let x = 0; x < w; x += stepX) { read(x, 0); read(x, h - 1); }
+    for (let y = 0; y < h; y += stepY) { read(0, y); read(w - 1, y); }
+    if (alreadyClear > samples * .5) return { texture, cutout: true };
+    r /= samples; g /= samples; b /= samples;
+    // A clean background is one colour. A print that runs to its own edges has no background to
+    // take out, so it stays a full board instead of being eaten away from the border inwards.
+    for (let x = 0; x < w; x += stepX) { const i = x * 4; spread += (pixels[i] - r) ** 2 + (pixels[i + 1] - g) ** 2 + (pixels[i + 2] - b) ** 2; }
+    for (let y = 0; y < h; y += stepY) { const i = (y * w + w - 1) * 4; spread += (pixels[i] - r) ** 2 + (pixels[i + 1] - g) ** 2 + (pixels[i + 2] - b) ** 2; }
+    if (spread / Math.max(1, samples) > 900) return { texture, cutout: false };
+    const near = 42;
+    const seen = new Uint8Array(w * h), stack: number[] = [];
+    const look = (x: number, y: number) => {
+      const idx = y * w + x;
+      if (seen[idx]) return;
+      seen[idx] = 1;
+      const i = idx * 4;
+      if (pixels[i + 3] < 250 || Math.hypot(pixels[i] - r, pixels[i + 1] - g, pixels[i + 2] - b) < near) stack.push(idx);
+    };
+    for (let x = 0; x < w; x++) { look(x, 0); look(x, h - 1); }
+    for (let y = 0; y < h; y++) { look(0, y); look(w - 1, y); }
+    let cleared = 0;
+    while (stack.length) {
+      const idx = stack.pop()!;
+      pixels[idx * 4 + 3] = 0; cleared++;
+      const x = idx % w, y = (idx - x) / w;
+      if (x > 0) look(x - 1, y);
+      if (x < w - 1) look(x + 1, y);
+      if (y > 0) look(x, y - 1);
+      if (y < h - 1) look(x, y + 1);
+    }
+    const cutout = cleared <= w * h * .55;
+    if (!cutout) for (let idx = 0; idx < w * h; idx++) pixels[idx * 4 + 3] = alpha[idx];
+    context.putImageData(data, 0, 0);
+    return { texture, cutout };
+  }
   const invalidate = () => { if (!request && alive) request = requestAnimationFrame(draw); };
   const resize = new ResizeObserver(invalidate);
   resize.observe(host);
@@ -189,6 +256,19 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     cloth.visible=false;
     cloths.set(`${side}:${section}`,cloth);
     scene.add(cloth);
+  }
+  for (const section of SECTIONS) {
+    const geo=tifoCutoutGeometry(section);
+    geometries.add(geo);
+    const board=new T.Mesh(geo,makeMaterial(6,[1,1,1],null));
+    board.visible=false;
+    cutouts.set(section,board);
+    scene.add(board);
+    // A board has a back: one step behind the print it gives the cut-out its thickness.
+    const back=new T.Mesh(geo,makeMaterial(0,[.06,.095,.135],null));
+    back.visible=false;
+    cutoutBacks.set(section,back);
+    scene.add(back);
   }
   if(cinematic) {
     const p:number[]=[],n:number[]=[],uv:number[]=[],idx:number[]=[];
@@ -260,6 +340,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
   renderer.domElement.addEventListener("webglcontextlost",lost);
   return {
     update(view:View) {
+      cutoutMode=view.style==="cutout";
       shirt.value=uiColor(view.colors[0]);trim.value=uiColor(view.colors[1]);
       if(view.awayColors) { visitor.value=uiColor(view.awayColors[0]);visitorTrim.value=uiColor(view.awayColors[1]); }
       if(view.focus!==requestedFocus) {
@@ -278,6 +359,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
         if(!art) {
           before?.texture?.dispose();images.delete(key);obj.visible=false;obj.material.uniforms.surface.value=null;continue;
         }
+        obj.visible=!cutoutMode;
         if(!art.imageUrl || art.version===before?.version)continue;
         images.set(key,{version:art.version,texture:before?.texture??null});
         textures.load(art.imageUrl,(map)=>{
@@ -285,10 +367,56 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
           if(!alive || current?.version!==art.version){map.dispose();return;}
           map.colorSpace=T.SRGBColorSpace;map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
           current.texture?.dispose();current.texture=map;
-          obj.material.uniforms.surface.value=map;obj.material.uniforms.mapped.value=true;obj.visible=true;invalidate();
+          obj.material.uniforms.surface.value=map;obj.material.uniforms.mapped.value=true;obj.visible=!cutoutMode;invalidate();
         },undefined,()=>{
           const failed=images.get(key);
           if(alive && failed?.version===art.version){failed.version="";callbacks.artError();}
+        });
+      }
+      for (const section of SECTIONS) {
+        const board = cutouts.get(section);
+        if (!board) continue;
+        const art = view.tifos[section];
+        const back = cutoutBacks.get(section);
+        if (!cutoutMode || !art?.imageUrl) { board.visible = false; if (back) back.visible = false; continue; }
+        const known = cutoutImages.get(section);
+        if (known?.version === art.version) { board.visible = true; if (back) back.visible = true; continue; }
+        cutoutImages.set(section, { version: art.version, texture: known?.texture ?? null });
+        textures.load(art.imageUrl, (map) => {
+          const current = cutoutImages.get(section);
+          if (!alive || current?.version !== art.version) { map.dispose(); return; }
+          const image = map.image as (CanvasImageSource & { width: number; height: number }) | undefined;
+          let keyed: { texture: T.Texture; cutout: boolean } | null = null;
+          if (image) { try { keyed = cutoutTexture(image); } catch { keyed = null; } }
+          const texture = keyed?.texture ?? map;
+          if (keyed) map.dispose();
+          texture.colorSpace = T.SRGBColorSpace;
+          texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+          current.texture?.dispose(); current.texture = texture;
+          const aspect = image && image.height ? image.width / image.height : 1;
+          const span = section === "goal_end" ? 74 : 60;
+          const height = Math.min(24, span / Math.max(.2, aspect));
+          const width = height * aspect;
+          board.material.uniforms.surface.value = texture;
+          board.material.uniforms.mapped.value = true;
+          // The board stands on the lower tier and leans back with the rake, the way the crowd
+          // holds one up, instead of hanging flat in the middle of the stand.
+          if (section === "goal_end") { board.position.set(-66, 2.4, 0); board.rotation.set(0, 0, -.26); board.scale.set(1, height, width); }
+          else if (section === "left_sideline") { board.position.set(-32, 2.4, -59); board.rotation.set(.26, 0, 0); board.scale.set(width, height, 1); }
+          else { board.position.set(-32, 2.4, 59); board.rotation.set(-.26, 0, 0); board.scale.set(width, height, 1); }
+          // A board has thickness only when the print fills it; a real cut-out has nothing behind it.
+          if (back) {
+            const solid = !keyed?.cutout;
+            back.position.copy(board.position); back.rotation.copy(board.rotation); back.scale.copy(board.scale);
+            back.position.x -= section === "goal_end" ? .38 : 0;
+            back.position.z += section === "left_sideline" ? -.38 : section === "right_sideline" ? .38 : 0;
+            back.visible = solid;
+          }
+          board.visible = true;
+          invalidate();
+        }, undefined, () => {
+          const failed = cutoutImages.get(section);
+          if (alive && failed?.version === art.version) failed.version = "";
         });
       }
       invalidate();
