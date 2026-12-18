@@ -74,7 +74,12 @@ export function getStadium(variant: StadiumVariant = "phone"): Promise<StadiumHa
 /** a desktop with a real GPU gets the heavier build; a phone keeps the light one */
 export function wantedVariant(): StadiumVariant {
   if (typeof window === "undefined") return "phone";
-  const wide = window.innerWidth >= 1024;
+  // the game draws its pages inside a stage frame, so window.innerWidth can be the frame's box
+  // and not the screen: read the widest of the frame, the top window and the screen, or a desktop
+  // silently gets the phone's asset
+  const top = (() => { try { return window.top ? window.top.innerWidth : 0; } catch { return 0; } })();
+  const screenW = typeof window.screen?.width === "number" ? window.screen.width : 0;
+  const wide = Math.max(window.innerWidth, top, screenW) >= 1024;
   const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
   return wide && !saveData ? "hd" : "phone";
 }
