@@ -372,32 +372,40 @@ export function buildFeed(input: FeedInput): Feed {
     /* ---------- OraUltras: the round, one stand at a time ---------- */
     /* the recap is tied to the stadium: the manager's own tifo images when the stadium
        display serves them, and the real stand capture when he has not put one up yet */
-    const own = (tifos ?? []).filter((t) => t.url);
-    const stands = own.length ? own.length : round.length; // one home ground, one tifo, every round
-    const pictures = own.length
-      ? own.map((t) => t.url)
-      : round.length === 1 ? ["/ultras/tifo-wide.webp"] : ["/ultras/tifo-wide.webp", "/ultras/tifo-cloth.webp"];
-    posts.push({
-      id: `u-${md}`,
-      account: "u:oraultras",
-      name: "OraUltras",
-      handle: "oraultras",
-      logo: "/ultras/ora.webp",
-      avatarFit: "contain",
-      role: "ultras",
-      tag: `${stands} TIFOS`,
-      kicker: `الجولة ${md} · الدوري`,
-      hideLikes: true,
-      matchday: md,
-      caption: `الجولة ${md}، ${stands === 1 ? "تيفو واحد" : `${stands} تيفوهات`}، مدرج ورا مدرج.`,
-      slides: pictures.map((image) => ({ kind: "tifo" as const, image, label: `الجولة ${md}` })),
-      likes: 0,
-      comments: [
-        { who: `${club.replace(/-/g, "_")}_fc`, text: "المدرج النهاردة كان حاجة تانية" },
-        { who: "ibrahim.fayek", text: "الصورة دي من المدرج نفسه، مش تصميم" },
-      ],
-      order: 1,
-    });
+    /* the round only becomes a round once every match of it has been played: the stand
+       keeps its tifo until the last whistle, so the recap never shows a partial set */
+    const roundAll = matches.filter((m) => m.matchday === md);
+    const roundComplete =
+      roundAll.length > 0 && roundAll.every((m) => m.status === "completed" && m.home_score != null);
+
+    if (roundComplete) {
+      const own = (tifos ?? []).filter((t) => t.url);
+      const stands = own.length ? own.length : round.length; // one home ground, one tifo, every round
+      const pictures = own.length
+        ? own.map((t) => t.url)
+        : round.length === 1 ? ["/ultras/tifo-wide.webp"] : ["/ultras/tifo-wide.webp", "/ultras/tifo-cloth.webp"];
+      posts.push({
+        id: `u-${md}`,
+        account: "u:oraultras",
+        name: "OraUltras",
+        handle: "oraultras",
+        logo: "/ultras/ora.webp",
+        avatarFit: "contain",
+        role: "ultras",
+        tag: `${stands} TIFOS`,
+        kicker: `الجولة ${md} · الدوري`,
+        hideLikes: true,
+        matchday: md,
+        caption: `الجولة ${md}، ${stands === 1 ? "تيفو واحد" : `${stands} تيفوهات`}، مدرج ورا مدرج.`,
+        slides: pictures.map((image) => ({ kind: "tifo" as const, image, label: `الجولة ${md}` })),
+        likes: 0,
+        comments: [
+          { who: `${club.replace(/-/g, "_")}_fc`, text: "المدرج النهاردة كان حاجة تانية" },
+          { who: "ibrahim.fayek", text: "الصورة دي من المدرج نفسه، مش تصميم" },
+        ],
+        order: 1,
+      });
+    }
   }
 
   posts.sort((a, b) => b.matchday - a.matchday || (a.order ?? 5) - (b.order ?? 5) || hash(a.id) - hash(b.id));
