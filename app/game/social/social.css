@@ -81,3 +81,62 @@
 .sc-tabs button:hover { color: var(--chalk); }
 
 @media (prefers-reduced-motion: reduce) { .sc-ring, .sc-actions button { transition: none; } }
+
+/* ---------- Incagram ----------
+   The Social feed, renamed and dressed as the Incagram he approved: the game's own mark and a
+   quiet wordmark, one gold ring on every face, the four journalists on air under their own
+   words, and the terraces recapping the round. Nothing here changes how the page works. */
+
+/* the wordmark keeps the mark and drops the shouty caps */
+.sc-brand span { text-transform: none; letter-spacing: 0.6px; }
+
+/* the rail: one gold ring; a face fills it, a crest or a mark sits inside it */
+.sc-ring { background: linear-gradient(160deg, #f0d9a0, #c9a15c); }
+.sc-ring img.is-face { width: 100%; height: 100%; object-fit: cover; }
+.sc-story small { color: var(--brass-hi); }
+.sc-story.is-seen small { color: var(--chalk-3); }
+.sc-story.is-on small { color: var(--chalk); }
+
+/* a journalist or the terraces on a post */
+.sc-ava.is-journalist, .sc-ava.is-ultras { background: linear-gradient(160deg, #f0d9a0, #c9a15c); }
+.sc-ava.is-journalist img { object-fit: cover; padding: 0; }
+.sc-ava.is-ultras img { object-fit: contain; padding: 4px; }
+
+.sc-post > header small { display: flex; align-items: center; gap: 6px; }
+
+/* the pill on the right of the header: the outcome, or the count of tifos */
+.sc-tag { letter-spacing: 0.1em; font-size: 13px; padding: 5px 12px; }
+.sc-tag:dir(rtl) { letter-spacing: 0; font-size: 14px; }
+
+/* a real photograph in the post: the journalist on air, or a stand from the round */
+.sc-still, .sc-tifo { aspect-ratio: 3 / 2; }
+.sc-still img, .sc-tifo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sc-caption-en { padding: 2px 14px 0; font-size: 13px; line-height: 1.45; color: var(--chalk-3); }
+
+/* the name sits next to the avatar the way it does on the mockup, not pushed against the pill */
+.sc-post > header strong, .sc-post > header small { text-align: left; }
+.sc-post > header > em.sc-tag { margin-left: 10px; }
+
+/* the header and the nav are solid: nothing of the feed reads through them, and the last line
+   of a post always clears the nav */
+.sc-top { background: #080b13; }
+.sc-tabs { background: #080b13; }
+.sc { padding-bottom: 104px; }
+
+/* the rail runs off the edge on purpose, so the edge says so: the fade sits in the rail's own
+   right padding, which means the last face is never faded once it has been scrolled to */
+.sc-stories {
+  padding-right: 34px;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent 100%);
+}
+
+/* ---------- the story circle ----------
+   One gold ring with a dark disc inside it, the face filling the disc, and the add button
+   sitting on the ring's corner instead of floating beside it. */
+.sc-ring { padding: 3px; background: linear-gradient(160deg, #f0d9a0, #c9a15c); }
+.sc-ring > span { border: 2px solid #080b13; }
+.sc-ring img.is-face { width: 100%; height: 100%; object-fit: cover; }
+.sc-story.is-seen .sc-ring { background: linear-gradient(160deg, #3a3f4b, #262a33); }
+.sx-plus { top: auto; bottom: 22px; left: auto; right: 0; width: 22px; height: 22px; font-size: 15px; border: 2px solid #080b13; }
+.sc-story em { top: 50px; }

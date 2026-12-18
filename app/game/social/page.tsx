@@ -42,6 +42,20 @@ const Send = () => (<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden=
 const Mark = ({ on }: { on: boolean }) => (<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" {...svg} fill={on ? "currentColor" : "none"}><path d="M6 3.500h12v17l-6-4.500-6 4.500z" /></svg>);
 
 function SlideView({ s }: { s: Slide }) {
+  if (s.kind === "still") {
+    return (
+      <div className="sc-slide sc-still">
+        <img src={s.image} alt="" style={{ objectPosition: s.focus }} loading="lazy" />
+      </div>
+    );
+  }
+  if (s.kind === "tifo") {
+    return (
+      <div className="sc-slide sc-tifo">
+        <img src={s.image} alt={s.label} loading="lazy" />
+      </div>
+    );
+  }
   if (s.kind === "score") {
     return (
       <div className="sc-slide sc-score">
@@ -135,12 +149,12 @@ function PostCard({ post, mine, update, meName, onNote }: { post: Post; mine: Mi
   return (
     <article className="sc-post">
       <header>
-        <span className={`sc-ava is-${post.role}`}><img src={post.logo} alt="" /></span>
+        <span className={`sc-ava is-${post.role}${post.avatarFit === "contain" ? " is-mark" : ""}`}><img src={post.logo} alt="" /></span>
         <div>
-          <strong>{post.handle}</strong>
-          <small>{post.name} · Matchday {post.matchday}</small>
+          <strong dir="auto">{post.kicker ? post.name : post.handle}</strong>
+          <small dir="auto">{post.kicker ?? `${post.name} · Matchday ${post.matchday}`}</small>
         </div>
-        {post.tag && <em className="sc-tag">{post.tag}</em>}
+        {post.tag && <em className="sc-tag" dir="auto">{post.tag}</em>}
       </header>
 
       <div className="sc-media">
@@ -166,8 +180,9 @@ function PostCard({ post, mine, update, meName, onNote }: { post: Post; mine: Mi
         <button type="button" className={`sc-save ${saved ? "is-liked" : ""}`} aria-pressed={saved} aria-label="Save" onClick={() => toggle("saved")}><Mark on={saved} /></button>
       </div>
 
-      <p className="sc-likes">{(post.likes + (liked ? 1 : 0)).toLocaleString("en")} likes</p>
+      {!post.hideLikes && <p className="sc-likes">{(post.likes + (liked ? 1 : 0)).toLocaleString("en")} likes</p>}
       <p className="sc-caption" dir="auto"><b>{post.handle}</b> {post.caption}</p>
+      {post.captionEn && <p className="sc-caption-en" dir="ltr">{post.captionEn}</p>}
       {all.length > 2 && !open && <button type="button" className="sc-more" onClick={() => setOpen(true)}>View all {all.length} comments</button>}
       <ul className="sc-comments">
         {shown.map((c, i) => (
@@ -314,6 +329,16 @@ export default function SocialPage() {
     let off = false;
     (async () => {
       try {
+        /* a look at the screen with no database behind it: only when the build
+           carries the demo flag and the URL asks for it */
+        if (process.env.NEXT_PUBLIC_SOCIAL_DEMO === "1" && new URLSearchParams(window.location.search).get("demo") === "1") {
+          const { demoFeed, demoSocial } = await import("@/lib/football/socialFixture");
+          if (off) return;
+          setUid("demo");
+          setFeed(demoFeed());
+          setSoc(demoSocial);
+          return;
+        }
         const { data } = await supabase.auth.getUser();
         if (!data.user) return router.replace("/");
         setUid(data.user.id);
@@ -325,8 +350,24 @@ export default function SocialPage() {
         if (!c?.selected_club) return router.replace("/game/dashboard");
         const league = c.selected_league || "premier-league";
         const season = await activeSeason(supabase, data.user.id, league);
+        /* the tifos the stadium display serves for his own club, so the terraces recap is
+           the real stand and not a stock picture */
+        let tifos: { section: string; url: string }[] = [];
+        try {
+          const { data: sess } = await supabase.auth.getSession();
+          const token = sess.session?.access_token;
+          if (token) {
+            const r = await fetch("/api/stadium/tifo", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+            if (r.ok) {
+              const m = (await r.json()) as { tifos?: Record<string, { section?: string; imageUrl?: string | null }> };
+              tifos = Object.values(m.tifos ?? {})
+                .filter((t) => t?.imageUrl)
+                .map((t) => ({ section: t.section ?? "", url: t.imageUrl as string }));
+            }
+          }
+        } catch { /* no tifos yet is not an error */ }
         const [f, sc] = await Promise.all([
-          loadFeed(supabase, data.user.id, { club: c.selected_club, league, season, name: c.manager_name ?? "Manager", roomId: c.room_id ?? null }),
+          loadFeed(supabase, data.user.id, { club: c.selected_club, league, season, name: c.manager_name ?? "Manager", roomId: c.room_id ?? null, tifos }),
           loadSocial(supabase, data.user.id),
         ]);
         if (off) return;
@@ -405,7 +446,7 @@ export default function SocialPage() {
       <div className="sc-col">
         <header className="sc-top">
           <button type="button" className="sc-brand" onClick={() => router.push("/game/dashboard")} aria-label="Back to the game">
-            <GsmMark size={30} /><span>Social</span>
+            <GsmMark size={30} /><span>Incagram</span>
           </button>
           <div className="sx-top-act">
             <button type="button" className="sc-icon sx-bell" aria-label={`Activity${unread ? `, ${unread} new` : ""}`} onClick={openBell}>
@@ -461,7 +502,7 @@ export default function SocialPage() {
                 const isSeen = seen.includes(s.account) || !s.fresh;
                 return (
                   <button type="button" role="listitem" key={s.account} className={`sc-story ${isSeen ? "is-seen" : ""} ${filter === s.account ? "is-on" : ""}`} onClick={() => open(s)} aria-pressed={filter === s.account}>
-                    <span className="sc-ring"><span><img src={s.logo} alt="" /></span></span>
+                    <span className="sc-ring"><span><img className={s.fit === "contain" ? "" : "is-face"} src={s.logo} alt="" /></span></span>
                     <small>{s.name}</small>
                     {s.label && <em>{s.label}</em>}
                   </button>
