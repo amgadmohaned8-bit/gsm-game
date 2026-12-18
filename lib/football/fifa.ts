@@ -18,7 +18,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { buildFinance, type FinanceMatch, type FinanceSummary } from "@/lib/football/finance";
 import { loadCarriedPrizeMoney } from "@/lib/football/prizes";
-import { loadSlots, totalIncome as sponsorIncomePerWin } from "@/lib/sponsors";
+import { loadSlots, dealsSince, totalIncome as sponsorIncomePerWin } from "@/lib/sponsors";
 
 export type PresidentActKind =
   | "fine"
@@ -295,7 +295,8 @@ export async function clubMoney(
     opts.transfersNet,
     federationNet,
     prizesCarried,
-    sponsorIncomePerWin(deals)
+    sponsorIncomePerWin(deals),
+    dealsSince(deals)
   );
 }
 
