@@ -47,6 +47,8 @@ type Tab = "market" | "talks" | "clubs" | "windows";
 type MView = "sale" | "world" | "mine";
 type Pos = "ALL" | Position;
 type Sort = "rating" | "value" | "age";
+// the squads this page lists come from the career state in useTransfers: a player is shown at the
+// rating he has today, training included, for his club and for every other club in the league
 
 const PAGE = 40;
 /** what the game pays at once for a player: less than the market value, the price of a quick sale */
