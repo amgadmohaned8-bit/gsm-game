@@ -4,7 +4,7 @@ import sharp from "sharp";
 import { allClubs, clubsOfLeague, hasClubs } from "@/lib/football/leagueClubs";
 import { isStadiumSection, MAX_TIFO_UPLOAD, type StadiumClub, type StadiumSection, type TifoImage, type StadiumTifos } from "@/lib/stadiumTifo";
 
-export const runtime = "nodejs";
+// Node is the default runtime for a route handler; declaring it clashes with cacheComponents.
 const BUCKET = "stadium-tifos";
 const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 type Scope = { user: string; league: string; club: StadiumClub; room: string | null; key: string };
