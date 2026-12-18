@@ -1,5 +1,9 @@
 "use client";
 
+import { useStadiumKickoff } from "@/components/stadium/StadiumEntrance";
+import { exactSavedEleven, markDashboardKickoff } from "@/lib/stadiumSavedLineup";
+import { entranceFixture } from "@/lib/stadiumEntrance";
+
 import { baseLeague } from "@/lib/football/leagueIds";
 import { cupTitle } from "@/lib/football/competitionNames";
 import { sharedCompName } from "@/lib/football/cafShared";
@@ -9,7 +13,7 @@ import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { GAME_NAV } from "@/lib/gameNav";
 import { supabase } from "@/lib/supabase";
-import { cupKickoff } from "@/lib/football/schedule";
+import { cupKickoff, CUP_AFTER_MATCHDAYS } from "@/lib/football/schedule";
 import GsmMark from "@/components/GsmMark";
 import TrophyCelebration from "@/components/TrophyCelebration";
 import { nowMs } from "@/lib/serverTime";
@@ -165,7 +169,7 @@ export default function DashboardPage() {
   const [userId, setUserId] = useState("");
   const [summary, setSummary] = useState<SeasonSummary | null>(null);
   const [, setCounts] = useState<TrophyCounts>({ league: 0, league_cup: 0, objective: 0 });
-  const [nextMatch, setNextMatch] = useState<{ matchday: number; opponent: string; home: boolean; kickoff: string | null; cup?: { round: number }; cont?: { comp: string; round: number } } | null>(null);
+  const [nextMatch, setNextMatch] = useState<{ id: string; matchday: number; opponent: string; home: boolean; kickoff: string | null; cup?: { round: number }; cont?: { comp: string; round: number } } | null>(null);
   const [hasSuper, setHasSuper] = useState(false);
 
   useEffect(() => {
@@ -256,7 +260,7 @@ export default function DashboardPage() {
         let tableRows: Row[] = [];
         let formRows: ("W" | "D" | "L")[] = [];
         let seasonMatches: PresMatch[] = [];
-        let nextFixture: { matchday: number; opponent: string; home: boolean; kickoff: string | null; cup?: { round: number }; cont?: { comp: string; round: number } } | null = null;
+        let nextFixture: { id: string; matchday: number; opponent: string; home: boolean; kickoff: string | null; cup?: { round: number }; cont?: { comp: string; round: number } } | null = null;
         try {
           const [season, boardFrom] = await Promise.all([
             activeSeason(supabase, authData.user.id, data.selected_league || "premier-league"),
@@ -265,7 +269,7 @@ export default function DashboardPage() {
           currentSeason = season;
           const { data: matchData } = await supabase
             .from("league_matches")
-            .select("home_club, away_club, home_score, away_score, status, matchday, kickoff_at, played_at")
+            .select("id, home_club, away_club, home_score, away_score, status, matchday, kickoff_at, played_at")
             .eq("user_id", authData.user.id)
             .eq("league_id", data.selected_league || "premier-league")
             .eq("season", season);
@@ -325,7 +329,7 @@ export default function DashboardPage() {
             supabase.from("trophies").select("kind, season, league_id").eq("user_id", authData.user.id),
             supabase
               .from("cup_matches")
-              .select("home_club, away_club, round_no, kickoff_at")
+              .select("id, home_club, away_club, round_no, kickoff_at")
               .eq("user_id", authData.user.id)
               .eq("status", "scheduled")
               .order("round_no", { ascending: true })
@@ -356,6 +360,7 @@ export default function DashboardPage() {
           if (upcoming) {
             const home = upcoming.home_club === data.selected_club;
             nextFixture = {
+              id: upcoming.id,
               matchday: upcoming.matchday,
               opponent: home ? upcoming.away_club : upcoming.home_club,
               home,
@@ -365,7 +370,7 @@ export default function DashboardPage() {
 
           // the League Cup is a match too: when the tie comes before the next league game, the card shows the cup
           try {
-          const tie = ((cupData?.data ?? []) as { home_club: string; away_club: string; round_no: number; kickoff_at: string }[]).find(
+          const tie = ((cupData?.data ?? []) as { id: string; home_club: string; away_club: string; round_no: number; kickoff_at: string }[]).find(
             (m) => m.home_club === data.selected_club || m.away_club === data.selected_club
           );
           if (tie) {
@@ -378,6 +383,7 @@ export default function DashboardPage() {
             if (!nextFixture || (Number.isFinite(tieWhen) && tieWhen < leagueWhen)) {
               const home = tie.home_club === data.selected_club;
               nextFixture = {
+                id: tie.id,
                 matchday: 0,
                 opponent: home ? tie.away_club : tie.home_club,
                 home,
@@ -395,12 +401,12 @@ export default function DashboardPage() {
           try {
             const { data: contData } = await supabase
               .from("continental_matches")
-              .select("comp_id, round_no, home_club, away_club, kickoff_at")
+              .select("id, comp_id, round_no, home_club, away_club, kickoff_at")
               .eq("user_id", authData.user.id)
               .eq("status", "scheduled")
               .order("kickoff_at", { ascending: true })
               .limit(60);
-            const rows = ((contData ?? []) as { comp_id: string; round_no: number; home_club: string; away_club: string; kickoff_at: string | null }[])
+            const rows = ((contData ?? []) as { id: string; comp_id: string; round_no: number; home_club: string; away_club: string; kickoff_at: string | null }[])
               .filter((m) => !!m.kickoff_at);
             const tie = rows.find((m) => m.home_club === data.selected_club || m.away_club === data.selected_club);
             if (tie?.kickoff_at) {
@@ -409,6 +415,7 @@ export default function DashboardPage() {
               if (!nextFixture || (Number.isFinite(tieWhen) && tieWhen < nextWhen)) {
                 const home = tie.home_club === data.selected_club;
                 nextFixture = {
+                  id: tie.id,
                   matchday: 0,
                   opponent: home ? tie.away_club : tie.home_club,
                   kickoff: tie.kickoff_at,
@@ -524,6 +531,19 @@ export default function DashboardPage() {
   }, []);
   const shownRating = useCountUp(mySquad.length ? teamRating(mySquad) : null, 900);
 
+  const kickoffPath = nextMatch?.cup ? "/game/cup" : nextMatch?.cont ? (nextMatch.cont.comp==="egypt-super-cup"?"/game/super-cup":"/game/continental") : "/game/fixtures";
+  const dashboardFixture = nextMatch && club ? entranceFixture(nextMatch.cup?"cup":nextMatch.cont?"continental":"league",{id:nextMatch.id,home_club:nextMatch.home?club.id:nextMatch.opponent,away_club:nextMatch.home?nextMatch.opponent:club.id},club.id,nextMatch.cup?`${cupTitle(manager?.selected_league)} · Round ${nextMatch.cup.round+1}`:nextMatch.cont?sharedCompName(nextMatch.cont.comp):`Matchday ${nextMatch.matchday}`):null;
+  const canPlay=!!(nextMatch?.id && (nextMatch.kickoff ? Date.parse(nextMatch.kickoff)<=nowMs() : !nextMatch.cup&&!nextMatch.cont));
+  const kickoff=useStadiumKickoff(dashboardFixture,!!(canPlay&&!loading));
+  function requestDashboardMatch() {
+    if(!canPlay || !nextMatch || !club) {router.push(kickoffPath);return;}
+    const day={key:roomId??userId,season,matchday:nextMatch.cup?CUP_AFTER_MATCHDAYS[nextMatch.cup.round]??1:nextMatch.matchday||1};
+    if(!exactSavedEleven(userId,club.id,mySquad,nextMatch.cont?undefined:day)){
+      router.push(nextMatch.cont?"/game/squad":`${kickoffPath}?play=1`);return;
+    }
+    kickoff(()=>{markDashboardKickoff(kickoffPath,nextMatch.id,userId);router.push(kickoffPath);});
+  }
+
   if (loading) {
     return (
       <main className="gsm-dashboard-loading">
@@ -629,7 +649,7 @@ export default function DashboardPage() {
           else router.push("/game/myteams");
         }}
         playLocked={!!nextMatch && !!nextMatch.cup && !!nextMatch.kickoff && Date.parse(nextMatch.kickoff) > Date.now()}
-        onPlay={() => router.push(nextMatch ? (nextMatch.cup ? "/game/cup?play=1" : nextMatch.cont ? (nextMatch.cont.comp === "egypt-super-cup" ? "/game/super-cup" : "/game/continental") : "/game/fixtures?play=1") : "/game/fixtures")}
+        onPlay={requestDashboardMatch}
         onTactics={() => router.push("/game/tactics")}
         onSquad={() => router.push("/game/squad")}
         onLeague={() => router.push("/game/standings")}

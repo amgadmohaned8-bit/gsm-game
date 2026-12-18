@@ -1,5 +1,9 @@
 "use client";
 
+import { useStadiumKickoff } from "@/components/stadium/StadiumEntrance";
+import { exactSavedEleven, takeDashboardKickoff } from "@/lib/stadiumSavedLineup";
+import { entranceFixture } from "@/lib/stadiumEntrance";
+
 import Flag from "@/components/Flag";
 import Link from "next/link";
 import { leagueRounds, leagueSeasonOver } from "@/lib/football/leagueGate";
@@ -159,6 +163,18 @@ export default function ContinentalPage() {
   const finished = !!status?.final;
   const mySquad = useMemo(() => [...(live && live.length ? live : squadOf(myClub))].sort((a, b) => b.rating - a.rating), [myClub, live]);
 
+  const entrance=entranceFixture("continental",next,myClub,`${cup?.name??"Continental cup"} · ${next&&setup?roundLabel(next.round_no,setup.comp_id):""}`);
+  const showEntrance=useStadiumKickoff(entrance,!!(ready&&!playing&&!saving));
+  const requestKickoff=()=>{
+    if(!ready||saving)return;
+    if(!live?.length||!exactSavedEleven(userId,myClub,mySquad)){setError("Save an eligible starting eleven in Lineups before playing.");router.push("/game/squad");return;}
+    showEntrance(()=>void startMatch());
+  };
+  useEffect(()=>{
+    if(!loading&&next&&setup&&userId&&takeDashboardKickoff("/game/continental",next.id,userId)&&ready)void startMatch();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[loading,next?.id,setup,userId,ready]);
+
   async function startMatch() {
     if (!next || !ready || saving) return;
     setSaving(true);
@@ -280,7 +296,7 @@ export default function ContinentalPage() {
                 </div>
               </div>
               {!ready && <p className="cn-lock">League matches played: {progress} of {unlockAt}. Your league season has to finish before this round opens.</p>}
-              <button type="button" className={`gx-btn fx-start ${ready ? "is-ready" : ""}`} disabled={!ready || saving} onClick={startMatch}>
+              <button type="button" className={`gx-btn fx-start ${ready ? "is-ready" : ""}`} disabled={!ready || saving} onClick={requestKickoff}>
                 {saving ? "Starting..." : ready ? "Start match" : "Locked"}
               </button>
               {error && <p className="fx-error" role="alert">{error}</p>}

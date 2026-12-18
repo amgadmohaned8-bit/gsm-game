@@ -1,5 +1,9 @@
 "use client";
 
+import { useStadiumKickoff } from "@/components/stadium/StadiumEntrance";
+import { exactSavedEleven } from "@/lib/stadiumSavedLineup";
+import { entranceFixture } from "@/lib/stadiumEntrance";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -142,6 +146,13 @@ export default function FriendliesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [opponents, friends, history, slot]
   );
+
+  const showEntrance=useStadiumKickoff(null,slot!==null&&!used&&!busy&&!played&&!!ctx);
+  const requestFriendly=(target:string)=>{
+    if(slot===null||!target||used||busy)return;
+    if(!ctx || !exactSavedEleven(userId,myClub,ctx.state.squads[myClub]??[])){setError("Save a starting eleven in Lineups before playing.");router.push("/game/squad");return;}
+    showEntrance(()=>void play(target),entranceFixture("friendly",{id:`${season}:${slot}:${count}:${target}`,home_club:myClub,away_club:target},myClub,"Friendly"));
+  };
 
   async function play(target: string) {
     if (slot === null || !target || used || busy) return;
@@ -309,7 +320,7 @@ export default function FriendliesPage() {
         error={error}
         closed={closed}
         onBack={() => router.push("/game/dashboard")}
-        onPlay={play}
+        onPlay={requestFriendly}
         onStats={(p) => {
           const found = inRound.find((f) => name(f.home_club) === p.home && name(f.away_club) === p.away && f.home_score === p.hs && f.away_score === p.as);
           if (found) setStatsOf(found);

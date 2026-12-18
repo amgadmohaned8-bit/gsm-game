@@ -1,5 +1,9 @@
 "use client";
 
+import { useStadiumKickoff } from "@/components/stadium/StadiumEntrance";
+import { useKickoffRoster, takeDashboardKickoff } from "@/lib/stadiumSavedLineup";
+import { entranceFixture } from "@/lib/stadiumEntrance";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { useRouter } from "next/navigation";
@@ -187,6 +191,12 @@ export default function CupPage() {
     return rounds.find((r) => r.no === 1) ?? null;
   }, [rows, status, rounds]);
 
+  const entrance=entranceFixture("cup",next,myClub,`${cupTitle(manager?.selected_league)} · ${next?CUP_ROUNDS[next.round_no]?.label??"Cup":"Cup"}`);
+  const showEntrance=useStadiumKickoff(entrance,!!(ready&&!playing&&!saving));
+  const savedSquad=useKickoffRoster(ready&&next&&manager?{user:userId,club:myClub,league:manager.selected_league,room:manager.room_id,season,day:CUP_AFTER_MATCHDAYS[next.round_no]??1}:null);
+  const confirmKickoff=()=>{setSheet(null);void startMatch();};
+  const requestKickoff=()=>{if(!ready||saving)return;if(!savedSquad){void openSheet();return;}showEntrance(confirmKickoff);};
+
   /** the team sheet comes first, like a league match */
   const openSheet = useCallback(async () => {
     if (!next || !ready || saving) return;
@@ -258,12 +268,16 @@ export default function CupPage() {
   useEffect(() => {
     if (loading || !now || openedFromHub.current) return;
     const url = new URL(window.location.href);
+    if (takeDashboardKickoff("/game/cup",next?.id,userId)) {
+      openedFromHub.current=true; if(ready)void startMatch(); return;
+    }
     if (url.searchParams.get("play") !== "1") return;
     openedFromHub.current = true;
     url.searchParams.delete("play");
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
     if (ready) void openSheet();
-  }, [loading, now, ready, openSheet]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, now, ready, openSheet, next?.id, userId]);
 
   async function closeMatch() {
     setPlaying(null);
@@ -400,7 +414,7 @@ export default function CupPage() {
 
           {next && (
             <div className="sc-acts">
-              <button type="button" className="sc-btn is-primary" disabled={!ready || saving} onClick={openSheet}>
+              <button type="button" className="sc-btn is-primary" disabled={!ready || saving} onClick={requestKickoff}>
                 {saving ? "Starting..." : ready ? "Start match" : "Locked until kickoff"}
               </button>
             </div>
@@ -436,7 +450,7 @@ export default function CupPage() {
                         myClub={myClub}
                         ready={ready}
                         saving={saving}
-                        onStart={openSheet}
+                        onStart={requestKickoff}
                       />
                     ))
                   : Array.from({ length: round.ties }, (_, i) => (
@@ -460,10 +474,7 @@ export default function CupPage() {
           fitness={sheet.fitness}
           opponent={clubOf(next.home_club === myClub ? next.away_club : next.home_club)?.name ?? "the opponent"}
           onCancel={() => setSheet(null)}
-          onConfirm={() => {
-            setSheet(null);
-            startMatch();
-          }}
+          onConfirm={() => showEntrance(confirmKickoff)}
         />
       )}
 

@@ -1,5 +1,9 @@
 "use client";
 
+import { useStadiumKickoff } from "@/components/stadium/StadiumEntrance";
+import { useKickoffRoster } from "@/lib/stadiumSavedLineup";
+import { entranceFixture } from "@/lib/stadiumEntrance";
+
 /**
  * The African competitions, inside the Cups screen.
  *
@@ -8,7 +12,7 @@
  * other for real. This block only reads them; the server (play-caf) writes.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useTransfers } from "@/lib/football/useTransfers";
 import { allClubs } from "@/lib/football/leagueClubs";
@@ -108,6 +112,20 @@ export default function RoomCups({ open, onOpenChange }: Props) {
     return { comp, data, ties, rounds: sharedRounds(comp.compId), mine };
   }), [comps, myClub]);
 
+  const visibleTie=sections.find((entry)=>entry.mine)?.mine;
+  const entranceFor=(tie:SharedTie,comp:string)=>entranceFixture("shared",tie,myClub,`${sharedCompName(comp)} · ${sharedRoundLabel(comp,tie.round_no)}`);
+  const defaultSpec=visibleTie&&sections.find((entry)=>entry.mine?.id===visibleTie.id)?.comp.compId;
+  const otherSpecs=sections.flatMap((entry)=>{const spec=entry.mine&&entry.mine.id!==visibleTie?.id?entranceFor(entry.mine,entry.comp.compId):null;return spec?[spec]:[];});
+  const warm=useStadiumKickoff(visibleTie&&defaultSpec?entranceFor(visibleTie,defaultSpec):null,!!(open&&visibleTie&&!busy&&!playing),otherSpecs);
+  const saved=useKickoffRoster(open&&roomId&&ctx&&myClub?{user:ctx.userId,club:myClub,room:roomId,league:manager?.selected_league,season,day:null,shared:true}:null);
+  const direct=useRef(false);
+  const playTie=(tie:SharedTie,compId:string)=>{
+    if(busy||!ctx||tie.status!=="scheduled")return;
+    if(!saved){void openSheet(tie,compId);return;}
+    warm(()=>{direct.current=true;setSheet({squad:saved,fitness:{},tie,compId});},entranceFor(tie,compId));
+  };
+  useEffect(()=>{if(!direct.current||!sheet)return;direct.current=false;void kickOff().finally(()=>setSheet(null));},[sheet,kickOff]);
+
   if (!roomId) return null;
 
 
@@ -144,7 +162,7 @@ export default function RoomCups({ open, onOpenChange }: Props) {
                   <small>{sharedRoundLabel(comp.compId, mine.round_no)}</small>
                   <strong>{clubOf(mine.home_club)?.name ?? mine.home_club} v {clubOf(mine.away_club)?.name ?? mine.away_club}</strong>
                 </div>
-                <button type="button" className="af-btn" disabled={busy} onClick={() => openSheet(mine, comp.compId)}>{busy ? "Opening..." : "Team sheet"}</button>
+                <button type="button" className="af-btn" disabled={busy} onClick={() => playTie(mine, comp.compId)}>{busy ? "Opening..." : "Play match"}</button>
               </div>
             )}
 
@@ -194,7 +212,7 @@ export default function RoomCups({ open, onOpenChange }: Props) {
         );
       })}
 
-      {sheet && (
+      {sheet && !direct.current && !busy && (
         <TeamSheet
           squad={sheet.squad}
           fitness={sheet.fitness}
@@ -203,7 +221,7 @@ export default function RoomCups({ open, onOpenChange }: Props) {
           day={{ key: roomId ?? ctx?.userId ?? "", season, matchday: sheet.tie.round_no }}
           opponent={sheet.tie.home_club === myClub ? sheet.tie.away_club : sheet.tie.home_club}
           onCancel={() => setSheet(null)}
-          onConfirm={() => { void kickOff(); }}
+          onConfirm={() => warm(() => { void kickOff(); },entranceFor(sheet.tie,sheet.compId))}
         />
       )}
 

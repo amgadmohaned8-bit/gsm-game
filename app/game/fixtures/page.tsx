@@ -1,5 +1,9 @@
 "use client";
 
+import { useStadiumKickoff } from "@/components/stadium/StadiumEntrance";
+import { useKickoffRoster, takeDashboardKickoff } from "@/lib/stadiumSavedLineup";
+import { entranceFixture } from "@/lib/stadiumEntrance";
+
 import { leagueRounds } from "@/lib/football/leagueGate";
 import { alertState, askAlerts } from "@/lib/notify";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -374,6 +378,18 @@ export default function FixturesPage() {
   const round = Math.min(lastRound, Math.max(1, pickedRound || latestPlayed || next?.matchday || 1));
   const roundMatches = useMemo(() => matches.filter((m) => m.matchday === round).sort((a, b) => (a.home_club < b.home_club ? -1 : 1)), [matches, round]);
 
+  const cupMatch = cupRows.find(c=>c.id===playableCupId);
+  const entrance = entranceFixture("league",next,myClub,next?`Matchday ${next.matchday}`:"League");
+  const cupEntrance = entranceFixture("cup",cupMatch&&{...cupMatch,id:cupMatch.id.slice(4)},myClub,cupMatch?`${cupMatch.label} · ${CUP_ROUNDS[cupMatch.round??0]?.label??"Cup"}`:"Cup");
+  const showLeague = useStadiumKickoff(entrance,!!(ready&&!playing&&!saving));
+  const showCup = useStadiumKickoff(cupEntrance,!!(cupMatch&&!cupPlaying&&!cupBusy));
+  const leagueSquad = useKickoffRoster(ready&&next&&manager?{user:userId,club:myClub,league:manager.selected_league,room:manager.room_id,season,day:next.matchday}:null);
+  const cupSquad = useKickoffRoster(cupMatch&&manager?{user:userId,club:myClub,league:manager.selected_league,room:manager.room_id,season,day:CUP_AFTER_MATCHDAYS[cupMatch.round??0]??1}:null);
+  const confirmedLeague = () => { setSheet(null); void startMatch(); };
+  const confirmedCup = () => { setCupSheet(null); void playCup(); };
+  const requestLeague = () => { if(!ready||saving)return; if(!leagueSquad){void openSheet();return;} showLeague(confirmedLeague); };
+  const requestCup = () => { if(!cupMatch||cupBusy)return; if(!cupSquad){void openCupSheet();return;} showCup(confirmedCup); };
+
   const openSheet = useCallback(async () => {
     if (!next || !ready || saving || !manager) return;
     setSaving(true);
@@ -416,17 +432,22 @@ export default function FixturesPage() {
     }
   }
 
-  // The dashboard can open the sheet, but only its explicit Kick off button plays the round.
+  // A dashboard handoff is one in-memory intent for the exact eligible fixture. Links by themselves never kick off.
   const openedFromHub = useRef(false);
   useEffect(() => {
     if (loading || !now || openedFromHub.current) return;
     const url = new URL(window.location.href);
+    if (takeDashboardKickoff("/game/fixtures",next?.id,userId)) {
+      openedFromHub.current=true; if(ready)void startMatch(); return;
+    }
     if (url.searchParams.get("play") !== "1") return;
     openedFromHub.current = true;
     url.searchParams.delete("play");
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
     if (ready) void openSheet();
-  }, [loading, now, ready, openSheet]);
+  // The explicit handoff is consumed once; keep the existing effect cadence.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, now, ready, openSheet, next?.id, userId]);
 
   /** what the manager can change at half-time, and how it is saved */
   function halftimeProps(match: StoredMatch) {
@@ -776,7 +797,7 @@ export default function FixturesPage() {
               <button
                 type="button"
                 className={`gx-btn fx-start ${ready ? "is-ready" : ""}`}
-                onClick={openSheet}
+                onClick={requestLeague}
                 disabled={!ready || saving}
               >
                 {saving ? "Kicking off..." : ready ? "Start match" : "Waiting for kickoff"}
@@ -937,7 +958,7 @@ export default function FixturesPage() {
                         <span className="fx-score" data-result={res}>{c.home_score}-{c.away_score}</span>
                       ) : (
                         c.code === "CUP" && playableCupId === c.id ? (
-                          <button type="button" className="fx-state is-play" disabled={cupBusy} onClick={openCupSheet}>{cupBusy ? "Opening..." : "Play"}</button>
+                          <button type="button" className="fx-state is-play" disabled={cupBusy} onClick={requestCup}>{cupBusy ? "Opening..." : "Play"}</button>
                         ) : gateLeft > 0 ? (
                           <button type="button" className="fx-state" disabled title={`Opens after ${opensAfter} league matches`}>Locked</button>
                         ) : (
@@ -1043,10 +1064,7 @@ export default function FixturesPage() {
           fitness={sheet.fitness}
           opponent={clubOf(next.home_club === myClub ? next.away_club : next.home_club)?.name ?? "the opponent"}
           onCancel={() => setSheet(null)}
-          onConfirm={() => {
-            setSheet(null);
-            startMatch();
-          }}
+          onConfirm={() => showLeague(confirmedLeague)}
         />
       )}
       {cupSheet && (
@@ -1058,10 +1076,7 @@ export default function FixturesPage() {
           fitness={cupSheet.fitness}
           opponent={clubOf(cupSheet.tie.home_club === myClub ? cupSheet.tie.away_club : cupSheet.tie.home_club)?.name ?? "the opponent"}
           onCancel={() => setCupSheet(null)}
-          onConfirm={() => {
-            setCupSheet(null);
-            playCup();
-          }}
+          onConfirm={() => showCup(confirmedCup, entranceFixture("cup",cupSheet.tie,myClub,cupEntrance?.line??"Cup"))}
         />
       )}
     </main>

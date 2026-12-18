@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { KICKOFF_CLOCK } from "@/lib/football/schedule";
-import { allClubs as clubs, leagueOfClub } from "@/lib/football/leagueClubs";
+import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import type { MatchEvent, PlayedLineup } from "@/lib/football/matchSim";
-import { egyptStudioScript, pick, studioScript, type Line } from "@/lib/football/commentary";
+import { pick } from "@/lib/football/commentary";
 import { commentatorFor, voiceOf } from "@/lib/football/commentators";
 import { savedExtras } from "@/lib/football/strength";
 import PitchView, { type PitchEvent, type PitchPlayer, type VarCheck } from "@/components/PitchView";
@@ -48,9 +47,9 @@ type Props = {
   myClub: string;
   /** the press conference before the match; left out, there is none */
   press?: { userId: string; season: string; matchday: number; kind: "league" | "cup"; roomId?: string | null; managerName?: string | null };
-  /** shown on the studio screen, e.g. "Matchday 5" */
+  /** match label, e.g. "Matchday 5" */
   label?: string;
-  /** the real eleven rating of each side when the caller knows it: the studio shows these, not the base squad */
+  /** legacy callers still supply these ratings; the text match does not use them */
   teamRatings?: { home?: number; away?: number };
   /** the eleven each side actually played: the pitch shows these names, not a best eleven */
   homeXi?: { formation: string; ids: string[] };
@@ -84,19 +83,15 @@ function bidi(text: string) {
 /** How the manager wants matches to run (see the settings page). */
 const options = () => (typeof window === "undefined" ? null : readSettings());
 
-/** The studio before the match, then the match with a commentator. */
+/** The separately configured press conference and the unchanged text match. */
 export default function MatchOverlay(props: Props) {
-  const afterPress = () => {
+  const [phase, setPhase] = useState<"press" | "match">(() => {
     const o = options();
-    return o && (!o.studio || o.speed === "instant") ? "match" : "studio";
-  };
-  const [phase, setPhase] = useState<"press" | "studio" | "match">(() => {
-    const o = options();
-    return props.press && (o ? o.press : true) ? "press" : afterPress();
+    return props.press && (o ? o.press : true) ? "press" : "match";
   });
 
   async function pressDone(quotes: Quote[]) {
-    setPhase(afterPress());
+    setPhase("match");
     const info = props.press;
     if (!info || !quotes.length) return;
     try {
@@ -132,115 +127,8 @@ export default function MatchOverlay(props: Props) {
       />
     );
   }
-  return phase === "studio" ? <Studio {...props} onDone={() => setPhase("match")} /> : <Match {...props} />;
+  return <Match {...props} />;
 }
-
-/* ---------- the studio ---------- */
-
-function Studio({ homeClub, awayClub, myClub, label = "Today's match", press, teamRatings, onDone }: Props & { onDone: () => void }) {
-  const home = clubOf(homeClub);
-  const away = clubOf(awayClub);
-  // the Egyptian league has its own studio (green neon); every other league keeps the blue one
-  const egypt = [myClub, homeClub, awayClub].some((c) => leagueOfClub(c) === "egyptian-premier-league");
-  // a cup tie is the cup, not the league: the studio has to say so
-  const cup = press?.kind === "cup" || /\bcup\b/i.test(label);
-  const script = useMemo<Line[]>(
-    () =>
-      home && away
-        ? (egypt
-            ? egyptStudioScript({ home, away, myClub, label, cup, homeRating: teamRatings?.home, awayRating: teamRatings?.away })
-            : studioScript({ home, away, myClub, label, homeRating: teamRatings?.home, awayRating: teamRatings?.away }))
-        : [{ who: "m", name: "كريم", text: "أهلاً بيكم في استوديو GSM! الماتش يبدأ دلوقتي." }],
-    [home, away, myClub, label, egypt, cup, teamRatings?.home, teamRatings?.away]
-  );
-
-  const [i, setI] = useState(0);
-  const [chars, setChars] = useState(0);
-
-  /* A phone that puts the game in the background keeps the whole overlay alive: the
-     pitch runs eleven looping animations, the studio breathes and the crowd drifts, all
-     composited every frame for a screen nobody is looking at. Tell the stylesheet to
-     freeze them while the page is hidden, and let them run again when it is back. */
-  useEffect(() => {
-    const wake = () => { document.body.dataset.gsmAsleep = document.hidden ? "true" : "false"; };
-    wake();
-    document.addEventListener("visibilitychange", wake);
-    return () => {
-      document.removeEventListener("visibilitychange", wake);
-      delete document.body.dataset.gsmAsleep;
-    };
-  }, []);
-  const line = script[i];
-  const full = chars >= line.text.length;
-  const finish = useRef(onDone);
-  finish.current = onDone;
-
-  // typewriter
-  useEffect(() => {
-    setChars(0);
-    // one character every 55ms instead of every 28: the typewriter still reads as typing, and
-    // the whole overlay re-renders half as often, which is what a phone feels. The timer stops
-    // the moment the line is complete - it used to keep ticking for the whole pause between
-    // lines, re-rendering the pitch and the feed eighteen times a second for nothing.
-    const t = setInterval(
-      () =>
-        setChars((c) => {
-          if (c >= line.text.length) {
-            clearInterval(t);
-            return c;
-          }
-          return c + 1;
-        }),
-      55
-    );
-    return () => clearInterval(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [i]);
-  useEffect(() => {
-    if (full) {
-      const t = setTimeout(() => (i + 1 < script.length ? setI(i + 1) : finish.current()), 1700);
-      return () => clearTimeout(t);
-    }
-  }, [full, i, script.length]);
-
-  function next() {
-    if (!full) setChars(line.text.length);
-    else if (i + 1 < script.length) setI(i + 1);
-    else onDone();
-  }
-
-  return (
-    <div className={`bc bc-studio${egypt ? " is-egypt" : ""}`} role="dialog" aria-modal="true" aria-label="Studio" onClick={next}>
-      <div className="bc-stage">
-        <img className="bc-studio-img" src={egypt ? "/studio/studio-egypt.jpg" : "/studio/studio.jpg"} alt="" />
-        <div className={`bc-dim is-left ${line.who === "f" ? "" : "is-on"}`} aria-hidden="true" />
-        <div className={`bc-dim is-right ${line.who === "m" ? "" : "is-on"}`} aria-hidden="true" />
-        <div className="bc-tv" aria-hidden="true">
-          <small>{label}</small>
-          <div>
-            {home && <img src={home.logo} alt="" />}
-            <b>VS</b>
-            {away && <img src={away.logo} alt="" />}
-          </div>
-          <p><span>{home?.name}</span><span>{away?.name}</span></p>
-          <em>LIVE · {KICKOFF_CLOCK}</em>
-        </div>
-        <div className="bc-live" aria-hidden="true"><i /> LIVE</div>
-        {egypt && <p className="bc-guests" dir="rtl" lang="ar">في الاستوديو: سيف زاهر · إبراهيم عبد الجواد</p>}
-      </div>
-
-      <div className={`bc-caption gx-cut is-${line.who}`} key={i} dir="rtl" lang="ar">
-        <strong>{line.name}</strong>
-        <p>{bidi(line.text.slice(0, chars))}<span className="bc-caret" aria-hidden="true" /></p>
-      </div>
-
-      <button type="button" className="bc-skip" onClick={(e) => { e.stopPropagation(); onDone(); }}>
-        Skip to the match
-      </button>
-    </div>
-  );
-}
-
 
 /* ---------- the timeline of the match ---------- */
 

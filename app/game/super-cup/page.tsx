@@ -1,5 +1,9 @@
 "use client";
 
+import { useStadiumKickoff } from "@/components/stadium/StadiumEntrance";
+import { useKickoffRoster, takeDashboardKickoff } from "@/lib/stadiumSavedLineup";
+import { entranceFixture } from "@/lib/stadiumEntrance";
+
 /**
  * The Egyptian Super Cup: the top four of the final table play 1v4 and 2v3,
  * then the final, as two matches back to back when the league season is done.
@@ -11,7 +15,7 @@
  * manager with no room reads his own. There is only ever one Super Cup.
  */
 
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import DxBar from "@/components/DxBar";
@@ -109,6 +113,7 @@ export default function SuperCupPage() {
         if (!contract?.selected_club) { router.replace("/game/leagues"); return; }
         // a room member's Super Cup is the room's: the same four clubs for everybody in it
         if (contract.room_id) {
+          setUserId(user.id);
           await loadRoom(contract.room_id, contract.selected_club, contract.manager_name ?? null);
           return;
         }
@@ -268,6 +273,32 @@ export default function SuperCupPage() {
     }
   }, [soloBusy, soloRows, soloSetup, soloSheet, userId, view]);
 
+  const roomEntrance=entranceFixture("shared",myTie,room?.myClub??"","Egyptian Super Cup");
+  const soloEntrance=entranceFixture("continental",soloNext,view?.myClub??"","Egyptian Super Cup");
+  const showRoom=useStadiumKickoff(roomEntrance,!!(myTie&&room?.seasonOver&&!busy&&!playing));
+  const showSolo=useStadiumKickoff(soloEntrance,!!(soloNext&&view?.open&&!soloBusy&&!soloPlaying));
+  const roomSquad=useKickoffRoster(myTie&&room&&userId?{user:userId,club:room.myClub,league:EGYPT_LEAGUE,room:room.roomId,season:room.season,day:null,shared:true}:null);
+  const soloSquad=useKickoffRoster(soloNext&&view?.myClub&&userId?{user:userId,club:view.myClub,league:EGYPT_LEAGUE,season:view.season??"",day:null}:null);
+  const directRoom=useRef(false),directSolo=useRef(false);
+  const requestRoom=()=>{
+    if(!room?.seasonOver||!myTie||busy)return;
+    if(!roomSquad){void openSheet();return;}
+    showRoom(()=>{directRoom.current=true;setSheet({squad:roomSquad,fitness:{},tie:myTie});});
+  };
+  const acceptSolo=(squad:NonNullable<typeof soloSquad>,match:NonNullable<typeof soloNext>)=>{directSolo.current=true;setSoloSheet({squad,fitness:{},match});};
+  const requestSolo=()=>{
+    if(!view?.open||!soloNext||soloBusy)return;
+    if(!soloSquad){void openSoloSheet();return;}
+    showSolo(()=>acceptSolo(soloSquad,soloNext));
+  };
+  useEffect(()=>{if(!directRoom.current||!sheet)return;directRoom.current=false;void kickOff().finally(()=>setSheet(null));},[sheet,kickOff]);
+  useEffect(()=>{if(!directSolo.current||!soloSheet)return;directSolo.current=false;void kickOffSolo().finally(()=>setSoloSheet(null));},[soloSheet,kickOffSolo]);
+  useEffect(()=>{
+    if(!userId||!soloNext||!view?.open||!soloSquad)return;
+    if(takeDashboardKickoff("/game/super-cup",soloNext.id,userId))acceptSolo(soloSquad,soloNext);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[userId,soloNext?.id,view?.open,soloSquad]);
+
   if (failed) {
     return (
       <main className="sc-wrap">
@@ -345,7 +376,7 @@ export default function SuperCupPage() {
 
         <div className="sc-acts">
           {myTie && room.seasonOver && (
-            <button type="button" className="sc-btn is-primary" disabled={busy} onClick={openSheet}>
+            <button type="button" className="sc-btn is-primary" disabled={busy} onClick={requestRoom}>
               {busy ? "Starting..." : "Start match"}
             </button>
           )}
@@ -359,7 +390,7 @@ export default function SuperCupPage() {
         </div>
         {error && <p className="sc-lock" role="alert">{error}</p>}
 
-        {sheet && (
+        {sheet && !directRoom.current && !busy && (
           <TeamSheet
             squad={sheet.squad}
             fitness={sheet.fitness}
@@ -368,7 +399,7 @@ export default function SuperCupPage() {
             day={{ key: room.roomId, season: room.season, matchday: sheet.tie.round_no }}
             opponent={byId.get(sheet.tie.home_club === room.myClub ? sheet.tie.away_club : sheet.tie.home_club)?.name ?? "the opponent"}
             onCancel={() => setSheet(null)}
-            onConfirm={() => { void kickOff(); }}
+            onConfirm={() => showRoom(() => { void kickOff(); })}
           />
         )}
 
@@ -493,7 +524,7 @@ export default function SuperCupPage() {
 
       <div className="sc-acts">
         {soloNext && view.open && (
-          <button type="button" className="sc-btn is-primary" disabled={soloBusy} onClick={openSoloSheet}>
+          <button type="button" className="sc-btn is-primary" disabled={soloBusy} onClick={requestSolo}>
             {soloBusy ? "Starting..." : "Start match"}
           </button>
         )}
@@ -516,7 +547,7 @@ export default function SuperCupPage() {
       </div>
       {error && <p className="sc-lock" role="alert">{error}</p>}
 
-      {soloSheet && view.myClub && (
+      {soloSheet && !directSolo.current && !soloBusy && view.myClub && (
         <TeamSheet
           squad={soloSheet.squad}
           fitness={soloSheet.fitness}
@@ -525,7 +556,7 @@ export default function SuperCupPage() {
           day={{ key: userId, season: view.season ?? "", matchday: soloSheet.match.round_no }}
           opponent={byId.get(soloSheet.match.home_club === view.myClub ? soloSheet.match.away_club : soloSheet.match.home_club)?.name ?? "the opponent"}
           onCancel={() => setSoloSheet(null)}
-          onConfirm={() => { void kickOffSolo(); }}
+          onConfirm={() => showSolo(() => { void kickOffSolo(); })}
         />
       )}
 

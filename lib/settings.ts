@@ -8,7 +8,7 @@ import { configureMusic } from "@/lib/music";
 export type Settings = {
   /** the press conference before a match */
   press: boolean;
-  /** play the studio before a match */
+  /** show the 3D entrance before a match (existing preference key) */
   studio: boolean;
   /** how the match runs: full commentary, quicker, or straight to the result */
   speed: "normal" | "fast" | "instant";

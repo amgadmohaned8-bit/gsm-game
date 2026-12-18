@@ -182,7 +182,7 @@ export default function SettingsPage() {
         <section className="st-card gx-cut" style={{ "--i": 0 } as React.CSSProperties}>
           <h2>Matches</h2>
           <Switch on={s.press} onChange={(v) => set({ press: v })} label="Press conference before the match" note="Two journalists ask, you answer. Your words go to the social feed." />
-          <Switch on={s.studio} onChange={(v) => set({ studio: v })} label="Studio before the match" note="The presenters talk about the match first." />
+          <Switch on={s.studio} onChange={(v) => set({ studio: v })} label="3D entrance before the match" note="Show the stadium and supporters before kickoff." />
           <Switch on={s.voice} onChange={(v) => set({ voice: v })} label="Read the commentary aloud" note="Uses your browser's Arabic voice, if it has one." />
           <p className="st-label">Match speed</p>
           <Choice
