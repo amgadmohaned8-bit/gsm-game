@@ -13,10 +13,51 @@
 .stadium-display-club{margin-left:auto;display:flex;align-items:center;gap:8px;background:#0c1a22ed;border:1px solid var(--sd-edge);border-radius:10px;padding:6px 10px;font-size:12px;white-space:nowrap}
 .stadium-display-club img{width:27px;height:29px;object-fit:contain}.stadium-display-club span{display:block;font-size:10px;color:#bad1d3}
 .stadium-display-orbit{position:absolute;z-index:3;right:18px;top:70px;padding:5px 10px;font-size:10px!important;color:#cee5e3!important}
-.stadium-display-panel{z-index:4;position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(calc(100% - 30px),708px);background:#0b1c24f5;border:1px solid #4c7477aa;border-radius:15px;padding:13px;box-shadow:0 12px 30px #0009}
-.stadium-display-panelhead{display:flex;justify-content:space-between;align-items:end;gap:8px;margin:0 0 10px}.stadium-display-panelhead h2{font-size:20px;line-height:1.12;color:white;margin:1px 0 0;font-weight:800}.stadium-display-count{color:#a7cac6;font-size:11px;font-weight:700}
-.stadium-display-stands{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.stadium-display-stands button{text-align:left;min-height:42px;padding:5px 8px;display:block;line-height:1.1}.stadium-display-stands button[aria-pressed="true"]{border-color:#58e6bb;background:#133a37}.stadium-display-stands span{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:750}.stadium-display-stands small{display:block;color:#b3d1d0;margin:4px 0 0 12px;font-size:10px}.stadium-display-stands i{width:6px;height:6px;border:1px solid #b8d8d5;border-radius:50%;flex-shrink:0}.stadium-display-stands i.is-filled{background:#66e4bb;border-color:#66e4bb}
-.stadium-display-actions{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:10px}.stadium-display-actions p{font-size:11px;color:#b9d4d5;margin:0;line-height:1.25}.stadium-display-buttons{display:flex;gap:6px;flex-shrink:0}.stadium-display-buttons button,.stadium-display-status button{padding:8px 10px;min-height:34px;font-size:11px;font-weight:800}.stadium-display .stadium-display-primary{background:var(--sd-accent);color:#082822;border-color:#5df4c8}.stadium-display .stadium-display-danger{background:#50252c;color:#ffdade;border-color:#b95d68}.stadium-display button:disabled{opacity:.55;cursor:default}.stadium-display-status{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:11px;color:#d4e6e6;margin-top:8px}.stadium-display-status button{min-height:auto;padding:5px 8px}.stadium-display a:focus-visible,.stadium-display button:focus-visible{outline:2px solid #a4ffe3;outline-offset:2px}
-@media(max-width:530px){.stadium-display-header{left:12px;right:12px;top:12px;gap:7px}.stadium-display-heading h1{font-size:19px}.stadium-display-back{width:32px;height:33px;font-size:20px}.stadium-display-club{font-size:10px;padding:4px 6px;gap:4px}.stadium-display-club img{width:22px;height:24px}.stadium-display-club span{font-size:9px}.stadium-display-panel{width:calc(100% - 18px);padding:9px}.stadium-display-stands button{padding:5px}.stadium-display-stands span{font-size:11px}.stadium-display-actions{gap:5px}.stadium-display-actions p{font-size:10px}.stadium-display-buttons button{padding:8px 6px}.stadium-display-orbit{right:12px;top:59px}}
-@media(max-height:455px) and (orientation:landscape){.stadium-display-header{top:8px;left:12px;right:12px}.stadium-display-panel{bottom:7px;padding:8px;width:min(calc(100% - 20px),575px)}.stadium-display-panelhead{margin-bottom:6px}.stadium-display-panelhead h2{font-size:16px}.stadium-display-actions{margin-top:5px}.stadium-display-orbit{top:57px}}
+/* The tifo bar. No card, no panel: the stadium is the screen and this floats on it.
+   Sizes are in stage pixels, the unit the whole game is drawn in. */
+.stadium-display-bar{z-index:4;position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:17px;padding:26px 68px 14px;background:linear-gradient(180deg,#030c1200 0%,#030c1299 42%,#030c12f0 100%)}
+.stadium-display-meta{flex:none;width:172px}
+.stadium-display-meta strong{display:block;font-size:12px;font-weight:700;color:#fff}
+.stadium-display-meta span{display:block;margin-top:3px;font-size:8px;font-weight:500;color:#a3bcbe;white-space:nowrap}
+.stadium-display-stands{display:flex;gap:9px;flex:none}
+.stadium-display-stands button{position:relative;width:108px;height:61px;padding:0;border-radius:7px;overflow:hidden;background:#ffffff0d;border:1px solid #ffffff24;color:#fff;display:block}
+.stadium-display-stands button[aria-pressed="true"]{border:2px solid #58e6bb;box-shadow:0 0 0 1px #58e6bb3d,0 6px 16px #00000073}
+.stadium-display-thumb{position:absolute;inset:0;display:block;overflow:hidden;border-radius:inherit}
+.stadium-display-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.stadium-display-name{position:absolute;left:6px;right:6px;bottom:5px;font-size:8px;font-weight:700;line-height:1.15;text-align:left;color:#fff;text-shadow:0 1px 3px #000000cc}
+.stadium-display-stands button[data-filled="false"]{border-style:dashed;border-color:#ffffff29}
+.stadium-display-stands button[data-filled="false"] .stadium-display-name{top:50%;bottom:auto;left:4px;right:4px;transform:translateY(-50%);text-align:center;color:#ffffff5c;font-weight:600;text-shadow:none}
+.stadium-display-tick{position:absolute;top:4px;right:4px;width:13px;height:13px;border-radius:50%;background:#58e6bb;color:#04231b;font-size:8px;font-weight:800;font-style:normal;display:flex;align-items:center;justify-content:center;line-height:1}
+.stadium-display-actions{margin-left:auto;display:flex;align-items:center;gap:7px;flex:none}
+.stadium-display-actions button{height:31px;min-height:0;padding:0 13px;border-radius:7px;border:1px solid #ffffff2e;background:transparent;color:#ffffffd9;font-size:10px;font-weight:700}
+.stadium-display .stadium-display-actions .stadium-display-primary{background:var(--sd-accent);color:#04231b;border-color:#5df4c8;padding:0 17px}
+.stadium-display .stadium-display-actions .stadium-display-danger{background:#50252c;color:#ffdade;border-color:#b95d68}
+.stadium-display button:disabled{opacity:.5;cursor:default}
+.stadium-display-notice{position:absolute;left:68px;right:68px;bottom:100%;margin-bottom:7px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 9px;border-radius:7px;border:1px solid #4c7477aa;background:#0b1c24e6;font-size:9px;color:#d4e6e6}
+.stadium-display-notice button{height:22px;min-height:0;padding:0 9px;border-radius:6px;border:1px solid #ffffff2e;background:transparent;color:#ffffffd9;font-size:9px;font-weight:700}
+.stadium-display a:focus-visible,.stadium-display button:focus-visible{outline:2px solid #a4ffe3;outline-offset:2px}
+@media(max-width:530px){.stadium-display-header{left:12px;right:12px;top:12px;gap:7px}.stadium-display-heading h1{font-size:19px}.stadium-display-back{width:32px;height:33px;font-size:20px}.stadium-display-club{font-size:10px;padding:4px 6px;gap:4px}.stadium-display-club img{width:22px;height:24px}.stadium-display-club span{font-size:9px}.stadium-display-orbit{right:12px;top:59px}
+  .stadium-display-bar{flex-direction:column;align-items:stretch;gap:0;padding:18px 18px 22px}
+  .stadium-display-meta{width:auto}
+  .stadium-display-meta strong{font-size:15px}
+  .stadium-display-meta span{font-size:10.5px;margin-top:4px;white-space:normal}
+  .stadium-display-stands{margin-top:13px;gap:9px}
+  .stadium-display-stands button{flex:1;width:auto;height:auto;overflow:visible;border:0;background:transparent;border-radius:0;display:flex;flex-direction:column;align-items:stretch}
+  .stadium-display-stands button[aria-pressed="true"]{border:0;box-shadow:none}
+  .stadium-display-thumb{position:relative;inset:auto;height:62px;border-radius:9px;border:1px solid #ffffff24;background:#ffffff0d}
+  .stadium-display-stands button[aria-pressed="true"] .stadium-display-thumb{border:2px solid #58e6bb;box-shadow:0 0 0 1px #58e6bb3d,0 6px 16px #00000073}
+  .stadium-display-stands button[data-filled="false"] .stadium-display-thumb{border-style:dashed;border-color:#ffffff29}
+  .stadium-display-name{position:static;margin-top:6px;font-size:10.5px;font-weight:600;color:#ffffff8a;text-align:left;text-shadow:none}
+  .stadium-display-stands button[data-filled="false"] .stadium-display-name{position:static;transform:none;text-align:left;color:#ffffff8a}
+  .stadium-display-stands button[aria-pressed="true"] .stadium-display-name{color:#fff;font-weight:700}
+  .stadium-display-actions{margin-top:14px;gap:10px}
+  .stadium-display-actions button{height:46px;flex:none;padding:0 20px;font-size:14px;border-radius:11px}
+  .stadium-display .stadium-display-actions .stadium-display-primary{flex:1;padding:0 20px}
+  .stadium-display-notice{left:14px;right:14px;font-size:10px}
+}
+@media(max-height:455px) and (orientation:landscape){.stadium-display-header{top:8px;left:12px;right:12px}.stadium-display-orbit{top:57px}.stadium-display-bar{padding:16px 22px 10px;gap:11px}.stadium-display-meta{width:128px}.stadium-display-meta strong{font-size:11px}.stadium-display-stands button{width:86px;height:49px}.stadium-display-actions button{height:27px;font-size:9px;padding:0 10px}.stadium-display-notice{left:22px;right:22px}}
 @media(prefers-reduced-motion:reduce){.stadium-display-view{transition:none}}
+/* The kickoff banner follows the manager through every screen and parks in the bottom-right
+   corner, which is where this bar lives now. Lift it by the height the bar publishes so the
+   two never cover each other and Start match stays reachable. */
+:root .ko-banner{bottom:calc(var(--sd-bar-h,0px) + clamp(12px,2vw,28px))}

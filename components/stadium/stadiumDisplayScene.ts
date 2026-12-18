@@ -92,17 +92,70 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
   let aim = new T.Vector3(-24,5,-4);
   let requestedFocus: StadiumSection | null = null;
   let move: { from: [number,number,number]; to: [number,number,number]; aim: T.Vector3; target: T.Vector3; start: number } | null=null;
+  /* Camera presets, eye then aim in world units. This is the landscape set the display has
+     always used, written as eye and aim so both orientations share one shape. */
+  type Shot = [number, number, number, number, number, number];
+  const landscapeShots: Record<"default" | StadiumSection, Shot> = {
+    default: [46.7, 31, 24.9, -24, 5, -4],
+    goal_end: [47.9, 30, 25, -46, 9, 0],
+    left_sideline: [29.6, 35, 31.2, -27, 7, -25],
+    right_sideline: [29.6, 35, -31.2, -27, 7, 25],
+  };
+  /* A tall phone screen cannot hold the bowl from the landscape camera: it leaves a wide band of
+     empty sky above the roof and pushes the goal-end cloth off the left edge. Portrait looks at
+     the club's stand from the pitch and tilts down, so the stand and its whole cloth sit across
+     the top of the frame and the pitch fills the rest. */
+  const portraitShots: Record<StadiumSection, Shot> = {
+    goal_end: [54, 14, 0, -58, -22, 0],
+    left_sideline: [-32, 14, 48, -32, -22, -62],
+    right_sideline: [-32, 14, -48, -32, -22, 62],
+  };
+  let artSections: StadiumSection[] = [];
+  let touched = false, framed: boolean | null = null;
+  /* On a phone the display opens on the stand that carries the club's cloth, so the artwork is
+     what the manager sees first rather than an empty end. */
+  const standWithArt = (focus: StadiumSection | null): StadiumSection =>
+    focus ?? (artSections.includes("goal_end") ? "goal_end" : artSections[0] ?? "goal_end");
+  const shotView = (shot: Shot) => { const [ex, ey, ez] = shot; return { angle: Math.atan2(ez, ex), altitude: ey, radius: Math.hypot(ex, ez), aim: new T.Vector3(shot[3], shot[4], shot[5]) }; };
+  function place(shot: Shot) { const view = shotView(shot); angle = view.angle; altitude = view.altitude; radius = view.radius; aim = view.aim; move = null; }
   let drag: { id: number; x: number; y: number } | null=null;
+  /* How many screen pixels one CSS pixel of this document covers. The shell draws the game
+     in a 576-tall stage inside a frame and scales that frame up to the window, so a pixel here
+     is bigger than a pixel on the glass and the frame's rect against its own viewport is the
+     factor. Without it the stadium renders at stage size and is stretched to the screen. */
+  function shownScale(el: HTMLElement) {
+    try {
+      const frame = window.frameElement as HTMLElement | null;
+      if (frame) {
+        const rect = frame.getBoundingClientRect();
+        const ratio = rect.width / Math.max(1, window.innerWidth);
+        if (Number.isFinite(ratio) && ratio > 0) return Math.max(1, Math.min(4, ratio));
+      }
+    } catch {}
+    const local = el.getBoundingClientRect().width / Math.max(1, el.clientWidth);
+    return Number.isFinite(local) && local > 0 ? Math.max(1, Math.min(4, local)) : 1;
+  }
   const invalidate = () => { if (!request && alive) request = requestAnimationFrame(draw); };
   const resize = new ResizeObserver(invalidate);
   resize.observe(host);
+  /* The game draws itself in a 576-tall stage and scales that stage up to the screen, so a
+     CSS pixel inside the stage is more than one pixel on the glass. The stadium has to be
+     rendered at the size it is actually shown at, or a 1134-wide render is stretched over a
+     1600-wide window and reads as a soft, washed-out image next to crisp text. */
+  const onWindowResize = () => invalidate();
+  window.addEventListener("resize", onWindowResize);
   function draw(now: number) {
     request=0;
     if (!alive || !modelReady || document.hidden) return;
     const w=host.clientWidth,h=host.clientHeight;
     if (!w || !h) return;
+    /* Portrait and landscape need different cameras. Place it once per orientation, so a rotation
+       re-frames and an ordinary redraw never pulls the camera out from under a drag. */
+    if (framed !== (w < h)) { framed = w < h; place(framed ? portraitShots[standWithArt(requestedFocus)] : landscapeShots[requestedFocus ?? "default"]); }
     const mobile = Math.min(w,h) < 480;
-    const scale = Math.min((window.devicePixelRatio || 1),mobile?1.20:1.55,Math.sqrt((mobile?580_000:1_080_000)/(w*h)));
+    const want = Math.min(3, (window.devicePixelRatio || 1) * shownScale(host));
+    const budget = mobile ? 2_200_000 : 4_600_000;
+    const scale = Math.max(1, Math.min(want, Math.sqrt(budget / (w * h)), mobile ? 2.2 : 3));
     const bw=Math.max(1,Math.round(w*scale)),bh=Math.max(1,Math.round(h*scale));
     if (renderer.domElement.width!==bw || renderer.domElement.height!==bh) renderer.setSize(bw,bh,false);
     if (move) {
@@ -189,12 +242,12 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
   function pointerMove(e:PointerEvent) {
     if(!drag || drag.id!==e.pointerId)return;
     angle-=.006*(e.clientX-drag.x); altitude=T.MathUtils.clamp(altitude+.19*(e.clientY-drag.y),14,63);
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY}; invalidate();
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY}; touched=true; invalidate();
   }
   function pointerUp(e:PointerEvent) { if(drag?.id===e.pointerId)drag=null; }
   function key(e:KeyboardEvent) {
     if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key))return;
-    e.preventDefault();move=null;
+    e.preventDefault();move=null;touched=true;
     if(e.key==="ArrowLeft")angle+=.18;
     if(e.key==="ArrowRight")angle-=.18;
     if(e.key==="ArrowUp")altitude=Math.min(63,altitude+4);
@@ -211,15 +264,13 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
       if(view.awayColors) { visitor.value=uiColor(view.awayColors[0]);visitorTrim.value=uiColor(view.awayColors[1]); }
       if(view.focus!==requestedFocus) {
         requestedFocus=view.focus;
-        const shot=requestedFocus==="goal_end"?[.48,30,54,-46,9,0]:requestedFocus==="left_sideline"?[.81,35,43,-27,7,-25]:requestedFocus==="right_sideline"?[-.81,35,43,-27,7,25]:[.49,31,53,-24,5,-4];
-        // A phone screen is narrow: stand further back for the same preset so the whole cloth stays in frame.
-        // A narrow screen cannot hold a whole long side from the pitch: aim at the cloth itself and stand further back.
-        if(camera.aspect<1 && requestedFocus?.includes("sideline")){ shot[3]=-32; shot[4]=12; shot[5]=requestedFocus==="left_sideline"?-62:62; }
-        const reach=shot[2]*(camera.aspect<1?(requestedFocus?.includes("sideline")?1.5:1.32):1);
-        const next=angle+Math.atan2(Math.sin(shot[0]-angle),Math.cos(shot[0]-angle));
-        if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) { angle=next; altitude=shot[1]; radius=reach; aim.set(shot[3],shot[4],shot[5]); move=null; }
-        else move={from:[angle,altitude,radius],to:[next,shot[1],reach],aim:aim.clone(),target:new T.Vector3(shot[3],shot[4],shot[5]),start:performance.now()};
+        const shot=shotView(camera.aspect<1 ? portraitShots[standWithArt(requestedFocus)] : landscapeShots[requestedFocus ?? "default"]);
+        const next=angle+Math.atan2(Math.sin(shot.angle-angle),Math.cos(shot.angle-angle));
+        if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) { angle=next; altitude=shot.altitude; radius=shot.radius; aim.copy(shot.aim); move=null; }
+        else move={from:[angle,altitude,radius],to:[next,shot.altitude,shot.radius],aim:aim.clone(),target:shot.aim,start:performance.now()};
       }
+      const arts=SECTIONS.filter((stand)=>view.tifos[stand]);
+      if(arts.join()!==artSections.join()) { artSections=arts; if(!touched && !requestedFocus) framed=null; }
       for(const [key,obj] of cloths) {
         const [side, section]=key.split(":") as ["mine"|"away", StadiumSection];
         const art=(side==="mine"?view.tifos:view.awayTifos)?.[section];const before=images.get(key);
@@ -244,7 +295,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     },
     cinematicFrame(ms:number | null) { cinemaMs=ms;timeUniform.value=(ms??0)/1000;invalidate(); },
     destroy() {
-      alive=false;delete host.dataset.stadiumRendered;cancelAnimationFrame(request);resize.disconnect();
+      alive=false;delete host.dataset.stadiumRendered;cancelAnimationFrame(request);resize.disconnect();window.removeEventListener("resize",onWindowResize);
       host.removeEventListener("pointerdown",pointerDown);host.removeEventListener("pointermove",pointerMove);host.removeEventListener("pointerup",pointerUp);host.removeEventListener("pointercancel",pointerUp);host.removeEventListener("keydown",key);
       document.removeEventListener("visibilitychange",invalidate);
       renderer.domElement.removeEventListener("webglcontextlost",lost);

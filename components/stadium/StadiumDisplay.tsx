@@ -26,6 +26,7 @@ async function call<T>(method: string, options: { path?: string; scope?: string;
 export default function StadiumDisplay() {
   const mount = useRef<HTMLDivElement>(null);
   const file = useRef<HTMLInputElement>(null);
+  const bar = useRef<HTMLElement>(null);
   const scene=useRef<Scene|null>(null);
   const manifestEpoch=useRef(0);
   const [ready,setReady]=useState(false);
@@ -80,6 +81,26 @@ export default function StadiumDisplay() {
     scene.current?.update(latestView.current);
   },[manifest,focus]);
 
+  /* The kickoff banner follows the manager through every screen and parks in the bottom-right
+     corner, which is where this bar now sits. Publish the height the bar occupies - the notice
+     row counts too when it is up - so the banner can sit above it instead of on top of it. */
+  useEffect(()=>{
+    const el=bar.current;
+    if(!el)return;
+    const publish=()=>{
+      const notice=el.querySelector<HTMLElement>(".stadium-display-notice");
+      const top=Math.min(el.getBoundingClientRect().top, notice?notice.getBoundingClientRect().top:Infinity);
+      document.documentElement.style.setProperty("--sd-bar-h", `${Math.max(0,Math.round(window.innerHeight-top))}px`);
+    };
+    publish();
+    const watch=new ResizeObserver(publish);
+    watch.observe(el);
+    const rows=new MutationObserver(publish);
+    rows.observe(el,{childList:true});
+    window.addEventListener("resize",publish);
+    return ()=>{watch.disconnect();rows.disconnect();window.removeEventListener("resize",publish);document.documentElement.style.removeProperty("--sd-bar-h");};
+  },[]);
+
   const refreshScreen=()=>{
     if(sceneUnavailable){setSceneUnavailable(false);setSceneEpoch((n)=>n+1);}
     void refresh();
@@ -120,21 +141,28 @@ export default function StadiumDisplay() {
       {manifest&&<div className="stadium-display-club"><img src={manifest.club.logo} alt=""/><div><strong>{manifest.club.name}</strong><span>{manifest.mode==="room"?"Room career":"Solo career"}</span></div></div>}
     </div>
     {ready&&<button type="button" className="stadium-display-orbit" onClick={()=>setFocus(null)}>↔ <span>Drag to orbit</span></button>}
-    <section className="stadium-display-panel" aria-label="Club tifos">
-      <div className="stadium-display-panelhead"><div><span className="stadium-display-eyebrow">SUPPORTER DISPLAY</span><h2>Club tifos</h2></div>{manifest&&<span className="stadium-display-count">{filled} of 3 stands</span>}</div>
+    <section ref={bar} className="stadium-display-bar" aria-label="Club tifos">
+      {(notice||sceneUnavailable)&&<div className="stadium-display-notice" aria-live="polite"><span>{notice||"The interactive view is unavailable. You can still manage your tifos."}</span><button type="button" disabled={busy} onClick={refreshScreen}>Refresh</button></div>}
+      <div className="stadium-display-meta">
+        <strong>Club tifos</strong>
+        <span>{confirm?`Remove the tifo from ${SECTION_NAMES[section].toLowerCase()}?`:manifest?`${filled} of 3 stands · competitive matches only`:"Sign in to manage your tifos"}</span>
+      </div>
       <div className="stadium-display-stands" role="group" aria-label="Club stands">
-        {SECTIONS.map((stand)=><button type="button" key={stand} aria-pressed={section===stand} onClick={()=>pickSection(stand)} disabled={busy}>
-          <span><i className={manifest?.tifos[stand]?"is-filled":""}/>{SECTION_NAMES[stand]}</span><small>{!manifest?"Stand":manifest.tifos[stand]?"Tifo active":"Empty"}</small>
-        </button>)}
+        {SECTIONS.map((stand)=>{
+          const art=manifest?.tifos[stand];
+          return <button type="button" key={stand} aria-pressed={section===stand} data-filled={art?"true":"false"} onClick={()=>pickSection(stand)} disabled={busy}>
+            <span className="stadium-display-thumb">
+              {art?.imageUrl&&<img src={art.imageUrl} alt=""/>}
+              {art&&section===stand&&<b className="stadium-display-tick" aria-hidden="true">✓</b>}
+            </span>
+            <span className="stadium-display-name">{SECTION_NAMES[stand]}</span>
+          </button>;
+        })}
       </div>
       <div className="stadium-display-actions">
-        <p>{confirm?`Remove the tifo from ${SECTION_NAMES[section].toLowerCase()}?`:selected?`${SECTION_NAMES[section]} · Competitive matches only`:`${SECTION_NAMES[section]} · One image per stand`}</p>
-        <div className="stadium-display-buttons">
-          {confirm?<><button type="button" onClick={()=>setConfirm(false)}>Keep tifo</button><button type="button" className="stadium-display-danger" onClick={()=>void change()}>Remove tifo</button></>:
-          <><button type="button" className="stadium-display-primary" disabled={!manifest||busy} onClick={()=>file.current?.click()}>{busy?"Saving…":selected?"Replace image":"Add tifo"}</button>{selected&&<button type="button" disabled={busy} onClick={()=>setConfirm(true)}>Remove</button>}</>}
-        </div>
+        {confirm?<><button type="button" onClick={()=>setConfirm(false)}>Keep tifo</button><button type="button" className="stadium-display-danger" onClick={()=>void change()}>Remove tifo</button></>:
+        <><button type="button" className="stadium-display-primary" disabled={!manifest||busy} onClick={()=>file.current?.click()}>{busy?"Saving…":selected?"Replace image":"Add tifo"}</button>{selected&&<button type="button" disabled={busy} onClick={()=>setConfirm(true)}>Remove</button>}</>}
       </div>
-      {(notice||sceneUnavailable)&&<div className="stadium-display-status" aria-live="polite"><span>{notice||(sceneUnavailable?"The interactive view is unavailable. You can still manage your tifos.":"")}</span><button type="button" disabled={busy} onClick={refreshScreen}>Refresh</button></div>}
       <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={chooseFile} />
     </section>
   </main>;
