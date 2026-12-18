@@ -8,6 +8,7 @@
 // A pick travels the camera to that stand and sweeps the mark along the rows.
 
 import { useEffect, useRef } from "react";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { getStadium, wantedVariant } from "@/lib/stadium";
 import { SPONSORS, sponsorOf, type Slots, type StandKey } from "@/lib/sponsors";
 
@@ -248,24 +249,12 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
 
       const sceneWrap = new THREE.Scene();
       sceneWrap.background = new THREE.Color("#0b1526");
-      // a cheap sky instead of a prefiltered room: the lights carry the depth and
-      // this keeps the first open fast on a phone
-      const envCanvas = document.createElement("canvas");
-      envCanvas.width = 32;
-      envCanvas.height = 16;
-      const eg = envCanvas.getContext("2d");
-      if (eg) {
-        const grad = eg.createLinearGradient(0, 0, 0, 16);
-        grad.addColorStop(0, "#8fb0d8");
-        grad.addColorStop(0.55, "#31465c");
-        grad.addColorStop(1, "#0a1018");
-        eg.fillStyle = grad;
-        eg.fillRect(0, 0, 32, 16);
-      }
-      const envTex = new THREE.CanvasTexture(envCanvas);
-      envTex.mapping = THREE.EquirectangularReflectionMapping;
-      envTex.colorSpace = THREE.SRGBColorSpace;
-      sceneWrap.environment = envTex;
+      // a small prefiltered environment, built in the browser (no download): the concrete and
+      // the steel have something to reflect, which is what makes them read as materials rather
+      // than flat paint. Kept low so the pitch never washes out.
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const roomEnv = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      sceneWrap.environment = roomEnv;
 
       // key light plus ambient, so the tiers and the roof truss keep their depth
       sceneWrap.add(new THREE.HemisphereLight(0xbcd6ff, 0x0a1018, 0.85));
@@ -354,11 +343,11 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
       apronTex.wrapS = THREE.RepeatWrapping;
       apronTex.wrapT = THREE.RepeatWrapping;
       apronTex.repeat.set(9, 9);
-      apronTex.anisotropy = 8;
+      apronTex.anisotropy = 16;
 
       const pitchTex = new THREE.CanvasTexture(pitchCanvas);
       pitchTex.colorSpace = THREE.SRGBColorSpace;
-      pitchTex.anisotropy = 8;
+      pitchTex.anisotropy = 16;
 
       // the stadium's own materials: seat rows in the club red, steelwork quiet
       scene.traverse((o) => {
@@ -373,6 +362,7 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
           metalness?: number;
           emissive?: unknown;
           emissiveIntensity?: number;
+          envMapIntensity?: number;
           map?: unknown;
         }[];
         for (const mt of mats) {
@@ -388,7 +378,13 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
             mt.roughness = 0.55;
             mt.emissive = new THREE.Color("#5c0a17");
             mt.emissiveIntensity = 0.22;
-          } else if (n.includes("architectural concrete")) {
+          }
+          if (mt.envMapIntensity !== undefined) {
+            if (n.includes("pitch") || n.includes("seat rows") || n.includes("grass")) mt.envMapIntensity = 0.18;
+            else if (n.includes("glass")) mt.envMapIntensity = 0.6;
+            else mt.envMapIntensity = 0.26;
+          }
+          if (n.includes("architectural concrete")) {
             // the apron around the bowl: dark concrete with its panel joints, so the frame is not
             // one flat grey mass next to the pitch
             mt.map = apronTex;
@@ -407,7 +403,7 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
             mt.roughness = 0.25;
             mt.metalness = 0.5;
           } else if (n.includes("light grey painted steel")) mt.color = new THREE.Color("#5a646f");
-          else if (n.includes("white painted steel")) mt.color = new THREE.Color("#a3b0bb");
+          else if (n.includes("white painted steel")) mt.color = new THREE.Color("#8b97a2");
         }
       });
       // the lower tier is one mesh for the whole bowl. Split its triangles into the
