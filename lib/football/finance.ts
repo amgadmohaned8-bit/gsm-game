@@ -211,8 +211,8 @@ export function buildFinance(
 
     const income = {
       tv: p.tv,
-      // the flat sponsor line is gone: the manager's own deals are the only sponsor money
-      sponsors: 0,
+      // the club's own flat sponsor money, kept until the per-win deals have built up
+      sponsors: p.sponsors,
       // the deals pay for the wins from the moment they were made, never for the ones before
       deals:
         result === "win" && sponsorDealsPerWin > 0 && !!m.played_at && Date.parse(m.played_at as string) >= dealsFrom
@@ -260,7 +260,7 @@ export function buildFinance(
   const totalIncome = Object.values(incomeByType).reduce((a, b) => a + b, 0);
   const totalExpenses = Object.values(expensesByType).reduce((a, b) => a + b, 0);
 
-  const base = p.tv - p.wages - p.operations;
+  const base = p.tv + p.sponsors - p.wages - p.operations;
 
   return {
     tier,
