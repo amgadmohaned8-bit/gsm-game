@@ -233,7 +233,9 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
       renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.15;
+      renderer.toneMappingExposure = 1.05;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       el.appendChild(renderer.domElement);
       renderer.domElement.style.cssText = "width:100%;height:100%;display:block";
 
@@ -266,6 +268,16 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
       sceneWrap.add(new THREE.HemisphereLight(0xbcd6ff, 0x0a1018, 0.85));
       const key = new THREE.DirectionalLight(0xfff2dd, 4.6);
       key.position.set(70, 150, -130);
+      key.castShadow = true;
+      key.shadow.mapSize.set(2048, 2048);
+      key.shadow.camera.left = -130;
+      key.shadow.camera.right = 130;
+      key.shadow.camera.top = 130;
+      key.shadow.camera.bottom = -130;
+      key.shadow.camera.near = 20;
+      key.shadow.camera.far = 420;
+      key.shadow.bias = -0.0006;
+      key.shadow.normalBias = 0.6;
       sceneWrap.add(key);
       const rim = new THREE.DirectionalLight(0x9ec2ff, 1.1);
       rim.position.set(-90, 60, 90);
@@ -274,10 +286,52 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
       bounce.position.set(0, -40, 0);
       sceneWrap.add(bounce);
 
+      // the pitch: mowing stripes and the markings, drawn once
+      const pitchCanvas = document.createElement("canvas");
+      pitchCanvas.width = 1024;
+      pitchCanvas.height = 680;
+      const pg = pitchCanvas.getContext("2d");
+      if (pg) {
+        pg.fillStyle = "#2f7d3a";
+        pg.fillRect(0, 0, 1024, 680);
+        for (let i = 0; i < 16; i++) {
+          pg.fillStyle = i % 2 ? "#2a7234" : "#34863f";
+          pg.fillRect((i * 1024) / 16, 0, 1024 / 16 + 1, 680);
+        }
+        for (let i = 0; i < 9000; i++) {
+          const x = Math.random() * 1024;
+          const y = Math.random() * 680;
+          pg.fillStyle = Math.random() > 0.5 ? "rgba(255,255,255,0.035)" : "rgba(0,0,0,0.05)";
+          pg.fillRect(x, y, 2, 1);
+        }
+        pg.strokeStyle = "rgba(255,255,255,0.92)";
+        pg.lineWidth = 4;
+        const inset = 26;
+        pg.strokeRect(inset, inset, 1024 - inset * 2, 680 - inset * 2);
+        pg.beginPath();
+        pg.moveTo(512, inset);
+        pg.lineTo(512, 680 - inset);
+        pg.stroke();
+        pg.beginPath();
+        pg.arc(512, 340, 62, 0, Math.PI * 2);
+        pg.stroke();
+        for (const side of [0, 1]) {
+          const x0 = side ? 1024 - inset : inset;
+          const dir = side ? -1 : 1;
+          pg.strokeRect(Math.min(x0, x0 + dir * 118), 340 - 132, 118, 264);
+          pg.strokeRect(Math.min(x0, x0 + dir * 46), 340 - 60, 46, 120);
+        }
+      }
+      const pitchTex = new THREE.CanvasTexture(pitchCanvas);
+      pitchTex.colorSpace = THREE.SRGBColorSpace;
+      pitchTex.anisotropy = 8;
+
       // the stadium's own materials: seat rows in the club red, steelwork quiet
       scene.traverse((o) => {
         const m = o as unknown as { isMesh?: boolean; material?: unknown };
         if (!m.isMesh) return;
+        (m as unknown as { castShadow: boolean }).castShadow = true;
+        (m as unknown as { receiveShadow: boolean }).receiveShadow = true;
         const mats = (Array.isArray(m.material) ? m.material : [m.material]) as {
           name?: string;
           color?: unknown;
@@ -285,11 +339,17 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
           metalness?: number;
           emissive?: unknown;
           emissiveIntensity?: number;
+          map?: unknown;
         }[];
         for (const mt of mats) {
           if (!mt) continue;
           const n = (mt.name || "").toLowerCase();
-          if (n.includes("seat rows")) {
+          if (n.includes("pitch")) {
+            mt.map = pitchTex;
+            mt.color = new THREE.Color("#ffffff");
+            mt.roughness = 0.95;
+            mt.metalness = 0;
+          } else if (n.includes("seat rows")) {
             mt.color = new THREE.Color("#c8102e");
             mt.roughness = 0.55;
             mt.emissive = new THREE.Color("#5c0a17");
@@ -313,6 +373,7 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
 
       // the sponsor artwork, as white masks
       const masks = new Map<string, Mask>();
+      const arts = new Map<string, HTMLImageElement>();
       await Promise.all(
         SPONSORS.map(
           (s) =>
@@ -320,6 +381,7 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
               const img = new Image();
               img.onload = () => {
                 masks.set(s.key, maskFrom(img));
+                arts.set(s.key, img);
                 res();
               };
               img.onerror = () => res();
@@ -348,8 +410,8 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
             transparent: true,
             depthWrite: false,
             side: THREE.DoubleSide,
-            roughness: 0.62,
-            metalness: 0,
+            roughness: 0.74,
+            metalness: 0.02,
           })
         );
         mesh.position.set(stand.pos[0], stand.pos[1], stand.pos[2]);
@@ -367,45 +429,95 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
         const tw = entry.canvas.width;
         const th = entry.canvas.height;
         g.clearRect(0, 0, tw, th);
+        const sp = key ? SPONSORS.find((x) => x.key === key) : null;
         const mask = key ? masks.get(key) : undefined;
-        if (mask && progress > 0) {
-          const boxW = tw * stand.size;
-          const s = Math.min(boxW / mask.w, (th * 0.9) / mask.h);
-          const w = mask.w * s;
-          const h = mask.h * s;
-          const cx = tw * stand.at;
-          g.save();
-          g.beginPath();
-          g.rect(0, 0, tw * Math.min(1, progress), th);
-          g.clip();
-          g.drawImage(mask.canvas, cx - w / 2, (th - h) / 2, w, h);
-          // the seats show through the mark: cells, gaps and a little unevenness
-          g.globalCompositeOperation = "source-atop";
-          for (let x = 0; x < tw; x += 9) {
-            for (let y = 0; y < th; y += 9) {
-              g.fillStyle = `rgba(0,0,0,${(Math.random() * 0.2).toFixed(3)})`;
-              g.fillRect(x, y, 8, 8);
-            }
-          }
-          g.fillStyle = "rgba(0,0,0,0.26)";
-          for (let x = 0; x < tw; x += 9) g.fillRect(x + 8, 0, 1, th);
-          for (let y = 0; y < th; y += 9) g.fillRect(0, y + 8, tw, 1);
-          g.globalCompositeOperation = "source-over";
-          g.restore();
+        if (!sp || !mask) {
+          entry.texture.needsUpdate = true;
+          return;
         }
+        // the whole rake in the brand's colour, banded per row so it reads as seats
+        g.save();
+        g.beginPath();
+        g.rect(0, 0, tw * Math.min(1, Math.max(progress, 0.0001)), th);
+        g.clip();
+        const grad = g.createLinearGradient(0, 0, 0, th);
+        grad.addColorStop(0, sp.seat);
+        grad.addColorStop(0.55, sp.seat);
+        grad.addColorStop(1, "rgba(0,0,0,0.55)");
+        g.fillStyle = grad;
+        g.fillRect(0, 0, tw, th);
+        const rowH = Math.max(6, Math.round(th / 16));
+        for (let y = 0; y < th; y += rowH) {
+          g.fillStyle = "rgba(0,0,0,0.18)";
+          g.fillRect(0, y + rowH - 2, tw, 2);
+          g.fillStyle = "rgba(255,255,255,0.05)";
+          g.fillRect(0, y, tw, 1);
+        }
+        for (let x = 0; x < tw; x += 9) {
+          g.fillStyle = "rgba(0,0,0,0.06)";
+          g.fillRect(x + 8, 0, 1, th);
+        }
+        // the artwork on top, in whichever ink reads against that colour
+        if (!sp.invert) {
+          const art = arts.get(key as string);
+          if (art) {
+            const box = tw * stand.size * 0.5;
+            const sc0 = Math.min(box / art.width, (th * 0.6) / art.height);
+            const aw = art.width * sc0;
+            const ah = art.height * sc0;
+            const ax = tw * stand.at - aw / 2;
+            const ay = (th - ah) / 2;
+            g.fillStyle = "#ffffff";
+            g.fillRect(ax - 3, ay - 3, aw + 6, ah + 6);
+            g.drawImage(art, ax, ay, aw, ah);
+          }
+          g.restore();
+          entry.texture.needsUpdate = true;
+          return;
+        }
+        const boxW = tw * stand.size;
+        const sc = Math.min(boxW / mask.w, (th * 0.72) / mask.h);
+        const w = mask.w * sc;
+        const h = mask.h * sc;
+        const cx = tw * stand.at;
+        const tinted = document.createElement("canvas");
+        tinted.width = mask.w;
+        tinted.height = mask.h;
+        const tg = tinted.getContext("2d");
+        if (tg) {
+          tg.drawImage(mask.canvas, 0, 0);
+          tg.globalCompositeOperation = "source-in";
+          tg.fillStyle = sp.ink;
+          tg.fillRect(0, 0, mask.w, mask.h);
+          g.drawImage(tinted, cx - w / 2, (th - h) / 2, w, h);
+        }
+        g.restore();
         entry.texture.needsUpdate = true;
       }
 
+      const look = new THREE.Vector3(...BASE_LOOK);
+
+      // a wide band gets a step back, so the bowl and its rake read at desktop size
+      let wide = 0;
+      const applyWide = () => {
+        const k = 1 + wide * 0.55;
+        camera.position.set(
+          look.x + (BASE_EYE[0] - BASE_LOOK[0]) * k,
+          look.y + (BASE_EYE[1] - BASE_LOOK[1]) * k,
+          look.z + (BASE_EYE[2] - BASE_LOOK[2]) * k
+        );
+        camera.lookAt(look);
+      };
       const fit = () => {
         const w = el.clientWidth || 1;
         const h = el.clientHeight || 1;
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
+        wide = Math.max(0, Math.min(1, (camera.aspect - 1.0) / 0.9));
+        applyWide();
         camera.updateProjectionMatrix();
         renderer.render(sceneWrap, camera);
       };
-
-      const look = new THREE.Vector3(...BASE_LOOK);
       const eye = new THREE.Vector3(...BASE_EYE);
       const fromEye = new THREE.Vector3(...BASE_EYE);
       const fromLook = new THREE.Vector3(...BASE_LOOK);

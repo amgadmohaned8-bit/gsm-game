@@ -1,8 +1,8 @@
-/* The sponsors screen. Portrait stacks the stadium over the cards; from phone
-   landscape up the stadium keeps the left half and the cards take the right. */
+/* The sponsors screen. One column at every size: the stadium full width and
+   unobstructed, then the caption, the summary, the stand picker, the sponsor
+   list, the slot list and Continue. Nothing sits over the stadium. */
 
 .sp-stage {
-  position: relative;
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
@@ -10,16 +10,15 @@
   background: #080c10;
   color: #eef2f6;
   font: 400 13px/1.25 -apple-system, Inter, "Segoe UI", Roboto, sans-serif;
-  overflow: hidden;
 }
 
-/* ---- the stadium band ---- */
+/* ---- the stadium ---- */
 .sp-band {
   position: relative;
-  flex: 0 0 auto;
   width: 100%;
-  height: 48dvh;
-  min-height: 300px;
+  height: 46dvh;
+  min-height: 280px;
+  max-height: 460px;
   background: #0a0f14;
   overflow: hidden;
 }
@@ -45,93 +44,52 @@
 
 .sp-tag {
   position: absolute;
-  left: 46px;
-  top: 15px;
+  right: 12px;
+  top: 14px;
   font-size: 10px;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: #c3d2df;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
   pointer-events: none;
 }
 
-/* ---- the cards rail ---- */
-.sp-rail {
-  position: absolute;
-  right: 2px;
-  top: 10px;
-  width: 140px;
-  max-height: calc(100% - 20px);
-  overflow-y: auto;
+/* ---- the column under it ---- */
+.sp-body {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 7px 6px;
-  border-radius: 13px;
-  background: rgba(8, 13, 18, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(3px);
+  gap: 12px;
+  padding: 14px 16px 20px;
 }
 
-.sp-h1 {
-  font-size: 11px;
-  font-weight: 600;
+.sp-cap {
+  font-size: 12px;
+  color: #8fa2b2;
+  line-height: 1.4;
 }
 
-.sp-slots {
-  display: flex;
-  gap: 3px;
-}
-
-.sp-pill {
-  flex: 1;
-  padding: 2px 0;
-  border-radius: 5px;
-  background: rgba(20, 29, 39, 0.92);
-  border: 1px solid #22303c;
-  font-size: 8px;
-  color: #93a5b4;
-  cursor: pointer;
-}
-
-.sp-pill.on {
-  background: #1b2632;
-  border-color: #4a6076;
-  color: #fff;
-}
-
-.sp-card {
+.sp-sum {
   display: flex;
   align-items: center;
-  gap: 5px;
-  width: 100%;
-  text-align: left;
-  background: rgba(20, 29, 39, 0.92);
+  gap: 12px;
+  background: rgba(20, 29, 39, 0.9);
   border: 1px solid #22303c;
-  border-radius: 8px;
-  padding: 3px 4px;
-  color: inherit;
-  cursor: pointer;
-}
-
-.sp-card.sel {
-  border-color: #eef2f6;
-  background: rgba(28, 41, 54, 0.95);
-}
-
-.sp-card.used {
-  opacity: 0.55;
+  border-radius: 14px;
+  padding: 12px;
 }
 
 .sp-tile {
-  width: 21px;
-  height: 21px;
   flex: 0 0 auto;
-  border-radius: 4px;
-  background: #f4f6f8;
+  width: 46px;
+  height: 30px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 2px;
+  padding: 4px;
 }
 
 .sp-tile img {
@@ -139,65 +97,19 @@
   max-height: 100%;
   object-fit: contain;
   display: block;
-}
-
-.sp-meta {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.sp-nm {
-  font-size: 9.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sp-rate {
-  font-size: 8.5px;
-  color: #9db0c0;
-}
-
-.sp-chk {
-  width: 8px;
-  text-align: center;
-  font-size: 8px;
-}
-
-/* ---- the column under the stadium ---- */
-.sp-body {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 16px 16px;
-  min-height: 0;
-}
-
-.sp-cap {
-  font-size: 11.5px;
-  color: #8fa2b2;
-  line-height: 1.35;
-}
-
-.sp-sum {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  background: rgba(20, 29, 39, 0.9);
-  border: 1px solid #22303c;
-  border-radius: 14px;
-  padding: 11px;
+  filter: brightness(0) invert(1);
 }
 
 .sp-tile.big {
-  width: 42px;
-  height: 42px;
+  width: 56px;
+  height: 40px;
   border-radius: 9px;
-  padding: 5px;
+  background: #f4f6f8;
+  padding: 6px;
+}
+
+.sp-tile.big img {
+  filter: none;
 }
 
 .sp-empty-tile {
@@ -210,23 +122,119 @@
 .sp-smeta {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .sp-snm {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
 }
 
 .sp-srate {
-  font-size: 12px;
+  font-size: 12.5px;
   color: #c6d4e0;
   margin-top: 1px;
 }
 
 .sp-swhere {
-  font-size: 10.5px;
+  font-size: 11px;
   color: #8fa2b2;
   margin-top: 2px;
+}
+
+/* ---- stand picker ---- */
+.sp-slotpick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sp-label {
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7d8f9f;
+  flex: 0 0 auto;
+}
+
+.sp-slots {
+  display: flex;
+  gap: 5px;
+  flex: 1;
+}
+
+.sp-pill {
+  flex: 1;
+  padding: 6px 4px;
+  border-radius: 8px;
+  background: rgba(20, 29, 39, 0.92);
+  border: 1px solid #22303c;
+  font-size: 11px;
+  color: #93a5b4;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sp-pill.on {
+  background: #1b2632;
+  border-color: #7f96ab;
+  color: #fff;
+}
+
+/* ---- the sponsor list ---- */
+.sp-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+.sp-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  background: rgba(20, 29, 39, 0.92);
+  border: 1px solid #22303c;
+  border-radius: 11px;
+  padding: 7px 9px;
+  color: inherit;
+  cursor: pointer;
+}
+
+.sp-card.sel {
+  border-color: #eef2f6;
+  background: rgba(30, 44, 58, 0.95);
+}
+
+.sp-card.used {
+  opacity: 0.6;
+}
+
+.sp-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sp-nm {
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sp-rate {
+  font-size: 10.5px;
+  color: #9db0c0;
+}
+
+.sp-chk {
+  flex: 0 0 auto;
+  font-size: 10px;
+  color: #9db0c0;
 }
 
 .sp-note {
@@ -235,6 +243,7 @@
   line-height: 1.4;
 }
 
+/* ---- the slot list ---- */
 .sp-slotsum {
   background: rgba(20, 29, 39, 0.9);
   border: 1px solid #22303c;
@@ -247,8 +256,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 5px 0;
-  font-size: 11.5px;
+  padding: 6px 0;
+  font-size: 12px;
   color: #c6d4e0;
 }
 
@@ -257,12 +266,18 @@
 }
 
 .sp-st {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   color: #8fa2b2;
 }
 
-.sp-st em {
-  font-style: normal;
-  color: #5c6d7c;
+.sp-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  flex: 0 0 auto;
 }
 
 .sp-sv {
@@ -281,247 +296,27 @@
   justify-content: space-between;
   gap: 10px;
   margin-top: 8px;
-  padding-top: 8px;
+  padding-top: 9px;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 .sp-sfoot b {
-  font-size: 13px;
+  font-size: 14px;
   white-space: nowrap;
 }
 
 .sp-cta {
-  margin-top: auto;
+  margin-top: 4px;
   width: 100%;
-  padding: 13px;
+  padding: 14px;
   border: none;
   border-radius: 12px;
   background: #eef2f6;
   color: #0b1016;
   font-weight: 600;
-  font-size: 14px;
+  font-size: 14.5px;
   cursor: pointer;
-}
-
-/* ---- phone landscape and everything wider: stadium left, cards right ---- */
-@media (orientation: landscape) and (min-height: 320px), (min-width: 760px) {
-  .sp-stage {
-    flex-direction: row;
-  }
-
-  .sp-band {
-    flex: 0 0 50%;
-    height: 100dvh;
-    min-height: 0;
-  }
-
-  .sp-rail {
-    position: static;
-    flex: 0 0 200px;
-    width: 200px;
-    max-height: none;
-    height: 100dvh;
-    overflow-y: auto;
-    border-radius: 0;
-    border: none;
-    border-left: 1px solid rgba(255, 255, 255, 0.1);
-    background: #0b1016;
-    padding: 12px 10px;
-    gap: 5px;
-  }
-
-  .sp-nm {
-    font-size: 11px;
-  }
-
-  .sp-rate {
-    font-size: 10px;
-  }
-
-  .sp-tile {
-    width: 24px;
-    height: 24px;
-  }
-
-  .sp-body {
-    flex: 1 1 50%;
-    padding: 16px 20px 20px;
-    overflow-y: auto;
-    justify-content: flex-start;
-    gap: 12px;
-  }
-
-  .sp-cap {
-    font-size: 13px;
-  }
-
-  .sp-cta {
-    margin-top: auto;
-  }
-}
-
-/* ---- desktop ---- */
-@media (min-width: 1100px) {
-  .sp-band {
-    flex: 0 0 56%;
-  }
-
-  .sp-rail {
-    flex: 0 0 260px;
-    width: 260px;
-    padding: 16px 14px;
-    gap: 6px;
-  }
-
-  .sp-h1 {
-    font-size: 13px;
-  }
-
-  .sp-pill {
-    font-size: 10px;
-    padding: 4px 0;
-  }
-
-  .sp-card {
-    padding: 5px 7px;
-  }
-
-  .sp-nm {
-    font-size: 12.5px;
-  }
-
-  .sp-rate {
-    font-size: 11px;
-  }
-
-  .sp-tile {
-    width: 30px;
-    height: 30px;
-  }
-
-  .sp-chk {
-    width: 12px;
-    font-size: 11px;
-  }
-
-  .sp-body {
-    max-width: 640px;
-    padding: 28px 36px 28px;
-  }
-
-  .sp-cap {
-    font-size: 14px;
-  }
-
-  .sp-snm {
-    font-size: 17px;
-  }
-
-  .sp-srate {
-    font-size: 13.5px;
-  }
-
-  .sp-row {
-    font-size: 13px;
-    padding: 7px 0;
-  }
-
-  .sp-sfoot {
-    font-size: 13.5px;
-  }
-
-  .sp-sfoot b {
-    font-size: 15px;
-  }
-}
-
-/* a short phone in landscape has no room for the caption */
-@media (orientation: landscape) and (max-height: 420px) {
-  .sp-cap {
-    display: none;
-  }
-
-  .sp-rail {
-    flex: 0 0 172px;
-    width: 172px;
-    padding: 8px 7px;
-    gap: 4px;
-  }
-
-  .sp-h1 {
-    font-size: 10.5px;
-  }
-
-  .sp-card {
-    padding: 2px 3px;
-  }
-
-  .sp-nm {
-    font-size: 9.5px;
-  }
-
-  .sp-rate {
-    font-size: 8.5px;
-  }
-
-  .sp-tile {
-    width: 19px;
-    height: 19px;
-  }
-
-  .sp-body {
-    padding: 8px 12px 10px;
-    gap: 6px;
-    overflow-y: auto;
-  }
-
-  .sp-sum {
-    padding: 8px;
-    gap: 9px;
-  }
-
-  .sp-tile.big {
-    width: 34px;
-    height: 34px;
-  }
-
-  .sp-snm {
-    font-size: 13px;
-  }
-
-  .sp-srate {
-    font-size: 11px;
-  }
-
-  .sp-swhere,
-  .sp-note {
-    font-size: 10px;
-  }
-
-  .sp-slotsum {
-    padding: 6px 9px;
-  }
-
-  .sp-row {
-    padding: 3px 0;
-    font-size: 10.5px;
-  }
-
-  .sp-sfoot {
-    margin-top: 5px;
-    padding-top: 5px;
-    font-size: 11px;
-  }
-
-  .sp-sfoot b {
-    font-size: 12px;
-  }
-
-  .sp-cta {
-    padding: 10px;
-    font-size: 13px;
-  }
 }
 
 /* something to look at while the stadium model arrives */
@@ -557,4 +352,64 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: #93a5b4;
+}
+
+/* ---- tablet and desktop: two columns of sponsors, roomier band ---- */
+@media (min-width: 760px) {
+  .sp-band {
+    height: 52dvh;
+    max-height: 520px;
+  }
+
+  .sp-body {
+    max-width: 860px;
+    padding: 18px 24px 26px;
+    gap: 14px;
+  }
+
+  .sp-list {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .sp-cap {
+    font-size: 13px;
+  }
+
+  .sp-snm {
+    font-size: 16px;
+  }
+}
+
+@media (min-width: 1180px) {
+  .sp-band {
+    height: 56dvh;
+    max-height: 620px;
+  }
+
+  .sp-body {
+    max-width: 1040px;
+    padding: 22px 32px 32px;
+  }
+
+  .sp-list {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .sp-pill {
+    font-size: 12px;
+    padding: 7px 6px;
+  }
+}
+
+/* a short phone held sideways: keep the stadium and the controls both in reach */
+@media (orientation: landscape) and (max-height: 460px) {
+  .sp-band {
+    height: 62dvh;
+    min-height: 0;
+  }
+
+  .sp-cap {
+    display: none;
+  }
 }

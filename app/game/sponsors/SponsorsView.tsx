@@ -1,14 +1,12 @@
 "use client";
 
-// The Sponsors screen: the stadium with four slots, one per stand.
-// Portrait stacks it; from phone landscape up, the stadium sits left and the
-// cards sit right, the same as the approved mockups.
+// The Sponsors screen: the stadium full width and unobstructed at the top, then
+// everything else down the page - nothing floats over the view.
 
 import { useMemo, useState } from "react";
 import SponsorStands from "@/components/SponsorStands";
 import Icon from "@/components/Icon";
 import {
-  EMPTY_SLOTS,
   SPONSORS,
   STANDS,
   formatMoney,
@@ -59,52 +57,14 @@ export default function SponsorsView({
         <button className="sp-back" onClick={onBack} aria-label="Back to the menu">
           <Icon name="chevron-left" size={18} />
         </button>
-        <div className="sp-tag">Your stadium</div>
-
-      </div>
-
-        <div className="sp-rail" role="group" aria-label="Sponsors">
-          <div className="sp-h1">Sponsors</div>
-          <div className="sp-slots">
-            {STANDS.map((s, i) => (
-              <button
-                key={s.key}
-                className={"sp-pill" + (i === activeSlot ? " on" : "")}
-                onClick={() => onSlot(i)}
-                aria-label={s.label}
-                aria-pressed={i === activeSlot}
-              >
-                {i + 1}
-              </button>
-            ))}
-          </div>
-          {SPONSORS.map((sp) => {
-            const chosen = active?.key === sp.key;
-            const usedElsewhere = STANDS.some((s) => s.key !== activeStand && slots[s.key] === sp.key);
-            return (
-              <button
-                key={sp.key}
-                className={"sp-card" + (chosen ? " sel" : "") + (usedElsewhere ? " used" : "")}
-                onClick={() => onPick(sp.key)}
-                aria-pressed={chosen}
-              >
-                <span className="sp-tile">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={sp.logo} alt="" />
-                </span>
-                <span className="sp-meta">
-                  <span className="sp-nm">{sp.name}</span>
-                  <span className="sp-rate">{formatMoney(sp.rate)}</span>
-                </span>
-                <span className="sp-chk">{chosen ? "✓" : usedElsewhere ? "•" : ""}</span>
-              </button>
-            );
-          })}
+        <div className="sp-tag">
+          {clubName} · {season}
         </div>
+      </div>
 
       <div className="sp-body">
         <p className="sp-cap">
-          Pick a stand, pick a sponsor. Its name is painted into that stand&rsquo;s seats.
+          Pick a stand, pick a sponsor. That stand&rsquo;s seats take the sponsor&rsquo;s colour and its mark.
         </p>
 
         <div className="sp-sum">
@@ -118,11 +78,52 @@ export default function SponsorsView({
           </span>
           <span className="sp-smeta">
             <span className="sp-snm">{active ? active.name : "No sponsor yet"}</span>
-            <span className="sp-srate">{active ? `${formatMoney(active.rate)} per season` : "Choose one on the right"}</span>
+            <span className="sp-srate">{active ? `${formatMoney(active.rate)} per season` : "Choose one below"}</span>
             <span className="sp-swhere">
               {active ? `Painted in the ${STANDS[activeSlot].label.toLowerCase()}` : STANDS[activeSlot].label}
             </span>
           </span>
+        </div>
+
+        <div className="sp-slotpick">
+          <span className="sp-label">Stand</span>
+          <div className="sp-slots">
+            {STANDS.map((s, i) => (
+              <button
+                key={s.key}
+                className={"sp-pill" + (i === activeSlot ? " on" : "")}
+                onClick={() => onSlot(i)}
+                aria-pressed={i === activeSlot}
+              >
+                {s.label.replace(" stand", "")}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="sp-list">
+          {SPONSORS.map((sp) => {
+            const chosen = active?.key === sp.key;
+            const usedElsewhere = STANDS.some((s) => s.key !== activeStand && slots[s.key] === sp.key);
+            return (
+              <button
+                key={sp.key}
+                className={"sp-card" + (chosen ? " sel" : "") + (usedElsewhere ? " used" : "")}
+                onClick={() => onPick(sp.key)}
+                aria-pressed={chosen}
+              >
+                <span className="sp-tile" style={{ background: sp.seat }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={sp.logo} alt="" style={{ filter: sp.invert ? "brightness(0) invert(1)" : "none" }} />
+                </span>
+                <span className="sp-meta">
+                  <span className="sp-nm">{sp.name}</span>
+                  <span className="sp-rate">{formatMoney(sp.rate)} per season</span>
+                </span>
+                <span className="sp-chk">{chosen ? "✓" : usedElsewhere ? "in use" : ""}</span>
+              </button>
+            );
+          })}
         </div>
 
         <p className="sp-note">Paid per season. You can change the sponsor between seasons.</p>
@@ -132,7 +133,10 @@ export default function SponsorsView({
             const sp = sponsorOf(slots[s.key]);
             return (
               <div className="sp-row" key={s.key}>
-                <span className="sp-st">{s.label}</span>
+                <span className="sp-st">
+                  <span className="sp-dot" style={{ background: sp ? sp.seat : "transparent" }} />
+                  {s.label}
+                </span>
                 <span className={"sp-sv" + (sp ? "" : " em")}>
                   {sp ? `${sp.name} · ${formatMoney(sp.rate)}` : "Empty"}
                 </span>
@@ -152,5 +156,3 @@ export default function SponsorsView({
     </div>
   );
 }
-
-export { EMPTY_SLOTS };

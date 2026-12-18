@@ -10,16 +10,22 @@ export type Sponsor = {
   name: string;
   rate: number;
   logo: string;
+  /** the brand's own colour: the chosen stand's seats take it */
+  seat: string;
+  /** the mark on those seats: white on a dark brand, ink on a light one */
+  ink: string;
+  /** a mark drawn on transparency needs turning white to sit on its own colour */
+  invert: boolean;
 };
 
 /** The approved rates, per season. */
 export const SPONSORS: Sponsor[] = [
-  { key: "eand", name: "Etisalat", rate: 1_500_000, logo: "/sponsor-logos/eand.png" },
-  { key: "vodafone", name: "Vodafone", rate: 1_000_000, logo: "/sponsor-logos/vodafone.png" },
-  { key: "pepsi", name: "Pepsi", rate: 750_000, logo: "/sponsor-logos/pepsi.png" },
-  { key: "palmhills", name: "Palm Hills", rate: 500_000, logo: "/sponsor-logos/palmhills.png" },
-  { key: "samsung", name: "Samsung", rate: 350_000, logo: "/sponsor-logos/samsung.png" },
-  { key: "oppo", name: "OPPO", rate: 250_000, logo: "/sponsor-logos/oppo.png" },
+  { key: "eand", name: "Etisalat", rate: 1_500_000, logo: "/sponsor-logos/eand.png", seat: "#c8102e", ink: "#ffffff", invert: true },
+  { key: "vodafone", name: "Vodafone", rate: 1_000_000, logo: "/sponsor-logos/vodafone.png", seat: "#e60000", ink: "#ffffff", invert: true },
+  { key: "pepsi", name: "Pepsi", rate: 750_000, logo: "/sponsor-logos/pepsi.png", seat: "#0b4ea2", ink: "#ffffff", invert: false },
+  { key: "palmhills", name: "Palm Hills", rate: 500_000, logo: "/sponsor-logos/palmhills.png", seat: "#0f6b3f", ink: "#ffffff", invert: true },
+  { key: "samsung", name: "Samsung", rate: 350_000, logo: "/sponsor-logos/samsung.png", seat: "#1428a0", ink: "#ffffff", invert: true },
+  { key: "oppo", name: "OPPO", rate: 250_000, logo: "/sponsor-logos/oppo.png", seat: "#0f8a44", ink: "#ffffff", invert: true },
 ];
 
 export const STANDS: { key: StandKey; label: string }[] = [
