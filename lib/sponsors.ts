@@ -40,6 +40,20 @@ export type Slots = Record<StandKey, string | null>;
 
 export const EMPTY_SLOTS: Slots = { main: null, north: null, south: null, east: null };
 
+/**
+ * A deal pays for the matches played after it was made, never for the ones
+ * already behind the club. A deal saved before this date (the ones made while
+ * the screen was being built) counts from the next match played after it.
+ */
+export const DEALS_COUNT_FROM = "2026-12-19T00:55:00+02:00";
+
+type StoredSlots = Slots & { since?: string };
+
+/** The moment this set of deals starts paying, as an ISO string. */
+export function dealsSince(slots: Slots): string {
+  return (slots as StoredSlots).since ?? DEALS_COUNT_FROM;
+}
+
 export const sponsorOf = (key: string | null) => (key ? SPONSORS.find((s) => s.key === key) ?? null : null);
 
 export function totalIncome(slots: Slots): number {
@@ -65,8 +79,9 @@ function readLocal(key: string): Slots | null {
 }
 
 function writeLocal(key: string, slots: Slots) {
+  const stamped = { ...slots, since: dealsSince(slots) };
   try {
-    localStorage.setItem(key, JSON.stringify(slots));
+    localStorage.setItem(key, JSON.stringify(stamped));
   } catch {
     /* a device with storage turned off just keeps the deal for this visit */
   }
@@ -114,10 +129,12 @@ export async function saveSlots(
   slots: Slots
 ): Promise<void> {
   const key = keyOf(club, season);
-  writeLocal(key, slots);
+  // the deals start paying from the next match: the moment they were saved rides with them
+  const stamped = { ...slots, since: new Date().toISOString() };
+  writeLocal(key, stamped);
   try {
     await client.from("manager_prefs").upsert(
-      { user_id: userId, k: key, v: JSON.stringify(slots), ts: Date.now() },
+      { user_id: userId, k: key, v: JSON.stringify(stamped), ts: Date.now() },
       { onConflict: "user_id,k" }
     );
   } catch {
