@@ -523,3 +523,38 @@
     font-size: 13px;
   }
 }
+
+/* something to look at while the stadium model arrives */
+.sp-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(120% 90% at 30% 20%, #1b2b3a 0%, #0a0f14 70%), #0a0f14;
+  transition: opacity 260ms ease;
+  pointer-events: none;
+}
+
+.sp-placeholder.gone {
+  opacity: 0;
+}
+
+.sp-pitch {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: -12%;
+  height: 52%;
+  border-radius: 50% 50% 0 0 / 30% 30% 0 0;
+  background: repeating-linear-gradient(90deg, #123a24 0 42px, #16452b 42px 84px);
+  filter: blur(1px);
+  opacity: 0.55;
+}
+
+.sp-loading {
+  position: relative;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #93a5b4;
+}

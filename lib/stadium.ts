@@ -24,8 +24,14 @@ function lowMemory(): boolean {
 async function load(): Promise<StadiumHandle | null> {
   if (typeof window === "undefined") return null;
   if (lowMemory()) return null;
-  const { GLTFLoader } = await import("three/examples/jsm/loaders/GLTFLoader.js");
-  const gltf = await new GLTFLoader().loadAsync("/stadium.glb");
+  const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
+    import("three/examples/jsm/loaders/GLTFLoader.js"),
+    import("three/examples/jsm/libs/meshopt_decoder.module.js"),
+  ]);
+  const loader = new GLTFLoader();
+  // the model's geometry is meshopt-compressed: 844 KB instead of 11.5 MB
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  const gltf = await loader.loadAsync("/stadium.glb");
   const scene = gltf.scene;
   const dispose = () => {
     scene.traverse((o) => {

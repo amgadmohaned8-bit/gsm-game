@@ -23,7 +23,7 @@ export default function SponsorsPage() {
   const [ready, setReady] = useState(false);
   const [slots, setSlots] = useState<Slots>(EMPTY_SLOTS);
   const [activeSlot, setActiveSlot] = useState(0);
-  const [anim, setAnim] = useState<{ stand: StandKey; tick: number } | null>(null);
+  const [anim, setAnim] = useState<{ stand: StandKey; tick: number; mode?: "pick" | "focus" } | null>(null);
   const tick = useRef(0);
   const [club, setClub] = useState<{ id: string; name: string; league: string; season: string } | null>(null);
 
@@ -75,7 +75,7 @@ export default function SponsorsPage() {
       const next = { ...slots, [stand]: slots[stand] === key ? null : key };
       setSlots(next);
       tick.current += 1;
-      setAnim({ stand, tick: tick.current });
+      setAnim({ stand, tick: tick.current, mode: "pick" });
       void (async () => {
         const {
           data: { user },
@@ -97,7 +97,11 @@ export default function SponsorsPage() {
       slots={slots}
       activeSlot={activeSlot}
       anim={anim}
-      onSlot={setActiveSlot}
+      onSlot={(i) => {
+        setActiveSlot(i);
+        tick.current += 1;
+        setAnim({ stand: STANDS[i].key, tick: tick.current, mode: "focus" });
+      }}
       onPick={pick}
       onContinue={() => router.push("/game/myteams")}
       onBack={() => router.back()}

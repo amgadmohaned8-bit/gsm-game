@@ -4,7 +4,7 @@
 // Portrait stacks it; from phone landscape up, the stadium sits left and the
 // cards sit right, the same as the approved mockups.
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import SponsorStands from "@/components/SponsorStands";
 import Icon from "@/components/Icon";
 import {
@@ -24,7 +24,7 @@ type Props = {
   season: string;
   slots: Slots;
   activeSlot: number;
-  anim: { stand: StandKey; tick: number } | null;
+  anim: { stand: StandKey; tick: number; mode?: "pick" | "focus" } | null;
   onSlot: (index: number) => void;
   onPick: (key: string) => void;
   onContinue: () => void;
@@ -42,6 +42,7 @@ export default function SponsorsView({
   onContinue,
   onBack,
 }: Props) {
+  const [stadiumReady, setStadiumReady] = useState(false);
   const activeStand = STANDS[activeSlot]?.key ?? "main";
   const active = sponsorOf(slots[activeStand]);
   const income = useMemo(() => totalIncome(slots), [slots]);
@@ -50,7 +51,11 @@ export default function SponsorsView({
   return (
     <div className="sp-stage">
       <div className="sp-band">
-        <SponsorStands slots={slots} anim={anim} />
+        <SponsorStands slots={slots} anim={anim} onReady={() => setStadiumReady(true)} />
+        <div className={"sp-placeholder" + (stadiumReady ? " gone" : "")} aria-hidden={stadiumReady}>
+          <span className="sp-pitch" />
+          <span className="sp-loading">Loading the stadium</span>
+        </div>
         <button className="sp-back" onClick={onBack} aria-label="Back to the menu">
           <Icon name="chevron-left" size={18} />
         </button>
