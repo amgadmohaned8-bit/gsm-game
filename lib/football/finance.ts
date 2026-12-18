@@ -122,6 +122,8 @@ export type FinanceMatch = {
   away_score: number | null;
   status: string;
   matchday: number;
+  /** when the match was played, so a deal made later does not pay for it */
+  played_at?: string | null;
 };
 
 export type LedgerEntry = {
@@ -170,7 +172,9 @@ export function buildFinance(
   /** prize money the club banked at the end of earlier seasons, in euros */
   prizesCarried = 0,
   /** what the club's own sponsor deals pay for a win, in euros. Nothing for a draw or a loss. */
-  sponsorDealsPerWin = 0
+  sponsorDealsPerWin = 0,
+  /** the moment those deals started paying: wins played before it earn nothing */
+  sponsorDealsSince = ""
 ): FinanceSummary {
   const tier = getTier(clubId);
   const p = tierProfiles[tier];
@@ -195,6 +199,8 @@ export function buildFinance(
   let balance = opening + prizesCarried + transfersNet + federationNet;
   const incomeByType = { tv: 0, sponsors: 0, deals: 0, gate: 0, prize: 0 };
   const expensesByType = { wages: 0, operations: 0, bonuses: 0 };
+  const dealsStart = Date.parse(sponsorDealsSince);
+  const dealsFrom = Number.isFinite(dealsStart) ? dealsStart : 0;
 
   const ledger: LedgerEntry[] = played.map((m) => {
     const home = m.home_club === clubId;
@@ -205,9 +211,13 @@ export function buildFinance(
 
     const income = {
       tv: p.tv,
-      sponsors: p.sponsors,
-      // the manager's own deals: four stands, each sponsor paying its rate for a win
-      deals: result === "win" ? sponsorDealsPerWin : 0,
+      // the flat sponsor line is gone: the manager's own deals are the only sponsor money
+      sponsors: 0,
+      // the deals pay for the wins from the moment they were made, never for the ones before
+      deals:
+        result === "win" && sponsorDealsPerWin > 0 && !!m.played_at && Date.parse(m.played_at as string) >= dealsFrom
+          ? sponsorDealsPerWin
+          : 0,
       gate: home ? p.gate : 0,
       prize: matchPrize(result, goalsFor, goalsAgainst),
     };
@@ -250,7 +260,7 @@ export function buildFinance(
   const totalIncome = Object.values(incomeByType).reduce((a, b) => a + b, 0);
   const totalExpenses = Object.values(expensesByType).reduce((a, b) => a + b, 0);
 
-  const base = p.tv + p.sponsors - p.wages - p.operations;
+  const base = p.tv - p.wages - p.operations;
 
   return {
     tier,
