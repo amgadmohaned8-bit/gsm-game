@@ -26,6 +26,8 @@ const logoOf = (id: string) => clubs.find((c) => c.id === id)?.logo ?? "";
 const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}K` : String(n));
 
 type Mine = { liked: string[]; saved: string[]; comments: Record<string, string[]> };
+/* a generated post nobody has reacted to yet still reads and writes the shared reactions */
+const NO_REACTIONS: PostReactions = { likes: 0, liked: false, comments: [] };
 const KEY = "gsm-social";
 function readMine(): Mine {
   try { return { liked: [], saved: [], comments: {}, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return { liked: [], saved: [], comments: {} }; }
@@ -575,7 +577,7 @@ export default function SocialPage() {
                     update={save}
                     meName={shortName}
                     me={uid}
-                    react={react[p.id]}
+                    react={react[p.id] ?? NO_REACTIONS}
                     onLike={reactTo}
                     onComment={commentOn}
                     onNote={flash}
