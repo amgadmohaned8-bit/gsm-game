@@ -83,7 +83,7 @@ export default function SponsorsView({
           </span>
           <span className="sp-smeta">
             <span className="sp-snm">{active ? active.name : "No sponsor yet"}</span>
-            <span className="sp-srate">{active ? `${formatMoney(active.rate)} per season` : "Choose one below"}</span>
+            <span className="sp-srate">{active ? `${formatMoney(active.rate)} per win` : "Choose one below"}</span>
             <span className="sp-swhere">
               {active ? `Painted in the ${STANDS[activeSlot].label.toLowerCase()}` : STANDS[activeSlot].label}
             </span>
@@ -123,7 +123,7 @@ export default function SponsorsView({
                 </span>
                 <span className="sp-meta">
                   <span className="sp-nm">{sp.name}</span>
-                  <span className="sp-rate">{formatMoney(sp.rate)} per season</span>
+                  <span className="sp-rate">{formatMoney(sp.rate)} per win</span>
                 </span>
                 <span className="sp-chk">{chosen ? "✓" : usedElsewhere ? "in use" : ""}</span>
               </button>
@@ -131,7 +131,7 @@ export default function SponsorsView({
           })}
         </div>
 
-        <p className="sp-note">Paid per season. You can change the sponsor between seasons.</p>
+        <p className="sp-note">Each sponsor pays its rate for every win. You can change the sponsor between seasons.</p>
 
         <div className="sp-slotsum">
           {STANDS.map((s) => {
@@ -149,7 +149,7 @@ export default function SponsorsView({
             );
           })}
           <div className="sp-sfoot">
-            <span className="sp-st">Season sponsor income</span>
+            <span className="sp-st">Sponsor income per win</span>
             <b>{formatMoney(income)}</b>
           </div>
         </div>

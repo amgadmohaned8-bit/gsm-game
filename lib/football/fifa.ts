@@ -18,6 +18,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { buildFinance, type FinanceMatch, type FinanceSummary } from "@/lib/football/finance";
 import { loadCarriedPrizeMoney } from "@/lib/football/prizes";
+import { loadSlots, totalIncome as sponsorIncomePerWin } from "@/lib/sponsors";
 
 export type PresidentActKind =
   | "fine"
@@ -282,11 +283,20 @@ export async function clubMoney(
     transfersNet: number;
   }
 ): Promise<FinanceSummary> {
-  const [federationNet, prizesCarried] = await Promise.all([
+  const [federationNet, prizesCarried, deals] = await Promise.all([
     loadFederationNet(client, opts.roomId, opts.season, opts.clubId),
     loadCarriedPrizeMoney(client, opts.userId, opts.clubId, opts.season),
+    // the club's own sponsor deals: four stands, paid for every win
+    loadSlots(client, opts.userId, opts.clubId, opts.season),
   ]);
-  return buildFinance(opts.clubId, opts.matches, opts.transfersNet, federationNet, prizesCarried);
+  return buildFinance(
+    opts.clubId,
+    opts.matches,
+    opts.transfersNet,
+    federationNet,
+    prizesCarried,
+    sponsorIncomePerWin(deals)
+  );
 }
 
 /** The president's money acts on one club, in euros, signed: what he took away is

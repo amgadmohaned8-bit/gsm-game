@@ -1,5 +1,6 @@
 // Sponsor deals: four slots, one per stand. A sponsor pays the same rate wherever
 // it sits, and its name is painted as white letters across that stand's seat rows.
+// The rate is paid for every win, not for the season.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -18,7 +19,7 @@ export type Sponsor = {
   invert: boolean;
 };
 
-/** The approved rates, per season. */
+/** The approved rates, paid on every win. */
 export const SPONSORS: Sponsor[] = [
   { key: "eand", name: "Etisalat", rate: 1_500_000, logo: "/sponsor-logos/eand.png", seat: "#c8102e", ink: "#ffffff", invert: true },
   { key: "vodafone", name: "Vodafone", rate: 1_000_000, logo: "/sponsor-logos/vodafone.png", seat: "#e60000", ink: "#ffffff", invert: true },
@@ -69,6 +70,15 @@ function writeLocal(key: string, slots: Slots) {
   } catch {
     /* a device with storage turned off just keeps the deal for this visit */
   }
+}
+
+/**
+ * The deals this device already knows, read at once and without a request.
+ * Screens that show money use it so the balance can include the sponsor money
+ * on the first paint; the sponsors screen writes the database copy.
+ */
+export function dealsOnDevice(club: string, season: string): Slots {
+  return readLocal(keyOf(club, season)) ?? EMPTY_SLOTS;
 }
 
 /**
