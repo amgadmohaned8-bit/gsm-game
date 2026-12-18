@@ -98,6 +98,8 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
     if(!enabled.current) { loadEpoch.current++;ready.current=false;pending.current=false;core.current?.destroy();core.current=null; }
   },[]);
   const start=useCallback((spec:EntranceFixture|null,original:()=>void)=>{
+    /* The stadium is for official matches only: a friendly goes straight to the kickoff. */
+    if(spec?.kind==="friendly"){original();return;}
     const warmed=!!(spec && ready.current && core.current && !document.hidden && cinematicAllowed());
     if(callback.current.request(spec?keyOf(spec):"original",warmed,original,performance.now())!=="entrance" || !spec)return;
     activeRef.current=spec;
