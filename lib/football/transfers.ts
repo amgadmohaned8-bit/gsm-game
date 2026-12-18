@@ -371,6 +371,8 @@ export type TransferState = {
   listings: Listing[];
   squads: Squads;
   training: TrainingRow[];
+  /** his own rows merged with the league's log: for valuing players, never for his board */
+  leagueTraining: TrainingRow[];
   renewals: Renewal[];
   offers: Offer[];
   /** deals between the other clubs of the league up to now */
@@ -424,7 +426,11 @@ export async function loadTransferState(
   // every manager in the league trains his own players, and the row that records a gain belongs to
   // him: read the whole league's training log so a player is valued at the rating he has today, not
   // the one he had on day one. Only a manager's own rows are readable directly, hence the function.
-  let training: TrainingRow[] = mineOnly((trainingRows ?? []) as (TrainingRow & { league_id?: string | null })[]);
+  const training: TrainingRow[] = mineOnly((trainingRows ?? []) as (TrainingRow & { league_id?: string | null })[]);
+  // his own rows stay his own: the training board, its four stations and its session count read
+  // this list, and another manager's session must never occupy one of his stations. The league's
+  // log is kept apart, for valuing players only.
+  let leagueTraining: TrainingRow[] = training.slice();
   if (leagueId) {
     try {
       const { data: leagueGains } = await client.rpc("league_training_gains", { p_league: leagueId });
@@ -434,12 +440,12 @@ export async function loadTransferState(
         // this league's id, so an older row without one would otherwise drop out and a player he
         // trained would fall back to his day-one rating
         const keyOf = (r: TrainingRow) => r.player_id + "|" + r.season + "|" + r.matchday + "|" + r.created_at;
-        const seen = new Set(training.map(keyOf));
+        const seen = new Set(leagueTraining.map(keyOf));
         for (const r of rows) {
           const k = keyOf(r);
           if (!seen.has(k)) {
             seen.add(k);
-            training.push(r);
+            leagueTraining.push(r);
           }
         }
       }
@@ -479,7 +485,7 @@ export async function loadTransferState(
   }
   const others = aiDealsAt(aiDeals(userId, league, myClub, season, human), season, matchday);
   const view = (list: Deal[]) => {
-    const out = applyDeals(list, { season, training, matchday: matchday ?? 99, own: { club: myClub, renewals }, ai: others, others: friendDeals });
+    const out = applyDeals(list, { season, training: leagueTraining, matchday: matchday ?? 99, own: { club: myClub, renewals }, ai: others, others: friendDeals });
     // the server's record wins: a player it says belongs to another club is shown there
     for (const o of owners) {
       if (o.club_id === "market" || !out[o.club_id]) continue;
@@ -577,9 +583,9 @@ export async function loadTransferState(
       squads = view(deals);
     }
     void publishSquadValue(client, userId, myClub, squads[myClub] ?? []);
-    return { deals, listings, squads, training, renewals, offers: resolveListings(userId, listings, squads, myClub, matchday ?? 99).offers, aiDeals: others, net: transfersNet(deals, myClub) + friendlyMoney + awardMoney - renewalFees + bank.cash, matchday, bank };
+    return { deals, listings, squads, training, leagueTraining, renewals, offers: resolveListings(userId, listings, squads, myClub, matchday ?? 99).offers, aiDeals: others, net: transfersNet(deals, myClub) + friendlyMoney + awardMoney - renewalFees + bank.cash, matchday, bank };
   }
 
   void publishSquadValue(client, userId, myClub, squads[myClub] ?? []);
-  return { deals, listings, squads, training, renewals, offers: [], aiDeals: others, net: transfersNet(deals, myClub) + friendlyMoney + awardMoney - renewalFees + bank.cash, matchday, bank };
+  return { deals, listings, squads, training, leagueTraining, renewals, offers: [], aiDeals: others, net: transfersNet(deals, myClub) + friendlyMoney + awardMoney - renewalFees + bank.cash, matchday, bank };
 }
