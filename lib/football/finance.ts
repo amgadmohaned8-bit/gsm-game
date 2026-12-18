@@ -131,7 +131,7 @@ export type LedgerEntry = {
   goalsFor: number;
   goalsAgainst: number;
   result: "win" | "draw" | "loss";
-  income: { tv: number; sponsors: number; gate: number; prize: number };
+  income: { tv: number; sponsors: number; deals: number; gate: number; prize: number };
   expenses: { wages: number; operations: number; bonuses: number };
   totalIncome: number;
   totalExpenses: number;
@@ -153,7 +153,7 @@ export type FinanceSummary = {
   totalIncome: number;
   totalExpenses: number;
   net: number;
-  incomeByType: { tv: number; sponsors: number; gate: number; prize: number };
+  incomeByType: { tv: number; sponsors: number; deals: number; gate: number; prize: number };
   expensesByType: { wages: number; operations: number; bonuses: number };
   ledger: LedgerEntry[];
   /** what a typical home / away round is worth, for the "next round" hint */
@@ -168,7 +168,9 @@ export function buildFinance(
   /** money in or out of the club through the FIFA president's acts, in euros */
   federationNet = 0,
   /** prize money the club banked at the end of earlier seasons, in euros */
-  prizesCarried = 0
+  prizesCarried = 0,
+  /** what the club's own sponsor deals pay for a win, in euros. Nothing for a draw or a loss. */
+  sponsorDealsPerWin = 0
 ): FinanceSummary {
   const tier = getTier(clubId);
   const p = tierProfiles[tier];
@@ -191,7 +193,7 @@ export function buildFinance(
     ? egyptOpening[egyptTiers[clubId]]
     : p.openingBalance + openingBonusAll + (openingExtra[clubId] ?? 0);
   let balance = opening + prizesCarried + transfersNet + federationNet;
-  const incomeByType = { tv: 0, sponsors: 0, gate: 0, prize: 0 };
+  const incomeByType = { tv: 0, sponsors: 0, deals: 0, gate: 0, prize: 0 };
   const expensesByType = { wages: 0, operations: 0, bonuses: 0 };
 
   const ledger: LedgerEntry[] = played.map((m) => {
@@ -204,6 +206,8 @@ export function buildFinance(
     const income = {
       tv: p.tv,
       sponsors: p.sponsors,
+      // the manager's own deals: four stands, each sponsor paying its rate for a win
+      deals: result === "win" ? sponsorDealsPerWin : 0,
       gate: home ? p.gate : 0,
       prize: matchPrize(result, goalsFor, goalsAgainst),
     };
@@ -213,13 +217,14 @@ export function buildFinance(
       bonuses: result === "win" ? p.bonuses : 0,
     };
 
-    const totalIncome = income.tv + income.sponsors + income.gate + income.prize;
+    const totalIncome = income.tv + income.sponsors + income.deals + income.gate + income.prize;
     const totalExpenses = expenses.wages + expenses.operations + expenses.bonuses;
     const net = totalIncome - totalExpenses;
     balance += net;
 
     incomeByType.tv += income.tv;
     incomeByType.sponsors += income.sponsors;
+    incomeByType.deals += income.deals;
     incomeByType.gate += income.gate;
     incomeByType.prize += income.prize;
     expensesByType.wages += expenses.wages;
