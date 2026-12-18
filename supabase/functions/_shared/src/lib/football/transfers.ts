@@ -430,7 +430,20 @@ export async function loadTransferState(
     try {
       const { data: leagueGains } = await client.rpc("league_training_gains", { p_league: leagueId });
       const rows = (leagueGains ?? []) as TrainingRow[];
-      if (rows.length) training = rows;
+      if (rows.length) {
+        // added to his own log, never in place of it: the function only returns rows that carry
+        // this league's id, so an older row without one would otherwise drop out and a player he
+        // trained would fall back to his day-one rating
+        const keyOf = (r: TrainingRow) => r.player_id + "|" + r.season + "|" + r.matchday + "|" + r.created_at;
+        const seen = new Set(training.map(keyOf));
+        for (const r of rows) {
+          const k = keyOf(r);
+          if (!seen.has(k)) {
+            seen.add(k);
+            training.push(r);
+          }
+        }
+      }
     } catch {
       /* his own rows still apply */
     }
