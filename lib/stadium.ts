@@ -5,6 +5,8 @@
 // costs roughly 90-130 MB of GPU memory, so the preload is skipped on phones
 // that report little memory and the screen falls back to loading on demand.
 
+import { STADIUM_ASSETS } from "@/lib/stadiumAssets";
+
 export type StadiumHandle = {
   scene: unknown;
   dispose: () => void;
@@ -13,10 +15,9 @@ export type StadiumHandle = {
 /** the phone asset and the desktop one: the desktop build carries larger textures */
 export type StadiumVariant = "phone" | "hd";
 
-const SRC: Record<StadiumVariant, string> = {
-  phone: "/stadium.glb",
-  hd: "/stadium-hd.glb",
-};
+// content-hashed, so the URL changes with the bytes: a stale copy of the model cannot
+// outlive the deploy that replaced it
+const SRC: Record<StadiumVariant, string> = STADIUM_ASSETS;
 
 let started: Record<StadiumVariant, Promise<StadiumHandle | null> | null> = { phone: null, hd: null };
 let handle: StadiumHandle | null = null;

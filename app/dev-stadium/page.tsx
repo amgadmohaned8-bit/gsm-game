@@ -1,4 +1,5 @@
 "use client";
+import { STADIUM_ASSETS } from "@/lib/stadiumAssets";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -38,7 +39,7 @@ export default function Page() {
     scene.background = new THREE.Color("#0b1526");
     scene.add(new THREE.HemisphereLight(0xcfe4ff, 0x1b2740, 2.0));
     const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(40, 120, 90); scene.add(sun);
-    new GLTFLoader().load("/stadium.glb", (g) => {
+    new GLTFLoader().load(STADIUM_ASSETS.phone, (g) => {
       g.scene.traverse((o) => {
         const m = o as THREE.Mesh;
         if (!m.isMesh) return;

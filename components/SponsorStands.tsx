@@ -10,6 +10,7 @@
 import { useEffect, useRef } from "react";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { getStadium, wantedVariant } from "@/lib/stadium";
+import { STADIUM_ASSETS } from "@/lib/stadiumAssets";
 import { SPONSORS, sponsorOf, type Slots, type StandKey } from "@/lib/sponsors";
 
 type Stand = {
@@ -212,7 +213,7 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
       } else {
         const loader = new GLTFLoader();
         loader.setMeshoptDecoder(MeshoptDecoder);
-        const gltf = await loader.loadAsync(variant === "hd" ? "/stadium-hd.glb" : "/stadium.glb");
+        const gltf = await loader.loadAsync(STADIUM_ASSETS[variant]);
         scene = gltf.scene;
         disposeScene = () => {
           scene.traverse((o) => {
@@ -233,8 +234,58 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
 
       const el = host.current;
       const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-      const fullDpr = Math.min(2, window.devicePixelRatio || 1);
-      renderer.setPixelRatio(Math.min(1, fullDpr));
+      // The game draws this page inside a stage that is laid out small and scaled up to fill the
+      // window (922x576 scaled 1.5625x on a 1440x900 desktop). A canvas at one pixel per layout
+      // pixel is then stretched over more than twice that many device pixels, which is the
+      // softness the stadium has always had. So the backing store is sized for the screen, not
+      // for the layout box: dpr x the stage's own scale, with the device ratio held at 2 and a
+      // hard ceiling on the buffer so a weak GPU is not handed a 4K surface.
+      const info = (() => {
+        const gl = renderer.getContext();
+        const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+        const name = String(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+        const anisoExt = gl.getExtension("EXT_texture_filter_anisotropic");
+        const aniso = anisoExt ? Number(gl.getParameter(anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 0;
+        const maxTex = Number(gl.getParameter(gl.MAX_TEXTURE_SIZE));
+        const software = /swiftshader|software|basic render|llvmpipe|offscreen/i.test(name) || aniso <= 1 || maxTex < 4096;
+        let stage = 1;
+        try {
+          const fe = window.frameElement as HTMLElement | null;
+          if (fe) {
+            const r = fe.getBoundingClientRect();
+            const lw = fe.clientWidth || 1;
+            const lh = fe.clientHeight || 1;
+            // the stage may be turned as well as scaled, so compare areas: that is the one
+            // ratio a 90 degree rotation leaves alone
+            const area = Math.sqrt((r.width * r.height) / (lw * lh));
+            if (Number.isFinite(area) && area > 0.2) stage = Math.min(4, Math.max(0.5, area));
+          }
+        } catch {
+          /* a parent we cannot measure: the window's own ratio is the best we have */
+        }
+        const dpr = window.devicePixelRatio || 1;
+        const device = Math.min(dpr, software ? 1 : 2);
+        let ratio = device * stage;
+        // ~5.6M pixels is a 1440x900 desktop at 2x; past that the fill cost stops buying anything
+        const maxPixels = 5.6e6;
+        const w = Math.max(1, el.clientWidth || 1);
+        const h = Math.max(1, el.clientHeight || 1);
+        const ceiling = Math.sqrt(maxPixels / (w * h));
+        ratio = Math.max(1, Math.min(ratio, ceiling));
+        return { name, aniso, maxTex, software, dpr, stage, ratio };
+      })();
+      // the first frame is drawn cheap, at one pixel per layout pixel, and the screen is sharpened
+      // to the real ratio a frame later (see upgrade below)
+      renderer.setPixelRatio(1);
+      // Say what this browser is actually drawing with: a software rasteriser or a card with no
+      // anisotropic filtering is the difference between a stadium and mush, and guessing at it
+      // from a screenshot has cost us more than once.
+      console.info(
+        "[stadium] " + info.name + " | dpr " + info.dpr + " stage " + info.stage.toFixed(2) +
+          " pixelRatio " + info.ratio.toFixed(2) + " | aniso " + info.aniso + " maxTex " + info.maxTex +
+          (info.software ? " | SOFTWARE WEBGL" : "")
+      );
+      (window as unknown as { __gsmStadium?: unknown }).__gsmStadium = info;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 0.95;
@@ -698,7 +749,7 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
       fit();
       // the screen is usable from the first frame; the full quality follows right after
       const upgrade = () => {
-        renderer.setPixelRatio(fullDpr);
+        renderer.setPixelRatio(info.ratio);
         renderer.shadowMap.enabled = true;
         fit();
       };
