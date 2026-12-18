@@ -8,6 +8,7 @@
 // A pick travels the camera to that stand and sweeps the mark along the rows.
 
 import { useEffect, useRef } from "react";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { getStadium, wantedVariant } from "@/lib/stadium";
 import { SPONSORS, sponsorOf, type Slots, type StandKey } from "@/lib/sponsors";
 
@@ -236,7 +237,7 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
       renderer.setPixelRatio(Math.min(1, fullDpr));
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.05;
+      renderer.toneMappingExposure = 0.95;
       renderer.shadowMap.enabled = false;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       el.appendChild(renderer.domElement);
@@ -248,6 +249,12 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
 
       const sceneWrap = new THREE.Scene();
       sceneWrap.background = new THREE.Color("#0b1526");
+      // a small prefiltered environment, built in the browser: enough for the steel and the
+      // concrete to read as materials, nowhere near enough to lift the pitch. The exposure is
+      // clamped at 0.95 above and every material is held to a low share of it.
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const roomEnv = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      sceneWrap.environment = roomEnv;
       // a cheap sky instead of a prefiltered room: the lights carry the depth and
       // this keeps the first open fast on a phone
       const envCanvas = document.createElement("canvas");
@@ -373,11 +380,24 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
           metalness?: number;
           emissive?: unknown;
           emissiveIntensity?: number;
-          map?: unknown;
+          envMapIntensity?: number;
+          normalMap?: unknown;
+          map?: { generateMipmaps?: boolean; minFilter?: number; magFilter?: number; needsUpdate?: boolean; anisotropy?: number } | unknown;
         }[];
         for (const mt of mats) {
           if (!mt) continue;
           const n = (mt.name || "").toLowerCase();
+          // grazing angles: mipmaps on, and the sharpest anisotropic filtering the GPU will take,
+          // or the seat rows turn into noise a few metres away
+          const maps = [mt.map, (mt as { normalMap?: unknown }).normalMap] as { generateMipmaps?: boolean; minFilter?: number; magFilter?: number; needsUpdate?: boolean; anisotropy?: number }[];
+          for (const m of maps) {
+            if (!m) continue;
+            m.generateMipmaps = true;
+            m.minFilter = THREE.LinearMipmapLinearFilter;
+            m.magFilter = THREE.LinearFilter;
+            m.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+            m.needsUpdate = true;
+          }
           if (n.includes("pitch")) {
             mt.map = pitchTex;
             mt.color = new THREE.Color("#ffffff");
@@ -388,7 +408,13 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
             mt.roughness = 0.55;
             mt.emissive = new THREE.Color("#5c0a17");
             mt.emissiveIntensity = 0.22;
-          } else if (n.includes("architectural concrete")) {
+          }
+          if (mt.envMapIntensity !== undefined) {
+            if (n.includes("pitch") || n.includes("seat rows") || n.includes("grass")) mt.envMapIntensity = 0.05;
+            else if (n.includes("glass")) mt.envMapIntensity = 0.25;
+            else mt.envMapIntensity = 0.1;
+          }
+          if (n.includes("architectural concrete")) {
             // the apron around the bowl: dark concrete with its panel joints, so the frame is not
             // one flat grey mass next to the pitch
             mt.map = apronTex;
