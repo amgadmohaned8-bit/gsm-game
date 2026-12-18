@@ -186,6 +186,7 @@ export default function FinancesPage() {
 
   const incomeRows = [
     { label: "TV rights", value: finance.incomeByType.tv },
+    { label: "Sponsors", value: finance.incomeByType.sponsors },
     ...(sponsorPerWin > 0
       ? [{ label: "Sponsor deals (per win)", value: finance.incomeByType.deals }]
       : []),
