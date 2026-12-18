@@ -390,7 +390,6 @@ export function buildFeed(input: FeedInput): Feed {
       hideLikes: true,
       matchday: md,
       caption: `الجولة ${md}، ${stands === 1 ? "تيفو واحد" : `${stands} تيفوهات`}، مدرج ورا مدرج.`,
-      captionEn: `Round ${md}, ${stands} ${stands === 1 ? "tifo" : "tifos"}, one stand at a time.`,
       slides: pictures.map((image) => ({ kind: "tifo" as const, image, label: `الجولة ${md}` })),
       likes: 0,
       comments: [
