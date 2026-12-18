@@ -10,10 +10,20 @@ import { teamRating, squadOf } from "@/lib/football/squads";
 import { myRoom } from "@/lib/football/rooms";
 import { cupTitle } from "./competitionNames";
 import type { Quote, Tone } from "@/lib/football/press";
+import { clubNameAr } from "./egyptAr";
+import { matchPrize } from "./finance";
+import {
+  BEAT_WORD, JOURNALISTS, JOURNALIST_LIST, captionFor, prizeWords, talkUnder,
+  type JBeat, type JFacts, type JournalistId,
+} from "./journalists";
 
 export type Slide =
   | { kind: "quote"; q: string; a: string; tone: Tone }
-  | { kind: "score"; home: string; away: string; hs: number; as: number; label: string };
+  | { kind: "score"; home: string; away: string; hs: number; as: number; label: string }
+  /** a real photograph: a journalist on air */
+  | { kind: "still"; image: string; focus: string }
+  /** a real capture of a stand from the round */
+  | { kind: "tifo"; image: string; label: string };
 
 export type Comment = { who: string; text: string; me?: boolean };
 
@@ -24,8 +34,18 @@ export type Post = {
   name: string;
   handle: string;
   logo: string;
-  role: "you" | "manager" | "coach" | "club";
+  role: "you" | "manager" | "coach" | "club" | "journalist" | "ultras";
   tag?: string;
+  /** the line under the name on a generated post: "صحفي · Matchday 3 · سموحة" */
+  kicker?: string;
+  /** a generated post carries no engagement numbers */
+  hideLikes?: boolean;
+  /** the English half of a bilingual caption */
+  captionEn?: string;
+  /** how the avatar image sits in its ring: a crest or a mark is contained, a face is covered */
+  avatarFit?: "cover" | "contain";
+  /** where the post sits among the others on the same matchday: journalists first, then the stands */
+  order?: number;
   matchday: number;
   caption: string;
   slides: Slide[];
@@ -33,7 +53,7 @@ export type Post = {
   comments: Comment[];
 };
 
-export type Story = { account: string; name: string; logo: string; role: Post["role"]; fresh: boolean; label?: string };
+export type Story = { account: string; name: string; logo: string; role: Post["role"]; fresh: boolean; label?: string; fit?: "cover" | "contain" };
 
 export type Feed = { posts: Post[]; stories: Story[]; me: { name: string; club: string } };
 
@@ -126,14 +146,27 @@ const dominant = (quotes: Quote[]): Tone => {
   return (Object.entries(count).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "calm") as Tone;
 };
 
+export type FeedInput = {
+  userId: string;
+  /** the manager's own stadium tifos, as the stadium display serves them */
+  tifos?: { section: string; url: string }[];
+  club: string;
+  league: string;
+  season: string;
+  name: string;
+  matches: MatchRow[];
+  members: { user_id: string; club_id: string; name: string | null }[];
+  pressRows: {
+    user_id: string; manager_name: string | null; club_id: string; opponent_id: string; kind: string; matchday: number; quotes: Quote[];
+  }[];
+};
+
 export async function loadFeed(
   client: SupabaseClient,
   userId: string,
-  opts: { club: string; league: string; season: string; name: string; roomId: string | null }
+  opts: { club: string; league: string; season: string; name: string; roomId: string | null; tifos?: { section: string; url: string }[] }
 ): Promise<Feed> {
-  const { club, league, season, name, roomId } = opts;
-  const posts: Post[] = [];
-  const stories: Story[] = [];
+  const { club, league, season, name, roomId, tifos } = opts;
 
   const { data: mrows } = await client
     .from("league_matches")
@@ -142,10 +175,6 @@ export async function loadFeed(
     .eq("league_id", league)
     .eq("season", season);
   const matches = (mrows ?? []) as MatchRow[];
-  const done = matches.filter((m) => m.status === "completed" && m.home_score != null);
-  const mine = (m: MatchRow) => m.home_club === club || m.away_club === club;
-  const myDone = done.filter(mine).sort((a, b) => b.matchday - a.matchday);
-  const myNext = matches.filter((m) => !(m.status === "completed") && mine(m)).sort((a, b) => a.matchday - b.matchday)[0];
 
   const room = await myRoom(client, roomId).catch(() => null);
   const members = (room?.members ?? []) as { user_id: string; club_id: string; name: string | null }[];
@@ -154,6 +183,20 @@ export async function loadFeed(
   const pressRows = (prows ?? []) as {
     user_id: string; manager_name: string | null; club_id: string; opponent_id: string; kind: string; matchday: number; quotes: Quote[];
   }[];
+
+  return buildFeed({ userId, club, league, season, name, matches, members, pressRows, tifos });
+}
+
+/** Everything the feed says, from rows already read: no queries in here, so the same generator
+    draws a real career and a fixture alike. */
+export function buildFeed(input: FeedInput): Feed {
+  const { userId, club, league, season, name, matches, members, pressRows, tifos } = input;
+  const posts: Post[] = [];
+  const stories: Story[] = [];
+  const done = matches.filter((m) => m.status === "completed" && m.home_score != null);
+  const mine = (m: MatchRow) => m.home_club === club || m.away_club === club;
+  const myDone = done.filter(mine).sort((a, b) => b.matchday - a.matchday);
+  const myNext = matches.filter((m) => !(m.status === "completed") && mine(m)).sort((a, b) => a.matchday - b.matchday)[0];
 
   /* managers' press conferences */
   pressRows.forEach((r) => {
@@ -246,11 +289,128 @@ export async function loadFeed(
     });
   }
 
-  posts.sort((a, b) => b.matchday - a.matchday || hash(a.id) - hash(b.id));
+  /* ---------- the journalists, on the matchday just played ----------
+     One post per journalist at most. The result of your own match always has a
+     voice; the round's heaviest defeat and its biggest win only become a story
+     when somebody lost or won by three goals or more, and the prize money only
+     when the club actually banked a win's prize. A quiet round simply has fewer
+     posts: nothing is invented to fill the feed. */
+  const latestMine = myDone[0];
+  if (latestMine) {
+    const md = latestMine.matchday;
+    const round = done.filter((m) => m.matchday === md);
+    const ar = (id: string) => clubNameAr(id, nameOf(id));
+
+    type StoryWant = { beat: JBeat; clubId: string; oppId: string; gf: number; ga: number; prize?: number };
+    const wanted: StoryWant[] = [];
+
+    const atHome = latestMine.home_club === club;
+    const myGf = atHome ? latestMine.home_score! : latestMine.away_score!;
+    const myGa = atHome ? latestMine.away_score! : latestMine.home_score!;
+    const myBeat: JBeat = myGf > myGa ? "win" : myGf < myGa ? "loss" : "draw";
+    const myOpp = atHome ? latestMine.away_club : latestMine.home_club;
+    wanted.push({ beat: myBeat, clubId: club, oppId: myOpp, gf: myGf, ga: myGa });
+
+    const elsewhere = round
+      .filter((m) => !mine(m))
+      .map((m) => {
+        const homeWon = m.home_score! > m.away_score!;
+        return {
+          margin: Math.abs(m.home_score! - m.away_score!),
+          winner: homeWon ? m.home_club : m.away_club,
+          loser: homeWon ? m.away_club : m.home_club,
+          wg: homeWon ? m.home_score! : m.away_score!,
+          lg: homeWon ? m.away_score! : m.home_score!,
+        };
+      });
+    const heavy = elsewhere.filter((o) => o.margin >= 3).sort((a, b) => b.margin - a.margin)[0];
+    if (heavy) wanted.push({ beat: "loss", clubId: heavy.loser, oppId: heavy.winner, gf: heavy.lg, ga: heavy.wg });
+    const thrashing = elsewhere
+      .filter((o) => o.margin >= 3 && (!heavy || o.loser !== heavy.loser))
+      .sort((a, b) => b.margin - a.margin)[0];
+    if (thrashing) wanted.push({ beat: "win", clubId: thrashing.winner, oppId: thrashing.loser, gf: thrashing.wg, ga: thrashing.lg });
+
+    const prize = matchPrize(myBeat, myGf, myGa);
+    if (prize >= 3_000_000) wanted.push({ beat: "gain", clubId: club, oppId: myOpp, gf: myGf, ga: myGa, prize });
+
+    /* who says what is drawn, not fixed: a seeded shuffle of the four, so a journalist is
+       not permanently the one who only talks about defeats. Same matchday, same names. */
+    const used = new Set<JournalistId>();
+    wanted.forEach((w) => {
+      const free = JOURNALIST_LIST.map((j) => j.id).filter((id) => !used.has(id));
+      if (!free.length) return;
+      const owner = free[hash(`${season}|${md}|${w.beat}|${w.clubId}|who`) % free.length];
+      used.add(owner);
+      const j = JOURNALISTS[owner];
+      const facts: JFacts = {
+        club: ar(w.clubId),
+        opp: ar(w.oppId),
+        score: `${w.gf}-${w.ga}`,
+        matchday: md,
+        prize: w.prize ? prizeWords(w.prize) : undefined,
+      };
+      const seed = `${season}|${md}|${owner}|${w.clubId}`;
+      posts.push({
+        id: `j-${owner}-${md}`,
+        account: `j:${owner}`,
+        name: j.name,
+        handle: j.handle,
+        logo: j.face,
+        role: "journalist",
+        tag: BEAT_WORD[w.beat],
+        kicker: `صحفي · Matchday ${md} · ${w.beat === "gain" ? "جوائز الجولة" : facts.opp}`,
+        hideLikes: true,
+        matchday: md,
+        caption: captionFor(owner, w.beat, facts, seed),
+        slides: [{ kind: "still", image: j.photo, focus: j.focus }],
+        likes: 0,
+        comments: talkUnder(owner, w.beat, seed),
+        order: 0,
+      });
+    });
+
+    /* ---------- OraUltras: the round, one stand at a time ---------- */
+    /* the recap is tied to the stadium: the manager's own tifo images when the stadium
+       display serves them, and the real stand capture when he has not put one up yet */
+    const own = (tifos ?? []).filter((t) => t.url);
+    const stands = own.length ? own.length : round.length; // one home ground, one tifo, every round
+    const pictures = own.length
+      ? own.map((t) => t.url)
+      : round.length === 1 ? ["/ultras/tifo-wide.webp"] : ["/ultras/tifo-wide.webp", "/ultras/tifo-cloth.webp"];
+    posts.push({
+      id: `u-${md}`,
+      account: "u:oraultras",
+      name: "OraUltras",
+      handle: "oraultras",
+      logo: "/ultras/ora.webp",
+      avatarFit: "contain",
+      role: "ultras",
+      tag: `${stands} TIFOS`,
+      kicker: `الجولة ${md} · الدوري`,
+      hideLikes: true,
+      matchday: md,
+      caption: `الجولة ${md}، ${stands === 1 ? "تيفو واحد" : `${stands} تيفوهات`}، مدرج ورا مدرج.`,
+      captionEn: `Round ${md}, ${stands} ${stands === 1 ? "tifo" : "tifos"}, one stand at a time.`,
+      slides: pictures.map((image) => ({ kind: "tifo" as const, image, label: `الجولة ${md}` })),
+      likes: 0,
+      comments: [
+        { who: `${club.replace(/-/g, "_")}_fc`, text: "المدرج النهاردة كان حاجة تانية" },
+        { who: "ibrahim.fayek", text: "الصورة دي من المدرج نفسه، مش تصميم" },
+      ],
+      order: 1,
+    });
+  }
+
+  posts.sort((a, b) => b.matchday - a.matchday || (a.order ?? 5) - (b.order ?? 5) || hash(a.id) - hash(b.id));
 
   /* stories */
   const has = (acc: string) => posts.some((p) => p.account === acc);
   stories.push({ account: `m:${userId}`, name: "Your story", logo: logoOf(club), role: "you", fresh: has(`m:${userId}`) });
+  /* the terraces and the four journalists sit in the rail on every screen */
+  stories.push({ account: "u:oraultras", name: "OraUltras", logo: "/ultras/ora.webp", role: "ultras", fresh: true, fit: "contain" });
+  JOURNALIST_LIST.forEach((j) => {
+    stories.push({ account: `j:${j.id}`, name: j.name, logo: j.face, role: "journalist", fresh: posts.some((p) => p.account === `j:${j.id}`) });
+  });
   if (myNext) {
     const opp = myNext.home_club === club ? myNext.away_club : myNext.home_club;
     stories.push({ account: `c:${opp}`, name: nameOf(opp), logo: logoOf(opp), role: "coach", fresh: true, label: "Next" });
