@@ -14,6 +14,7 @@ const paths = {
   table: "M4 5h16v14H4zM4 10h16M4 14.5h16M9 5v14",
   calendar: "M4 6h16v14H4zM4 10.5h16M8.5 3.5v5M15.5 3.5v5",
   transfer: "M4 8h14l-3.5-3.5M20 16H6l3.5 3.5",
+  sponsor: "M4 9h16v9.5H4zM7 9V6.5h10V9M8.5 13h7",
   wallet: "M3.5 7.5h16a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1h-16zM3.5 7.5 16 4v3.5M16.5 14h2",
   sliders: "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5",
   logout: "M10 4H5v16h5M14 8l4 4-4 4M18 12H9",

@@ -22,6 +22,7 @@ export const GAME_NAV: NavItem[] = [
   { icon: "ball", label: "Friendlies", note: "Five warm-up matches", href: "/game/friendlies" },
   { icon: "transfer", label: "Transfers", note: "Buy and sell", href: "/game/transfers" },
   { icon: "contract", label: "Contracts", note: "Renew and wages", href: "/game/contracts" },
+  { icon: "sponsor", label: "Sponsors", note: "Paint a sponsor into the stands", href: "/game/sponsors" },
   { icon: "wallet", label: "Bank", note: "Loans, debts and credit", href: "/game/bank" },
   { icon: "chat", label: "Social", note: "Feed, stories and coaches", href: "/game/social" },
   { icon: "news", label: "Press room", note: "Face the journalists", action: "press" },
