@@ -21,6 +21,8 @@ type Props = {
   clubName: string;
   season: string;
   slots: Slots;
+  committed: Slots;
+  onConfirm: () => void;
   activeSlot: number;
   anim: { stand: StandKey; tick: number; mode?: "pick" | "focus" } | null;
   onSlot: (index: number) => void;
@@ -33,6 +35,8 @@ export default function SponsorsView({
   clubName,
   season,
   slots,
+  committed,
+  onConfirm,
   activeSlot,
   anim,
   onSlot,
@@ -45,6 +49,7 @@ export default function SponsorsView({
   const active = sponsorOf(slots[activeStand]);
   const income = useMemo(() => totalIncome(slots), [slots]);
   const filled = STANDS.filter((s) => slots[s.key]).length;
+  const pending = STANDS.some((s) => slots[s.key] !== committed[s.key]);
 
   return (
     <div className="sp-stage">
@@ -149,9 +154,31 @@ export default function SponsorsView({
           </div>
         </div>
 
-        <button className="sp-cta" onClick={onContinue}>
-          {filled ? "Continue" : "Continue without a sponsor"}
-        </button>
+      </div>
+
+      <div className={"sp-confirm" + (pending ? " pending" : " done")}>
+          <div className="sp-confirm-info">
+            <span className="sp-confirm-title">
+              {filled} of 4 stands set
+              {pending ? "" : filled ? " · confirmed" : ""}
+            </span>
+            <span className="sp-confirm-sub">
+              {pending
+                ? "One confirm saves all four stands."
+                : filled
+                ? "These are the sponsors this club wears this season."
+                : "Pick a sponsor for any stand, then confirm."}
+            </span>
+          </div>
+          {pending ? (
+            <button className="sp-cta" onClick={onConfirm} disabled={!filled}>
+              Confirm all four · {formatMoney(income)}
+            </button>
+          ) : (
+            <button className="sp-cta done" onClick={onContinue}>
+              <span className="sp-tick">✓</span> Confirmed · {formatMoney(income)}
+            </button>
+          )}
       </div>
     </div>
   );

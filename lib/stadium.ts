@@ -10,7 +10,15 @@ export type StadiumHandle = {
   dispose: () => void;
 };
 
-let started: Promise<StadiumHandle | null> | null = null;
+/** the phone asset and the desktop one: the desktop build carries larger textures */
+export type StadiumVariant = "phone" | "hd";
+
+const SRC: Record<StadiumVariant, string> = {
+  phone: "/stadium.glb",
+  hd: "/stadium-hd.glb",
+};
+
+let started: Record<StadiumVariant, Promise<StadiumHandle | null> | null> = { phone: null, hd: null };
 let handle: StadiumHandle | null = null;
 
 function lowMemory(): boolean {
@@ -21,7 +29,7 @@ function lowMemory(): boolean {
   return conn?.saveData === true;
 }
 
-async function load(): Promise<StadiumHandle | null> {
+async function load(variant: StadiumVariant): Promise<StadiumHandle | null> {
   if (typeof window === "undefined") return null;
   if (lowMemory()) return null;
   const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
@@ -31,7 +39,7 @@ async function load(): Promise<StadiumHandle | null> {
   const loader = new GLTFLoader();
   // the model's geometry is meshopt-compressed: 844 KB instead of 11.5 MB
   loader.setMeshoptDecoder(MeshoptDecoder);
-  const gltf = await loader.loadAsync("/stadium.glb");
+  const gltf = await loader.loadAsync(SRC[variant]);
   const scene = gltf.scene;
   const dispose = () => {
     scene.traverse((o) => {
@@ -52,20 +60,28 @@ async function load(): Promise<StadiumHandle | null> {
 }
 
 // Call as early as the shell mounts. Safe to call repeatedly.
-export function preloadStadium(): Promise<StadiumHandle | null> {
-  if (!started) started = load().catch(() => null);
-  return started;
+export function preloadStadium(variant: StadiumVariant = "phone"): Promise<StadiumHandle | null> {
+  if (!started[variant]) started[variant] = load(variant).catch(() => null);
+  return started[variant] as Promise<StadiumHandle | null>;
 }
 
 // The sponsors screen awaits this. It resolves to null when the device is too
 // small for the preload to be worth it, and the caller then loads on demand.
-export function getStadium(): Promise<StadiumHandle | null> {
-  return started ?? preloadStadium();
+export function getStadium(variant: StadiumVariant = "phone"): Promise<StadiumHandle | null> {
+  return started[variant] ?? preloadStadium(variant);
+}
+
+/** a desktop with a real GPU gets the heavier build; a phone keeps the light one */
+export function wantedVariant(): StadiumVariant {
+  if (typeof window === "undefined") return "phone";
+  const wide = window.innerWidth >= 1024;
+  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+  return wide && !saveData ? "hd" : "phone";
 }
 
 // A lost WebGL context frees the GPU copy anyway; drop ours so the next open reloads.
 export function releaseStadium() {
   handle?.dispose();
   handle = null;
-  started = null;
+  started = { phone: null, hd: null };
 }

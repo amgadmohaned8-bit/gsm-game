@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { activeSeason, seasonLabel } from "@/lib/football/season";
+import { preloadStadium, wantedVariant } from "@/lib/stadium";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import {
   EMPTY_SLOTS,
@@ -22,10 +23,16 @@ export default function SponsorsPage() {
   const router = useRouter();
   const [ready, setReady] = useState(false);
   const [slots, setSlots] = useState<Slots>(EMPTY_SLOTS);
+  const [committed, setCommitted] = useState<Slots>(EMPTY_SLOTS);
   const [activeSlot, setActiveSlot] = useState(0);
   const [anim, setAnim] = useState<{ stand: StandKey; tick: number; mode?: "pick" | "focus" } | null>(null);
   const tick = useRef(0);
   const [club, setClub] = useState<{ id: string; name: string; league: string; season: string } | null>(null);
+
+  // the stadium is the slowest thing on the screen: start it with the data, not after it
+  useEffect(() => {
+    void preloadStadium(wantedVariant());
+  }, []);
 
   useEffect(() => {
     let dead = false;
@@ -58,6 +65,7 @@ export default function SponsorsPage() {
           season,
         });
         setSlots(dealt);
+        setCommitted(dealt);
       } catch {
         if (!dead) setClub({ id: "", name: "Your club", league: "premier-league", season: "" });
       } finally {
@@ -76,15 +84,18 @@ export default function SponsorsPage() {
       setSlots(next);
       tick.current += 1;
       setAnim({ stand, tick: tick.current, mode: "pick" });
-      void (async () => {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        if (user && club?.id) await saveSlots(supabase, user.id, club.id, club.season, next);
-      })();
     },
     [activeSlot, slots, club]
   );
+
+  const confirmAll = useCallback(async () => {
+    const all = { ...slots };
+    setCommitted(all);
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (user && club?.id) await saveSlots(supabase, user.id, club.id, club.season, all);
+  }, [slots, club]);
 
   if (!ready) {
     return <div className="sp-stage" aria-busy="true" />;
@@ -95,6 +106,8 @@ export default function SponsorsPage() {
       clubName={club?.name ?? "Your club"}
       season={club?.season ? seasonLabel(club.season) : "this season"}
       slots={slots}
+      committed={committed}
+      onConfirm={confirmAll}
       activeSlot={activeSlot}
       anim={anim}
       onSlot={(i) => {

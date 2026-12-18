@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Icon from "@/components/Icon";
 import { GAME_NAV, type NavItem } from "@/lib/gameNav";
-import { preloadStadium } from "@/lib/stadium";
+import { preloadStadium, wantedVariant } from "@/lib/stadium";
 import "./gamemenu.css";
 
 /** The burger and the drawer with the whole game menu, the same on every page of a league or a cup. */
@@ -15,7 +15,7 @@ export default function GameMenu() {
 
   // the sponsors screen shows the stadium: warm it while the player is in the menu
   useEffect(() => {
-    const idle = () => void preloadStadium();
+    const idle = () => void preloadStadium(wantedVariant());
     const w = window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number };
     if (w.requestIdleCallback) w.requestIdleCallback(idle, { timeout: 4000 });
     else setTimeout(idle, 2500);
@@ -23,7 +23,7 @@ export default function GameMenu() {
 
   useEffect(() => {
     if (!open) return;
-    void preloadStadium();
+    void preloadStadium(wantedVariant());
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     window.addEventListener("keydown", onKey);
@@ -51,7 +51,7 @@ export default function GameMenu() {
         </header>
         <nav>
           {items.map((item) => (
-            <button key={item.label} type="button" onMouseEnter={item.href === "/game/sponsors" ? () => void preloadStadium() : undefined} onFocus={item.href === "/game/sponsors" ? () => void preloadStadium() : undefined} onClick={() => go(item)}>
+            <button key={item.label} type="button" onMouseEnter={item.href === "/game/sponsors" ? () => void preloadStadium(wantedVariant()) : undefined} onFocus={item.href === "/game/sponsors" ? () => void preloadStadium(wantedVariant()) : undefined} onClick={() => go(item)}>
               <Icon name={item.icon} size={22} />
               <span><strong>{item.label}</strong><small>{item.note}</small></span>
               <Icon name="chevron-right" size={18} />

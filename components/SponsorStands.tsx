@@ -8,7 +8,7 @@
 // A pick travels the camera to that stand and sweeps the mark along the rows.
 
 import { useEffect, useRef } from "react";
-import { getStadium } from "@/lib/stadium";
+import { getStadium, wantedVariant } from "@/lib/stadium";
 import { SPONSORS, sponsorOf, type Slots, type StandKey } from "@/lib/sponsors";
 
 type Stand = {
@@ -182,6 +182,7 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
   const ready = useRef(false);
   const ctxRef = useRef<{
     paint: (stand: Stand, progress: number, name: string) => void;
+    seats: (dealt: Slots) => void;
     begin: (stand: Stand) => void;
     travel: (stand: Stand, t: number) => void;
     home: () => void;
@@ -201,7 +202,8 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
         import("three"),
       ]);
 
-      const shared = await getStadium().catch(() => null);
+      const variant = wantedVariant();
+      const shared = await getStadium(variant).catch(() => null);
       let scene: import("three").Object3D;
       let disposeScene = () => {};
       if (shared) {
@@ -209,7 +211,7 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
       } else {
         const loader = new GLTFLoader();
         loader.setMeshoptDecoder(MeshoptDecoder);
-        const gltf = await loader.loadAsync("/stadium.glb");
+        const gltf = await loader.loadAsync(variant === "hd" ? "/stadium-hd.glb" : "/stadium.glb");
         scene = gltf.scene;
         disposeScene = () => {
           scene.traverse((o) => {
@@ -230,11 +232,12 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
 
       const el = host.current;
       const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-      renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+      const fullDpr = Math.min(2, window.devicePixelRatio || 1);
+      renderer.setPixelRatio(Math.min(1, fullDpr));
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.05;
-      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.enabled = false;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       el.appendChild(renderer.domElement);
       renderer.domElement.style.cssText = "width:100%;height:100%;display:block";
@@ -369,6 +372,61 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
           else if (n.includes("white painted steel")) mt.color = new THREE.Color("#a3b0bb");
         }
       });
+      // the lower tier is one mesh for the whole bowl. Split its triangles into the
+      // four stands so each stand's seats can take a colour of their own.
+      const seatMats = new Map<StandKey, import("three").MeshStandardMaterial>();
+      const DEFAULT_SEAT = "#8c1424";
+      const tierSources: import("three").Mesh[] = [];
+      scene.traverse((o) => {
+        const m = o as unknown as { isMesh?: boolean; name?: string; geometry?: import("three").BufferGeometry; material?: unknown };
+        if (!m.isMesh || !m.geometry) return;
+        const nm = (m.name || "").toLowerCase();
+        if (nm.includes("lower tier")) tierSources.push(m as unknown as import("three").Mesh);
+      });
+      for (const src of tierSources) {
+        const geo = src.geometry as import("three").BufferGeometry;
+        const pos = geo.getAttribute("position");
+        const idx = geo.getIndex();
+        if (!pos || !idx) continue;
+        const buckets: Record<StandKey, number[]> = { main: [], south: [], north: [], east: [] };
+        const arr = idx.array as ArrayLike<number>;
+        for (let i = 0; i < arr.length; i += 3) {
+          const a = arr[i];
+          const b = arr[i + 1];
+          const c = arr[i + 2];
+          const cx = (pos.getX(a) + pos.getX(b) + pos.getX(c)) / 3;
+          const cz = (pos.getZ(a) + pos.getZ(b) + pos.getZ(c)) / 3;
+          const key: StandKey = Math.abs(cx) > Math.abs(cz) ? (cx > 0 ? "north" : "east") : cz > 0 ? "main" : "south";
+          buckets[key].push(a, b, c);
+        }
+        const parent = src.parent ?? sceneWrap;
+        for (const key of Object.keys(buckets) as StandKey[]) {
+          const list = buckets[key];
+          if (!list.length) continue;
+          const part = new THREE.BufferGeometry();
+          part.setAttribute("position", pos);
+          const nrm = geo.getAttribute("normal");
+          if (nrm) part.setAttribute("normal", nrm);
+          const uv = geo.getAttribute("uv");
+          if (uv) part.setAttribute("uv", uv);
+          part.setIndex(list);
+          const baseMat = (Array.isArray(src.material) ? src.material[0] : src.material) as import("three").MeshStandardMaterial;
+          const mat = baseMat.clone();
+          mat.color = new THREE.Color(DEFAULT_SEAT);
+          mat.roughness = 0.62;
+          mat.metalness = 0.02;
+          seatMats.set(key, mat);
+          const partMesh = new THREE.Mesh(part, mat);
+          partMesh.position.copy(src.position);
+          partMesh.rotation.copy(src.rotation);
+          partMesh.scale.copy(src.scale);
+          partMesh.castShadow = true;
+          partMesh.receiveShadow = true;
+          parent.add(partMesh);
+        }
+        src.visible = false;
+      }
+
       sceneWrap.add(scene);
 
       // the sponsor artwork, as white masks
@@ -431,82 +489,94 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
         g.clearRect(0, 0, tw, th);
         const sp = key ? SPONSORS.find((x) => x.key === key) : null;
         const mask = key ? masks.get(key) : undefined;
-        if (!sp || !mask) {
+        if (!sp || !mask || progress <= 0) {
           entry.texture.needsUpdate = true;
           return;
         }
-        // the whole rake in the brand's colour, banded per row so it reads as seats
+        // the seats themselves are the colour; this plane carries only the mark,
+        // cut into seat-sized cells so it reads as seats painted, not a sticker
         g.save();
         g.beginPath();
-        g.rect(0, 0, tw * Math.min(1, Math.max(progress, 0.0001)), th);
+        g.rect(0, 0, tw * Math.min(1, progress), th);
         g.clip();
-        const grad = g.createLinearGradient(0, 0, 0, th);
-        grad.addColorStop(0, sp.seat);
-        grad.addColorStop(0.55, sp.seat);
-        grad.addColorStop(1, "rgba(0,0,0,0.55)");
-        g.fillStyle = grad;
-        g.fillRect(0, 0, tw, th);
-        const rowH = Math.max(6, Math.round(th / 16));
-        for (let y = 0; y < th; y += rowH) {
-          g.fillStyle = "rgba(0,0,0,0.18)";
-          g.fillRect(0, y + rowH - 2, tw, 2);
-          g.fillStyle = "rgba(255,255,255,0.05)";
-          g.fillRect(0, y, tw, 1);
-        }
-        for (let x = 0; x < tw; x += 9) {
-          g.fillStyle = "rgba(0,0,0,0.06)";
-          g.fillRect(x + 8, 0, 1, th);
-        }
-        // the artwork on top, in whichever ink reads against that colour
         if (!sp.invert) {
           const art = arts.get(key as string);
           if (art) {
-            const box = tw * stand.size * 0.5;
-            const sc0 = Math.min(box / art.width, (th * 0.6) / art.height);
+            const box = tw * stand.size * 0.55;
+            const sc0 = Math.min(box / art.width, (th * 0.66) / art.height);
             const aw = art.width * sc0;
             const ah = art.height * sc0;
             const ax = tw * stand.at - aw / 2;
             const ay = (th - ah) / 2;
             g.fillStyle = "#ffffff";
-            g.fillRect(ax - 3, ay - 3, aw + 6, ah + 6);
+            g.fillRect(ax - 4, ay - 4, aw + 8, ah + 8);
             g.drawImage(art, ax, ay, aw, ah);
           }
-          g.restore();
-          entry.texture.needsUpdate = true;
-          return;
+        } else {
+          const boxW = tw * stand.size;
+          const sc = Math.min(boxW / mask.w, (th * 0.78) / mask.h);
+          const w = mask.w * sc;
+          const h = mask.h * sc;
+          const cx = tw * stand.at;
+          const tinted = document.createElement("canvas");
+          tinted.width = mask.w;
+          tinted.height = mask.h;
+          const tg = tinted.getContext("2d");
+          if (tg) {
+            tg.drawImage(mask.canvas, 0, 0);
+            tg.globalCompositeOperation = "source-in";
+            tg.fillStyle = sp.ink;
+            tg.fillRect(0, 0, mask.w, mask.h);
+            g.drawImage(tinted, cx - w / 2, (th - h) / 2, w, h);
+          }
         }
-        const boxW = tw * stand.size;
-        const sc = Math.min(boxW / mask.w, (th * 0.72) / mask.h);
-        const w = mask.w * sc;
-        const h = mask.h * sc;
-        const cx = tw * stand.at;
-        const tinted = document.createElement("canvas");
-        tinted.width = mask.w;
-        tinted.height = mask.h;
-        const tg = tinted.getContext("2d");
-        if (tg) {
-          tg.drawImage(mask.canvas, 0, 0);
-          tg.globalCompositeOperation = "source-in";
-          tg.fillStyle = sp.ink;
-          tg.fillRect(0, 0, mask.w, mask.h);
-          g.drawImage(tinted, cx - w / 2, (th - h) / 2, w, h);
+        // per-seat cells and row gaps inside the mark
+        g.globalCompositeOperation = "source-atop";
+        for (let x = 0; x < tw; x += 9) {
+          for (let y = 0; y < th; y += 9) {
+            g.fillStyle = `rgba(0,0,0,${(Math.random() * 0.18).toFixed(3)})`;
+            g.fillRect(x, y, 8, 8);
+          }
         }
+        g.fillStyle = "rgba(0,0,0,0.22)";
+        for (let x = 0; x < tw; x += 9) g.fillRect(x + 8, 0, 1, th);
+        for (let y = 0; y < th; y += 9) g.fillRect(0, y + 8, tw, 1);
+        g.globalCompositeOperation = "source-over";
         g.restore();
         entry.texture.needsUpdate = true;
       }
 
+      // a stand wears its sponsor's colour; an empty stand keeps the plain seat colour
+      function colourSeats(dealt: Slots) {
+        for (const [key, mat] of seatMats) {
+          const sp = dealt[key] ? SPONSORS.find((x) => x.key === dealt[key]) : null;
+          mat.color = new THREE.Color(sp ? sp.seat : DEFAULT_SEAT);
+          mat.emissive = new THREE.Color(sp ? sp.seat : "#2a0409");
+          mat.emissiveIntensity = sp ? 0.12 : 0.05;
+        }
+      }
+
       const look = new THREE.Vector3(...BASE_LOOK);
 
-      // a wide band gets a step back, so the bowl and its rake read at desktop size
+      // a wide band looks at the whole bowl from a corner, high enough that the
+      // far side and the rake both read; a phone keeps the closer approved view
       let wide = 0;
+      const CORNER = new THREE.Vector3(-0.62, 0.58, -0.53).normalize();
+      const CENTRE = new THREE.Vector3(0, 14, 0);
       const applyWide = () => {
-        const k = 1 + wide * 0.55;
-        camera.position.set(
-          look.x + (BASE_EYE[0] - BASE_LOOK[0]) * k,
-          look.y + (BASE_EYE[1] - BASE_LOOK[1]) * k,
-          look.z + (BASE_EYE[2] - BASE_LOOK[2]) * k
-        );
-        camera.lookAt(look);
+        if (wide <= 0.001) {
+          camera.position.set(...BASE_EYE);
+          camera.lookAt(look);
+          return;
+        }
+        // fit the bowl: 230 m across, and about 120 m of bowl height
+        const vFov = (camera.fov * Math.PI) / 180;
+        const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
+        const dWide = Math.max(96 / Math.tan(hFov / 2), 62 / Math.tan(vFov / 2));
+        const dNear = BASE_EYE[0] * BASE_EYE[0] + BASE_EYE[1] * BASE_EYE[1] + BASE_EYE[2] * BASE_EYE[2];
+        const d = Math.sqrt(dNear) + (dWide - Math.sqrt(dNear)) * wide;
+        camera.position.copy(CENTRE).addScaledVector(CORNER, d);
+        camera.lookAt(CENTRE);
       };
       const fit = () => {
         const w = el.clientWidth || 1;
@@ -526,6 +596,7 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
 
       const api = {
         paint: (stand: Stand, progress: number, key: string) => paint(stand, key, progress),
+        seats: (dealt: Slots) => colourSeats(dealt),
         begin: (stand: Stand) => {
           fromEye.set(camera.position.x, camera.position.y, camera.position.z);
           fromLook.set(look.x, look.y, look.z);
@@ -558,8 +629,17 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
         },
       };
 
+      colourSeats(slots);
       for (const stand of STANDS) paint(stand, slots[stand.key], 1);
       fit();
+      // the screen is usable from the first frame; the full quality follows right after
+      const upgrade = () => {
+        renderer.setPixelRatio(fullDpr);
+        renderer.shadowMap.enabled = true;
+        fit();
+      };
+      if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => setTimeout(upgrade, 60));
+      else upgrade();
       const ro = new ResizeObserver(() => fit());
       ro.observe(el);
       ready.current = true;
@@ -587,6 +667,7 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
     if (!stand) return;
     const key = slots[anim.stand];
     const pick = (anim.mode ?? "pick") === "pick";
+    ctx.seats(slots);
     ctx.begin(stand);
     const start = performance.now();
     let frame = 0;
@@ -622,6 +703,7 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
   useEffect(() => {
     const ctx = ctxRef.current;
     if (!ctx) return;
+    ctx.seats(slots);
     for (const stand of STANDS) {
       if (anim && anim.stand === stand.key) continue;
       ctx.paint(stand, 1, slots[stand.key] ?? "");
