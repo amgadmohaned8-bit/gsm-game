@@ -234,3 +234,99 @@ export async function setLike(client: SupabaseClient, userId: string, post: stri
     : await client.from("social_likes").delete().eq("post_id", post).eq("user_id", userId);
   if (error && error.code !== "23505") throw error;
 }
+
+/* ---------- reactions on the generated posts ---------- */
+
+/* The journalists, the rival coaches and the OraUltras recap are built from the career
+   state, not rows in social_posts: every manager in a league sees the same post with the
+   same text id. Their likes and comments live in social_reactions, keyed by that id, so a
+   reaction written on one manager's phone is read by the managers who can see him. */
+
+export type RReaction = {
+  id: string;
+  post: string;
+  uid: string;
+  name: string;
+  parent: string | null;
+  replyTo: string | null;
+  body: string;
+  at: number;
+};
+
+export type PostReactions = { likes: number; liked: boolean; comments: RReaction[] };
+
+type ReactionRow = {
+  id: string;
+  post_key: string;
+  user_id: string;
+  kind: "like" | "comment";
+  body: string | null;
+  parent_id: string | null;
+  reply_to: string | null;
+  author_name: string | null;
+  created_at: string;
+};
+
+export async function loadReactions(client: SupabaseClient, userId: string): Promise<Record<string, PostReactions>> {
+  try {
+    const { data, error } = await client
+      .from("social_reactions")
+      .select("id, post_key, user_id, kind, body, parent_id, reply_to, author_name, created_at")
+      .order("created_at", { ascending: true })
+      .limit(4000);
+    if (error) return {};
+    const out: Record<string, PostReactions> = {};
+    ((data ?? []) as ReactionRow[]).forEach((r) => {
+      const box = out[r.post_key] ?? { likes: 0, liked: false, comments: [] };
+      if (r.kind === "like") {
+        box.likes += 1;
+        if (r.user_id === userId) box.liked = true;
+      } else {
+        box.comments.push({
+          id: r.id,
+          post: r.post_key,
+          uid: r.user_id,
+          name: r.author_name ?? "Manager",
+          parent: r.parent_id,
+          replyTo: r.reply_to,
+          body: r.body ?? "",
+          at: new Date(r.created_at).getTime(),
+        });
+      }
+      out[r.post_key] = box;
+    });
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export async function setPostLike(client: SupabaseClient, userId: string, postKey: string, on: boolean) {
+  const { error } = on
+    ? await client.from("social_reactions").insert({ post_key: postKey, user_id: userId, kind: "like" })
+    : await client.from("social_reactions").delete().eq("post_key", postKey).eq("user_id", userId).eq("kind", "like");
+  if (error && error.code !== "23505") throw error;
+}
+
+export async function addPostComment(
+  client: SupabaseClient,
+  a: { userId: string; name: string; post: string; body: string; parent?: string | null; replyTo?: string | null }
+) {
+  const body = a.body.trim().slice(0, MAX_COMMENT);
+  if (!body) return;
+  const { error } = await client.from("social_reactions").insert({
+    post_key: a.post,
+    user_id: a.userId,
+    kind: "comment",
+    body,
+    parent_id: a.parent ?? null,
+    reply_to: a.replyTo ?? null,
+    author_name: a.name,
+  });
+  if (error) throw error;
+}
+
+export async function deletePostComment(client: SupabaseClient, id: string) {
+  const { error } = await client.from("social_reactions").delete().eq("id", id);
+  if (error) throw error;
+}
