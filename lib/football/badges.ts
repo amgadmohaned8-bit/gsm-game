@@ -9,6 +9,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getTier } from "@/lib/football/finance";
+import { getAllMatchRows } from "@/lib/football/matchCache";
 
 export type Tier = "easy" | "medium" | "hard" | "legend";
 export type Cat = "matches" | "goals" | "streaks" | "trophies" | "transfers" | "club" | "special";
@@ -211,7 +212,7 @@ export async function loadBadgeData(client: SupabaseClient, userId: string, club
     }
   };
   const [matches, trophies, deals, sessions, friendlies, press] = await Promise.all([
-    safe(client.from("league_matches").select("league_id, season, matchday, home_club, away_club, home_score, away_score, status").eq("user_id", userId), [] as never[]),
+    safe(getAllMatchRows(client, userId), [] as never[]),
     safe(client.from("trophies").select("kind, season, club_id").eq("user_id", userId), [] as BadgeData["trophies"]),
     safe(client.from("transfers").select("kind, fee").eq("user_id", userId), [] as BadgeData["deals"]),
     safe(client.from("training_sessions").select("id").eq("user_id", userId), [] as { id: string }[]),
