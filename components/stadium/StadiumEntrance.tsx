@@ -166,9 +166,17 @@ export function useStadiumKickoff(spec:EntranceFixture|null,enabled:boolean,also
   // a match he may not play. Warm it once the screen has settled, or as soon as he touches it.
   useEffect(()=>{
     if(!enabled) return;
-    const onFirst=()=>void warm?.();
+    // Warm as soon as the screen has painted (a friendly or a league match is one tap away),
+    // and immediately on the first touch if that comes sooner. Waiting for the touch alone left
+    // the scene still loading when PLAY MATCH was pressed, so the entrance opened on the card
+    // with no stadium and no tifo in it.
+    let id:number|undefined;
+    const w=window as Window & { requestIdleCallback?:(cb:()=>void,opts?:{timeout:number})=>number };
+    if(w.requestIdleCallback) id=w.requestIdleCallback(()=>void warm?.(),{timeout:1200});
+    else id=window.setTimeout(()=>void warm?.(),900);
+    const onFirst=()=>{ if(id!==undefined){ window.clearTimeout(id); } void warm?.(); };
     window.addEventListener("pointerdown",onFirst,{once:true,passive:true});
-    return ()=>window.removeEventListener("pointerdown",onFirst);
+    return ()=>{ if(id!==undefined) window.clearTimeout(id); window.removeEventListener("pointerdown",onFirst); };
   },[enabled,warm]);
   useEffect(()=>{
     if(!enabled || !spec || !prepare || !cinematicAllowed())return;
