@@ -225,8 +225,11 @@ export default function SquadPage() {
   /** Tap a player, then tap another: they change places. Starters swap slots, a substitute takes a starter's slot. */
   function tapPlayer(p: Player) {
     setNote("");
-    if (!picked) return setPicked(p.id);
-    if (picked === p.id) return setPicked(null);
+    // A tap opens the player's card: his numbers are the first thing a manager taps for, and the
+    // panel used to be reachable only from a second control under the pitch. The selection that
+    // drives a swap still happens, so a tap on another player still swaps them.
+    if (!picked) { setPicked(p.id); setLook(p); return; }
+    if (picked === p.id) { setLook(p); return; }
 
     const a = starters.includes(picked);
     const b = starters.includes(p.id);

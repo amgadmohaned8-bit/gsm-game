@@ -20,9 +20,11 @@ type Payload = { data: MatchRow[] | null; error: any };
 type Slot = { userId: string; at: number; value: Promise<Payload> };
 
 const TTL = 30_000;
-/** the widest set the readers need: the dashboard's ids and times, the badges' league and season */
+/** the widest set the readers need: the dashboard's ids and times, the badges' league and season,
+    and the events - a player's season numbers are read out of the lineups and goals saved in them,
+    so a cache without events left every player reading "has not played this season yet" */
 const COLUMNS =
-  "id, league_id, season, matchday, home_club, away_club, home_score, away_score, status, kickoff_at, played_at";
+  "id, league_id, season, matchday, home_club, away_club, home_score, away_score, status, kickoff_at, played_at, events";
 
 let slot: Slot | null = null;
 
