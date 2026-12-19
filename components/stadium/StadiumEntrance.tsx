@@ -19,10 +19,13 @@ const Ctx=createContext<Controller|null>(null);
 const keyOf=(s:EntranceFixture)=>`${s.kind}:${s.id}:${s.mine.id}:${s.other.id}`;
 const EMPTY:StadiumTifos={};
 
+/* Only his own settings switch the entrance off. A phone that reports little memory, a
+   data-saver flag or a reduced-motion preference used to drop the whole cinematic without a
+   word, which is why a match could start with no entrance at all; those now only mean the
+   card shows over the stadium still until the 3D arrives. */
 function cinematicAllowed() {
   const {studio,speed}=readSettings();
-  const nav=navigator as Navigator&{ deviceMemory?:number;connection?:{saveData?:boolean} };
-  return studio && speed!=="instant" && !nav.connection?.saveData && !(nav.deviceMemory && nav.deviceMemory<3) && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return studio && speed!=="instant";
 }
 const houseBoards=new Map<string,string>();
 /* An AI opponent has no uploaded artwork and no manager to make one, so the away end gets a house
@@ -99,7 +102,7 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
     };
     void import("./stadiumDisplayScene").then(({mountStadiumDisplay})=>{
       if(epoch!==loadEpoch.current || !enabled.current)return;
-      core.current=mountStadiumDisplay(node,{ready:()=>{if(epoch===loadEpoch.current)ready.current=true;},unavailable:failed,artError:()=>{}},true);
+      core.current=mountStadiumDisplay(node,{ready:()=>{if(epoch!==loadEpoch.current)return;ready.current=true;if(activeRef.current)setFallback(false);},unavailable:failed,artError:()=>{}},true);
       core.current.cinematicFrame(0);
       const warmed=prepared.current.get(lastPrepared.current);
       if(warmed)paint(core.current,warmed);
@@ -141,14 +144,18 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
   const start=useCallback((spec:EntranceFixture|null,original:()=>void)=>{
     /* The stadium is for official matches only: a friendly goes straight to the kickoff. */
     if(spec?.kind==="friendly"){original();return;}
-    const warmed=!!(spec && ready.current && core.current && !document.hidden && cinematicAllowed());
-    if(callback.current.request(spec?keyOf(spec):"original",warmed,original,performance.now())!=="entrance" || !spec)return;
+    /* The entrance plays whether or not the scene finished loading: a slow phone gets the card
+       over the stadium still straight away instead of being taken to the match with no cinematic. */
+    const canShow=!!(spec && cinematicAllowed());
+    const scene=!!(ready.current && core.current && !document.hidden);
+    if(callback.current.request(spec?keyOf(spec):"original",canShow,original,performance.now())!=="entrance" || !spec)return;
     activeRef.current=spec;
+    if(!scene)load();
     lastFocus.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
     const plan=prepared.current.get(keyOf(spec));
     if(core.current){paint(core.current,plan&&keyOf(plan.spec)===keyOf(spec)?plan:{spec});core.current.cinematicFrame(0);}
-    setFallback(false);setBeat(0);setActive(spec);
-  },[]);
+    setFallback(!scene);setBeat(0);setActive(spec);
+  },[load]);
   useEffect(()=>{
     if(pathname===oldPath.current)return;
     oldPath.current=pathname;
