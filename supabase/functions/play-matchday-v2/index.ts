@@ -1,7 +1,8 @@
 // @ts-nocheck  (this file runs on Supabase with Deno, not in the Next.js build)
 // Supabase Edge Function: plays a league matchday on the SERVER and saves the scores.
 // v2 is the same engine as "play-matchday" under a new name: the old function stays live while this one
-// proves itself, and the page falls back to it if this one cannot answer.
+// proves itself. The page asks this one first and asks the old one only when this one is not
+// deployed at all; any other answer here - a refusal, a crash, a timeout - is the answer.
 // The browser only asks; it can no longer decide a score.
 // Before deploying run:  node scripts/build-edge.mjs   (copies the match engine next to this function)
 // Secrets used (Supabase gives them to every function itself): SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY.
