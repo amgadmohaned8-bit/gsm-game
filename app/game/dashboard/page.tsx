@@ -522,11 +522,21 @@ export default function DashboardPage() {
     router.replace("/");
   }
 
-  const [tick, setTick] = useState(0);
+  /* The countdown is the only thing on this screen that changes on its own, so it is the only
+     thing that should re-render: the timer stores the text it shows and React skips the render
+     when the text is the same, which is every tick except the one that changes it. */
+  const [countdown, setCountdown] = useState<string | null>(null);
+  const kickoffIso = nextMatch?.kickoff ?? null;
   useEffect(() => {
-    const id = setInterval(() => setTick((t) => t + 1), 1000);
+    if (!kickoffIso) { setCountdown(null); return; }
+    const update = () => setCountdown((prev) => {
+      const next = kickoffIn(kickoffIso, 0);
+      return next === prev ? prev : next;
+    });
+    update();
+    const id = setInterval(update, 1000);
     return () => clearInterval(id);
-  }, []);
+  }, [kickoffIso]);
   const shownRating = useCountUp(mySquad.length ? teamRating(mySquad) : null, 900);
 
   const kickoffPath = nextMatch?.cup ? "/game/cup" : nextMatch?.cont ? (nextMatch.cont.comp==="egypt-super-cup"?"/game/super-cup":"/game/continental") : "/game/fixtures";
@@ -578,7 +588,7 @@ export default function DashboardPage() {
 
   const top = table.slice(0, 5);
   const meOutside = myIndex >= 5;
-  const timeLeft = kickoffIn(nextMatch?.kickoff ?? null, tick);
+  const timeLeft = countdown;
   const clockTime = kickoffTime(nextMatch?.kickoff ?? null);
   const clockDay = kickoffDay(nextMatch?.kickoff ?? null);
   const venue = nextMatch ? (nextMatch.home ? club.stadium : opp?.stadium ?? leagueName) : null;
