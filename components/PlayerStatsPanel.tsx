@@ -31,7 +31,11 @@ export default function PlayerStatsPanel({
   action?: { label: string; note?: string; onClick: () => void; disabled?: boolean; title?: string };
 }) {
   const close = useRef<HTMLButtonElement>(null);
-  const stats = useMemo(() => playerSeasonStats({ id: player.id, position: player.position }, source), [player.id, player.position, source]);
+  // the club he plays for now: the matches the game has no lineup for are counted for this club, not the league
+  const stats = useMemo(
+    () => playerSeasonStats({ id: player.id, position: player.position }, { ...source, clubId: source.clubId ?? player.club }),
+    [player.id, player.position, source]
+  );
 
   useEffect(() => {
     close.current?.focus();
@@ -48,6 +52,16 @@ export default function PlayerStatsPanel({
   const club = allClubs.find((c) => c.id === player.club);
   const keeper = player.position === "GK";
   const hasPlayed = stats.played > 0;
+  /** the matches this season the game cannot speak for, said plainly, or "" when it can speak for all of them */
+  const words = (n: number) => (n === 1 ? "one" : String(n));
+  const gap =
+    stats.unrecorded && stats.rebuilt
+      ? `The game has no lineup saved for ${words(stats.unrecorded)} of this club's matches and rebuilt ${words(stats.rebuilt)} more from the fixture with its own eleven`
+      : stats.unrecorded
+      ? `The game has no lineup saved for ${words(stats.unrecorded)} of this club's matches`
+      : stats.rebuilt
+      ? `The game rebuilt ${words(stats.rebuilt)} of this club's matches from the fixture with its own eleven`
+      : "";
 
   /** the three that lead. For a keeper goals and assists are the same zero on every keeper, so his
    *  clean sheets and the goals he has conceded lead instead and his goals drop into the list below. */
@@ -65,7 +79,7 @@ export default function PlayerStatsPanel({
 
   /** the supporting numbers, in the order they matter */
   const facts: { label: string; value: string; sub?: string }[] = [
-    { label: "Appearances", value: String(stats.played), sub: stats.played ? `${stats.starts} starts` : stats.unrecorded ? "not recorded" : "not yet" },
+    { label: "Appearances", value: String(stats.played), sub: stats.played ? `${stats.starts} starts` : stats.unrecorded || stats.rebuilt ? "not complete" : "not yet" },
     {
       label: "Best rating",
       value: stats.best ? stats.best.rating.toFixed(1) : "—",
@@ -116,14 +130,13 @@ export default function PlayerStatsPanel({
           ))}
         </dl>
 
-        {!hasPlayed && stats.unrecorded > 0 && (
+        {!hasPlayed && gap && (
           <p className="ps-note is-warn">
-            The game has no lineup saved for {stats.unrecorded === 1 ? "one of this season's matches" : `${stats.unrecorded} of this season's matches`},
-            so nothing that happened in {stats.unrecorded === 1 ? "it" : "them"} is counted for him. He may have played there: his record is
-            only complete from the matches the game saved a lineup for.
+            {gap}, so a team picked by hand is not in his record for {stats.unrecorded + stats.rebuilt === 1 ? "it" : "those"}. He may have played
+            there: what the game can count for him starts with the matches it saved a lineup for.
           </p>
         )}
-        {!hasPlayed && !stats.unrecorded && <p className="ps-note is-warn">He has not been on the pitch this season yet, so there is nothing to judge him on.</p>}
+        {!hasPlayed && !gap && <p className="ps-note is-warn">He has not been on the pitch this season yet, so there is nothing to judge him on.</p>}
         {hasPlayed && stats.replayed > 0 && (
           <p className="ps-note">
             {stats.replayed === 1 ? "One of his matches" : `${stats.replayed} of his matches`} had no saved match detail, so {stats.replayed === 1 ? "its" : "their"} numbers are worked out again from the fixture.

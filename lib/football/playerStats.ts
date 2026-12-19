@@ -39,6 +39,8 @@ export type PlayerSeasonStats = {
   replayed: number;
   /** completed matches of the season the game has no lineup for, so no player's record counts them */
   unrecorded: number;
+  /** completed matches that had to be rebuilt from the fixture, with the game's own eleven */
+  rebuilt: number;
 };
 
 export type StatsSource = {
@@ -46,6 +48,8 @@ export type StatsSource = {
   matches: StatMatch[];
   /** the key the simulation is seeded with: the shared league when there is one, else the manager */
   leagueKey: string;
+  /** the club the numbers are for: the missing and rebuilt matches are counted for this club, not for the league */
+  clubId?: string;
 };
 
 /** who the numbers are for: the panel asks for one player, the squad list for all of them */
@@ -69,6 +73,7 @@ function blank(season: string, position: Position): PlayerSeasonStats {
     fromSaved: 0,
     replayed: 0,
     unrecorded: 0,
+    rebuilt: 0,
   };
 }
 
@@ -105,14 +110,20 @@ export function seasonStats(players: StatPlayer[], source: StatsSource): Map<str
   const ratingCount = new Map<string, number>();
   const ordered = [...source.matches].sort((a, b) => a.season.localeCompare(b.season) || a.matchday - b.matchday);
 
-  // a completed match with no saved lineup cannot be counted for anybody, and the panel says so
+  // two kinds of match cannot speak for a player: one the game has no lineup for at all, and one it had
+  // to rebuild from the fixture, where the eleven is the game's own and not the one the manager picked.
+  // Both are counted for the club the numbers are for, so the card talks about his matches, not the league's.
   let unrecorded = 0;
+  let rebuilt = 0;
 
   for (const match of ordered) {
     if (match.status !== "completed" || match.home_score === null || match.away_score === null) continue;
+    // his own season still counts the matches he played for another club before the move
+    const ours = !source.clubId || match.home_club === source.clubId || match.away_club === source.clubId;
     const { events, saved } = eventsOf(match, source.leagueKey);
     const lineups = events.length ? events.find((e) => e.lineups)?.lineups : undefined;
-    if (!lineups) { unrecorded += 1; continue; }
+    if (!lineups) { if (ours) unrecorded += 1; continue; }
+    if (!saved && ours) rebuilt += 1;
 
     const rated = matchRatings(events, match.home_score, match.away_score, `${match.home_club}|${match.away_club}`);
 
@@ -171,6 +182,7 @@ export function seasonStats(players: StatPlayer[], source: StatsSource): Map<str
 
   for (const [id, s] of out) {
     s.unrecorded = unrecorded;
+    s.rebuilt = rebuilt;
     const n = ratingCount.get(id) ?? 0;
     s.rating = n ? Math.round((ratingSum.get(id)! / n) * 10) / 10 : null;
   }

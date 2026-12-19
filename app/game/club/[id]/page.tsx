@@ -55,8 +55,8 @@ export default function ClubPage() {
   const squad = useMemo(() => (ctx ? (ctx.state.squads[clubId] ?? []) : []), [ctx, clubId]);
   /** the compact numbers next to each player, worked out once for the whole list */
   const season = useMemo(
-    () => (ctx ? seasonStats(squad.map((p) => ({ id: p.id, position: p.position })), { matches: ctx.matches, leagueKey: ctx.leagueKey }) : new Map()),
-    [ctx, squad],
+    () => (ctx ? seasonStats(squad.map((p) => ({ id: p.id, position: p.position })), { matches: ctx.matches, leagueKey: ctx.leagueKey, clubId }) : new Map()),
+    [ctx, squad, clubId],
   );
 
 
