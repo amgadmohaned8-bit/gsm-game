@@ -116,12 +116,12 @@ const crowdCardFragment = `
     float fog = smoothstep(180.0, 320.0, vDepth);
     vec3 col = mix(vTint * t.rgb, vec3(.045, .06, .075), fog);
     float pd = length((vW - pyro.xyz) * vec3(1.0, 1.35, 1.0));
-    col += vec3(1.0, 0.16, 0.06) * pyro.w * exp(-pd * pd / 620.0) * 0.45;
+    col += vec3(1.0, 0.16, 0.06) * pyro.w * exp(-pd * pd / 2600.0) * 0.09;
     /* Pools of light where the flares actually are: near ones blow out to red-white, the
        crowd between them stays dark, which is what a real flare stand looks like. */
     float fire = 0.0;
-    for (int i = 0; i < 8; i++) { vec3 d = (vW - hot[i]) * vec3(1.0, 0.70, 1.0); fire += exp(-dot(d, d) / 110.0); }
-    col += vec3(1.0, 0.15, 0.06) * min(fire, 2.4) * 0.75;
+    for (int i = 0; i < 8; i++) { vec3 d = (vW - hot[i]) * vec3(1.0, 0.70, 1.0); fire += exp(-dot(d, d) / 62.0); }
+    col += vec3(1.0, 0.15, 0.06) * min(fire, 1.5) * 0.62;
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -138,6 +138,10 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
   /* A light post pass: the bright parts of the frame bleed, the edges fall away and a little
      grain sits over it. Without this the pyro looks like flat colour rather than light. */
   const postScene = new T.Scene();
+  /* A cut-out board is printed artwork held up in the stand: it is lit like a picture, not like a
+     surface in the firelight, so it is drawn after the post pass. That keeps the bloom of the
+     flares and the vignette off its face entirely. */
+  const boardsScene = new T.Scene();
   const postCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const postQuad: T.Mesh<T.BufferGeometry, T.Material> = new T.Mesh(new T.PlaneGeometry(2, 2), new T.MeshBasicMaterial());
   postQuad.frustumCulled = false;
@@ -213,6 +217,9 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     postQuad.material = compositeMat;
     renderer.setRenderTarget(null);
     renderer.render(postScene, postCam);
+    renderer.autoClear = false;
+    renderer.render(boardsScene, camera);
+    renderer.autoClear = true;
   }
 
   const scene = new T.Scene();
@@ -423,13 +430,13 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     board.renderOrder=901;
     board.visible=false;
     cutouts.set(section,board);
-    scene.add(board);
+    boardsScene.add(board);
     // A board has a back: one step behind the print it gives the cut-out its thickness.
     const back=new T.Mesh(geo,makeMaterial(7,[.045,.055,.07],null));
     back.renderOrder=899;
     back.visible=false;
     cutoutBacks.set(section,back);
-    scene.add(back);
+    boardsScene.add(back);
   }
   if(cinematic) {
     const p:number[]=[],n:number[]=[],uv:number[]=[],idx:number[]=[];
@@ -490,18 +497,21 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     /* A handful of flare clusters with dark stretches between them. Real pyro is a few
        groups lighting up, not the whole terrace on fire, and the gaps are what let the
        flags and the tifo read. The cloth band stays clear of smoke in the shader. */
-    const clusterZ = [-40, -21, -2, 17, 36];
+    const clusterZ = [-36, -12, 12, 36];
     const clusterHead: [number, number, number][] = [];
     clusterZ.forEach((cz, ci) => {
-      const n = ci % 2 === 0 ? 3 : 4;
+      const n = ci % 2 === 0 ? 2 : 3;
       for (let k = 0; k < n; k++) {
         const off = (k - (n - 1) / 2) * 1.9;
-        const src: [number, number, number] = [-46.5 - (k % 2) * 3.4, 3.0 + (k % 2) * 1.6, cz + off];
+        /* Inside the terrace, behind the front line of the seating and up the rake with the
+           crowd, so the fire never spills out in front of the stand or over the print. */
+        const rr = 48 + k * 3.2;
+        const src: [number, number, number] = [-(rr + 20), (rr <= 63.4 ? 1.6 + (rr - 44.8) * .80 : 16.6 + (rr - 64.2) * 1.26) + 1.4, cz + off];
         sources.push(src);
         if (k === 0) clusterHead.push(src);
       }
     });
-    [0, 1, 2, 3, 4, 1, 3, 0].forEach((ci, i) => {
+    [0, 1, 2, 3, 1, 2, 0, 3].forEach((ci, i) => {
       const [hx, hy, hz] = clusterHead[ci];
       hotSpots.value[i].set(hx - 1.5, hy + 7, hz);
     });
@@ -514,9 +524,9 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     let pn = 0;
     for (const [sx, sy, sz] of sources) {
       for (let i = 0; i < PUFFS; i++) {
-        const bx = sx + (Math.random() - .5) * 4.0;
-        const by = sy + Math.random() * 2.2;
-        const bz = sz + (Math.random() - .5) * 4.4;
+        const bx = sx + (Math.random() - .5) * 2.6;
+        const by = sy + Math.random() * 1.8;
+        const bz = sz + (Math.random() - .5) * 2.8;
         const sd = [Math.random(), .35 + Math.random() * 1.1, Math.random(), 26 + Math.random() * 20];
         for (let k = 0; k < 6; k++) {
           pPos[pn * 3] = bx; pPos[pn * 3 + 1] = by; pPos[pn * 3 + 2] = bz;
