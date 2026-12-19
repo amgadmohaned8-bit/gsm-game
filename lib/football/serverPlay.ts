@@ -36,12 +36,10 @@ async function answerOf(error: unknown): Promise<Answer | null> {
   }
 }
 
-/** A function that is not deployed at all: the platform's own answer, not ours. */
-const notDeployed = (a: Answer | null) => !!a && (a.code === "NOT_FOUND" || /not found/i.test(a.message ?? ""));
-
 /**
- * Calls the first of these functions that answers. The next name is tried only when the one
- * before it is missing or died before it could answer; a refusal is returned to the page.
+ * Calls the first of these functions that is there. The next name is tried only when this one is
+ * not deployed at all; any other answer - a refusal, a crash, a timeout - is the answer for this
+ * match. A failure is never quietly handed to another function: the page says "press play again".
  */
 async function invokeAny(client: SupabaseClient, names: string[], body: Record<string, unknown>): Promise<unknown> {
   let lastRefusal: string | null = null;
@@ -49,13 +47,16 @@ async function invokeAny(client: SupabaseClient, names: string[], body: Record<s
     const { data, error } = await client.functions.invoke(name, { body });
     if (!error) return data;
     const answer = await answerOf(error);
-    // the function itself said no: that is the answer, and it is not asked again elsewhere
-    if (answer?.error) throw new Error(answer.error);
-    if (notDeployed(answer)) continue;
-    // no answer of its own (a crash, a timeout, the network): the next name, if there is one
-    lastRefusal = answer?.message ?? null;
+    const status = (error as { context?: { status?: number } }).context?.status;
+    // 404: this name is not deployed (the platform says so, or the function has no such round)
+    if (status === 404) {
+      lastRefusal = answer?.error ?? lastRefusal;
+      continue;
+    }
+    // anything else: the function answered, and its answer stands for this match
+    throw new Error(answer?.error ?? SERVER_BUSY);
   }
-  throw new Error(lastRefusal || SERVER_BUSY);
+  throw new Error(lastRefusal ?? SERVER_BUSY);
 }
 
 export async function playOnServer(client: SupabaseClient, season: string, matchday: number, prefs: Record<string, string>): Promise<ServerRound> {
