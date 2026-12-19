@@ -71,7 +71,7 @@ export default function ContractsPage() {
     setBusy(true);
     try {
       // the server decides what he will sign for and writes it; the page only shows the answer
-      const served = await withTimeout(signOnServer(supabase, open.id, ctx.season, years, wage), 15000).catch(() => null);
+      const served = await withTimeout(signOnServer(supabase, open.id, ctx.season, years, wage), 15000);
       if (served && served.kind !== "accept") {
         setReply(served.line);
         return;

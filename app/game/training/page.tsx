@@ -94,7 +94,7 @@ export default function TrainingPage() {
     try {
       // the server works out the gain from the player it has on file; the board's number is only what
       // the screen says. If the function is not there yet, the page starts the session as it always did.
-      const served = await withTimeout(trainOnServer(supabase, p.id, ctx.season, ctx.matchday, ctx.leagueId), 15000).catch(() => null);
+      const served = await withTimeout(trainOnServer(supabase, p.id, ctx.season, ctx.matchday, ctx.leagueId), 15000);
       const gained = served?.gain ?? gain;
       if (!served) {
         const row = { user_id: ctx.userId, league_id: ctx.leagueId, season: ctx.season, matchday: ctx.matchday, player_id: p.id, gain };
