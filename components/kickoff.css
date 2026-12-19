@@ -31,3 +31,7 @@
   .ko-banner { left: 12px; right: 12px; flex-wrap: wrap; }
   .ko-go { width: 100%; }
 }
+
+/* the banner is fixed to the bottom edge, so the page keeps room for exactly what it takes:
+   the height is measured by the banner itself and left on the root as --ko-h */
+body:has(.ko-banner) main { padding-bottom: calc(var(--ko-h, 0px) + 18px); }

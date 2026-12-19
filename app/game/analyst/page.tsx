@@ -8,6 +8,7 @@ import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { readTactic, saveTactic, styleOf } from "@/lib/football/tactics";
 import { currentLineup } from "@/lib/football/strength";
 import { useTransfers } from "@/lib/football/useTransfers";
+import { nextScheduledRow } from "@/lib/football/matchCache";
 import { ANALYST_FEE, analyze, hireAnalyst, loadHires, type Hire } from "@/lib/football/analyst";
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
@@ -28,20 +29,18 @@ export default function AnalystPage() {
 
   const uid = ctx?.userId;
   const clubId = ctx?.clubId;
+  const leagueId = ctx?.leagueId;
+  const season = ctx?.season;
 
   useEffect(() => {
     if (!uid || !clubId) return;
     let cancelled = false;
     (async () => {
       try {
-        const { data } = await supabase
-          .from("league_matches")
-          .select("home_club, away_club, matchday")
-          .eq("user_id", uid)
-          .eq("status", "scheduled")
-          .order("matchday", { ascending: true })
-          .limit(40);
-        const next = (data ?? []).find((m) => m.home_club === clubId || m.away_club === clubId);
+        // the same read the dashboard and the kickoff banner make: this season, this league, this club,
+        // soonest first, so the analyst and the banner can never name a different match
+        const { data } = await nextScheduledRow(supabase, uid, leagueId ?? "premier-league", season ?? "", clubId);
+        const next = (data ?? [])[0] as { home_club: string; away_club: string; matchday: number } | undefined;
         if (next) {
           if (cancelled) return;
           setOpponent(next.home_club === clubId ? next.away_club : next.home_club);
@@ -68,7 +67,7 @@ export default function AnalystPage() {
     return () => {
       cancelled = true;
     };
-  }, [uid, clubId]);
+  }, [uid, clubId, leagueId, season]);
 
   useEffect(() => {
     if (uid) void loadHires(supabase, uid).then(setHires);

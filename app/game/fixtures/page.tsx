@@ -31,7 +31,6 @@ import {
   matchdayKickoff,
   formatKickoff,
   seasonKickoffHour,
-  seasonKickoffIso,
   kickoffClockText,
   formatKickoffDay,
   KICKOFF_TIME_ZONE,
@@ -704,7 +703,7 @@ export default function FixturesPage() {
               <span className="gx-slant">centre</span>
             </h1>
             <p>
-              Every matchday kicks off at {kickoffClockText(seasonHour)} Cairo time. A match is only played when you
+              Every matchday kicks off at {kickoffClockText(next?.kickoff_at ? seasonKickoffHour(next.kickoff_at) : seasonHour)} Cairo time. A match is only played when you
               press start.
             </p>
             <p className="fx-progress">
@@ -761,7 +760,7 @@ export default function FixturesPage() {
             <article className="fx-next gx-cut" aria-label="Your next league match">
               <header>
                 <span>Matchday {next.matchday} of {mine.length}</span>
-                <time>{next.kickoff_at ? formatKickoff(seasonKickoffIso(next.kickoff_at, seasonHour)) : "Date to be set"}</time>
+                <time>{next.kickoff_at ? formatKickoff(next.kickoff_at) : "Date to be set"}</time>
               </header>
 
               <div className="fx-versus">
@@ -978,7 +977,7 @@ export default function FixturesPage() {
                     <span className="fx-md">{m.matchday}</span>
                     <span className="fx-date">
                       {m.kickoff_at ? formatKickoffDay(m.kickoff_at) : "-"}
-                      {m.kickoff_at && <small>{new Date(seasonKickoffIso(m.kickoff_at, seasonHour)).toLocaleTimeString("en-GB", { timeZone: KICKOFF_TIME_ZONE, hour: "numeric", minute: "2-digit", hour12: true })}</small>}
+                      {m.kickoff_at && <small>{new Date(m.kickoff_at).toLocaleTimeString("en-GB", { timeZone: KICKOFF_TIME_ZONE, hour: "numeric", minute: "2-digit", hour12: true })}</small>}
                     </span>
                     <span className="fx-ha">{isHome ? "Home" : "Away"}</span>
                     <span className="fx-opp">

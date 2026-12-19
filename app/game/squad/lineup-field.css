@@ -574,6 +574,9 @@
 
 /* the phone in portrait: two across, the card a little smaller, everything still inside */
 @media (max-width: 520px) {
+  /* the instruction line gets its own row: nowrap + a shrinking span squeezed it to one character */
+  .lu-sheet > header { flex-wrap: wrap; }
+  .lu-sheet > header span { flex: 1 1 100%; order: 9; }
   .lu-sheet .lu-bench, .lu-sheet .lu-eleven { grid-template-columns: repeat(2, 150px); }
   .lu-sheet .fc-card { width: 140px; height: 86px; }
   .lu-sheet .fc-card .fc-photo { left: 9px; top: 22px; width: 42px; height: 42px; }

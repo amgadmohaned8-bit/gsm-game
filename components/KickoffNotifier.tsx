@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { activeSeason } from "@/lib/football/season";
@@ -152,14 +152,37 @@ export default function KickoffNotifier() {
     void alertAt(3, nowMs() + 22 * 3600 * 1000, "Your club needs you, Manager", "Check your squad and the table before the next match.");
   }, [next]);
 
-  if (!next || !ready || dismissed === next.id) return null;
+  // the banner is fixed to the bottom edge of the screen: the page keeps room for it, measured,
+  // so the last row of a list is never sitting under the "Start match" button
+  const banner = useRef<HTMLDivElement | null>(null);
+  const shown = !!next && ready && dismissed !== next.id;
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!shown || !banner.current) {
+      root.style.removeProperty("--ko-h");
+      return;
+    }
+    const el = banner.current;
+    const set = () => root.style.setProperty("--ko-h", `${Math.ceil(el.getBoundingClientRect().height)}px`);
+    set();
+    const watch = typeof ResizeObserver !== "undefined" ? new ResizeObserver(set) : null;
+    watch?.observe(el);
+    window.addEventListener("resize", set);
+    return () => {
+      watch?.disconnect();
+      window.removeEventListener("resize", set);
+      root.style.removeProperty("--ko-h");
+    };
+  }, [shown, pathname]);
+
+  if (!shown) return null;
   if (pathname?.startsWith("/game/fixtures") || pathname?.startsWith("/game/cup")) return null;
 
   const home = clubs.find((c) => c.id === next.home_club);
   const away = clubs.find((c) => c.id === next.away_club);
 
   return (
-    <div className="ko-banner gx-cut" role="alert">
+    <div className="ko-banner gx-cut" role="alert" ref={banner}>
       <div className="ko-crests" aria-hidden="true">
         {home && <img src={home.logo} alt="" />}
         <span>v</span>
