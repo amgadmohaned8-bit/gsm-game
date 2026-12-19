@@ -15,6 +15,7 @@ import "./kickoff.css";
 
 import { nowMs } from "@/lib/serverTime";
 import { getContractRow } from "@/lib/football/contractCache";
+import { nextScheduledRow } from "@/lib/football/matchCache";
 type NextMatch = {
   id: string;
   kind: "league" | "cup";
@@ -55,18 +56,13 @@ export default function KickoffNotifier() {
 
         const season = await activeSeason(supabase, user.id, contract.selected_league);
 
-        const { data } = await supabase
-          .from("league_matches")
-          .select("id, matchday, home_club, away_club, kickoff_at")
-          .eq("user_id", user.id)
-          .eq("league_id", contract.selected_league)
-          .eq("season", season)
-          .eq("status", "scheduled")
-          .or(
-            `home_club.eq.${contract.selected_club},away_club.eq.${contract.selected_club}`
-          )
-          .order("matchday", { ascending: true })
-          .limit(1);
+        const { data } = await nextScheduledRow(
+          supabase,
+          user.id,
+          contract.selected_league,
+          season,
+          contract.selected_club
+        );
 
         const league = data?.[0]
           ? ({
