@@ -12,6 +12,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { CUP_ROUNDS } from "@/lib/football/cup";
 import { CUP_AFTER_MATCHDAYS } from "@/lib/football/schedule";
 import { cupTitle } from "@/lib/football/competitionNames";
+import { scheduledLeagueRows } from "@/lib/football/matchCache";
 
 /** `matchday` is the day the engine counts absences against for that match, not the league's
     matchday: a cup round counts them at its own place in the season, exactly as the cup engine
@@ -34,14 +35,7 @@ export async function resolveNextMatch(
   const cands: Cand[] = [];
 
   const mine = `home_club.eq.${clubId},away_club.eq.${clubId}`;
-  const { data } = await client
-    .from("league_matches")
-    .select("home_club, away_club, kickoff_at, matchday, season")
-    .eq("user_id", userId)
-    .eq("status", "scheduled")
-    .or(mine)
-    .order("matchday", { ascending: true })
-    .limit(40);
+  const { data } = await scheduledLeagueRows(client, userId, clubId);
   // a career can carry an unfinished older season: only the newest one that still has
   // matches can be "next", or a leftover row from last season would be named
   const next = newestSeason(((data ?? []) as { home_club: string; away_club: string; kickoff_at?: string | null; matchday?: number; season?: string }[])).find(
