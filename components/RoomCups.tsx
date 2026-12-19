@@ -27,6 +27,7 @@ const ROOM_COMPS = SHARED_COMPS;
 import TeamSheet from "@/components/TeamSheet";
 import MatchOverlay from "@/components/MatchOverlay";
 import "./room-cups.css";
+import { getContractRow } from "@/lib/football/contractCache";
 
 const clubOf = (id: string) => allClubs.find((c) => c.id === id);
 
@@ -51,7 +52,7 @@ export default function RoomCups({ open, onOpenChange }: Props) {
   const load = useCallback(async () => {
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) return;
-    const { data: contract } = await supabase.from("manager_contracts").select("manager_name, selected_club, selected_league, room_id").eq("user_id", auth.user.id).maybeSingle();
+    const { data: contract } = await getContractRow(supabase, auth.user.id);
     if (!contract?.selected_club) return;
     setManager(contract as Manager);
     const current = await activeSeason(supabase, auth.user.id, contract.selected_league || "premier-league");
