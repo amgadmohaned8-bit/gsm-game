@@ -480,18 +480,26 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
        smoke rises in front of the crowd and drifts out over the pitch instead of hiding
        behind the seats. */
     const sources: [number, number, number][] = [];
-    /* Across the whole goal-end terrace, the stand the club's cloth hangs on. The cloth
-       itself is the only clear zone: the shader drops any puff that would sit on it. */
-    for (let i = 0; i < 27; i++) {
-      const z = -47 + i * (94 / 26);
-      for (let d = 0; d < 2; d++) sources.push([-46.5 - d * 7.5, 3.0 + d * 3.2 + (i % 2) * 1.2, z]);
-    }
-    [0, 3, 7, 10, 13, 17, 21, 26].forEach((col, i) => {
-      const [hx, hy, hz] = sources[col * 2];
+    /* A handful of flare clusters with dark stretches between them. Real pyro is a few
+       groups lighting up, not the whole terrace on fire, and the gaps are what let the
+       flags and the tifo read. The cloth band stays clear of smoke in the shader. */
+    const clusterZ = [-40, -21, -2, 17, 36];
+    const clusterHead: [number, number, number][] = [];
+    clusterZ.forEach((cz, ci) => {
+      const n = ci % 2 === 0 ? 3 : 4;
+      for (let k = 0; k < n; k++) {
+        const off = (k - (n - 1) / 2) * 1.9;
+        const src: [number, number, number] = [-46.5 - (k % 2) * 3.4, 3.0 + (k % 2) * 1.6, cz + off];
+        sources.push(src);
+        if (k === 0) clusterHead.push(src);
+      }
+    });
+    [0, 1, 2, 3, 4, 1, 3, 0].forEach((ci, i) => {
+      const [hx, hy, hz] = clusterHead[ci];
       hotSpots.value[i].set(hx - 1.5, hy + 7, hz);
     });
     const QUAD = [-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1];
-    const PUFFS = 80;
+    const PUFFS = 42;
     const puffCount = sources.length * PUFFS;
     const pPos = new Float32Array(puffCount * 6 * 3);
     const pSeed = new Float32Array(puffCount * 6 * 4);
@@ -527,13 +535,13 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
           float life = 4.6 + seed.y * 5.4;
           float p = fract(seed.x + seconds / life); phase = p;
           vec3 q = position;
-          q.y += p * seed.w;
+          q.y += p * seed.w * 1.35 + p * p * 9.0;
           vec3 inward = normalize(vec3(-position.x, 0.0, -position.z));
           q += inward * (0.5 + 4.0 * p * p) + vec3(sin(seed.z * 31.0 + p * 4.2), 0.0, cos(seed.z * 27.0 + p * 3.1)) * (0.8 + 4.6 * p * p);
           q.z += p * 3.6 * sin(seconds * 0.19 + seed.z * 11.0);
           vWorld = (modelMatrix * vec4(q, 1.0)).xyz;
           vec4 mv = modelViewMatrix * vec4(q, 1.0);
-          float size = scale * (1.10 + 2.30 * p) * (0.40 + 1.15 * seed.y) * (0.35 + 1.30 * seed.z);
+          float size = scale * (0.92 + 1.85 * p) * (0.38 + 1.05 * seed.y) * (0.35 + 1.20 * seed.z);
           mv.xy += corner * size;
           gl_Position = projectionMatrix * mv;
           fade = smoothstep(0.0, 0.05, p) * (1.0 - smoothstep(0.56 + 0.38 * seed.x, 1.0, p));
@@ -556,7 +564,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
           float billow = vnoise(vWorld.xz * 0.075 + vec2(vWorld.y * 0.05, 0.0));
           float n = mix(fine, billow, 0.40);
           float puff = smoothstep(0.30, 0.64, n);
-          float a = pow(1.0 - r, 0.70) * (0.20 + 1.35 * puff) * (0.55 + 0.55 * dens) * fade * (1.0 - 0.32 * smoothstep(0.5, 1.0, phase));
+          float a = pow(1.0 - r, 0.70) * (0.13 + 1.05 * puff) * (0.55 + 0.55 * dens) * fade * (1.0 - 0.45 * smoothstep(0.35, 1.0, phase));
           if (a < 0.004) discard;
           float lit = 0.0;
           for (int i = 0; i < 8; i++) { vec3 d = (vWorld - hot[i]) * vec3(1.0, 0.40, 1.0); lit += exp(-dot(d, d) / 620.0); }
@@ -715,19 +723,29 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
   /* One card per seat on both tiers. A merged buffer keeps it a single draw call, which a
      phone can afford; the tint comes from the club colours so it recolours with the club. */
   {
+    /* Two figures side by side: arms down, and arms up. Part of the stand has its arms up,
+       which is what a terrace under fire looks like, and it breaks the even top edge. */
     const canvas = document.createElement("canvas");
-    canvas.width = 48; canvas.height = 96;
+    canvas.width = 96; canvas.height = 96;
     const ctx = canvas.getContext("2d");
     if (ctx) {
       const grad = ctx.createLinearGradient(0, 20, 0, 96);
       grad.addColorStop(0, "#ffffff"); grad.addColorStop(1, "#8d8d8d");
       ctx.fillStyle = grad;
-      ctx.beginPath(); ctx.arc(24, 24, 11, 0, Math.PI * 2); ctx.fill();          // head
-      ctx.beginPath();                                                            // shoulders and back
+      ctx.beginPath(); ctx.arc(24, 24, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath();
       ctx.moveTo(8, 96); ctx.lineTo(10, 52); ctx.quadraticCurveTo(12, 36, 24, 34);
       ctx.quadraticCurveTo(36, 36, 38, 52); ctx.lineTo(40, 96); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = "#6f6f6f";                                                  // arms
+      ctx.fillStyle = "#6f6f6f";
       ctx.fillRect(6, 54, 7, 42); ctx.fillRect(35, 54, 7, 42);
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(72, 26, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(58, 96); ctx.lineTo(60, 54); ctx.quadraticCurveTo(62, 40, 72, 38);
+      ctx.quadraticCurveTo(82, 40, 84, 54); ctx.lineTo(86, 96); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "#6f6f6f"; ctx.lineWidth = 7; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(61, 58); ctx.lineTo(52, 12); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(83, 58); ctx.lineTo(92, 12); ctx.stroke();
     }
     const person = new T.CanvasTexture(canvas);
     person.colorSpace = T.SRGBColorSpace;
@@ -739,8 +757,8 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     const up = new T.Vector3(0, 1, 0);
     const tiers: [number, number, number, number][] = [[44.8, 62.6, 1.6, .80], [64.2, 80.4, 16.6, 1.26]];
     for (const [r0, r1, y0, slope] of tiers) {
-      for (let r = r0; r <= r1; r += 1.15) {
-        const halfW = r + 20, halfD = r, step = .62;
+      for (let r = r0; r <= r1; r += .96) {
+        const halfW = r + 20, halfD = r, step = .52;
         const seats: [number, number][] = [];
         for (let x = -halfW; x <= halfW; x += step) { seats.push([x, -halfD]); seats.push([x, halfD]); }
         for (let z = -halfD + step; z < halfD; z += step) { seats.push([-halfW, z]); seats.push([halfW, z]); }
@@ -753,15 +771,21 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
           if (Math.abs(z - 59) < 2.6 && x > -63 && x < -1) continue;
           const out = new T.Vector3(x, 0, z).normalize();
           const right = new T.Vector3().crossVectors(up, out).normalize();
-          const w = .30, h = .55;
+          /* People are not a grid: each card gets its own height, width, small lean and
+             whether its arms are up, so the rows read as a crowd instead of a pattern. */
+          const arms = rng() < .30 ? .5 : 0;
+          const hs = .86 + rng() * .40, ws = .92 + rng() * .20, lean = (rng() - .5) * .10;
+          const jy = (rng() - .5) * .06;
+          const w = .36 * ws, h = .62 * hs;
           const base = pos.length / 3;
           const corners: [number, number][] = [[-1, 0], [1, 0], [-1, 1], [1, 1]];
           /* Slightly further out than the seat itself, so a tifo hanging in front of the
              stand is not covered by the people sitting behind it. */
           const bx = x + out.x * .5, bz = z + out.z * .5;
           for (const [sx, sy] of corners) {
-            pos.push(bx + right.x * sx * w, y + sy * h * 2, bz + right.z * sx * w);
-            uvs.push((sx + 1) / 2, sy);
+            const lx = lean * sy;
+            pos.push(bx + right.x * (sx * w + lx), y + sy * h * 2 + jy, bz + right.z * (sx * w + lx));
+            uvs.push(arms + (sx + 1) / 4, sy);
           }
           idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
           const q = rng(), shade = .74 + rng() * .5;

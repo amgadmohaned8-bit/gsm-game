@@ -19,7 +19,11 @@ export function tifoClothGeometry(section: StadiumSection, away = false) {
     const wrinkle = (.39*ripple + .105*Math.sin(u*Math.PI*29 - v*9.5))*envelope;
     const sag = -.34 * Math.sin(u*Math.PI)**2 * Math.sin(Math.PI*v)**2;
     const s = r0+(r1-r0)*f + .28*ripple*envelope;
-    const y = y0+(y1-y0)*f+wrinkle+sag;
+    /* The cloth is held up over the heads in the stand, so its height follows the same rake
+       the seats climb on, with clearance, instead of a flat profile that the crowd pokes
+       through. That is what makes the print cover the whole tier. */
+    const rake = (rr: number) => rr <= 63.4 ? 1.6 + (rr - 44.8) * .80 : 16.6 + (rr - 64.2) * 1.26;
+    const y = rake(s) + 1.35 + wrinkle + sag + (y0 + (y1 - y0) * f) * 0;
     const [x,z] = section === "goal_end" ? [-(s+20) + .27*(2*u-1)**6, 38-76*u]
       : section === "left_sideline" ? [-63+61*u, -s+.24*(1-u)**7] : [-2-61*u, s-.24*u**7];
     positions.push(x * side, y, z * side);
