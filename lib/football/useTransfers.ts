@@ -12,6 +12,7 @@ import { settleOnServer } from "@/lib/football/serverPlay";
 import { withTimeout } from "@/lib/football/strength";
 import { loadPlayerClears, setPlayerClears } from "@/lib/football/availabilityClears";
 import { seasonMatchRows } from "@/lib/football/matchCache";
+import { getContractRow } from "@/lib/football/contractCache";
 
 export type TransferContext = {
   userId: string;
@@ -56,11 +57,7 @@ export function useTransfers() {
       } = await withTimeout(Promise.resolve(supabase.auth.getUser()), LOAD_TIMEOUT_MS);
       if (!user) return router.replace("/");
 
-      const { data: contract } = await withTimeout(Promise.resolve(supabase
-        .from("manager_contracts")
-        .select("selected_club, selected_league, room_id")
-        .eq("user_id", user.id)
-        .maybeSingle()), LOAD_TIMEOUT_MS);
+      const { data: contract } = await withTimeout(getContractRow(supabase, user.id), LOAD_TIMEOUT_MS);
       if (!contract?.selected_club) return router.replace("/game/leagues");
 
       // injuries lifted by hand (supabase/064_availability_clears.sql): read before the first
