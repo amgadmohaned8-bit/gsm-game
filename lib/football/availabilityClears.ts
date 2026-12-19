@@ -69,17 +69,33 @@ export function buildClears(rows: PlayerClearRow[]): PlayerClear[] {
  */
 export async function loadPlayerClears(client: SupabaseClient, key: string | null | undefined): Promise<PlayerClear[] | null> {
   if (!key) return [];
-  try {
-    const { data, error } = await client
-      .from("availability_clears")
-      .select("room_id, season, player_id, from_matchday, to_matchday, cleared_by, reason")
-      .eq("room_id", key);
-    if (error) return null;
-    return buildClears((data ?? []) as PlayerClearRow[]);
-  } catch {
-    return null;
-  }
+  /* two screens ask for the same register in the same second - the notice bar that lifts an
+     injury and the transfer hook that reads who can play - so the second ask joins the first
+     instead of paying for the same round trip. Nothing changes it while a screen is open, and
+     a screen that lifts an injury reloads, so a short memory is safe. */
+  const now = Date.now();
+  const hit = clearReads.get(key);
+  if (hit && now - hit.at < CLEAR_TTL) return hit.value;
+  const value = (async (): Promise<PlayerClear[] | null> => {
+    try {
+      const { data, error } = await client
+        .from("availability_clears")
+        .select("room_id, season, player_id, from_matchday, to_matchday, cleared_by, reason")
+        .eq("room_id", key);
+      if (error) return null;
+      return buildClears((data ?? []) as PlayerClearRow[]);
+    } catch {
+      return null;
+    }
+  })();
+  clearReads.set(key, { at: now, value });
+  value.then((rows) => { if (rows === null) clearReads.delete(key); }, () => clearReads.delete(key));
+  return value;
 }
+
+/** one promise per league for a short while: a second screen in the same second shares it */
+const CLEAR_TTL = 30_000;
+const clearReads = new Map<string, { at: number; value: Promise<PlayerClear[] | null> }>();
 
 /* ---------- what the game asks ---------- */
 
