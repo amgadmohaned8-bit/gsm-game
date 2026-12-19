@@ -13,17 +13,8 @@ export default function GameMenu() {
   const [open, setOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
 
-  // the sponsors screen shows the stadium: warm it while the player is in the menu
-  useEffect(() => {
-    const idle = () => void preloadStadium(wantedVariant());
-    const w = window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number };
-    if (w.requestIdleCallback) w.requestIdleCallback(idle, { timeout: 4000 });
-    else setTimeout(idle, 2500);
-  }, []);
-
   useEffect(() => {
     if (!open) return;
-    void preloadStadium(wantedVariant());
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     window.addEventListener("keydown", onKey);
