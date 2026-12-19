@@ -134,6 +134,11 @@ function uiColor(hex: string) {
 
 export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: () => void; unavailable: () => void; artError: () => void }, cinematic=false) {
   const renderer = new T.WebGLRenderer({ alpha: false, antialias: false, powerPreference: "low-power" });
+  /* A phone-class device gets the same picture for less work: a smaller backing store, no bloom
+     blur chain, and a cheaper smoke shader. On a 720p screen the resolution cut is invisible. */
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  const lite = (matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) <= 900)
+    || (nav.deviceMemory ?? 8) <= 4 || (navigator.hardwareConcurrency ?? 8) <= 4;
   renderer.setClearColor(0x0b1825, 1);
   renderer.domElement.setAttribute("aria-hidden", "true");
   host.appendChild(renderer.domElement);
@@ -181,13 +186,13 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     depthTest: false, depthWrite: false,
   });
   const compositeMat = new T.ShaderMaterial({
-    uniforms: { scene: { value: null }, blur: { value: null }, grain: { value: 0 } },
+    uniforms: { scene: { value: null }, blur: { value: null }, grain: { value: 0 }, bloom: { value: 0.34 } },
     vertexShader: UV_VERT,
     fragmentShader: `
-      varying vec2 vUv; uniform sampler2D scene; uniform sampler2D blur; uniform float grain;
+      varying vec2 vUv; uniform sampler2D scene; uniform sampler2D blur; uniform float grain; uniform float bloom;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main(){
-        vec3 c = texture2D(scene, vUv).rgb + texture2D(blur, vUv).rgb * 0.34;
+        vec3 c = texture2D(scene, vUv).rgb + texture2D(blur, vUv).rgb * bloom;
         vec2 d = vUv - 0.5;
         c *= 1.0 - dot(d, d) * 0.42;
         c += (hash(vUv * 1400.0 + grain) - 0.5) * 0.026;
@@ -199,6 +204,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     renderer.setRenderTarget(postRT);
     renderer.clear();
     renderer.render(scene, camera);
+    if (!lite) {
     brightMat.uniforms.src.value = postRT.texture;
     postQuad.material = brightMat;
     renderer.setRenderTarget(halfA);
@@ -213,6 +219,8 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     blurMat.uniforms.dir.value.set(0, th * 1.15);
     renderer.setRenderTarget(halfA);
     renderer.render(postScene, postCam);
+    }
+    compositeMat.uniforms.bloom.value = lite ? 0 : 0.34;
     compositeMat.uniforms.scene.value = postRT.texture;
     compositeMat.uniforms.blur.value = halfA.texture;
     compositeMat.uniforms.grain.value = (now * 0.001) % 97;
@@ -380,8 +388,8 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     if (framed !== (w < h)) { framed = w < h; place(framed ? portraitShots[standWithArt(requestedFocus)] : landscapeShots[requestedFocus ?? "default"]); }
     const mobile = Math.min(w,h) < 480;
     const want = Math.min(3, (window.devicePixelRatio || 1) * shownScale(host));
-    const budget = mobile ? 2_200_000 : 4_600_000;
-    const scale = Math.max(1, Math.min(want, Math.sqrt(budget / (w * h)), mobile ? 2.2 : 3));
+    const budget = lite ? 1_000_000 : mobile ? 2_200_000 : 4_600_000;
+    const scale = Math.max(1, Math.min(want, Math.sqrt(budget / (w * h)), lite ? 1.5 : mobile ? 2.2 : 3));
     const bw=Math.max(1,Math.round(w*scale)),bh=Math.max(1,Math.round(h*scale));
     if (renderer.domElement.width!==bw || renderer.domElement.height!==bh) {
       renderer.setSize(bw,bh,false);
@@ -575,6 +583,8 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
           fade = smoothstep(0.0, 0.05, p) * (1.0 - smoothstep(0.56 + 0.38 * seed.x, 1.0, p));
         }`,
       fragmentShader: `
+        const bool LITE = ${lite};
+        const int HOT = ${lite ? 4 : 8};
         varying float fade; varying vec2 vCorner; varying float dens; varying float phase; varying vec3 vWorld;
         uniform vec4 clearZone; uniform vec3 hot[8];
         float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
@@ -588,14 +598,14 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
           float r = length(vCorner);
           if (r > 1.0) discard;
           vec2 q = (vCorner * 0.5 + 0.5) * 5.5 + vec2(dens * 37.0, dens * 53.0);
-          float fine = vnoise(q) * 0.62 + vnoise(q * 2.3) * 0.27 + vnoise(q * 5.1) * 0.11;
+          float fine = vnoise(q) * 0.62 + vnoise(q * 2.3) * 0.27 + (LITE ? 0.0 : vnoise(q * 5.1) * 0.11);
           float billow = vnoise(vWorld.xz * 0.075 + vec2(vWorld.y * 0.05, 0.0));
           float n = mix(fine, billow, 0.40);
           float puff = smoothstep(0.30, 0.64, n);
           float a = pow(1.0 - r, 0.70) * (0.13 + 1.05 * puff) * (0.55 + 0.55 * dens) * fade * (1.0 - 0.45 * smoothstep(0.35, 1.0, phase));
           if (a < 0.004) discard;
           float lit = 0.0;
-          for (int i = 0; i < 8; i++) { vec3 d = (vWorld - hot[i]) * vec3(1.0, 0.40, 1.0); lit += exp(-dot(d, d) / 620.0); }
+          for (int i = 0; i < HOT; i++) { vec3 d = (vWorld - hot[i]) * vec3(1.0, 0.40, 1.0); lit += exp(-dot(d, d) / 620.0); }
           lit = min(lit, 1.4);
           vec3 dark = mix(vec3(0.40, 0.028, 0.012), vec3(0.86, 0.09, 0.035), smoothstep(0.0, 0.85, phase));
           vec3 glow = vec3(1.0, 0.24, 0.09);

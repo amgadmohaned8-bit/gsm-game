@@ -1,14 +1,14 @@
-export const SEQUENCE_MS=15_400;
+export const SEQUENCE_MS=26_000;
 /* Six stands then the rise, in the order he asked for: his goal end, his left, his right, the
    opponent's goal end, their left, their right, then up over the whole ground so both ends read
    with their tifos. The rise is the last thing on screen and the match follows straight after. */
-export const BEAT_MINE_GOAL=2_400;
-export const BEAT_MINE_LEFT=4_400;
-export const BEAT_MINE_RIGHT=6_400;
-export const BEAT_AWAY_GOAL=8_600;
-export const BEAT_AWAY_LEFT=10_600;
-export const BEAT_AWAY_RIGHT=12_600;
-export const BEAT_RISE=12_600;
+export const BEAT_MINE_GOAL=3_600;
+export const BEAT_MINE_LEFT=7_200;
+export const BEAT_MINE_RIGHT=10_800;
+export const BEAT_AWAY_GOAL=14_400;
+export const BEAT_AWAY_LEFT=18_000;
+export const BEAT_AWAY_RIGHT=21_600;
+export const BEAT_RISE=21_600;
 export const CREST_CARD_MS=BEAT_RISE;
 const ease=(x:number)=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t);};
 type XYZ=[number,number,number];

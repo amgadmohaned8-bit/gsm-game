@@ -125,13 +125,14 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
     };
   },[load]);
   const prepare=useCallback((next:Prepared)=>{
-    if(activeRef.current)return;
     const key=keyOf(next.spec);
     // One artwork per fixture: a tie warmed earlier keeps its cloth when another tie is prepared.
     if(prepared.current.get(key)?.art && !next.art)return;
     prepared.current.set(key,next);
     lastPrepared.current=key;
-    if(core.current)paint(core.current,next);
+    /* Artwork that arrives after the entrance has started still goes up: the print belongs in
+       the stand for his whole side of the entrance, not only on the last frame. */
+    if(core.current && (!activeRef.current || keyOf(activeRef.current)===key))paint(core.current,next);
   },[]);
   /* A friendly has no fixture row to look up, so his own saved tifos are read straight from the
      club's display and painted onto the running entrance when they arrive. */
@@ -180,12 +181,14 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
     if(!active)return;
     focus.current?.focus({preventScroll:true});
     const startAt=performance.now();
-    let frame=0, previousBeat=-1;
+    let frame=0, previousBeat=-1, paintedAt=0;
     const update=(now:number)=>{
       const elapsed=Math.min(Math.max(0,now-startAt),SEQUENCE_MS);
       const next=elapsed<BEAT_MINE_GOAL?0:elapsed<BEAT_MINE_LEFT?1:elapsed<BEAT_MINE_RIGHT?2:elapsed<BEAT_AWAY_GOAL?3:elapsed<BEAT_AWAY_LEFT?4:elapsed<BEAT_AWAY_RIGHT?5:6;
       if(next!==previousBeat){previousBeat=next;setBeat(next);}
-      core.current?.cinematicFrame(elapsed);
+      /* A slow camera move does not need 60 draws a second: 30 holds it smooth on a phone and
+         halves the work the GPU does while the entrance runs. */
+      if(now-paintedAt>=32){paintedAt=now;core.current?.cinematicFrame(elapsed);}
       if(elapsed<SEQUENCE_MS)frame=requestAnimationFrame(update);
     };
     frame=requestAnimationFrame(update);
