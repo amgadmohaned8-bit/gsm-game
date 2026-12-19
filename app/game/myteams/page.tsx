@@ -5,7 +5,9 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
-import { seasonLabel } from "@/lib/football/season";
+import { activeSeason, seasonLabel } from "@/lib/football/season";
+import { evaluateBoard } from "@/lib/football/board";
+import { boardStart } from "@/lib/football/careers";
 import { leagueOf } from "@/lib/football/leaguesCatalog";
 import { isCafCup } from "@/lib/football/africa";
 import { entrantsOf as euroEntrants, euroStatus, fetchEuro, fetchEuroSetups, isEuroComp } from "@/lib/football/europe";
@@ -59,6 +61,8 @@ export default function MyTeamsPage() {
   const [me, setMe] = useState<{ level: number; pct: number; done: number; total: number; trophies: number } | null>(null);
   const [totals, setTotals] = useState({ played: 0, w: 0 });
   const [season, setSeason] = useState<Season | null>(null);
+  /** the board's objectives for this club: the same report the board screen shows */
+  const [board, setBoard] = useState<{ done: number; total: number } | null>(null);
 
   useEffect(() => {
     let off = false;
@@ -98,6 +102,17 @@ export default function MyTeamsPage() {
               }
             : null,
         });
+
+        // the objectives tile shows the board's targets, not the achievements record it used to print
+        try {
+          const actSeason = await activeSeason(supabase, user.id, actLeague);
+          const thisSeason = mine.filter((m) => m.season === actSeason);
+          const start = await boardStart(supabase, user.id, contract.club_appointed_at);
+          const report = evaluateBoard(thisSeason as never[], actClub, start);
+          if (!off) setBoard({ done: report.objectives.filter((o) => o.status === "done").length, total: report.objectives.length });
+        } catch {
+          /* the tile keeps its dash */
+        }
 
         const list: Slot[] = [];
         for (const c of careers) {
@@ -267,10 +282,10 @@ export default function MyTeamsPage() {
             </div>
 
             <div className="mtm-mid">
-              <button type="button" className="mtm-mission" onClick={() => router.push("/game/achievements")}>
+              <button type="button" className="mtm-mission" onClick={() => router.push("/game/board")}>
                 <small className="mtm-k">Objectives</small>
-                <strong className="mtm-big">{me ? `${me.done} / ${me.total}` : "–"}</strong>
-                <i className="mtm-bar"><b style={{ width: `${xpPct}%` }} /></i>
+                <strong className="mtm-big">{board ? `${board.done} / ${board.total}` : "–"}</strong>
+                <i className="mtm-bar"><b style={{ width: `${board && board.total ? Math.round((board.done / board.total) * 100) : 0}%` }} /></i>
                 <small className="mtm-sub">the board&rsquo;s targets</small>
               </button>
               <button type="button" className="mtm-news" onClick={() => router.push("/game/fixtures")}>
