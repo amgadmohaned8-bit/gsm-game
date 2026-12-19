@@ -133,6 +133,19 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
     lastPrepared.current=key;
     if(core.current)paint(core.current,next);
   },[]);
+  /* A friendly has no fixture row to look up, so his own saved tifos are read straight from the
+     club's display and painted onto the running entrance when they arrive. */
+  const loadFriendlyArt=useCallback(async(spec:EntranceFixture)=>{
+    try{
+      const {data}=await supabase.auth.getSession();
+      if(!data.session)return;
+      const result=await fetch("/api/stadium/tifo",{headers:{Authorization:`Bearer ${data.session.access_token}`},cache:"no-store"});
+      if(!result.ok)return;
+      const body=await result.json() as {tifos?:StadiumTifos};
+      if(!activeRef.current||!core.current)return;
+      paint(core.current,{spec,art:{mine:body.tifos??{},away:{}}});
+    }catch{/* the entrance still plays, without the print */}
+  },[]);
   const close=useCallback((commit:boolean)=>{
     if(!activeRef.current)return;
     activeRef.current=null;
@@ -142,8 +155,8 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
     if(!enabled.current) { loadEpoch.current++;ready.current=false;pending.current=false;core.current?.destroy();core.current=null; }
   },[]);
   const start=useCallback((spec:EntranceFixture|null,original:()=>void)=>{
-    /* The stadium is for official matches only: a friendly goes straight to the kickoff. */
-    if(spec?.kind==="friendly"){original();return;}
+    /* A friendly plays the same entrance. It has no competitive fixture row, so its artwork is
+       read from the club's own saved tifos instead of a fixture lookup. */
     /* The entrance plays whether or not the scene finished loading: a slow phone gets the card
        over the stadium still straight away instead of being taken to the match with no cinematic. */
     const canShow=!!(spec && cinematicAllowed());
@@ -154,8 +167,9 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
     lastFocus.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
     const plan=prepared.current.get(keyOf(spec));
     if(core.current){paint(core.current,plan&&keyOf(plan.spec)===keyOf(spec)?plan:{spec});core.current.cinematicFrame(0);}
+    if(spec.kind==="friendly" && !(plan&&keyOf(plan.spec)===keyOf(spec)&&plan.art))void loadFriendlyArt(spec);
     setFallback(!scene);setBeat(0);setActive(spec);
-  },[load]);
+  },[load,loadFriendlyArt]);
   useEffect(()=>{
     if(pathname===oldPath.current)return;
     oldPath.current=pathname;
