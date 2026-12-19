@@ -6,8 +6,8 @@ import { readSettings } from "@/lib/settings";
 import { supabase } from "@/lib/supabase";
 import { type EntranceFixture } from "@/lib/stadiumEntrance";
 import { createKickoffGate } from "@/lib/stadiumKickoffGate.mjs";
-import { BEAT_GOAL_END, BEAT_LEFT, BEAT_RIGHT, SEQUENCE_MS } from "@/lib/stadiumDirector";
-import { type StadiumTifos } from "@/lib/stadiumTifo";
+import { BEAT_MINE_GOAL, BEAT_MINE_LEFT, BEAT_MINE_RIGHT, BEAT_AWAY_GOAL, BEAT_AWAY_LEFT, BEAT_AWAY_RIGHT, SEQUENCE_MS } from "@/lib/stadiumDirector";
+import { SECTIONS, type StadiumClub, type StadiumTifos } from "@/lib/stadiumTifo";
 import type { mountStadiumDisplay } from "./stadiumDisplayScene";
 import "./stadiumEntrance.css";
 
@@ -24,8 +24,49 @@ function cinematicAllowed() {
   const nav=navigator as Navigator&{ deviceMemory?:number;connection?:{saveData?:boolean} };
   return studio && speed!=="instant" && !nav.connection?.saveData && !(nav.deviceMemory && nav.deviceMemory<3) && !matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
+const houseBoards=new Map<string,string>();
+/* An AI opponent has no uploaded artwork and no manager to make one, so the away end gets a house
+   board: the club's own crest on its own colours, drawn here. It is their badge, not an invented
+   print, and a club that has uploaded its own tifo keeps it. */
+export function houseBoardFor(club:StadiumClub):Promise<string>{
+  return new Promise((resolve,reject)=>{
+    const W=1024,H=768;
+    const canvas=document.createElement("canvas");canvas.width=W;canvas.height=H;
+    const g=canvas.getContext("2d");
+    if(!g){reject(new Error("no canvas"));return;}
+    g.fillStyle=club.colors[0];g.fillRect(0,0,W,H);
+    g.fillStyle=club.colors[1];g.fillRect(0,H*.34,W,H*.30);
+    const logo=new Image();logo.crossOrigin="anonymous";
+    logo.onload=()=>{
+      const size=Math.min(H*.62,W*.62);
+      g.save();g.globalAlpha=.94;g.fillStyle="#f7f7f7";
+      g.beginPath();g.arc(W/2,H*.47,size*.56,0,Math.PI*2);g.fill();g.restore();
+      g.drawImage(logo,(W-size)/2,H*.47-size/2,size,size);
+      g.fillStyle=club.colors[0];
+      g.font=`bold ${Math.round(H*.10)}px system-ui, sans-serif`;
+      g.textAlign="center";g.textBaseline="middle";
+      g.fillText(club.name.toUpperCase(),W/2,H*.88,W*.92);
+      resolve(canvas.toDataURL("image/jpeg",.9));
+    };
+    logo.onerror=()=>reject(new Error("logo"));
+    logo.src=club.logo;
+  });
+}
+/* The opponent gets the same three stands he has. A club that uploaded its own artwork keeps it;
+   every other club gets the house board - its crest on its own colours - in all three stands. */
+function awayArt(api:Renderer,plan:Prepared) {
+  const art={...(plan.art?.away??{})};
+  if(SECTIONS.every((section)=>art[section]))return art;
+  const other=plan.spec.other;
+  const cached=houseBoards.get(other.id);
+  if(!cached){void houseBoardFor(other).then((url)=>{houseBoards.set(other.id,url);paint(api,plan);}).catch(()=>{});return art;}
+  for(const section of SECTIONS){
+    if(!art[section]) art[section]={section,version:`house:${other.id}`,imageUrl:cached,updatedAt:"",style:"cloth"};
+  }
+  return art;
+}
 function paint(api:Renderer,plan:Prepared) {
-  api.update({colors:plan.spec.mine.colors,awayColors:plan.spec.other.colors,focus:null,tifos:plan.art?.mine??EMPTY,awayTifos:plan.art?.away??EMPTY});
+  api.update({colors:plan.spec.mine.colors,awayColors:plan.spec.other.colors,focus:null,tifos:plan.art?.mine??EMPTY,awayTifos:awayArt(api,plan)});
 }
 
 export function StadiumEntranceProvider({children}:{children:ReactNode}) {
@@ -121,7 +162,7 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
     let frame=0, previousBeat=-1;
     const update=(now:number)=>{
       const elapsed=Math.min(Math.max(0,now-startAt),SEQUENCE_MS);
-      const next=elapsed<BEAT_GOAL_END?0:elapsed<BEAT_LEFT?1:elapsed<BEAT_RIGHT?2:3;
+      const next=elapsed<BEAT_MINE_GOAL?0:elapsed<BEAT_MINE_LEFT?1:elapsed<BEAT_MINE_RIGHT?2:elapsed<BEAT_AWAY_GOAL?3:elapsed<BEAT_AWAY_LEFT?4:elapsed<BEAT_AWAY_RIGHT?5:6;
       if(next!==previousBeat){previousBeat=next;setBeat(next);}
       core.current?.cinematicFrame(elapsed);
       if(elapsed<SEQUENCE_MS)frame=requestAnimationFrame(update);
@@ -138,14 +179,14 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
     if(e.shiftKey && document.activeElement===first){e.preventDefault();last.focus();}
     else if(!e.shiftKey && document.activeElement===last){e.preventDefault();first.focus();}
   }
-  const caption=active?["Stadium","Behind the goal","Left stand","Right stand",""][beat]:"";
+  const caption=active?["Stadium","Behind the goal","Left stand","Right stand","Their goal end","Their left stand","Their right stand"][beat]??"":"";
   return <Ctx.Provider value={{warm,prepare,start}}>
     {children}
     <section className={`stadium-entrance${active?" is-active":""}`} role={active?"dialog":undefined} aria-modal={active?true:undefined} aria-label={active?"Match entrance":undefined} aria-hidden={!active} onKeyDown={key}>
       <div className="stadium-entrance-canvas" ref={host} aria-hidden="true" style={fallback?{opacity:0}:undefined}/>
       {active&&<>
         <div className="stadium-entrance-top"><span>{caption}</span><button ref={focus} type="button" onClick={()=>close(true)}>Skip</button></div>
-        {(beat===3||fallback)&&<div className="stadium-entrance-card">
+        {(beat===6||fallback)&&<div className="stadium-entrance-card">
           <div className="stadium-entrance-line">{active.line}</div>
           <div className="stadium-entrance-pair"><strong><img src={active.mine.logo} alt=""/>{active.mine.name}</strong><span>VS</span><strong>{active.other.name}<img src={active.other.logo} alt=""/></strong></div>
           <button className="stadium-entrance-start" type="button" onClick={()=>close(true)}>Start match</button>
