@@ -328,6 +328,11 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     for (let x = 0; x < w; x += stepX) { const i = x * 4; spread += (pixels[i] - r) ** 2 + (pixels[i + 1] - g) ** 2 + (pixels[i + 2] - b) ** 2; }
     for (let y = 0; y < h; y += stepY) { const i = (y * w + w - 1) * 4; spread += (pixels[i] - r) ** 2 + (pixels[i + 1] - g) ** 2 + (pixels[i + 2] - b) ** 2; }
     if (spread / Math.max(1, samples) > 900) return { texture, cutout: false };
+    /* The restore has to come from the whole alpha channel: only the border is sampled below, and
+       restoring from that left every interior pixel transparent, which made an opaque print that
+       was too full to key vanish from the stand completely. */
+    const original = new Uint8Array(w * h);
+    for (let idx = 0; idx < w * h; idx++) original[idx] = pixels[idx * 4 + 3];
     const near = 42;
     const seen = new Uint8Array(w * h), stack: number[] = [];
     const look = (x: number, y: number) => {
@@ -349,8 +354,10 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
       if (y > 0) look(x, y - 1);
       if (y < h - 1) look(x, y + 1);
     }
-    const cutout = cleared <= w * h * .55;
-    if (!cutout) for (let idx = 0; idx < w * h; idx++) pixels[idx * 4 + 3] = alpha[idx];
+    /* A subject on a big flat background is still a cut-out; the border-spread test above is what
+       tells a print that runs to its edges apart from one with a background to take out. */
+    const cutout = cleared <= w * h * .9;
+    if (!cutout) for (let idx = 0; idx < w * h; idx++) pixels[idx * 4 + 3] = original[idx];
     context.putImageData(data, 0, 0);
     return { texture, cutout };
   }
