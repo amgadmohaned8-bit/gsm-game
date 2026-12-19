@@ -128,7 +128,14 @@ export async function loadLog(client: SupabaseClient, roomId: string): Promise<L
   return ((data ?? []) as LogRow[]).map((r) => ({ ...r, fee: Number(r.fee), created_at: String(r.created_at) }));
 }
 
-/** A computer club pays for a player the manager listed in a shared league (the league's own rules are checked by the database). */
-export async function sellToComputer(client: SupabaseClient, listingId: string, club: string, fee: number, season: string, matchday: number): Promise<void> {
-  await must(client.rpc("listing_sell_to_computer", { p_listing: listingId, p_club: club, p_fee: fee, p_season: season, p_matchday: matchday }));
+/**
+ * A computer club pays for a player the manager listed in a shared league.
+ *
+ * The browser no longer names the club or the fee: it asks the server to settle the sales, and the
+ * server works out both from the league's own rules and makes the sale with the service role. The
+ * page still decides *when* to ask (it knows which of its listings looks due), never for how much.
+ */
+export async function sellToComputer(client: SupabaseClient, _listingId: string, _club: string, _fee: number, _season: string, _matchday: number): Promise<void> {
+  const { error } = await client.functions.invoke("settle-sales", { body: {} });
+  if (error) throw error;
 }
