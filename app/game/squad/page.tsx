@@ -109,6 +109,8 @@ export default function SquadPage() {
   const [penalty, setPenalty] = useState<string | undefined>();
   /** the player whose statistics are open */
   const [look, setLook] = useState<Player | null>(null);
+  /** the player whose card was just closed: a second tap on him is the one that picks him up */
+  const [cardSeen, setCardSeen] = useState<string | null>(null);
 
   const clubId = ctx?.clubId ?? "";
   const userId = ctx?.userId ?? "";
@@ -218,17 +220,25 @@ export default function SquadPage() {
 
   function changeFormation(name: FormationName) {
     setPicked(null);
+    setCardSeen(null);
     setNote("");
     save(name, bestEleven(players, name).map((p) => p.id));
   }
 
-  /** Tap a player, then tap another: they change places. Starters swap slots, a substitute takes a starter's slot. */
-  function tapPlayer(p: Player) {
+  /** Tap a player to see his card. Tap the same player again to pick him up, then tap another: they
+   *  change places. Starters swap slots, a substitute takes a starter's slot. */
+  function tapPlayer(p: Player, direct = false) {
     setNote("");
-    // A tap opens the player's card: his numbers are the first thing a manager taps for, and the
-    // panel used to be reachable only from a second control under the pitch. The selection that
-    // drives a swap still happens, so a tap on another player still swaps them.
-    if (!picked) { setPicked(p.id); setLook(p); return; }
+    // A tap opens the player's card: his numbers are the first thing a manager taps for. Picking him
+    // up for a swap is the second, deliberate tap on the same player, so a manager reading two
+    // players' cards one after the other never changes his eleven by accident. The substitutes sheet
+    // passes direct: there the tap is already the pick.
+    if (!picked) {
+      if (!direct && cardSeen !== p.id) { setCardSeen(p.id); setLook(p); return; }
+      setCardSeen(null);
+      setPicked(p.id);
+      return;
+    }
     if (picked === p.id) { setLook(p); return; }
 
     const a = starters.includes(picked);
@@ -248,6 +258,7 @@ export default function SquadPage() {
     );
     save(formation, next, undefined, benchPick !== null ? seven : undefined);
     setPicked(null);
+    setCardSeen(null);
     const slots = slotPositions(formation);
     const msgs = next
       .map((id, i) => ({ pl: byId.get(id), slot: slots[i] }))
@@ -313,7 +324,7 @@ export default function SquadPage() {
   function tapSubSheet(p: Player) {
     const beforeIsStarter = !!picked && starters.includes(picked);
     const isStarter = starters.includes(p.id);
-    tapPlayer(p);
+    tapPlayer(p, true);
     if (isStarter || beforeIsStarter) {
       setSubsOpen(false);
       setSheetStep("bench");
@@ -464,7 +475,9 @@ export default function SquadPage() {
           ? `${outStarters.map((p) => p.name).join(", ")} cannot play the next match. Tap him, then a substitute, to replace him.`
           : pickedPlayer
           ? `${pickedPlayer.name} picked. Tap a ${starters.includes(pickedPlayer.id) ? "starter to swap places, or open Subs to bring a substitute on" : "starter to bring him on"}.`
-          : "Tap a player, then another, to change their places.")}
+          : cardSeen
+          ? "Tap him again to move him, or tap another player to see his card."
+          : "Tap a player to see his card. Tap him again, then another, to change their places.")}
       </p>
 
       {subsOpen && (
