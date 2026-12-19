@@ -103,6 +103,8 @@ export default function SquadPage() {
   const [sheetStep, setSheetStep] = useState<"bench" | "eleven" | "edit">("bench");
   /** the seven on the bench, his choice; empty means the game works them out for him */
   const [benchPick, setBenchPick] = useState<string[] | null>(null);
+  /** true once the bench is edited on this device: until then a save must not rewrite it */
+  const [benchEdited, setBenchEdited] = useState(false);
   const [note, setNote] = useState("");
   const [nextTie, setNextTie] = useState<{ club: string; comp: string | null; matchday: number } | null>(null);
   const [captain, setCaptain] = useState<string | undefined>();
@@ -189,12 +191,32 @@ export default function SquadPage() {
   }, [ctx, ready, players, byId]);
 
 
+  /** the lineup this device holds: the preferences sync keeps it equal to the account's copy */
+  function storedLineup(): { bench?: unknown } | null {
+    try {
+      return JSON.parse(localStorage.getItem(`gsm-lineup:${userId}:${clubId}`) ?? "null");
+    } catch {
+      return null;
+    }
+  }
+
+  /** the bench already saved on the account, as this device last synced it */
+  function storedBench(): string[] | null {
+    const stored = storedLineup();
+    return Array.isArray(stored?.bench) ? (stored!.bench as string[]) : null;
+  }
+
   function save(name: FormationName, ids: string[], extra?: { captain?: string; penalty?: string }, seven?: string[]) {
     const cap = extra ? extra.captain : captain;
     const pen = extra ? extra.penalty : penalty;
     setFormation(name);
     setStarters(ids);
-    const bench = seven !== undefined || benchPick !== null ? cleanBench(seven ?? benchPick, players, ids) : undefined;
+    // The bench is written only from what the account already holds, or from an edit made here in this
+    // session. A browser's own memory of the bench must never overwrite, shrink or drop the saved one:
+    // that is how a tap on the pitch once cost a manager his reserve keeper.
+    const saved = storedBench();
+    const source = seven ?? (benchEdited ? benchPick : saved ?? benchPick);
+    const bench = source ? cleanBench(source, players, ids) : saved ? cleanBench(saved, players, ids) : undefined;
     setBenchPick(bench ?? null);
     try {
       localStorage.setItem(`gsm-lineup:${userId}:${clubId}`, JSON.stringify({ formation: name, starters: ids, slots: true, captain: cap, penalty: pen, bench }));
@@ -207,6 +229,7 @@ export default function SquadPage() {
   /** the seven he picked, kept in the same object as the eleven and pushed the same way */
   function saveBench(next: string[]) {
     const seven = cleanBench(next, players, starters);
+    setBenchEdited(true);
     setBenchPick(seven);
     try {
       localStorage.setItem(`gsm-lineup:${userId}:${clubId}`, JSON.stringify({ formation, starters, slots: true, captain, penalty, bench: seven }));
@@ -242,12 +265,13 @@ export default function SquadPage() {
     const next = starters.map((id) => (id === picked ? p.id : id === p.id ? picked : id));
     const cameOn = next.find((id) => !starters.includes(id));
     const wentOff = starters.find((id) => !next.includes(id));
+    const base = benchPick ?? storedBench();
     const seven = cleanBench(
-      [...(benchPick ?? []).filter((id) => id !== cameOn), ...(wentOff ? [wentOff] : [])],
+      [...(base ?? []).filter((id) => id !== cameOn), ...(wentOff ? [wentOff] : [])],
       players,
       next
     );
-    save(formation, next, undefined, benchPick !== null ? seven : undefined);
+    save(formation, next, undefined, benchPick !== null || storedBench() ? seven : undefined);
     setPicked(null);
     const slots = slotPositions(formation);
     const msgs = next
