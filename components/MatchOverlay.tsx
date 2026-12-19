@@ -404,14 +404,16 @@ export function Match({
       timers.push(setTimeout(() => setStage("run"), gap(2600)));
     } else if (stage === "run") {
       const target = current ? current.minute : 90;
+      // two ticks a second, not six: the clock reads the same, and a phone-class CPU
+      // gets a third of the re-renders (this is the screen that used to freeze on his phone)
       ticker = setInterval(() => {
-        minuteRef.current = Math.min(target, minuteRef.current + (fast ? 1.2 : 0.45));
+        minuteRef.current = Math.min(target, minuteRef.current + (fast ? 2.4 : 0.9));
         setMinute(minuteRef.current);
         if (minuteRef.current >= target) {
           clearInterval(ticker);
           setStage(current ? "build" : penalties && data.homeScore === data.awayScore ? "shoot" : "end");
         }
-      }, 160);
+      }, 320);
     } else if (stage === "build" && current) {
       // a foul moment belongs to the side of the player who committed it: the commentary talks about the side that was fouled
       const name = (current.kind === "foul" ? current.team !== "home" : current.team === "home") ? homeName : awayName;
@@ -579,6 +581,35 @@ export function Match({
     [moments, revealed]
   );
 
+  // the pitch and the feed are the two heavy subtrees: built once per change, not once per
+  // clock tick, so a minute going by costs the scoreboard only
+  const pitchHome = useMemo(
+    () => ({ color: kits.home, formation: lineups.home.formation, players: lineups.home.players }),
+    [kits.home, lineups.home.formation, lineups.home.players]
+  );
+  const pitchAway = useMemo(
+    () => ({ color: kits.away, formation: lineups.away.formation, players: lineups.away.players }),
+    [kits.away, lineups.away.formation, lineups.away.players]
+  );
+  const pitchEl = useMemo(
+    () => (
+      <PitchView
+        check={!done ? varCheck : null}
+        home={pitchHome}
+        away={pitchAway}
+        seed={seedBase}
+        ev={pitchEvent}
+      />
+    ),
+    [done, varCheck, pitchHome, pitchAway, seedBase, pitchEvent]
+  );
+  const feedEl = useMemo(
+    () => (
+      <Feed moments={feedMoments} homeName={homeName} awayName={awayName} homeColor={kits.home} awayColor={kits.away} />
+    ),
+    [feedMoments, homeName, awayName, kits.home, kits.away]
+  );
+
   return (
     <div className={`fx-match bc-match mscr ${goalNow ? "is-goal" : ""} ${done ? "is-done" : ""}`} role="dialog" aria-modal="true" aria-label="Match">
       <div className="fx-match-bg" aria-hidden="true" />
@@ -616,7 +647,7 @@ export function Match({
               </div>
               <div className="msb-min">
                 <span>{done ? "FT" : `${Math.floor(minute)}'`}</span>
-                <i aria-hidden="true"><b style={{ width: `${Math.min(100, (minute / 90) * 100)}%` }} /></i>
+                <i aria-hidden="true"><b style={{ transform: `scaleX(${Math.min(1, minute / 90)})` }} /></i>
               </div>
             </div>
 
@@ -661,15 +692,7 @@ export function Match({
                 />
               )}
 
-              {stage !== "shoot" && (
-                <PitchView
-                  check={!done ? varCheck : null}
-                  home={{ color: kits.home, formation: lineups.home.formation, players: lineups.home.players }}
-                  away={{ color: kits.away, formation: lineups.away.formation, players: lineups.away.players }}
-                  seed={seedBase}
-                  ev={pitchEvent}
-                />
-              )}
+              {stage !== "shoot" && pitchEl}
             </div>
 
             {/* the commentator, as a lower third under the pitch */}
@@ -697,7 +720,7 @@ export function Match({
             </header>
 
             <div className="msf-scroll">
-              <Feed moments={feedMoments} homeName={homeName} awayName={awayName} homeColor={kits.home} awayColor={kits.away} />
+              {feedEl}
 
               {done && others.length > 0 && (
                 <section className="msf-others" aria-label="Other results">
