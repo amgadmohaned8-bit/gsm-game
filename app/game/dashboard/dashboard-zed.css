@@ -950,7 +950,9 @@
   .zd-mtop { gap: 8px; }
   .zd-mtop .zd-caps { letter-spacing: 0.16em; }
   .zd-mtop em { padding: 5px 11px; border-width: 1px; border-radius: 8px; }
-  .zd-team strong { margin-top: 10px; letter-spacing: 0.05em; font-size: 13px; }
+  /* a long club name breaks at its space in portrait too, not inside a word */
+  .zd-mmid { grid-template-columns: 1.2fr 1.6fr 1.2fr; }
+  .zd-team strong { margin-top: 10px; letter-spacing: 0.02em; font-size: 11px; overflow-wrap: normal; word-break: normal; }
   .zd-rule { width: 56px; margin-top: 6px; }
   .zd-cd { margin-top: 10px; padding: 6px 12px; gap: 6px; border-width: 1px; letter-spacing: 0.1em; }
   .zd-ko small { margin-top: 10px; }
