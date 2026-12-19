@@ -10,6 +10,7 @@ import { useTransfers } from "@/lib/football/useTransfers";
 import type { Player } from "@/lib/football/squads";
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
+import { failureText } from "@/lib/football/errorText";
 import "./contracts.css";
 import "@/app/game/scale.css";
 
@@ -82,7 +83,7 @@ export default function ContractsPage() {
       await reload();
     } catch (err) {
       console.error("Contract error:", err);
-      setReply("It did not save. Make sure supabase/011_achievements_fitness_contracts.sql has been run.");
+      setReply(failureText(err, "It did not save", { missingTable: "supabase/011_achievements_fitness_contracts.sql" }));
     } finally {
       setBusy(false);
     }

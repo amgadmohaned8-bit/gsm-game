@@ -66,7 +66,7 @@ export default function ManagerView({
         </button>
         <div className="mpf-id">
           <span className="mpf-kicker">Manager profile</span>
-          <span className="mpf-sub">{seasonText || "Pre-season"}</span>
+          <span className="mpf-sub">{seasonText ?? ""}</span>
         </div>
         <GameMenu />
       </header>

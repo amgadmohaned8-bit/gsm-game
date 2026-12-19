@@ -327,6 +327,9 @@ export default function DashboardPage() {
               .select("id, home_club, away_club, round_no, kickoff_at")
               .eq("user_id", authData.user.id)
               .eq("status", "scheduled")
+              // this career's own cup: without the season and the league an old season's tie could be read as the next match
+              .eq("season", season)
+              .eq("league_id", data.selected_league || "premier-league")
               .order("round_no", { ascending: true })
               .limit(40),
           ]);
@@ -637,6 +640,7 @@ export default function DashboardPage() {
         balance={balance}
         formWord={formWord}
         president={president}
+        nextOpponent={nextMatch ? opp?.name ?? null : null}
         menuOpen={menuOpen}
         onMenu={() => setMenuOpen(true)}
         onBack={() => {

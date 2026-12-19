@@ -16,6 +16,7 @@ import { myRoom } from "@/lib/football/rooms";
 import { friendlyOnServer, ownPrefs } from "@/lib/football/serverPlay";
 import { currentLineup, loadSim, withTimeout } from "@/lib/football/strength";
 import { useTransfers } from "@/lib/football/useTransfers";
+import { failureText } from "@/lib/football/errorText";
 import { pushPrefNow } from "@/lib/prefsSync";
 import { squadOf, teamRating } from "@/lib/football/squads";
 import { aiStyle, matchup } from "@/lib/football/tactics";
@@ -222,7 +223,7 @@ export default function FriendliesPage() {
       setPlayed({ home: homeClub, away: awayClub, result, income });
     } catch (err) {
       console.error("Friendly error:", err);
-      setError("Could not play the friendly. Make sure supabase/009 and 016_friendlies_scope_notices.sql have been run.");
+      setError(failureText(err, "Could not play the friendly", { missingTable: "supabase/009_scorers_friendlies_managers.sql", missingColumn: "supabase/042_friendly_events.sql" }));
     } finally {
       setBusy(false);
     }

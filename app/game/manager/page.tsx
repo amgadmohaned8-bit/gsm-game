@@ -7,6 +7,7 @@ import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { leagueOf } from "@/lib/football/leaguesCatalog";
 import { type Win } from "@/lib/football/trophyCatalog";
 import { careerStats, syncCareers, type Career } from "@/lib/football/careers";
+import { activeSeason, seasonLabel } from "@/lib/football/season";
 import { MAX_LEVEL, coachLevelFromXp, loadBadgeData, loadUnlocked, measure, progressOf, trainingBoost, xpForLevel, xpOf, type Progress } from "@/lib/football/badges";
 import FriendsPanel from "@/components/FriendsPanel";
 import GsmMark from "@/components/GsmMark";
@@ -27,6 +28,8 @@ export default function ManagerPage() {
   const [rows, setRows] = useState<Progress[]>([]);
   const [data, setData] = useState<Awaited<ReturnType<typeof loadBadgeData>> | null>(null);
   const [xp, setXp] = useState(0);
+  /** the season he is playing: the header printed "Pre-season" all year without it */
+  const [season, setSeason] = useState("");
   const [failed, setFailed] = useState("");
   const [busy, setBusy] = useState("");
   const [note, setNote] = useState("");
@@ -59,6 +62,7 @@ export default function ManagerPage() {
       setCareers(careerRows.length ? careerRows : [{ league_id: m.selected_league || "premier-league", club_id: m.selected_club, room_id: m.room_id ?? null, appointed_at: m.club_appointed_at ?? null }]);
       setWins(list.map((t) => ({ kind: t.kind, season: t.season, club_id: t.club_id, league_id: t.league_id || "premier-league" })));
       setData(badgeData);
+      setSeason(await activeSeason(supabase, user.id, m.selected_league || "premier-league").catch(() => ""));
       const progress = progressOf(measure(badgeData), unlocked);
       setRows(progress);
       setXp(xpOf(progress.filter((p) => p.done).map((p) => p.id)));
@@ -145,6 +149,7 @@ export default function ManagerPage() {
       clubLogo={club?.logo}
       leagueName={league.name}
       leagueCountry={league.country}
+      seasonText={season ? seasonLabel(season) : undefined}
       level={level}
       levelPct={pct}
       doneCount={doneCount}

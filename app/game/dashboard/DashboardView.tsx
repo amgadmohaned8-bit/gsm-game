@@ -53,6 +53,8 @@ export type ZdViewProps = {
   balance: number | null;
   formWord: string;
   president: string;
+  /** the club of the next match, so the president's chant names it */
+  nextOpponent?: string | null;
   menuOpen: boolean;
   onMenu: () => void;
   onBack: () => void;
@@ -66,8 +68,8 @@ export type ZdViewProps = {
   onPresident: () => void;
 };
 
-/** the president's line on his card: a chant about the next match */
-const CHANT = ["عايزين التلات نقاط", "من ماتش الجونة"];
+/** the president's line on his card: a chant about the next match, naming the club actually next */
+const chant = (opponent?: string | null) => ["عايزين التلات نقاط", opponent ? `من ماتش ${opponent}` : "من الماتش الجاي"];
 
 function Row({ r, rank, mine }: { r: ZdRow; rank: number; mine: boolean }) {
   return (
@@ -230,8 +232,8 @@ export default function DashboardView(p: ZdViewProps) {
               <span className="zd-face"><img src="/images/president-static.webp" alt="" /></span>
               <span className="zd-pr-txt">
                 <small>PRESIDENT</small>
-                <b className="zd-ar">{CHANT[0]}</b>
-                <b className="zd-ar">{CHANT[1]}</b>
+                <b className="zd-ar">{chant(p.nextOpponent)[0]}</b>
+                <b className="zd-ar">{chant(p.nextOpponent)[1]}</b>
               </span>
               <span className="zd-chev" aria-hidden="true"><Icon name="chevron-right" size={20} /></span>
             </button>

@@ -290,7 +290,7 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 0.95;
       renderer.shadowMap.enabled = false;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.type = THREE.PCFShadowMap; // PCFSoftShadowMap was removed in three r187
       el.appendChild(renderer.domElement);
       renderer.domElement.style.cssText = "width:100%;height:100%;display:block";
 

@@ -20,6 +20,12 @@ export type NextMatch = { club: string; comp: string | null; when: number; match
 
 type Cand = NextMatch;
 
+/** The rows of the newest season present: an unfinished older season is not the one being played. */
+function newestSeason<T extends { season?: string }>(rows: T[]): T[] {
+  const newest = rows.reduce((best, r) => (r.season && r.season > best ? r.season : best), "");
+  return newest ? rows.filter((r) => !r.season || r.season === newest) : rows;
+}
+
 export async function resolveNextMatch(
   client: SupabaseClient,
   opts: { userId: string; clubId: string; leagueId?: string | null }
@@ -30,13 +36,15 @@ export async function resolveNextMatch(
   const mine = `home_club.eq.${clubId},away_club.eq.${clubId}`;
   const { data } = await client
     .from("league_matches")
-    .select("home_club, away_club, kickoff_at, matchday")
+    .select("home_club, away_club, kickoff_at, matchday, season")
     .eq("user_id", userId)
     .eq("status", "scheduled")
     .or(mine)
     .order("matchday", { ascending: true })
     .limit(40);
-  const next = ((data ?? []) as { home_club: string; away_club: string; kickoff_at?: string | null; matchday?: number }[]).find(
+  // a career can carry an unfinished older season: only the newest one that still has
+  // matches can be "next", or a leftover row from last season would be named
+  const next = newestSeason(((data ?? []) as { home_club: string; away_club: string; kickoff_at?: string | null; matchday?: number; season?: string }[])).find(
     (m) => m.home_club === clubId || m.away_club === clubId
   );
   if (next) {
@@ -50,13 +58,13 @@ export async function resolveNextMatch(
 
   const { data: cupData } = await client
     .from("cup_matches")
-    .select("home_club, away_club, round_no, kickoff_at")
+    .select("home_club, away_club, round_no, kickoff_at, season")
     .eq("user_id", userId)
     .eq("status", "scheduled")
     .or(mine)
     .order("round_no", { ascending: true })
     .limit(40);
-  const tie = ((cupData ?? []) as { home_club: string; away_club: string; round_no: number; kickoff_at: string }[]).find(
+  const tie = newestSeason(((cupData ?? []) as { home_club: string; away_club: string; round_no: number; kickoff_at: string; season?: string }[])).find(
     (m) => m.home_club === clubId || m.away_club === clubId
   );
   if (tie) {

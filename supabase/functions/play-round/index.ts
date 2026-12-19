@@ -277,6 +277,6 @@ Deno.serve((req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   return alone(() => handle(req)).catch((e) => {
     console.error("play-round failed:", e);
-    return reply(500, { error: "The server could not play this matchday." });
+    return reply(500, { error: "The server could not play this round." });
   });
 });

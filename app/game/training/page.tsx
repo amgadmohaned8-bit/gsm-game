@@ -14,6 +14,7 @@ import GsmMark from "@/components/GsmMark";
 import TrainingBoard from "@/components/TrainingBoard";
 
 import { nowMs } from "@/lib/serverTime";
+import { failureText } from "@/lib/football/errorText";
 import "@/app/game/scale.css";
 
 export default function TrainingPage() {
@@ -97,7 +98,7 @@ export default function TrainingPage() {
       await reload();
     } catch (err) {
       console.error("Training error:", err);
-      setProblem("The session did not save. Make sure supabase/010_training.sql and 015_training_cooldown.sql have been run.");
+      setProblem(failureText(err, "The session did not save", { missingTable: "supabase/010_training.sql", missingColumn: "supabase/015_training_cooldown.sql" }));
     } finally {
       setBusy(false);
     }
