@@ -14,6 +14,7 @@ import "./kickoff.css";
 
 
 import { nowMs } from "@/lib/serverTime";
+import { getContractRow } from "@/lib/football/contractCache";
 type NextMatch = {
   id: string;
   kind: "league" | "cup";
@@ -48,11 +49,7 @@ export default function KickoffNotifier() {
         } = await supabase.auth.getUser();
         if (!user) return;
 
-        const { data: contract } = await supabase
-          .from("manager_contracts")
-          .select("selected_club, selected_league")
-          .eq("user_id", user.id)
-          .maybeSingle();
+        const { data: contract } = await getContractRow(supabase, user.id);
 
         if (!contract?.selected_club || !contract?.selected_league) return;
 
