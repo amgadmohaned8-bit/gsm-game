@@ -85,7 +85,9 @@ const fragmentShader = `
     /* Firelight on everything the flares can see: the concrete, the ad boards, the cloth. */
     float fire=0.0;
     for(int i=0;i<8;i++){ vec3 d=(pos-hot[i])*vec3(1.0,0.85,1.0); fire+=exp(-dot(d,d)/240.0); }
-    col+=vec3(1.0,0.13,0.05)*min(fire,2.0)*0.50*(kind==3?0.18:1.0);
+    /* The print is the one thing the fire never touches: cloth and cut-out take no flare light at
+       all, so the artwork reads in its own colours while everything around it still burns. */
+    col+=vec3(1.0,0.13,0.05)*min(fire,2.0)*0.50*((kind==3||kind==6)?0.0:1.0);
     gl_FragColor=vec4(col,1.);
   }
 `;
@@ -421,7 +423,9 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     cloth.renderOrder=900;
     cloth.visible=false;
     cloths.set(`${side}:${section}`,cloth);
-    scene.add(cloth);
+    /* Cloth draws after the post pass with the boards, so no bloom, vignette or flare wash lands
+       on the print. Smoke still sits behind it because the print is drawn last. */
+    boardsScene.add(cloth);
   }
   for (const section of SECTIONS) {
     const geo=tifoCutoutGeometry(section);
