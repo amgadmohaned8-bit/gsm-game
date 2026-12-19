@@ -24,6 +24,7 @@ import { loadFriendlies } from "@/lib/football/friendlies";
 import { aiDeals, aiDealsAt } from "@/lib/football/aiTransfers";
 import { nowMs } from "@/lib/serverTime";
 import { gameDay, lateDays, loadBank, needsSync, syncBank, type Bank } from "@/lib/football/bank";
+import { getContractRow } from "@/lib/football/contractCache";
 
 export const MARKET = "market";
 export const ABROAD = "abroad";
@@ -506,7 +507,7 @@ export async function loadTransferState(
   try {
     const rid = knownRoomId !== undefined
       ? knownRoomId
-      : ((await client.from("manager_contracts").select("room_id").eq("user_id", userId).maybeSingle()).data?.room_id as string | null) ?? null;
+      : ((await getContractRow(client, userId)).data?.room_id as string | null) ?? null;
     if (rid) {
       // the three room reads are independent of each other
       const [{ data: mem }, { data: ro }, { data: fd }] = await Promise.all([
