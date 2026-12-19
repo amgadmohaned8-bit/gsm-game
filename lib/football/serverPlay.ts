@@ -141,6 +141,21 @@ export async function refreshWallet(client: SupabaseClient): Promise<number | nu
   }
 }
 
+
+/** A renewal signed by the server ("contract-v2"): the player's own terms, not the page's. Null when it is not deployed. */
+export type Signed = { kind: "accept" | "counter" | "reject"; wage: number; line: string; years: number[] | number };
+export async function signOnServer(client: SupabaseClient, playerId: string, season: string, years: number, offer: number): Promise<Signed | null> {
+  const { data, error } = await client.functions.invoke("contract-v2", { body: { player_id: playerId, season, years, offer } });
+  if (error) {
+    const status = (error as { context?: { status?: number } }).context?.status;
+    if (status === undefined || status === 404) return null; // not deployed: the page signs it itself
+    let message = "The contract could not be signed.";
+    try { message = (await (error as { context: Response }).context.json()).error ?? message; } catch { /* keep the default */ }
+    throw new Error(message);
+  }
+  return data as Signed;
+}
+
 /** A training session decided by the server ("train-v2"): the gain is the player's, not the page's. Null when it is not deployed. */
 export type Trained = { player_id: string; gain: number };
 export async function trainOnServer(client: SupabaseClient, playerId: string, season: string, matchday: number, leagueId: string): Promise<Trained | null> {

@@ -7,6 +7,8 @@ import { supabase } from "@/lib/supabase";
 import { askFor, contractOf, feeFor, replyTo, seasonsLeft, wageBudget, MAX_YEARS } from "@/lib/football/contracts";
 import { startYear } from "@/lib/football/development";
 import { useTransfers } from "@/lib/football/useTransfers";
+import { signOnServer } from "@/lib/football/serverPlay";
+import { withTimeout } from "@/lib/football/strength";
 import type { Player } from "@/lib/football/squads";
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
@@ -68,6 +70,18 @@ export default function ContractsPage() {
     const fee = feeFor(wage);
     setBusy(true);
     try {
+      // the server decides what he will sign for and writes it; the page only shows the answer
+      const served = await withTimeout(signOnServer(supabase, open.id, ctx.season, years, wage), 15000).catch(() => null);
+      if (served && served.kind !== "accept") {
+        setReply(served.line);
+        return;
+      }
+      if (served) {
+        setNote(`${open.name} signed for ${years} ${years === 1 ? "year" : "years"} at ${served.wage.toFixed(2)}M a year.`);
+        setOpen(null);
+        await reload();
+        return;
+      }
       const { error: e } = await supabase.from("contract_renewals").insert({
         user_id: ctx.userId,
         club_id: ctx.clubId,
