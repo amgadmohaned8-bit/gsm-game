@@ -48,6 +48,7 @@ import { activeSeason, seasonLabel } from "@/lib/football/season";
 import DashboardView from "./DashboardView";
 import "./dashboard.css";
 import "./dashboard-zed.css";
+import { getContractRow } from "@/lib/football/contractCache";
 
 type Manager = {
   manager_name: string;
@@ -203,13 +204,7 @@ export default function DashboardPage() {
           return;
         }
 
-        const { data, error } = await supabase
-          .from("manager_contracts")
-          .select(
-            "manager_name, avatar, experience, selected_club, selected_league, signed_at, room_id"
-          )
-          .eq("user_id", authData.user.id)
-          .maybeSingle();
+        const { data, error } = await getContractRow(supabase, authData.user.id);
 
         if (error) throw error;
 
