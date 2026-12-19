@@ -7,6 +7,8 @@ import { coachLevel, loadUnlockedOrNull } from "@/lib/football/badges";
 import { finishesAt, TRAIN_MS } from "@/lib/football/development";
 import { alertAt } from "@/lib/notify";
 import { useTransfers } from "@/lib/football/useTransfers";
+import { trainOnServer } from "@/lib/football/serverPlay";
+import { withTimeout } from "@/lib/football/strength";
 import type { Player } from "@/lib/football/squads";
 import { seasonLabel } from "@/lib/football/season";
 import { allClubs } from "@/lib/football/leagueClubs";
@@ -90,11 +92,17 @@ export default function TrainingPage() {
     setBusy(true);
     setProblem("");
     try {
-      const row = { user_id: ctx.userId, league_id: ctx.leagueId, season: ctx.season, matchday: ctx.matchday, player_id: p.id, gain };
-      const { error: insertError } = await supabase.from("training_sessions").insert(row);
-      if (insertError) throw insertError;
+      // the server works out the gain from the player it has on file; the board's number is only what
+      // the screen says. If the function is not there yet, the page starts the session as it always did.
+      const served = await withTimeout(trainOnServer(supabase, p.id, ctx.season, ctx.matchday, ctx.leagueId), 15000).catch(() => null);
+      const gained = served?.gain ?? gain;
+      if (!served) {
+        const row = { user_id: ctx.userId, league_id: ctx.leagueId, season: ctx.season, matchday: ctx.matchday, player_id: p.id, gain };
+        const { error: insertError } = await supabase.from("training_sessions").insert(row);
+        if (insertError) throw insertError;
+      }
       void alertAt(40 + running.length, nowMs() + TRAIN_MS, "Training finished", `${p.name} finished training.`);
-      setResult({ name: p.name, gain });
+      setResult({ name: p.name, gain: gained });
       await reload();
     } catch (err) {
       console.error("Training error:", err);

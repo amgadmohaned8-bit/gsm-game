@@ -123,6 +123,21 @@ export async function halftimeOnServer(client: SupabaseClient, matchId: string, 
   return (await invokeAny(client, ["play-halftime"], { match_id: matchId, style, prefs })) as Revised;
 }
 
+
+/** A training session decided by the server ("train-v2"): the gain is the player's, not the page's. Null when it is not deployed. */
+export type Trained = { player_id: string; gain: number };
+export async function trainOnServer(client: SupabaseClient, playerId: string, season: string, matchday: number, leagueId: string): Promise<Trained | null> {
+  const { data, error } = await client.functions.invoke("train-v2", { body: { player_id: playerId, season, matchday, league_id: leagueId } });
+  if (error) {
+    const status = (error as { context?: { status?: number } }).context?.status;
+    if (status === undefined || status === 404) return null; // not deployed: the page starts the session itself
+    let message = "The session could not be started.";
+    try { message = (await (error as { context: Response }).context.json()).error ?? message; } catch { /* keep the default */ }
+    throw new Error(message);
+  }
+  return data as Trained;
+}
+
 /**
  * Asks the server (Edge Function "settle-sales") to complete the sales of listed players that are due.
  * Returns true when the server did it (the page then only reads the result), false when the function is

@@ -15,7 +15,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { allClubs, clubsOfLeague, leagueOfClub } from "./leagueClubs.ts";
 import { africanClubs } from "./africa.ts";
 import { getTier } from "./finance.ts";
-import { publishSquadValue } from "./squadValues.ts";
+import { refreshRoomValues } from "./roomValuesClient.ts";
 import { marketValue, squads as baseSquads, type Player, type Position } from "./squads.ts";
 import { marketPlayers, originOf } from "./market.ts";
 import { contractOf, seasonsLeft, type Renewal } from "./contracts.ts";
@@ -25,6 +25,7 @@ import { loadFriendlies } from "./friendlies.ts";
 import { aiDeals, aiDealsAt } from "./aiTransfers.ts";
 import { nowMs } from "../serverTime.ts";
 import { gameDay, lateDays, loadBank, needsSync, syncBank, type Bank } from "./bank.ts";
+import { getContractRow } from "./contractCache.ts";
 
 export const MARKET = "market";
 export const ABROAD = "abroad";
@@ -85,6 +86,46 @@ function unit(text: string) {
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
 /* ---------- squads after the deals ---------- */
+
+/** rows a single read of the league's training log asks for: the server's own cap on one response */
+const LEAGUE_LOG_PAGE = 1000;
+
+/**
+ * One copy of a league's training log per league for a short while.
+ *
+ * The log is read a thousand rows at a time and it grows with every session every manager in the
+ * league logs, so every screen that values another club's player was paying for the whole history
+ * again: two pages and about 1.1 seconds on the Egyptian league tonight. A copy that lives half a
+ * minute means a screen opened after another one is free, and a session logged in the last half
+ * minute can only be missing from one price check.
+ */
+const LEAGUE_LOG_TTL = 30_000;
+const leagueLogs = new Map<string, { at: number; value: Promise<TrainingRow[]> }>();
+
+function leagueTrainingLog(client: SupabaseClient, leagueId: string): Promise<TrainingRow[]> {
+  const now = Date.now();
+  const hit = leagueLogs.get(leagueId);
+  if (hit && now - hit.at < LEAGUE_LOG_TTL) return hit.value;
+  const value = (async (): Promise<TrainingRow[]> => {
+    const rows: TrainingRow[] = [];
+    for (let from = 0; ; from += LEAGUE_LOG_PAGE) {
+      const { data: leagueGains } = await client
+        .rpc("league_training_gains", { p_league: leagueId })
+        .order("created_at", { ascending: true })
+        .order("player_id", { ascending: true })
+        .order("season", { ascending: true })
+        .order("matchday", { ascending: true })
+        .range(from, from + LEAGUE_LOG_PAGE - 1);
+      const page = (leagueGains ?? []) as TrainingRow[];
+      rows.push(...page);
+      if (page.length < LEAGUE_LOG_PAGE) break;
+    }
+    return rows;
+  })();
+  leagueLogs.set(leagueId, { at: now, value });
+  value.catch(() => leagueLogs.delete(leagueId));
+  return value;
+}
 
 export type Squads = Record<string, Player[]>;
 
@@ -416,7 +457,27 @@ export async function loadTransferState(
   // requests instead of five in a row, which is most of the wait on a cold open
   const [friendlyRows, trainingRows, renewalRows, analystRows, awardRows] = await Promise.all([
     (async () => { try { return await loadFriendlies(client, userId, undefined, { leagueId }); } catch { return []; } })(),
-    (async () => { try { return (await client.from("training_sessions").select("season, matchday, player_id, gain, created_at, league_id").eq("user_id", userId)).data; } catch { return null; } })(),
+    // his own log is read the same way: one response carries at most a thousand rows, and a
+    // manager who has trained for long enough passes that, which would quietly drop the oldest
+    // sessions and take the rating back down for the players they belong to
+    (async () => {
+      try {
+        const rows: (TrainingRow & { league_id?: string | null })[] = [];
+        for (let from = 0; ; from += LEAGUE_LOG_PAGE) {
+          const { data } = await client
+            .from("training_sessions")
+            .select("season, matchday, player_id, gain, created_at, league_id")
+            .eq("user_id", userId)
+            .order("created_at", { ascending: true })
+            .order("player_id", { ascending: true })
+            .range(from, from + LEAGUE_LOG_PAGE - 1);
+          const page = (data ?? []) as (TrainingRow & { league_id?: string | null })[];
+          rows.push(...page);
+          if (page.length < LEAGUE_LOG_PAGE) break;
+        }
+        return rows;
+      } catch { return null; }
+    })(),
     (async () => { try { return (await client.from("contract_renewals").select("club_id, player_id, season, end_year, wage, fee").eq("user_id", userId).order("created_at", { ascending: true })).data; } catch { return null; } })(),
     (async () => { try { return (await client.from("analyst_reports").select("fee").eq("user_id", userId).eq("club_id", myClub)).data; } catch { return null; } })(),
     (async () => { try { return (await client.from("season_awards").select("prize, league_id").eq("user_id", userId).eq("club_id", myClub)).data; } catch { return null; } })(),
@@ -434,8 +495,11 @@ export async function loadTransferState(
   let leagueTraining: TrainingRow[] = training.slice();
   if (leagueId) {
     try {
-      const { data: leagueGains } = await client.rpc("league_training_gains", { p_league: leagueId });
-      const rows = (leagueGains ?? []) as TrainingRow[];
+      // one response carries at most a thousand rows, and a league's log is longer than that: read
+      // it page by page, in a fixed order so the pages do not overlap. Read in one go, everything
+      // past the first thousand rows never arrives, and those players are shown - and priced - at
+      // their day-one rating in every list that values another club's squad.
+      const rows: TrainingRow[] = await leagueTrainingLog(client, leagueId);
       if (rows.length) {
         // added to his own log, never in place of it: the function only returns rows that carry
         // this league's id, so an older row without one would otherwise drop out and a player he
@@ -469,7 +533,7 @@ export async function loadTransferState(
   try {
     const rid = knownRoomId !== undefined
       ? knownRoomId
-      : ((await client.from("manager_contracts").select("room_id").eq("user_id", userId).maybeSingle()).data?.room_id as string | null) ?? null;
+      : ((await getContractRow(client, userId)).data?.room_id as string | null) ?? null;
     if (rid) {
       // the three room reads are independent of each other
       const [{ data: mem }, { data: ro }, { data: fd }] = await Promise.all([
@@ -583,10 +647,13 @@ export async function loadTransferState(
       listings = mineOnly(l2 as Listing[] | null);
       squads = view(deals);
     }
-    void publishSquadValue(client, userId, myClub, squads[myClub] ?? []);
+    // the whole room is republished from the server's own rows, not from this page's copy of the
+    // squad: the page holds every club's deals and the league's training log, and a number taken
+    // from that copy was the manager's squad on one screen and something else in the table
+    void refreshRoomValues(client);
     return { deals, listings, squads, training, leagueTraining, renewals, offers: resolveListings(userId, listings, squads, myClub, matchday ?? 99).offers, aiDeals: others, net: transfersNet(deals, myClub) + friendlyMoney + awardMoney - renewalFees + bank.cash, matchday, bank };
   }
 
-  void publishSquadValue(client, userId, myClub, squads[myClub] ?? []);
+  void refreshRoomValues(client);
   return { deals, listings, squads, training, leagueTraining, renewals, offers: [], aiDeals: others, net: transfersNet(deals, myClub) + friendlyMoney + awardMoney - renewalFees + bank.cash, matchday, bank };
 }
