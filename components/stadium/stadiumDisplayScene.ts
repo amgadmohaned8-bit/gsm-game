@@ -377,9 +377,12 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     const sources: [number, number, number][] = [];
     /* Along the side terrace, not the goal end: the club's tifo hangs behind the goal and
        must stay readable, so the flares burn on the long stand beside it. */
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 9; i++) {
       sources.push([-34 + i * 9.0, 3.0 + (i % 3) * 1.1, -44.0 - (i % 2) * 2.2]);
     }
+    /* a short run around the corner, outside the cloth's edge, so the portrait view has
+       fire in frame without putting smoke in front of the tifo */
+    sources.push([-54, 3.0, -40.5], [-58, 3.4, -44.0], [-61, 3.1, -46.5]);
     /* smoke: instanced billboard quads rather than gl_Points, because the software
        GL caps point size and clipped the puffs to dots */
     const QUAD = [-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1];
