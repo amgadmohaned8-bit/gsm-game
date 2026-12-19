@@ -20,6 +20,7 @@ const fragmentShader = `
   uniform sampler2D surface; uniform sampler2D crowdTile; uniform int kind;
   uniform vec3 tone; uniform vec3 clubA; uniform vec3 clubB; uniform vec3 awayA; uniform vec3 awayB; uniform float seconds;
   uniform bool mapped; uniform bool crowdReady;
+  uniform vec3 hot[8];
   void main(){
     vec3 n=normalize(normalWorld);
     float shade=.58+.27*max(0.,dot(n,normalize(vec3(-.18,.8,.45))))+.15*max(0.,dot(n,normalize(vec3(.44,.7,-.40))));
@@ -76,6 +77,10 @@ const fragmentShader = `
     }
     col*=shade;
     if(kind!=3) col+=vec3(.040,.065,.09)*exp(-pow(length((pos-vec3(0.,27.,-37.))*vec3(.010,.024,.014)),2.));
+    /* Firelight on everything the flares can see: the concrete, the ad boards, the cloth. */
+    float fire=0.0;
+    for(int i=0;i<8;i++){ vec3 d=(pos-hot[i])*vec3(1.0,0.85,1.0); fire+=exp(-dot(d,d)/240.0); }
+    col+=vec3(1.0,0.13,0.05)*min(fire,2.0)*0.50*(kind==3?0.18:1.0);
     gl_FragColor=vec4(col,1.);
   }
 `;
@@ -98,7 +103,7 @@ const crowdCardVertex = `
   }
 `;
 const crowdCardFragment = `
-  uniform sampler2D person; uniform vec4 pyro;
+  uniform sampler2D person; uniform vec4 pyro; uniform vec3 hot[8];
   varying vec3 vTint; varying vec2 vUv; varying float vDepth; varying vec3 vW;
   void main(){
     vec4 t = texture2D(person, vUv);
@@ -106,7 +111,12 @@ const crowdCardFragment = `
     float fog = smoothstep(180.0, 320.0, vDepth);
     vec3 col = mix(vTint * t.rgb, vec3(.045, .06, .075), fog);
     float pd = length((vW - pyro.xyz) * vec3(1.0, 1.35, 1.0));
-    col += vec3(1.0, 0.16, 0.06) * pyro.w * exp(-pd * pd / 620.0) * 0.85;
+    col += vec3(1.0, 0.16, 0.06) * pyro.w * exp(-pd * pd / 620.0) * 0.45;
+    /* Pools of light where the flares actually are: near ones blow out to red-white, the
+       crowd between them stays dark, which is what a real flare stand looks like. */
+    float fire = 0.0;
+    for (int i = 0; i < 8; i++) { vec3 d = (vW - hot[i]) * vec3(1.0, 0.70, 1.0); fire += exp(-dot(d, d) / 110.0); }
+    col += vec3(1.0, 0.15, 0.06) * min(fire, 2.4) * 0.75;
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -137,6 +147,9 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
   const visitor={value:uiColor("#6182b5")}, visitorTrim={value:uiColor("#c4d4f0")};
   const timeUniform={value:0};
   const pyroGlow={value:new T.Vector4(-28,6,-34,0)};
+  /* A handful of flare positions spread along the band: the fire lights the crowd and the
+     concrete in local pools instead of one glow at the middle of the stand. */
+  const hotSpots={value:Array.from({length:8},()=>new T.Vector3(0,-999,0))};
   /* zmin, zmax, ymax, active: the band the goal-end cloth hangs in, kept clear of smoke */
   const pyroClear={value:new T.Vector4(-38,38,30,0)};
   let cinemaMs:number|null=null;
@@ -295,7 +308,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
   function makeMaterial(kind: number, rgb: [number, number, number], map: T.Texture | null) {
     const mat=new T.ShaderMaterial({ vertexShader, fragmentShader, side:T.DoubleSide, uniforms:{
       tone:{value:new T.Vector3(...rgb)}, kind:{value:kind}, surface:{value:map}, mapped:{value:!!map},
-      clubA:shirt,clubB:trim,awayA:visitor,awayB:visitorTrim,crowdReady:crowdUniform,crowdTile:crowdMap,seconds:timeUniform,
+      clubA:shirt,clubB:trim,awayA:visitor,awayB:visitorTrim,crowdReady:crowdUniform,crowdTile:crowdMap,seconds:timeUniform,hot:hotSpots,
     } });
     allMaterials.add(mat);
     return mat;
@@ -383,6 +396,10 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
       const z = -47 + i * (94 / 26);
       for (let d = 0; d < 2; d++) sources.push([-46.5 - d * 7.5, 3.0 + d * 3.2 + (i % 2) * 1.2, z]);
     }
+    [0, 3, 7, 10, 13, 17, 21, 26].forEach((col, i) => {
+      const [hx, hy, hz] = sources[col * 2];
+      hotSpots.value[i].set(hx - 1.5, hy + 7, hz);
+    });
     const QUAD = [-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1];
     const PUFFS = 80;
     const puffCount = sources.length * PUFFS;
@@ -413,27 +430,27 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
       vertexShader: `
         attribute vec4 seed; attribute vec2 corner;
         uniform float seconds; uniform float scale;
-        varying vec3 colour; varying float fade; varying vec2 vCorner; varying float dens; varying float phase; varying vec3 vWorld;
+        varying float fade; varying vec2 vCorner; varying float dens; varying float phase; varying vec3 vWorld;
         void main(){
           dens = seed.z;
           vCorner = corner;
-          float life = 5.4 + seed.y * 2.6;
+          float life = 4.6 + seed.y * 5.4;
           float p = fract(seed.x + seconds / life); phase = p;
           vec3 q = position;
           q.y += p * seed.w;
           vec3 inward = normalize(vec3(-position.x, 0.0, -position.z));
           q += inward * (0.5 + 4.0 * p * p) + vec3(sin(seed.z * 31.0 + p * 4.2), 0.0, cos(seed.z * 27.0 + p * 3.1)) * (0.8 + 4.6 * p * p);
+          q.z += p * 3.6 * sin(seconds * 0.19 + seed.z * 11.0);
           vWorld = (modelMatrix * vec4(q, 1.0)).xyz;
           vec4 mv = modelViewMatrix * vec4(q, 1.0);
-          float size = scale * (1.15 + 1.95 * p) * (0.70 + 0.55 * seed.y) * (0.55 + 0.90 * seed.z);
+          float size = scale * (1.10 + 2.30 * p) * (0.40 + 1.15 * seed.y) * (0.35 + 1.30 * seed.z);
           mv.xy += corner * size;
           gl_Position = projectionMatrix * mv;
-          fade = smoothstep(0.0, 0.05, p) * (1.0 - smoothstep(0.82, 1.0, p));
-          colour = mix(vec3(0.46, 0.03, 0.02), vec3(0.90, 0.11, 0.05), smoothstep(0.0, 0.85, p));
+          fade = smoothstep(0.0, 0.05, p) * (1.0 - smoothstep(0.56 + 0.38 * seed.x, 1.0, p));
         }`,
       fragmentShader: `
-        varying vec3 colour; varying float fade; varying vec2 vCorner; varying float dens; varying float phase; varying vec3 vWorld;
-        uniform vec4 clearZone;
+        varying float fade; varying vec2 vCorner; varying float dens; varying float phase; varying vec3 vWorld;
+        uniform vec4 clearZone; uniform vec3 hot[8];
         float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
         float vnoise(vec2 p){
           vec2 i = floor(p), f = fract(p);
@@ -445,14 +462,22 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
           float r = length(vCorner);
           if (r > 1.0) discard;
           vec2 q = (vCorner * 0.5 + 0.5) * 5.5 + vec2(dens * 37.0, dens * 53.0);
-          float n = vnoise(q) * 0.62 + vnoise(q * 2.3) * 0.27 + vnoise(q * 5.1) * 0.11;
-          float billow = smoothstep(0.32, 0.60, n);
-          float a = pow(1.0 - r, 0.70) * (0.35 + 1.20 * billow) * (0.60 + 0.50 * dens) * fade * (1.0 - 0.45 * smoothstep(0.45, 1.0, phase));
+          float fine = vnoise(q) * 0.62 + vnoise(q * 2.3) * 0.27 + vnoise(q * 5.1) * 0.11;
+          float billow = vnoise(vWorld.xz * 0.075 + vec2(vWorld.y * 0.05, 0.0));
+          float n = mix(fine, billow, 0.40);
+          float puff = smoothstep(0.30, 0.64, n);
+          float a = pow(1.0 - r, 0.70) * (0.20 + 1.35 * puff) * (0.55 + 0.55 * dens) * fade * (1.0 - 0.32 * smoothstep(0.5, 1.0, phase));
           if (a < 0.004) discard;
-          gl_FragColor = vec4(colour * (0.88 + 0.35 * a), clamp(a, 0.0, 0.90));
+          float lit = 0.0;
+          for (int i = 0; i < 8; i++) { vec3 d = (vWorld - hot[i]) * vec3(1.0, 0.40, 1.0); lit += exp(-dot(d, d) / 620.0); }
+          lit = min(lit, 1.4);
+          vec3 dark = mix(vec3(0.40, 0.028, 0.012), vec3(0.86, 0.09, 0.035), smoothstep(0.0, 0.85, phase));
+          vec3 glow = vec3(1.0, 0.24, 0.09);
+          vec3 colour = mix(dark, glow, clamp(lit, 0.0, 1.0) * 0.72);
+          gl_FragColor = vec4(colour * (0.80 + 0.45 * a), clamp(a, 0.0, 0.92));
         }`,
       transparent: true, depthWrite: false, blending: T.NormalBlending,
-      uniforms: { seconds: timeUniform, scale: { value: 1 }, clearZone: pyroClear },
+      uniforms: { seconds: timeUniform, scale: { value: 1 }, clearZone: pyroClear, hot: hotSpots },
     });
     allMaterials.add(pm);
     const smoke = new T.Mesh(pg, pm);
@@ -461,7 +486,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
 
     /* the flares themselves and the warm light they throw on the stand behind them */
     const PER = 3;
-    const fCount = sources.length * PER * 2;
+    const fCount = sources.length * PER * 3;
     const fPos = new Float32Array(fCount * 6 * 3);
     const fSeed = new Float32Array(fCount * 6 * 2);
     const fCorner = new Float32Array(fCount * 6 * 2);
@@ -472,7 +497,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
         const by = y + 1.5 + Math.random() * 2.0;
         const bz = z + (Math.random() - .5) * 3.4;
         const sd = [Math.random(), 0];
-        for (let layer = 0; layer < 2; layer++) {
+        for (let layer = 0; layer < 3; layer++) {
           sd[1] = layer;
           for (let v = 0; v < 6; v++) {
             fPos[fn * 3] = bx; fPos[fn * 3 + 1] = by; fPos[fn * 3 + 2] = bz;
@@ -496,15 +521,21 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
         void main(){
           vCorner = corner;
           vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
-          float flick = 0.70 + 0.30 * sin(seconds * (5.0 + fseed.x * 7.0) + fseed.x * 40.0);
+          float flick = 0.72 + 0.28 * sin(seconds * (5.0 + fseed.x * 7.0) + fseed.x * 40.0);
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          if (fseed.y > 0.5) {
-            mv.xy += corner * scale * 7.0;
-            colour = vec3(1.0, 0.14, 0.05);
-            fade = 0.20 * flick;
+          if (fseed.y > 1.5) {
+            float a = fseed.x * 6.2832;
+            vec2 rc = vec2(corner.x * cos(a) - corner.y * sin(a), corner.x * sin(a) + corner.y * cos(a));
+            mv.xy += vec2(rc.x * scale * 30.0, rc.y * scale * 0.42);
+            colour = vec3(1.0, 0.40, 0.24);
+            fade = 0.080 * flick;
+          } else if (fseed.y > 0.5) {
+            mv.xy += corner * scale * 13.0;
+            colour = vec3(1.0, 0.20, 0.075);
+            fade = 0.26 * flick;
           } else {
-            mv.xy += corner * scale * (0.55 + 0.25 * fseed.x);
-            colour = vec3(1.0, 0.30, 0.16);
+            mv.xy += corner * scale * (0.95 + 0.45 * fseed.x);
+            colour = vec3(1.0, 0.95, 0.88);
             fade = flick;
           }
           gl_Position = projectionMatrix * mv;
@@ -660,7 +691,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     geometries.add(geo);
     const mat = new T.ShaderMaterial({
       vertexShader: crowdCardVertex, fragmentShader: crowdCardFragment, side: T.DoubleSide,
-      uniforms: { person: { value: person }, clubA: shirt, clubB: trim, awayA: visitor, awayB: visitorTrim, pyro: pyroGlow },
+      uniforms: { person: { value: person }, clubA: shirt, clubB: trim, awayA: visitor, awayB: visitorTrim, pyro: pyroGlow, hot: hotSpots },
     });
     allMaterials.add(mat);
     scene.add(new T.Mesh(geo, mat));
