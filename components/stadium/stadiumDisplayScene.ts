@@ -375,8 +375,10 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
        smoke rises in front of the crowd and drifts out over the pitch instead of hiding
        behind the seats. */
     const sources: [number, number, number][] = [];
-    for (let i = 0; i < 9; i++) {
-      sources.push([-45.0 - (i % 2) * 2.4, 3.0 + (i % 3) * 1.2, -32 + i * 8.0]);
+    /* Along the side terrace, not the goal end: the club's tifo hangs behind the goal and
+       must stay readable, so the flares burn on the long stand beside it. */
+    for (let i = 0; i < 8; i++) {
+      sources.push([-34 + i * 9.0, 3.0 + (i % 3) * 1.1, -44.0 - (i % 2) * 2.2]);
     }
     /* smoke: instanced billboard quads rather than gl_Points, because the software
        GL caps point size and clipped the puffs to dots */
@@ -392,7 +394,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
         const bx = sx + (Math.random() - .5) * 5.4;
         const by = sy + Math.random() * 2.4;
         const bz = sz + (Math.random() - .5) * 5.4;
-        const sd = [Math.random(), .35 + Math.random() * 1.1, Math.random(), 17 + Math.random() * 21];
+        const sd = [Math.random(), .35 + Math.random() * 1.1, Math.random(), 11 + Math.random() * 15];
         for (let k = 0; k < 6; k++) {
           pPos[pn * 3] = bx; pPos[pn * 3 + 1] = by; pPos[pn * 3 + 2] = bz;
           pSeed[pn * 4] = sd[0]; pSeed[pn * 4 + 1] = sd[1]; pSeed[pn * 4 + 2] = sd[2]; pSeed[pn * 4 + 3] = sd[3];
@@ -410,12 +412,12 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
       vertexShader: `
         attribute vec4 seed; attribute vec2 corner;
         uniform float seconds; uniform float scale;
-        varying vec3 colour; varying float fade; varying vec2 vCorner; varying float dens;
+        varying vec3 colour; varying float fade; varying vec2 vCorner; varying float dens; varying float phase;
         void main(){
           dens = seed.z;
           vCorner = corner;
           float life = 5.4 + seed.y * 2.6;
-          float p = fract(seed.x + seconds / life);
+          float p = fract(seed.x + seconds / life); phase = p;
           vec3 q = position;
           q.y += p * seed.w;
           vec3 inward = normalize(vec3(-position.x, 0.0, -position.z));
@@ -425,10 +427,10 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
           mv.xy += corner * size;
           gl_Position = projectionMatrix * mv;
           fade = smoothstep(0.0, 0.05, p) * (1.0 - smoothstep(0.82, 1.0, p));
-          colour = mix(vec3(1.0, 0.37, 0.11), vec3(0.90, 0.81, 0.78), smoothstep(0.16, 0.86, p));
+          colour = mix(vec3(0.72, 0.06, 0.02), vec3(1.0, 0.42, 0.08), smoothstep(0.0, 0.85, p));
         }`,
       fragmentShader: `
-        varying vec3 colour; varying float fade; varying vec2 vCorner; varying float dens;
+        varying vec3 colour; varying float fade; varying vec2 vCorner; varying float dens; varying float phase;
         float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
         float vnoise(vec2 p){
           vec2 i = floor(p), f = fract(p);
@@ -441,7 +443,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
           vec2 q = (vCorner * 0.5 + 0.5) * 5.5 + vec2(dens * 37.0, dens * 53.0);
           float n = vnoise(q) * 0.62 + vnoise(q * 2.3) * 0.27 + vnoise(q * 5.1) * 0.11;
           float billow = smoothstep(0.32, 0.60, n);
-          float a = pow(1.0 - r, 0.70) * (0.35 + 1.20 * billow) * (0.60 + 0.50 * dens) * fade;
+          float a = pow(1.0 - r, 0.70) * (0.35 + 1.20 * billow) * (0.60 + 0.50 * dens) * fade * (1.0 - 0.45 * smoothstep(0.45, 1.0, phase));
           if (a < 0.004) discard;
           gl_FragColor = vec4(colour * (0.88 + 0.35 * a), clamp(a, 0.0, 0.90));
         }`,
@@ -497,7 +499,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
             fade = 0.20 * flick;
           } else {
             mv.xy += corner * scale * (0.55 + 0.25 * fseed.x);
-            colour = vec3(1.0, 0.95, 0.84);
+            colour = vec3(1.0, 0.72, 0.34);
             fade = flick;
           }
           gl_Position = projectionMatrix * mv;
