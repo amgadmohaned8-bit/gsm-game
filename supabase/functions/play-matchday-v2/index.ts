@@ -122,6 +122,42 @@ async function handle(req: Request): Promise<Response> {
   // the server's own picture of the match: no browser value reaches the score
   const played = await playMatchday(admin, matches, matchday, myClub, contract.room_id ?? user.id, sim);
 
+  // ---- the rest of the day settles here too ----
+  // Until now the phone wrote these after the match: a closed tab, a second device or a failed push
+  // could lose a ban or the eleven that actually played. Both are worked out here and saved with the
+  // result, in the same request. The card log is the manager's own list, not the room's merged one.
+  if (played.mine) {
+    try {
+      const mine = played.mine;
+      const mySide = mine.match.home_club === myClub ? "home" : "away";
+      const myCards = mine.result.events.filter((e) => e.type === "foul" && e.team && e.team !== mySide && e.playerId && e.card);
+      let log: { id: string; season: string; matchday: number; kind: string }[] = [];
+      try {
+        const raw = JSON.parse(((prefs ?? []).find((r) => r.k === "gsm-discipline")?.v as string) ?? "[]");
+        if (Array.isArray(raw)) log = raw;
+      } catch { /* an unreadable log starts again rather than losing the new cards */ }
+      for (const e of myCards) {
+        if (!e.playerId || !e.card) continue;
+        if (log.some((c) => c.id === e.playerId && c.season === season && c.matchday === matchday)) continue;
+        log.push({ id: e.playerId, season, matchday, kind: e.card });
+      }
+      if (myCards.length) {
+        await admin
+          .from("manager_prefs")
+          .upsert({ user_id: user.id, k: "gsm-discipline", v: JSON.stringify(log.slice(-400)), ts: Date.now() }, { onConflict: "user_id,k" });
+      }
+      const eleven = sim.xi?.ids;
+      if (Array.isArray(eleven) && eleven.length) {
+        await admin
+          .from("match_lineups")
+          .upsert({ user_id: user.id, season, matchday, club_id: myClub, starters: eleven }, { onConflict: "user_id,season,matchday" });
+      }
+    } catch (e) {
+      // the match is played and saved either way: a missing card log must not fail the round
+      console.error("post-match save failed:", e);
+    }
+  }
+
   const entries = [...(played.mine ? [played.mine] : []), ...played.others];
   return reply(200, {
     scores: entries.map((e) => ({ home: e.match.home_club, away: e.match.away_club, hs: e.result.home_score, as: e.result.away_score, events: e.result.events })),
