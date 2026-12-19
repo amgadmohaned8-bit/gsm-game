@@ -166,10 +166,9 @@ export function useStadiumKickoff(spec:EntranceFixture|null,enabled:boolean,also
   // a match he may not play. Warm it once the screen has settled, or as soon as he touches it.
   useEffect(()=>{
     if(!enabled) return;
-    const id=window.setTimeout(()=>void warm?.(),2500);
-    const onFirst=()=>{ window.clearTimeout(id); void warm?.(); };
+    const onFirst=()=>void warm?.();
     window.addEventListener("pointerdown",onFirst,{once:true,passive:true});
-    return ()=>{ window.clearTimeout(id); window.removeEventListener("pointerdown",onFirst); };
+    return ()=>window.removeEventListener("pointerdown",onFirst);
   },[enabled,warm]);
   useEffect(()=>{
     if(!enabled || !spec || !prepare || !cinematicAllowed())return;
