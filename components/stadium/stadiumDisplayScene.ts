@@ -64,7 +64,12 @@ const fragmentShader = `
     }else if(kind==6){
       vec4 print=texture2D(surface,texCoord);
       if(print.a<.4) discard;
-      col=pow(max(vec3(0.),print.rgb),vec3(.48))*(1.14+.14*max(0.,dot(n,normalize(vec3(.35,.8,.45)))));
+      col=pow(max(vec3(0.),print.rgb),vec3(.42))*(1.42+.20*max(0.,dot(n,normalize(vec3(.35,.8,.45)))));
+      shade=1.;
+    }else if(kind==7){
+      vec4 print=texture2D(surface,texCoord);
+      if(print.a<.5) discard;
+      col=vec3(.045,.055,.07);
       shade=1.;
     }else if(kind==4){
       vec2 p=abs(pos.xz);float l=10.;
@@ -130,6 +135,86 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
   renderer.setClearColor(0x0b1825, 1);
   renderer.domElement.setAttribute("aria-hidden", "true");
   host.appendChild(renderer.domElement);
+  /* A light post pass: the bright parts of the frame bleed, the edges fall away and a little
+     grain sits over it. Without this the pyro looks like flat colour rather than light. */
+  const postScene = new T.Scene();
+  const postCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const postQuad: T.Mesh<T.BufferGeometry, T.Material> = new T.Mesh(new T.PlaneGeometry(2, 2), new T.MeshBasicMaterial());
+  postQuad.frustumCulled = false;
+  postScene.add(postQuad);
+  const postRT = new T.WebGLRenderTarget(1, 1, { depthBuffer: true, stencilBuffer: false });
+  const halfA = new T.WebGLRenderTarget(1, 1, { depthBuffer: false, stencilBuffer: false });
+  const halfB = new T.WebGLRenderTarget(1, 1, { depthBuffer: false, stencilBuffer: false });
+  for (const rt of [postRT, halfA, halfB]) { rt.texture.minFilter = T.LinearFilter; rt.texture.magFilter = T.LinearFilter; }
+  const UV_VERT = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+  const brightMat = new T.ShaderMaterial({
+    uniforms: { src: { value: null }, threshold: { value: 0.55 }, gain: { value: 1.6 } },
+    vertexShader: UV_VERT,
+    fragmentShader: `
+      varying vec2 vUv; uniform sampler2D src; uniform float threshold; uniform float gain;
+      void main(){
+        vec3 c = texture2D(src, vUv).rgb;
+        float l = max(max(c.r, c.g), c.b);
+        float k = max(0.0, l - threshold);
+        gl_FragColor = vec4(c * (k * gain / max(l, 0.0001)), 1.0);
+      }`,
+    depthTest: false, depthWrite: false,
+  });
+  const blurMat = new T.ShaderMaterial({
+    uniforms: { src: { value: null }, dir: { value: new T.Vector2(1, 0) } },
+    vertexShader: UV_VERT,
+    fragmentShader: `
+      varying vec2 vUv; uniform sampler2D src; uniform vec2 dir;
+      void main(){
+        vec2 o = dir;
+        vec3 s = texture2D(src, vUv).rgb * 0.2270;
+        s += (texture2D(src, vUv + o * 1.3846).rgb + texture2D(src, vUv - o * 1.3846).rgb) * 0.3162;
+        s += (texture2D(src, vUv + o * 3.2308).rgb + texture2D(src, vUv - o * 3.2308).rgb) * 0.0702;
+        gl_FragColor = vec4(s, 1.0);
+      }`,
+    depthTest: false, depthWrite: false,
+  });
+  const compositeMat = new T.ShaderMaterial({
+    uniforms: { scene: { value: null }, blur: { value: null }, grain: { value: 0 } },
+    vertexShader: UV_VERT,
+    fragmentShader: `
+      varying vec2 vUv; uniform sampler2D scene; uniform sampler2D blur; uniform float grain;
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      void main(){
+        vec3 c = texture2D(scene, vUv).rgb + texture2D(blur, vUv).rgb * 0.90;
+        vec2 d = vUv - 0.5;
+        c *= 1.0 - dot(d, d) * 0.42;
+        c += (hash(vUv * 1400.0 + grain) - 0.5) * 0.026;
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+    depthTest: false, depthWrite: false,
+  });
+  function renderFrame(now: number) {
+    renderer.setRenderTarget(postRT);
+    renderer.clear();
+    renderer.render(scene, camera);
+    brightMat.uniforms.src.value = postRT.texture;
+    postQuad.material = brightMat;
+    renderer.setRenderTarget(halfA);
+    renderer.render(postScene, postCam);
+    const tw = 1 / Math.max(1, halfA.width), th = 1 / Math.max(1, halfA.height);
+    blurMat.uniforms.src.value = halfA.texture;
+    blurMat.uniforms.dir.value.set(tw * 1.6, 0);
+    postQuad.material = blurMat;
+    renderer.setRenderTarget(halfB);
+    renderer.render(postScene, postCam);
+    blurMat.uniforms.src.value = halfB.texture;
+    blurMat.uniforms.dir.value.set(0, th * 1.6);
+    renderer.setRenderTarget(halfA);
+    renderer.render(postScene, postCam);
+    compositeMat.uniforms.scene.value = postRT.texture;
+    compositeMat.uniforms.blur.value = halfA.texture;
+    compositeMat.uniforms.grain.value = (now * 0.001) % 97;
+    postQuad.material = compositeMat;
+    renderer.setRenderTarget(null);
+    renderer.render(postScene, postCam);
+  }
+
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(63, 1, .45, 600);
   const textures = new T.TextureLoader();
@@ -282,7 +367,12 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     const budget = mobile ? 2_200_000 : 4_600_000;
     const scale = Math.max(1, Math.min(want, Math.sqrt(budget / (w * h)), mobile ? 2.2 : 3));
     const bw=Math.max(1,Math.round(w*scale)),bh=Math.max(1,Math.round(h*scale));
-    if (renderer.domElement.width!==bw || renderer.domElement.height!==bh) renderer.setSize(bw,bh,false);
+    if (renderer.domElement.width!==bw || renderer.domElement.height!==bh) {
+      renderer.setSize(bw,bh,false);
+      postRT.setSize(bw,bh);
+      halfA.setSize(Math.max(1,Math.round(bw/4)),Math.max(1,Math.round(bh/4)));
+      halfB.setSize(Math.max(1,Math.round(bw/4)),Math.max(1,Math.round(bh/4)));
+    }
     if (move) {
       const x=Math.min(1,(now-move.start)/510),v=1-(1-x)**3;
       [angle,altitude,radius]=move.from.map((p,i)=>T.MathUtils.lerp(p,move!.to[i],v));
@@ -296,7 +386,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     camera.lookAt(aim);
     if(cinemaMs!==null){const shot=stadiumShot(cinemaMs,w<h);camera.position.set(...shot.eye);camera.lookAt(...shot.look);camera.fov=shot.fov;}
     camera.updateProjectionMatrix();
-    try { renderer.render(scene,camera); } catch { callbacks.unavailable();return; }
+    try { renderFrame(now); } catch { callbacks.unavailable();return; }
     if (first) { first=false; host.dataset.stadiumRendered="true"; callbacks.ready(); }
     /* Pyro and flags move, so the display keeps a slow loop of its own. 20fps is enough for
        sparks and costs a fraction of a full-rate loop. */
@@ -329,7 +419,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     cutouts.set(section,board);
     scene.add(board);
     // A board has a back: one step behind the print it gives the cut-out its thickness.
-    const back=new T.Mesh(geo,makeMaterial(0,[.06,.095,.135],null));
+    const back=new T.Mesh(geo,makeMaterial(7,[.045,.055,.07],null));
     back.visible=false;
     cutoutBacks.set(section,back);
     scene.add(back);
@@ -780,8 +870,8 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
           if(side==="mine"&&section==="goal_end") pyroClear.value.w=0;
           continue;
         }
-        obj.visible=art.style!=="cutout";
-        if(side==="mine"&&section==="goal_end") pyroClear.value.w=obj.visible?1:0;
+        obj.visible=art.style!=="cutout" && !cutouts.get(section)?.visible;
+        if(side==="mine"&&section==="goal_end") pyroClear.value.set(-38,38,30,obj.visible?1:0);
         if(!art.imageUrl || art.version===before?.version)continue;
         images.set(key,{version:art.version,texture:before?.texture??null});
         textures.load(art.imageUrl,(map)=>{
@@ -817,24 +907,28 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
           current.texture?.dispose(); current.texture = texture;
           const aspect = image && image.height ? image.width / image.height : 1;
           const span = section === "goal_end" ? 74 : 60;
-          const height = Math.min(24, span / Math.max(.2, aspect));
+          const height = Math.min(26, span / Math.max(.2, aspect));
           const width = height * aspect;
           board.material.uniforms.surface.value = texture;
           board.material.uniforms.mapped.value = true;
           // The board stands on the lower tier and leans back with the rake, the way the crowd
           // holds one up, instead of hanging flat in the middle of the stand.
-          if (section === "goal_end") { board.position.set(-66, 2.4, 0); board.rotation.set(0, 0, -.26); board.scale.set(1, height, width); }
+          if (section === "goal_end") { board.position.set(-58, 3.0, 0); board.rotation.set(0, 0, -.20); board.scale.set(1, height, width); }
           else if (section === "left_sideline") { board.position.set(-32, 2.4, -59); board.rotation.set(.26, 0, 0); board.scale.set(width, height, 1); }
           else { board.position.set(-32, 2.4, 59); board.rotation.set(-.26, 0, 0); board.scale.set(width, height, 1); }
           // A board has thickness only when the print fills it; a real cut-out has nothing behind it.
           if (back) {
-            const solid = !keyed?.cutout;
+            back.material.uniforms.surface.value = texture;
+            back.material.uniforms.mapped.value = true;
             back.position.copy(board.position); back.rotation.copy(board.rotation); back.scale.copy(board.scale);
-            back.position.x -= section === "goal_end" ? .38 : 0;
-            back.position.z += section === "left_sideline" ? -.38 : section === "right_sideline" ? .38 : 0;
-            back.visible = solid;
+            back.position.x -= section === "goal_end" ? .45 : 0;
+            back.position.z += section === "left_sideline" ? -.45 : section === "right_sideline" ? .45 : 0;
+            back.visible = true;
           }
           board.visible = true;
+          const flat = cloths.get(`mine:${section}`);
+          if (flat) flat.visible = false;
+          if (section === "goal_end") pyroClear.value.set(-width * 0.47, width * 0.47, 30, 1);
           invalidate();
         }, undefined, () => {
           const failed = cutoutImages.get(section);
