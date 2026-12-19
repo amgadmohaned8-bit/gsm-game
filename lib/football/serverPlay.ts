@@ -124,6 +124,23 @@ export async function halftimeOnServer(client: SupabaseClient, matchId: string, 
 }
 
 
+
+/**
+ * Asks the server to work out the manager's spendable money and store it ("wallet-v2"), just before
+ * a signing. The database then checks the fee against that number instead of the one the page holds.
+ * A failure is not fatal: the page's own figure is used, exactly as before.
+ */
+export async function refreshWallet(client: SupabaseClient): Promise<number | null> {
+  try {
+    const { data, error } = await client.functions.invoke("wallet-v2", { body: {} });
+    if (error) return null;
+    const balance = Number((data as { balance?: number } | null)?.balance);
+    return Number.isFinite(balance) ? balance : null;
+  } catch {
+    return null;
+  }
+}
+
 /** A training session decided by the server ("train-v2"): the gain is the player's, not the page's. Null when it is not deployed. */
 export type Trained = { player_id: string; gain: number };
 export async function trainOnServer(client: SupabaseClient, playerId: string, season: string, matchday: number, leagueId: string): Promise<Trained | null> {
