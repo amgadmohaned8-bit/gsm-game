@@ -20,9 +20,11 @@ const keyOf=(s:EntranceFixture)=>`${s.kind}:${s.id}:${s.mine.id}:${s.other.id}`;
 const EMPTY:StadiumTifos={};
 
 function cinematicAllowed() {
-  const {studio,speed}=readSettings();
+  // the entrance has its own setting now; the old studio key is only kept so a stored
+  // settings object still parses, and it must never switch the entrance off on its own
+  const {entrance,speed}=readSettings();
   const nav=navigator as Navigator&{ deviceMemory?:number;connection?:{saveData?:boolean} };
-  return studio && speed!=="instant" && !nav.connection?.saveData && !(nav.deviceMemory && nav.deviceMemory<3) && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return entrance && speed!=="instant" && !nav.connection?.saveData && !(nav.deviceMemory && nav.deviceMemory<3) && !matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 function paint(api:Renderer,plan:Prepared) {
   api.update({colors:plan.spec.mine.colors,awayColors:plan.spec.other.colors,focus:null,tifos:plan.art?.mine??EMPTY,awayTifos:plan.art?.away??EMPTY});
