@@ -582,6 +582,12 @@ html .gsm-teal .dx-nm {
 html .gsm-teal .dx-trow { min-height: 48px; height: auto !important; }
 
 /* 5.3 the captain / penalty popup never sits on the pitch */
+/* a wide screen has no band under the pitch for the captain/penalty bar, so the pitch gives up
+   just enough height for it: the bar then sits under every card instead of over one */
+@media (min-width: 761px) {
+  html .gsm-teal .lu { padding-bottom: 64px !important; }
+}
+
 html .gsm-teal .lu-picks {
   /* the page on a wide screen is a scaled stage whose pitch fills it, so there is no band under
      the pitch to sit in: the bar keeps the bottom edge, centred, where it covers grass and no card */
