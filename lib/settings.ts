@@ -8,7 +8,9 @@ import { configureMusic } from "@/lib/music";
 export type Settings = {
   /** the press conference before a match */
   press: boolean;
-  /** show the 3D entrance before a match (existing preference key) */
+  /** show the 3D entrance before a match */
+  entrance: boolean;
+  /** the old studio key, kept only so a stored settings object still parses */
   studio: boolean;
   /** how the match runs: full commentary, quicker, or straight to the result */
   speed: "normal" | "fast" | "instant";
@@ -29,7 +31,7 @@ export type Settings = {
   perf: "auto" | "lite" | "full";
 };
 
-export const defaults: Settings = { press: true, studio: true, speed: "normal", voice: false, calm: false, large: false, perf: "auto", sound: true, volume: "mid", music: true, musicVolume: "mid" };
+export const defaults: Settings = { press: true, entrance: true, studio: true, speed: "normal", voice: false, calm: false, large: false, perf: "auto", sound: true, volume: "mid", music: true, musicVolume: "mid" };
 const KEY = "gsm-settings";
 
 export function readSettings(): Settings {

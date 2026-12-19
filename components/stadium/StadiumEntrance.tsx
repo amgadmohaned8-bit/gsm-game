@@ -24,8 +24,8 @@ const EMPTY:StadiumTifos={};
    word, which is why a match could start with no entrance at all; those now only mean the
    card shows over the stadium still until the 3D arrives. */
 function cinematicAllowed() {
-  const {studio,speed}=readSettings();
-  return studio && speed!=="instant";
+  const {entrance,speed}=readSettings();
+  return entrance && speed!=="instant";
 }
 const houseBoards=new Map<string,string>();
 /* An AI opponent has no uploaded artwork and no manager to make one, so the away end gets a house
