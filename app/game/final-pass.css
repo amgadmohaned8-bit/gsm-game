@@ -583,14 +583,15 @@ html .gsm-teal .dx-trow { min-height: 48px; height: auto !important; }
 
 /* 5.3 the captain / penalty popup never sits on the pitch */
 html .gsm-teal .lu-picks {
-  top: 6px !important;
-  right: 10px !important;
-  bottom: auto !important;
-  left: auto !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: 8px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
   flex-direction: row !important;
-  flex-wrap: wrap !important;
-  justify-content: flex-end !important;
-  max-width: 62vw;
+  flex-wrap: nowrap !important;
+  justify-content: center !important;
+  max-width: 92vw;
   z-index: 40 !important;
 }
 
@@ -813,14 +814,15 @@ html .gsm-teal .lu-picks {
 /* the captain / penalty popup only moves for phones; desktop keeps its place */
 @media (max-width: 900px) {
   html .gsm-teal .lu-picks {
-    top: 6px !important;
-    right: 10px !important;
-    bottom: auto !important;
-    left: auto !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: 2px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
     flex-direction: row !important;
-    flex-wrap: wrap !important;
-    justify-content: flex-end !important;
-    max-width: 62vw;
+    flex-wrap: nowrap !important;
+    justify-content: center !important;
+    max-width: 96vw;
     z-index: 40 !important;
   }
   html .gsm-teal .lu-picks button { padding: 2px 6px !important; font-size: 10.5px !important; }
@@ -836,7 +838,14 @@ html .gsm-teal .lu-picks {
 }
 
 @media (max-width: 760px) and (max-aspect-ratio: 1/1) {
-  html .gsm-teal .lu .lu-picks { top: auto !important; bottom: 200px !important; right: 8px !important; }
+  /* under the pitch and centred: the bar never covers a card, and the base centring is kept */
+  html .gsm-teal .lu .lu-picks {
+    top: auto !important; bottom: 2px !important;
+    left: 50% !important; right: auto !important;
+    transform: translateX(-50%) !important;
+    max-width: 96vw !important;
+    flex-wrap: nowrap !important;
+  }
 }
 
 /* ============================================================
