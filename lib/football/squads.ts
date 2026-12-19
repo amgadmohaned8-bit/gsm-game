@@ -665,7 +665,7 @@ export function teamRating(players: Player[], formation: FormationName = "4-3-3"
 
 /** Market value in millions, from rating and age. */
 export function marketValue(p: Player): number {
-  const base = 1.5 * Math.exp(0.135 * (p.rating - 60));
+  const base = 1.5 * Math.exp(0.13 * (p.rating - 60));
   const age = p.age <= 21 ? 1.35 : p.age <= 25 ? 1.15 : p.age <= 29 ? 1 : p.age <= 32 ? 0.6 : 0.3;
   return Math.max(0.2, Math.round(base * age * 10) / 10);
 }
