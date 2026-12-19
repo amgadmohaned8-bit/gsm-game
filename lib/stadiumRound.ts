@@ -1,0 +1,234 @@
+/**
+ * The round's tifos.
+ *
+ * After a round is played, every club in the room gets one picture of its stand, taken
+ * inside the stadium - the cloth on the tier, the crowd around it, the pyro - and the feed
+ * shows them all in one post. This module is the server half: who may read the round, which
+ * stand each club is captured on, and what a capture is allowed to be.
+ *
+ * The picture is made once, on the first client that opens the feed after the round, and
+ * stored: the same file is served to every manager in the room, so the round looks the same
+ * on a phone that can render the stadium and one that cannot.
+ */
+
+import { createHash, randomUUID } from "node:crypto";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { allClubs, clubsOfLeague, hasClubs } from "@/lib/football/leagueClubs";
+import { activeSeason } from "@/lib/football/season";
+import { SECTIONS, type StadiumClub, type StadiumSection, type TifoStyle } from "@/lib/stadiumTifo";
+
+export const ROUND_BUCKET = "round-tifos";
+/** 3:2, the ratio of a photo in the feed, at 3x the width of the slot it fills */
+export const CAPTURE_WIDTH = 1440;
+export const CAPTURE_HEIGHT = 960;
+export const MAX_CAPTURE_BYTES = 400_000;
+/** the first stand a club is shot on: its goal end if it has one, because that is the
+    stand the camera holds whole and the one that reads at card size */
+export const CAPTURE_ORDER: StadiumSection[] = ["goal_end", "left_sideline", "right_sideline"];
+
+export type RoundScope = {
+  user: string;
+  league: string;
+  season: string;
+  club: StadiumClub;
+  room: string | null;
+  /** every club in the room, the caller's included */
+  clubs: StadiumClub[];
+};
+
+export type RoundTifoArt = { version: string; imageUrl: string | null; style: TifoStyle };
+export type RoundClub = {
+  id: string;
+  name: string;
+  logo: string;
+  colors: [string, string];
+  /** the club's uploaded tifos, signed, by stand */
+  tifos: Partial<Record<StadiumSection, RoundTifoArt>>;
+  /** the stored picture of this club's stand for this round */
+  capture: { section: StadiumSection; url: string } | null;
+  /** whether the club had a tifo up on the stand that was captured */
+  hasTifo: boolean;
+  /** what the client still has to render and send, or null when nothing is missing */
+  need: { section: StadiumSection; tifo: RoundTifoArt | null } | null;
+};
+export type RoundManifest = {
+  matchday: number;
+  season: string;
+  complete: boolean;
+  clubs: RoundClub[];
+};
+
+export class Issue extends Error {
+  constructor(public status: number, message: string) { super(message); }
+}
+
+const hex = (x: unknown): x is string => typeof x === "string" && /^#[a-f\d]{6}$/i.test(x);
+
+/** The same club colours the stadium display uses, so a capture and the display agree. */
+export function clubColors(club: { id: string; colors?: unknown[] }): [string, string] {
+  const available = club.colors;
+  return club.id === "zed"
+    ? ["#178958", "#ffffff"]
+    : available && hex(available[0]) && hex(available[1])
+      ? [available[0], available[1]]
+      : ["#248889", "#e1f7f1"];
+}
+
+const asClub = (found: { id: string; name: string; logo: string; colors?: unknown[] }): StadiumClub => ({
+  id: found.id, name: found.name, logo: found.logo, colors: clubColors(found),
+});
+
+/**
+ * Who is asking, and which round they are allowed to look at. Same rules as Stadium
+ * Display: a signed-in manager with an active career, and in a room, a club that is
+ * really his.
+ */
+export async function roundScope(request: Request): Promise<{ db: SupabaseClient; scope: RoundScope }> {
+  const token = /^Bearer ([\w.\-]+)$/i.exec(request.headers.get("authorization") ?? "")?.[1];
+  if (!token) throw new Issue(401, "Sign in to see the round's tifos.");
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const key = (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)?.trim();
+  if (!url || !key) throw new Issue(503, "Round tifos are not available right now.");
+  const db = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } });
+  const auth = await db.auth.getUser(token);
+  const user = auth.data.user?.id;
+  if (!user || auth.error) throw new Issue(401, "Sign in again to see the round's tifos.");
+
+  const { data: contract, error } = await db
+    .from("manager_contracts")
+    .select("selected_league,selected_club,room_id")
+    .eq("user_id", user)
+    .maybeSingle();
+  if (error) throw new Issue(503, "Couldn't check your current career.");
+  const league = contract?.selected_league as string | undefined;
+  if (!league) throw new Issue(403, "Choose a club in an active career first.");
+  const pool = hasClubs(league) ? clubsOfLeague(league) : allClubs;
+  const selected = pool.find((candidate) => candidate.id === contract?.selected_club);
+  if (!selected) throw new Issue(403, "Choose a club in an active career first.");
+  const room = (contract?.room_id ?? null) as string | null;
+
+  let clubIds = [selected.id];
+  if (room) {
+    const [member, leagueRoom] = await Promise.all([
+      db.from("room_members").select("club_id").eq("room_id", room).eq("user_id", user).maybeSingle(),
+      db.from("rooms").select("league_id").eq("id", room).maybeSingle(),
+    ]);
+    if (member.error || leagueRoom.error) throw new Issue(503, "Couldn't check your room membership.");
+    if (member.data?.club_id !== selected.id || leagueRoom.data?.league_id !== league) {
+      throw new Issue(403, "This club isn't yours in the current room.");
+    }
+    const members = await db.from("room_members").select("club_id").eq("room_id", room);
+    if (members.error) throw new Issue(503, "Couldn't read the room's clubs.");
+    clubIds = [...new Set(((members.data ?? []) as { club_id: string }[]).map((row) => row.club_id))];
+  }
+
+  const clubs = clubIds
+    .map((id) => pool.find((candidate) => candidate.id === id))
+    .filter((found): found is NonNullable<typeof found> => !!found)
+    .map(asClub);
+
+  const season = await activeSeason(db, user, league);
+  return { db, scope: { user, league, season, club: asClub(selected), room, clubs: clubs.length ? clubs : [asClub(selected)] } };
+}
+
+/** The tifos a club has put up, signed for ten minutes like the display's own. */
+async function signedTifos(db: SupabaseClient, scope: RoundScope, clubIds: string[]) {
+  let query = db.from("stadium_tifos").select("*").eq("league_id", scope.league).in("club_id", clubIds);
+  query = scope.room ? query.eq("room_id", scope.room) : query.is("room_id", null).eq("owner_user_id", scope.user);
+  const { data, error } = await query;
+  if (error) throw new Issue(503, "Couldn't read the room's tifos.");
+  const byClub = new Map<string, Partial<Record<StadiumSection, RoundTifoArt>>>();
+  await Promise.all(((data ?? []) as { club_id: string; section: StadiumSection; version: string; object_path: string; style?: string | null }[]).map(async (row) => {
+    const signed = await db.storage.from("stadium-tifos").createSignedUrl(row.object_path, 600);
+    const list = byClub.get(row.club_id) ?? {};
+    list[row.section] = { version: row.version, imageUrl: signed.data?.signedUrl ?? null, style: row.style === "cutout" ? "cutout" : "cloth" };
+    byClub.set(row.club_id, list);
+  }));
+  return byClub;
+}
+
+/** The stand a club is shot on: its first filled one, or its goal end when it has no tifo. */
+export function captureSection(tifos: Partial<Record<StadiumSection, RoundTifoArt>> | undefined): StadiumSection {
+  return CAPTURE_ORDER.find((section) => !!tifos?.[section]) ?? "goal_end";
+}
+
+/** The newest round with every match played: what the feed is talking about. */
+export async function latestRound(db: SupabaseClient, scope: RoundScope): Promise<number> {
+  const { data, error } = await db
+    .from("league_matches")
+    .select("matchday,status,home_score")
+    .eq("user_id", scope.user)
+    .eq("league_id", scope.league)
+    .eq("season", scope.season);
+  if (error) throw new Issue(503, "Couldn't check the round.");
+  const byRound = new Map<number, { status: string; home_score: number | null }[]>();
+  for (const row of (data ?? []) as { matchday: number; status: string; home_score: number | null }[]) {
+    byRound.set(row.matchday, [...(byRound.get(row.matchday) ?? []), row]);
+  }
+  const done = [...byRound.entries()]
+    .filter(([, rows]) => rows.length > 0 && rows.every((row) => row.status === "completed" && row.home_score != null))
+    .map(([matchday]) => matchday);
+  return done.length ? Math.max(...done) : 0;
+}
+
+/** A round is over when every match of it has been played - the same rule the feed uses. */
+export async function roundComplete(db: SupabaseClient, scope: RoundScope, matchday: number): Promise<boolean> {
+  const { data, error } = await db
+    .from("league_matches")
+    .select("status,home_score")
+    .eq("user_id", scope.user)
+    .eq("league_id", scope.league)
+    .eq("season", scope.season)
+    .eq("matchday", matchday);
+  if (error) throw new Issue(503, "Couldn't check the round.");
+  const rows = (data ?? []) as { status: string; home_score: number | null }[];
+  return rows.length > 0 && rows.every((row) => row.status === "completed" && row.home_score != null);
+}
+
+/**
+ * The round as the feed needs it: one entry per club in the room, its tifos, the capture
+ * that already exists for it, and the one capture still missing.
+ */
+export async function readRound(db: SupabaseClient, scope: RoundScope, matchday: number): Promise<RoundManifest> {
+  const complete = await roundComplete(db, scope, matchday);
+  const ids = scope.clubs.map((club) => club.id);
+  const [tifos, stored] = await Promise.all([
+    signedTifos(db, scope, ids),
+    (async () => {
+      let query = db.from("round_tifos").select("*").eq("league_id", scope.league).eq("season", scope.season).eq("matchday", matchday).in("club_id", ids);
+      query = scope.room ? query.eq("room_id", scope.room) : query.is("room_id", null).eq("owner_user_id", scope.user);
+      const { data, error } = await query;
+      if (error) throw new Issue(503, "Couldn't read the round's pictures.");
+      return (data ?? []) as { club_id: string; section: StadiumSection; object_path: string; has_tifo: boolean }[];
+    })(),
+  ]);
+
+  const clubs = await Promise.all(scope.clubs.map(async (club): Promise<RoundClub> => {
+    const art = tifos.get(club.id) ?? {};
+    const section = captureSection(art);
+    const row = stored.find((item) => item.club_id === club.id && item.section === section);
+    const capture = row
+      ? { section, url: (await db.storage.from(ROUND_BUCKET).createSignedUrl(row.object_path, 600)).data?.signedUrl ?? "" }
+      : null;
+    const hasArt = !!art[section];
+    return {
+      id: club.id,
+      name: club.name,
+      logo: club.logo,
+      colors: club.colors,
+      tifos: art,
+      capture: capture?.url ? capture : null,
+      hasTifo: row ? row.has_tifo : hasArt,
+      // a picture is only worth making once the round is over, and only when one is missing
+      need: complete && !capture ? { section, tifo: hasArt ? art[section]! : null } : null,
+    };
+  }));
+
+  return { matchday, season: scope.season, complete, clubs };
+}
+
+/** A fresh, private path for one capture: the manager's own folder, like the uploads. */
+export const capturePath = (user: string) => `${user}/${randomUUID()}.webp`;
+export const scopeKey = (scope: RoundScope) =>
+  createHash("sha256").update(JSON.stringify([scope.user, scope.league, scope.room])).digest("hex");
+export { SECTIONS };
