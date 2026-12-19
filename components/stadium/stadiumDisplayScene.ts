@@ -396,7 +396,11 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     }
   }
   function makeMaterial(kind: number, rgb: [number, number, number], map: T.Texture | null) {
-    const mat=new T.ShaderMaterial({ vertexShader, fragmentShader, side:T.DoubleSide, uniforms:{
+    /* The tifo hangs in front of the fire and the crowd, not inside them: the print is the
+       thing the stand is holding up, so smoke never crosses it. Cloth and board ignore depth
+       and draw after everything else; the firelight still falls on them through hotSpots. */
+    const onTop = kind === 3 || kind === 6 || kind === 7;
+    const mat=new T.ShaderMaterial({ vertexShader, fragmentShader, side:T.DoubleSide, depthTest:!onTop, depthWrite:!onTop, uniforms:{
       tone:{value:new T.Vector3(...rgb)}, kind:{value:kind}, surface:{value:map}, mapped:{value:!!map},
       clubA:shirt,clubB:trim,awayA:visitor,awayB:visitorTrim,crowdReady:crowdUniform,crowdTile:crowdMap,seconds:timeUniform,hot:hotSpots,
     } });
@@ -407,6 +411,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     const geo=tifoClothGeometry(section,side==="away");
     geometries.add(geo);
     const cloth=new T.Mesh(geo,makeMaterial(3,[1,1,1],null));
+    cloth.renderOrder=900;
     cloth.visible=false;
     cloths.set(`${side}:${section}`,cloth);
     scene.add(cloth);
@@ -415,11 +420,13 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     const geo=tifoCutoutGeometry(section);
     geometries.add(geo);
     const board=new T.Mesh(geo,makeMaterial(6,[1,1,1],null));
+    board.renderOrder=901;
     board.visible=false;
     cutouts.set(section,board);
     scene.add(board);
     // A board has a back: one step behind the print it gives the cut-out its thickness.
     const back=new T.Mesh(geo,makeMaterial(7,[.045,.055,.07],null));
+    back.renderOrder=899;
     back.visible=false;
     cutoutBacks.set(section,back);
     scene.add(back);
