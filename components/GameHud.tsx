@@ -2,7 +2,6 @@ import { useEffect, useState, type ReactNode } from "react";
 import GsmMark from "./GsmMark";
 import Icon from "./Icon";
 import GameMenu from "./GameMenu";
-import OrientationButton from "./OrientationButton";
 import { supabase } from "@/lib/supabase";
 import { activeSeasonLabel } from "@/lib/football/season";
 
@@ -80,7 +79,6 @@ export default function GameHud({
       )}
 
       <div className="gx-hud-right">
-        <OrientationButton compact />
         {right ?? (
           <span className="gx-season">
             Season <b>{shown}</b>
