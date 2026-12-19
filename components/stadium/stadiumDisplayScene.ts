@@ -137,6 +137,8 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
   const visitor={value:uiColor("#6182b5")}, visitorTrim={value:uiColor("#c4d4f0")};
   const timeUniform={value:0};
   const pyroGlow={value:new T.Vector4(-28,6,-34,0)};
+  /* zmin, zmax, ymax, active: the band the goal-end cloth hangs in, kept clear of smoke */
+  const pyroClear={value:new T.Vector4(-38,38,30,0)};
   let cinemaMs:number|null=null;
   let pyroLive=false; let tick:ReturnType<typeof setTimeout>|null=null;
   let alive=true, modelReady=false, first=true, request=0;
@@ -375,14 +377,13 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
        smoke rises in front of the crowd and drifts out over the pitch instead of hiding
        behind the seats. */
     const sources: [number, number, number][] = [];
-    /* Back on the goal end with the club's cloth, but split to both sides of it: the cloth
-       spans z -38..38, so the flares burn outside that on each flank and frame it. */
-    for (let i = 0; i < 4; i++) {
-      sources.push([-47.0 - i * 2.6, 3.0 + (i % 3) * 1.1, 40.5 + i * 2.0]);
-      sources.push([-47.0 - i * 2.6, 3.0 + ((i + 1) % 3) * 1.1, -40.5 - i * 2.0]);
+    /* Across the whole goal-end terrace, the stand the club's cloth hangs on. The cloth
+       itself is the only clear zone: the shader drops any puff that would sit on it. */
+    for (let i = 0; i < 11; i++) {
+      sources.push([-47.0 - (i % 2) * 2.4, 3.0 + (i % 3) * 1.0, -46 + i * 9.2]);
     }
     const QUAD = [-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1];
-    const PUFFS = 58;
+    const PUFFS = 96;
     const puffCount = sources.length * PUFFS;
     const pPos = new Float32Array(puffCount * 6 * 3);
     const pSeed = new Float32Array(puffCount * 6 * 4);
@@ -393,7 +394,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
         const bx = sx + (Math.random() - .5) * 5.4;
         const by = sy + Math.random() * 2.4;
         const bz = sz + (Math.random() - .5) * 5.4;
-        const sd = [Math.random(), .35 + Math.random() * 1.1, Math.random(), 11 + Math.random() * 15];
+        const sd = [Math.random(), .35 + Math.random() * 1.1, Math.random(), 26 + Math.random() * 20];
         for (let k = 0; k < 6; k++) {
           pPos[pn * 3] = bx; pPos[pn * 3 + 1] = by; pPos[pn * 3 + 2] = bz;
           pSeed[pn * 4] = sd[0]; pSeed[pn * 4 + 1] = sd[1]; pSeed[pn * 4 + 2] = sd[2]; pSeed[pn * 4 + 3] = sd[3];
@@ -411,7 +412,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
       vertexShader: `
         attribute vec4 seed; attribute vec2 corner;
         uniform float seconds; uniform float scale;
-        varying vec3 colour; varying float fade; varying vec2 vCorner; varying float dens; varying float phase;
+        varying vec3 colour; varying float fade; varying vec2 vCorner; varying float dens; varying float phase; varying vec3 vWorld;
         void main(){
           dens = seed.z;
           vCorner = corner;
@@ -421,15 +422,17 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
           q.y += p * seed.w;
           vec3 inward = normalize(vec3(-position.x, 0.0, -position.z));
           q += inward * (0.6 + 7.0 * p * p) + vec3(sin(seed.z * 31.0 + p * 4.2), 0.0, cos(seed.z * 27.0 + p * 3.1)) * (1.2 + 7.5 * p * p);
+          vWorld = (modelMatrix * vec4(q, 1.0)).xyz;
           vec4 mv = modelViewMatrix * vec4(q, 1.0);
-          float size = scale * (0.9 + 2.0 * p) * (0.70 + 0.55 * seed.y) * (0.55 + 0.90 * seed.z);
+          float size = scale * (0.9 + 2.6 * p) * (0.70 + 0.55 * seed.y) * (0.55 + 0.90 * seed.z);
           mv.xy += corner * size;
           gl_Position = projectionMatrix * mv;
           fade = smoothstep(0.0, 0.05, p) * (1.0 - smoothstep(0.82, 1.0, p));
           colour = mix(vec3(0.72, 0.06, 0.02), vec3(1.0, 0.42, 0.08), smoothstep(0.0, 0.85, p));
         }`,
       fragmentShader: `
-        varying vec3 colour; varying float fade; varying vec2 vCorner; varying float dens; varying float phase;
+        varying vec3 colour; varying float fade; varying vec2 vCorner; varying float dens; varying float phase; varying vec3 vWorld;
+        uniform vec4 clearZone;
         float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
         float vnoise(vec2 p){
           vec2 i = floor(p), f = fract(p);
@@ -437,6 +440,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
           return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
         }
         void main(){
+          if (clearZone.w > 0.5 && vWorld.z > clearZone.x && vWorld.z < clearZone.y && vWorld.y < clearZone.z) discard;
           float r = length(vCorner);
           if (r > 1.0) discard;
           vec2 q = (vCorner * 0.5 + 0.5) * 5.5 + vec2(dens * 37.0, dens * 53.0);
@@ -447,7 +451,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
           gl_FragColor = vec4(colour * (0.88 + 0.35 * a), clamp(a, 0.0, 0.90));
         }`,
       transparent: true, depthWrite: false, blending: T.NormalBlending,
-      uniforms: { seconds: timeUniform, scale: { value: 1 } },
+      uniforms: { seconds: timeUniform, scale: { value: 1 }, clearZone: pyroClear },
     });
     allMaterials.add(pm);
     const smoke = new T.Mesh(pg, pm);
@@ -487,9 +491,10 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
       vertexShader: `
         attribute vec2 fseed; attribute vec2 corner;
         uniform float seconds; uniform float scale;
-        varying vec3 colour; varying float fade; varying vec2 vCorner;
+        varying vec3 colour; varying float fade; varying vec2 vCorner; varying vec3 vWorld;
         void main(){
           vCorner = corner;
+          vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
           float flick = 0.70 + 0.30 * sin(seconds * (5.0 + fseed.x * 7.0) + fseed.x * 40.0);
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
           if (fseed.y > 0.5) {
@@ -504,15 +509,17 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
           gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: `
-        varying vec3 colour; varying float fade; varying vec2 vCorner;
+        varying vec3 colour; varying float fade; varying vec2 vCorner; varying vec3 vWorld;
+        uniform vec4 clearZone;
         void main(){
+          if (clearZone.w > 0.5 && vWorld.z > clearZone.x && vWorld.z < clearZone.y && vWorld.y < clearZone.z) discard;
           float r = length(vCorner);
           if (r > 1.0) discard;
           float a = pow(1.0 - r, 2.0) * fade;
           gl_FragColor = vec4(colour * a, a);
         }`,
       transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-      uniforms: { seconds: timeUniform, scale: { value: 1 } },
+      uniforms: { seconds: timeUniform, scale: { value: 1 }, clearZone: pyroClear },
     });
     allMaterials.add(fm);
     const flare = new T.Mesh(fg, fm);
@@ -737,9 +744,12 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
         const art=(side==="mine"?view.tifos:view.awayTifos)?.[section];const before=images.get(key);
         // Keep the last complete print visible until the replacement texture actually decodes.
         if(!art) {
-          before?.texture?.dispose();images.delete(key);obj.visible=false;obj.material.uniforms.surface.value=null;continue;
+          before?.texture?.dispose();images.delete(key);obj.visible=false;obj.material.uniforms.surface.value=null;
+          if(side==="mine"&&section==="goal_end") pyroClear.value.w=0;
+          continue;
         }
         obj.visible=art.style!=="cutout";
+        if(side==="mine"&&section==="goal_end") pyroClear.value.w=1;
         if(!art.imageUrl || art.version===before?.version)continue;
         images.set(key,{version:art.version,texture:before?.texture??null});
         textures.load(art.imageUrl,(map)=>{
