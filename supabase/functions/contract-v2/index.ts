@@ -45,7 +45,8 @@ Deno.serve(async (req) => {
     if (!club) return reply(403, { error: "No club." });
 
     // his team today, not the club's day-one squad: a bought player is not in that one
-    const state = await loadTransferState(asUser, user.id, club, season, null, (contract?.selected_league as string) || "premier-league", true, false);
+    // no real matchday here, so the bank is not allowed to act on this read
+    const state = await loadTransferState(asUser, user.id, club, season, null, (contract?.selected_league as string) || "premier-league", false, false);
     const player = (state.squads[club] ?? []).find((p) => p.id === playerId);
     if (!player) return reply(403, { error: "He is not your player." });
 
