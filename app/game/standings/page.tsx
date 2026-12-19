@@ -15,7 +15,6 @@ import Link from "next/link";
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
 import Icon from "@/components/Icon";
-import { sharedSeason } from "@/lib/football/strength";
 import Leaders, { type LeaderTab } from "./Leaders";
 import type { Deal } from "@/lib/football/transfers";
 import type { TrainingRow } from "@/lib/football/development";
@@ -114,21 +113,9 @@ export default function StandingsPage() {
           setLeagueId(league);
           setSeasonName(season);
           setManagerClub(contract.selected_club);
-          // in a shared league the scorers come from the shared record, but the scores
-          // stay exactly as this manager's own match rows hold them: the table has to
-          // agree with the results he can see in the match centre, and it cannot drift
-          // when the two records ever disagree
-          let rows = (data || []) as Match[];
-          if (contract.room_id) {
-            try {
-              const shared = await sharedSeason(supabase, contract.room_id, season);
-              rows = rows.map((m) => {
-                const s = shared.get(`${m.matchday}|${m.home_club}|${m.away_club}`);
-                return s && m.status === "completed" ? { ...m, events: s.events ?? (m as unknown as { events?: unknown }).events } : m;
-              }) as Match[];
-            } catch { /* the saved rows are the fallback */ }
-          }
-          setMatches(rows);
+          // scores and events both come from the one accessor now, so the table, the scorers, the
+          // assists and the best player are the same picture for every manager in the room
+          setMatches((data || []) as Match[]);
         }
       } catch (err) {
         console.error(err);
