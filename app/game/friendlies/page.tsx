@@ -315,7 +315,9 @@ export default function FriendliesPage() {
         squadRating={myStrength || myRating}
         xi={myXi}
         seasonText={season ? seasonLabel(season) : undefined}
-        beforeMatchday={slot === null ? null : slot + 1}
+        /* the round is keyed by the matchday that has not been played yet: the friendlies are
+           played before that one, not before the one after it */
+        beforeMatchday={slot === null ? null : slot}
         slots={slots}
         played={count}
         total={FRIENDLIES_PER_ROUND}
