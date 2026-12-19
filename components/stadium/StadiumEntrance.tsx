@@ -68,7 +68,11 @@ function awayArt(api:Renderer,plan:Prepared) {
   }
   return art;
 }
+/* Set while the entrance waits for the print: the beats do not start until it is up, so his
+   tifo is in his goal end from the first frame instead of turning up halfway through. */
+let artPending=false;
 function paint(api:Renderer,plan:Prepared) {
+  if(plan.art) artPending=false;
   api.update({colors:plan.spec.mine.colors,awayColors:plan.spec.other.colors,focus:null,tifos:plan.art?.mine??EMPTY,awayTifos:awayArt(api,plan)});
 }
 
@@ -140,11 +144,12 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
     try{
       const {data}=await supabase.auth.getSession();
       if(!data.session)return;
-      const result=await fetch("/api/stadium/tifo",{headers:{Authorization:`Bearer ${data.session.access_token}`},cache:"no-store"});
+      const clubs=[spec.mine.id,spec.other.id].join(",");
+      const result=await fetch(`/api/stadium/tifo?clubs=${encodeURIComponent(clubs)}`,{headers:{Authorization:`Bearer ${data.session.access_token}`},cache:"no-store"});
       if(!result.ok)return;
-      const body=await result.json() as {tifos?:StadiumTifos};
+      const body=await result.json() as {tifos?:StadiumTifos;away?:StadiumTifos};
       if(!activeRef.current||!core.current)return;
-      paint(core.current,{spec,art:{mine:body.tifos??{},away:{}}});
+      paint(core.current,{spec,art:{mine:body.tifos??{},away:body.away??{}}});
     }catch{/* the entrance still plays, without the print */}
   },[]);
   const close=useCallback((commit:boolean)=>{
@@ -168,7 +173,10 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
     lastFocus.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
     const plan=prepared.current.get(keyOf(spec));
     if(core.current){paint(core.current,plan&&keyOf(plan.spec)===keyOf(spec)?plan:{spec});core.current.cinematicFrame(0);}
-    if(spec.kind==="friendly" && !(plan&&keyOf(plan.spec)===keyOf(spec)&&plan.art))void loadFriendlyArt(spec);
+    if(!(plan&&keyOf(plan.spec)===keyOf(spec)&&plan.art)){
+      artPending=true;
+      if(spec.kind==="friendly")void loadFriendlyArt(spec);
+    }
     setFallback(!scene);setBeat(0);setActive(spec);
   },[load,loadFriendlyArt]);
   useEffect(()=>{
@@ -183,7 +191,9 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
     const startAt=performance.now();
     let frame=0, previousBeat=-1, paintedAt=0;
     const update=(now:number)=>{
-      const elapsed=Math.min(Math.max(0,now-startAt),SEQUENCE_MS);
+      const waited=Math.min(Math.max(0,now-startAt),SEQUENCE_MS);
+      /* Hold on the opening shot for at most 1.6s while the print is still arriving. */
+      const elapsed=artPending&&waited<1_600?0:waited;
       const next=elapsed<BEAT_MINE_GOAL?0:elapsed<BEAT_MINE_LEFT?1:elapsed<BEAT_MINE_RIGHT?2:elapsed<BEAT_AWAY_GOAL?3:elapsed<BEAT_AWAY_LEFT?4:elapsed<BEAT_AWAY_RIGHT?5:6;
       if(next!==previousBeat){previousBeat=next;setBeat(next);}
       /* A slow camera move does not need 60 draws a second: 30 holds it smooth on a phone and

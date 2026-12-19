@@ -111,6 +111,21 @@ async function run(request: Request, action: "read" | "set" | "remove" | "style"
     const { db, scope } = await authorize(request);
     if (action === "read") {
       if (new URL(request.url).searchParams.has("fixture")) return await matchArtwork(request,db,scope);
+      /* A friendly has no fixture row, so the entrance asks for the two clubs by id. Both must be
+         in the caller's own league, and the rows are read under the same career scope. */
+      const clubsParam = new URL(request.url).searchParams.get("clubs");
+      if (clubsParam !== null) {
+        const ids = [...new Set(clubsParam.split(",").filter(Boolean))].slice(0, 2);
+        const allowed = new Set((hasClubs(scope.league) ? clubsOfLeague(scope.league) : allClubs).map((c) => c.id));
+        if (!ids.length || ids.some((id) => !allowed.has(id))) throw new Issue(400, "Those clubs are not in your league.");
+        let both = db.from("stadium_tifos").select("*").eq("league_id", scope.league).in("club_id", ids);
+        both = scope.room ? both.eq("room_id", scope.room) : both.is("room_id", null).eq("owner_user_id", scope.user);
+        const { data: rows, error: bothError } = await both;
+        if (bothError) throw new Issue(503, "Couldn't load the saved tifos. Try again.");
+        const mine: StadiumTifos = {}, away: StadiumTifos = {};
+        await Promise.all((rows as (Row & { club_id: string })[]).map(async (tifo) => { const art = await sign(db, tifo); (tifo.club_id === scope.club.id ? mine : away)[art.section] = art; }));
+        return json({ club: scope.club, mode: scope.room ? "room" : "solo", scopeKey: scope.key, tifos: mine, away });
+      }
       let query = db.from("stadium_tifos").select("*").eq("league_id", scope.league).eq("club_id", scope.club.id);
       query = scope.room ? query.eq("room_id", scope.room) : query.is("room_id", null).eq("owner_user_id", scope.user);
       const { data, error } = await query;
