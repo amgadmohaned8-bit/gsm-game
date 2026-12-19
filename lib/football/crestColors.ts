@@ -22,7 +22,10 @@ const CREST: Record<string, string> = {
   "al-masry": "#076700",
   "national-bank": "#fb9919",
   "wadi-degla": "#ffe100",
-  "sharqia-enppi": "#ff0000",
+  // Sharqia Enppi: the crest is silver and its only saturated pixel is the red flame,
+  // so the sample painted the club bright red on a cup card and it read as Zamalek.
+  // The merged club's colour is petroleum blue, so the block is that instead.
+  "sharqia-enppi": "#0e7b8c",
   smouha: "#f7ea2f",
   "abu-qir-fertilizers": "#fff000",
   "el-gouna": "#ffd200",
