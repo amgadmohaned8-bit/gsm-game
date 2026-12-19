@@ -583,12 +583,12 @@ html .gsm-teal .dx-trow { min-height: 48px; height: auto !important; }
 
 /* 5.3 the captain / penalty popup never sits on the pitch */
 html .gsm-teal .lu-picks {
-  /* under the pitch, not on it: the bar starts where its column ends rather than hanging
-     up from the bottom edge, which on a wide screen is the middle of the pitch */
+  /* the page on a wide screen is a scaled stage whose pitch fills it, so there is no band under
+     the pitch to sit in: the bar keeps the bottom edge, centred, where it covers grass and no card */
   position: absolute !important;
-  top: 100% !important;
+  top: auto !important;
   right: auto !important;
-  bottom: auto !important;
+  bottom: 8px !important;
   left: 50% !important;
   transform: translateX(-50%) !important;
   flex-direction: row !important;
