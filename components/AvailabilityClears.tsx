@@ -12,6 +12,7 @@
 import { useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { loadPlayerClears, setPlayerClears } from "@/lib/football/availabilityClears";
+import { getContractRow } from "@/lib/football/contractCache";
 
 export default function AvailabilityClears() {
   useEffect(() => {
@@ -22,11 +23,7 @@ export default function AvailabilityClears() {
         const user = data.user;
         if (!user) return;
 
-        const { data: contract } = await supabase
-          .from("manager_contracts")
-          .select("room_id")
-          .eq("user_id", user.id)
-          .maybeSingle();
+        const { data: contract } = await getContractRow(supabase, user.id);
 
         // the key the injury hash uses: the room in a shared league, the manager alone otherwise
         const room = (contract as { room_id?: string | null } | null)?.room_id;
