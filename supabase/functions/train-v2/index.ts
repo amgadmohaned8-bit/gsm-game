@@ -7,7 +7,7 @@
 // database's own rules (the eight-hour wait, one point at most) still apply.
 // Before deploying run:  node scripts/build-edge.mjs
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
-import { squadOf } from "../_shared/src/lib/football/squads.ts";
+import { loadTransferState } from "../_shared/src/lib/football/transfers.ts";
 import { sessionGain } from "../_shared/src/lib/football/development.ts";
 
 const cors = {
@@ -44,8 +44,10 @@ Deno.serve(async (req) => {
     const club = contract?.selected_club as string | undefined;
     if (!club) return reply(403, { error: "No club." });
 
-    // the player has to be one of the manager's own, and the gain is his age's gain, not the page's
-    const player = squadOf(club).find((p) => p.id === playerId);
+    // the player has to be one of the manager's own TODAY: the club's day-one squad is not enough,
+    // because a manager's team is his squad after every signing and sale (a bought player is not in it)
+    const state = await loadTransferState(asUser, user.id, club, season, matchday, leagueId || (contract?.selected_league as string) || "premier-league", true, false);
+    const player = (state.squads[club] ?? []).find((p) => p.id === playerId);
     if (!player) return reply(403, { error: "He is not your player." });
     const gain = sessionGain(player.age);
 

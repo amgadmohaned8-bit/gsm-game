@@ -7,7 +7,7 @@
 // own fee rule still applies.
 // Before deploying run:  node scripts/build-edge.mjs
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
-import { squadOf } from "../_shared/src/lib/football/squads.ts";
+import { loadTransferState } from "../_shared/src/lib/football/transfers.ts";
 import { askFor, replyTo } from "../_shared/src/lib/football/contracts.ts";
 import { startYear } from "../_shared/src/lib/football/development.ts";
 
@@ -38,13 +38,15 @@ Deno.serve(async (req) => {
 
     const { data: contract } = await asUser
       .from("manager_contracts")
-      .select("selected_club")
+      .select("selected_club, selected_league")
       .eq("user_id", user.id)
       .maybeSingle();
     const club = contract?.selected_club as string | undefined;
     if (!club) return reply(403, { error: "No club." });
 
-    const player = squadOf(club).find((p) => p.id === playerId);
+    // his team today, not the club's day-one squad: a bought player is not in that one
+    const state = await loadTransferState(asUser, user.id, club, season, null, (contract?.selected_league as string) || "premier-league", true, false);
+    const player = (state.squads[club] ?? []).find((p) => p.id === playerId);
     if (!player) return reply(403, { error: "He is not your player." });
 
     // the player's own terms: what he wants, whether this offer is enough, how long he will sign
