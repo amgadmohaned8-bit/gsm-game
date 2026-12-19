@@ -664,17 +664,24 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
   }
   {
     /* Flag masts around the ground, cloth in the club's colours waving off the top of each. */
-    const spots: [number, number][] = [
-      [-52, -47.6], [-30, -47.6], [-8, -47.6], [14, -47.6],
-      [-71, -22], [-71, 2], [-71, 26],
-      [-52, 47.6], [-30, 47.6], [-8, 47.6],
-    ];
+    /* No flags on the side stands: they all sit behind the goal, planted in the body of the
+       terrace among the crowd rather than on poles along the front edge. The pole starts on
+       the terrace floor at that row, so each flag rides at the height of the people around
+       it, and they are spread over the depth of the tier and across its width. */
+    const rakeAt = (r: number) => r <= 63.4 ? 1.6 + (r - 44.8) * .80 : 16.6 + (r - 64.2) * 1.26;
+    const spots: [number, number, number][] = [];
+    for (const r of [74, 78]) {
+      for (const z of [-30, -14, 2, 18, 32]) {
+        if ((r + z) % 3 === 0) continue;
+        spots.push([-(r + 20) + 2.2, z, rakeAt(r)]);
+      }
+    }
     const mast: number[] = [], mastIdx: number[] = [], flag: number[] = [], flagUv: number[] = [], flagIdx: number[] = [], flagPick: number[] = [], flagNrm: number[] = [];
-    const H = 18.5, w = 0.2;
+    const H = 6.4, w = 0.16;
     for (let i = 0; i < spots.length; i++) {
-      const [x, z] = spots[i];
+      const [x, z, y0] = spots[i];
       const a = mast.length / 3;
-      for (const [dx, dy, dz] of [[-w, 0, -w], [w, 0, -w], [w, 0, w], [-w, 0, w], [-w, H, -w], [w, H, -w], [w, H, w], [-w, H, w]]) mast.push(x + dx, dy, z + dz);
+      for (const [dx, dy, dz] of [[-w, 0, -w], [w, 0, -w], [w, 0, w], [-w, 0, w], [-w, H, -w], [w, H, -w], [w, H, w], [-w, H, w]]) mast.push(x + dx, y0 + dy, z + dz);
       mastIdx.push(a, a + 1, a + 2, a, a + 2, a + 3, a + 4, a + 6, a + 5, a + 4, a + 7, a + 6,
         a, a + 4, a + 5, a, a + 5, a + 1, a + 3, a + 2, a + 6, a + 3, a + 6, a + 7);
       /* the cloth faces the middle of the ground and runs along the touchline, so it shows its
@@ -682,7 +689,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
       const len = Math.max(0.001, Math.hypot(x, z));
       const rx = -x / len, rz = -z / len;      // toward the centre of the pitch
       const tx = -rz, tz = rx;                 // along the stand
-      const segs = 6, fw = 7.2, fh = 4.0, top = H - 0.2;
+      const segs = 6, fw = 4.6, fh = 2.6, top = y0 + H - 0.2;
       const base = flag.length / 3;
       for (let sx = 0; sx <= segs; sx++) for (const sy of [0, 1]) {
         const d = (sx / segs) * fw;
