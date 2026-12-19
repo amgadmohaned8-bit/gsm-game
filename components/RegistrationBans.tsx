@@ -16,6 +16,7 @@
 import { useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { loadClubBans, setClubBans } from "@/lib/football/registration";
+import { getContractRow } from "@/lib/football/contractCache";
 
 export default function RegistrationBans() {
   useEffect(() => {
@@ -26,11 +27,7 @@ export default function RegistrationBans() {
         const user = data.user;
         if (!user) return;
 
-        const { data: contract } = await supabase
-          .from("manager_contracts")
-          .select("room_id")
-          .eq("user_id", user.id)
-          .maybeSingle();
+        const { data: contract } = await getContractRow(supabase, user.id);
 
         const room = (contract as { room_id?: string | null } | null)?.room_id;
         if (!room) {
