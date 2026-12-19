@@ -846,6 +846,8 @@ html .gsm-teal .lu-picks {
     max-width: 96vw !important;
     flex-wrap: nowrap !important;
   }
+  /* the bar takes the hint's line, so the instruction is not left showing around it */
+  html .gsm-teal .lu:has(.lu-picks) .lu-hint { visibility: hidden !important; }
 }
 
 /* ============================================================
