@@ -278,6 +278,15 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     left_sideline: [-32, 15, 48, -32, -16, -62],
     right_sideline: [-32, 15, -48, -32, -16, 62],
   };
+  /* A capture holds the whole print. The display's side shot is framed for a tour of the bowl
+     and cuts a long side cloth at the edge, so a side stand is shot from further back on the
+     same axis, where the print and the tier it hangs on both fit. The goal end is already
+     whole in its own shot, so it keeps it. */
+  const captureShots: Record<StadiumSection, Shot> = {
+    goal_end: landscapeShots.goal_end,
+    left_sideline: [-32, 25, 52, -32, 9, -58],
+    right_sideline: [-32, 25, -52, -32, 9, 58],
+  };
   let artSections: StadiumSection[] = [];
   let touched = false, framed: boolean | null = null;
   /* On a phone the display opens on the stand that carries the club's cloth, so the artwork is
@@ -1004,6 +1013,43 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
         });
       }
       invalidate();
+    },
+    /* One frame at a fixed size, for the round's stand capture.
+       The feed shows every club's stand, so the picture has to be the same whichever device
+       made it: the size, the camera and the moment are fixed here instead of being taken from
+       the screen it happened to be rendered on, and a phone with a small backing store still
+       produces the 1440x960 file the room sees. */
+    async grab(section?: StadiumSection, width = 1440, height = 960): Promise<Blob | null> {
+      if (!alive || !modelReady || !host.clientWidth || !host.clientHeight) return null;
+      const canvas = renderer.domElement;
+      try {
+        // The stand the picture is of, framed the way a capture needs it rather than the way
+        // the display's own tour frames it.
+        if (section) { const shot = captureShots[section]; angle = Math.atan2(shot[2], shot[0]); altitude = shot[1]; radius = Math.hypot(shot[0], shot[2]); aim.set(shot[3], shot[4], shot[5]); move = null; }
+        renderer.setSize(width, height, false);
+        postRT.setSize(width, height);
+        halfA.setSize(Math.max(1, Math.round(width / 2)), Math.max(1, Math.round(height / 2)));
+        halfB.setSize(Math.max(1, Math.round(width / 2)), Math.max(1, Math.round(height / 2)));
+        camera.aspect = width / height;
+        camera.fov = 68;
+        camera.position.set(Math.cos(angle) * radius, altitude, Math.sin(angle) * radius);
+        camera.lookAt(aim);
+        camera.updateProjectionMatrix();
+        // A fixed moment of the pyro, so two captures of the same stand match.
+        timeUniform.value = 6.5;
+        renderFrame(6500);
+        return await new Promise<Blob | null>((resolve) => {
+          if (typeof canvas.toBlob !== "function") return resolve(null);
+          canvas.toBlob((blob) => resolve(blob), "image/webp", 0.82);
+        });
+      } catch {
+        return null;
+      } finally {
+        // Put the live size and camera back; the next draw does the rest.
+        renderer.setSize(1, 1, false);
+        framed = null;
+        invalidate();
+      }
     },
     cinematicFrame(ms:number | null) { cinemaMs=ms;timeUniform.value=(ms??0)/1000;invalidate(); },
     destroy() {
