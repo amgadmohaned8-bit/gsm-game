@@ -11,6 +11,7 @@ import type { StatMatch } from "@/lib/football/stats";
 import { settleOnServer } from "@/lib/football/serverPlay";
 import { withTimeout } from "@/lib/football/strength";
 import { loadPlayerClears, setPlayerClears } from "@/lib/football/availabilityClears";
+import { seasonMatchRows } from "@/lib/football/matchCache";
 
 export type TransferContext = {
   userId: string;
@@ -77,12 +78,9 @@ export function useTransfers() {
       const leagueId = contract.selected_league || "premier-league";
       const season = await withTimeout(activeSeason(supabase, user.id, leagueId), LOAD_TIMEOUT_MS);
 
-      const { data: matches } = await withTimeout(Promise.resolve(supabase
-        .from("league_matches")
-        .select("*")
-        .eq("user_id", user.id)
-        .eq("league_id", leagueId)
-        .eq("season", season)), LOAD_TIMEOUT_MS);
+      const { data: matches } = await withTimeout(
+        seasonMatchRows(supabase, user.id, leagueId, season),
+        LOAD_TIMEOUT_MS);
 
       const rows = matches ?? [];
       const matchday = currentMatchday(rows);
