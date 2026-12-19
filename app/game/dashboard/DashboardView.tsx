@@ -1,7 +1,6 @@
 "use client";
 
 import Icon from "@/components/Icon";
-import OrientationButton from "@/components/OrientationButton";
 import { fm } from "@/components/BankModals";
 
 /** one line of the league table */
@@ -120,7 +119,6 @@ export default function DashboardView(p: ZdViewProps) {
         <button type="button" className="zd-ico" onClick={p.onBack} aria-label="Back">
           <Icon name="chevron-left" size={22} />
         </button>
-        <OrientationButton compact />
         <span className="zd-crest">{p.clubLogo ? <img src={p.clubLogo} alt="" /> : null}</span>
         <div className="zd-id">
           <small>{p.leagueName}{p.season ? ` · ${p.season}` : ""}</small>
