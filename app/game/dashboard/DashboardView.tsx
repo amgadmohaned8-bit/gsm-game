@@ -161,7 +161,8 @@ export default function DashboardView(p: ZdViewProps) {
                 {m.countdown ? (
                   <span className="zd-cd">
                     <i aria-hidden="true" />
-                    KICK-OFF IN <b>{m.countdown}</b>
+                    {/* on a narrow phone the label is dropped and the time alone sits between the crests */}
+                    <span className="zd-cd-lbl">KICK-OFF IN</span> <b>{m.countdown}</b>
                   </span>
                 ) : null}
                 {m.day ? <small>{m.day}</small> : null}
