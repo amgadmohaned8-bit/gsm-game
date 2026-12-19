@@ -148,7 +148,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
   for (const rt of [postRT, halfA, halfB]) { rt.texture.minFilter = T.LinearFilter; rt.texture.magFilter = T.LinearFilter; }
   const UV_VERT = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
   const brightMat = new T.ShaderMaterial({
-    uniforms: { src: { value: null }, threshold: { value: 0.55 }, gain: { value: 1.6 } },
+    uniforms: { src: { value: null }, threshold: { value: 0.80 }, gain: { value: 1.15 } },
     vertexShader: UV_VERT,
     fragmentShader: `
       varying vec2 vUv; uniform sampler2D src; uniform float threshold; uniform float gain;
@@ -181,7 +181,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
       varying vec2 vUv; uniform sampler2D scene; uniform sampler2D blur; uniform float grain;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main(){
-        vec3 c = texture2D(scene, vUv).rgb + texture2D(blur, vUv).rgb * 0.90;
+        vec3 c = texture2D(scene, vUv).rgb + texture2D(blur, vUv).rgb * 0.34;
         vec2 d = vUv - 0.5;
         c *= 1.0 - dot(d, d) * 0.42;
         c += (hash(vUv * 1400.0 + grain) - 0.5) * 0.026;
@@ -199,12 +199,12 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     renderer.render(postScene, postCam);
     const tw = 1 / Math.max(1, halfA.width), th = 1 / Math.max(1, halfA.height);
     blurMat.uniforms.src.value = halfA.texture;
-    blurMat.uniforms.dir.value.set(tw * 1.6, 0);
+    blurMat.uniforms.dir.value.set(tw * 1.15, 0);
     postQuad.material = blurMat;
     renderer.setRenderTarget(halfB);
     renderer.render(postScene, postCam);
     blurMat.uniforms.src.value = halfB.texture;
-    blurMat.uniforms.dir.value.set(0, th * 1.6);
+    blurMat.uniforms.dir.value.set(0, th * 1.15);
     renderer.setRenderTarget(halfA);
     renderer.render(postScene, postCam);
     compositeMat.uniforms.scene.value = postRT.texture;
@@ -370,8 +370,8 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     if (renderer.domElement.width!==bw || renderer.domElement.height!==bh) {
       renderer.setSize(bw,bh,false);
       postRT.setSize(bw,bh);
-      halfA.setSize(Math.max(1,Math.round(bw/4)),Math.max(1,Math.round(bh/4)));
-      halfB.setSize(Math.max(1,Math.round(bw/4)),Math.max(1,Math.round(bh/4)));
+      halfA.setSize(Math.max(1,Math.round(bw/2)),Math.max(1,Math.round(bh/2)));
+      halfB.setSize(Math.max(1,Math.round(bw/2)),Math.max(1,Math.round(bh/2)));
     }
     if (move) {
       const x=Math.min(1,(now-move.start)/510),v=1-(1-x)**3;
