@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { activeSeason } from "@/lib/football/season";
-import { loadFeed, type Feed, type Post, type Slide, type Story } from "@/lib/football/social";
+import { loadFeed, type Feed, type Post, type RoundTifos, type Slide, type Story } from "@/lib/football/social";
+import type { StadiumSection, StadiumTifos } from "@/lib/stadiumTifo";
 import type { Tone } from "@/lib/football/press";
 import {
   activityFor, addComment, ago, deleteComment, deletePost, emptySocial, loadSocial, setLike, MAX_COMMENT,
@@ -20,7 +21,80 @@ import GsmMark from "@/components/GsmMark";
 import "./social.css";
 import "@/app/game/scale.css";
 
+/** what /api/stadium/round answers: the round, the club captures that exist, and the stands
+    still to be rendered - the shape the page needs, without importing the server module */
+type RoundManifest = {
+  matchday: number;
+  season: string;
+  complete: boolean;
+  clubs: {
+    id: string;
+    name: string;
+    logo: string;
+    colors: [string, string];
+    hasTifo: boolean;
+    capture: { section: StadiumSection; url: string } | null;
+    need: { section: StadiumSection; tifo: { version: string; imageUrl: string | null; style: "cloth" | "cutout" } | null } | null;
+  }[];
+};
+
+/**
+ * Renders the stands this round is still missing and sends them to the server.
+ *
+ * One stadium mount, one frame per club, then the scene is thrown away. It runs behind a feed
+ * that is already on screen, so a slow phone pays nothing visible for it, and every other
+ * manager in the room gets the stored picture instead of rendering anything.
+ */
+async function captureStands(manifest: RoundManifest): Promise<boolean> {
+  const missing = manifest.clubs.filter((club) => club.need);
+  if (!missing.length) return false;
+  const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+  if (nav.connection?.saveData || (nav.deviceMemory ?? 8) <= 2) return false;
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) return false;
+  const host = document.createElement("div");
+  host.setAttribute("aria-hidden", "true");
+  host.style.cssText = "position:fixed;left:-10000px;top:0;width:480px;height:320px;pointer-events:none;visibility:hidden";
+  document.body.appendChild(host);
+  let stored = false;
+  try {
+    const { mountStadiumDisplay } = await import("@/components/stadium/stadiumDisplayScene");
+    const view = await new Promise<ReturnType<typeof mountStadiumDisplay> | null>((resolve) => {
+      const timer = window.setTimeout(() => resolve(null), 20000);
+      const scene = mountStadiumDisplay(host, {
+        ready: () => { window.clearTimeout(timer); resolve(scene); },
+        unavailable: () => { window.clearTimeout(timer); resolve(null); },
+        artError: () => undefined,
+      });
+    });
+    if (!view) return false;
+    for (const club of missing) {
+      const need = club.need!;
+      const tifos: StadiumTifos = need.tifo
+        ? { [need.section]: { section: need.section, version: need.tifo.version, imageUrl: need.tifo.imageUrl, updatedAt: new Date().toISOString(), style: need.tifo.style } }
+        : {};
+      view.update({ colors: club.colors, tifos, focus: need.section });
+      // the camera settles and the print decodes before the frame is taken
+      await new Promise((settle) => window.setTimeout(settle, 1400));
+      const blob = await view.grab(need.section);
+      if (!blob) continue;
+      const sent = await fetch(`/api/stadium/round?matchday=${manifest.matchday}&club=${club.id}&section=${need.section}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/octet-stream" },
+        body: blob,
+      });
+      if (sent.ok) stored = true;
+    }
+    view.destroy();
+  } catch { /* the feed reads fine without the picture; the next open tries again */ }
+  finally { host.remove(); }
+  return stored;
+}
+
 const toneName: Record<Tone, string> = { confident: "Confident", humble: "Humble", fiery: "Fiery", calm: "Calm", silent: "No comment" };
+/** which stand a capture was taken from, in the words the feed uses for it */
+const STAND_NAME: Record<string, string> = { goal_end: "ورا المرمى", left_sideline: "المدرج الشمال", right_sideline: "المدرج اليمين" };
 const nameOf = (id: string) => clubs.find((c) => c.id === id)?.name ?? id;
 const logoOf = (id: string) => clubs.find((c) => c.id === id)?.logo ?? "";
 const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}K` : String(n));
@@ -56,6 +130,18 @@ function SlideView({ s }: { s: Slide }) {
     return (
       <div className="sc-slide sc-tifo">
         <img src={s.image} alt={s.label} loading="lazy" />
+        {s.club && (
+          <>
+            <span className="sc-tifo-shade" aria-hidden="true" />
+            <span className="sc-tifo-who">
+              <img src={s.club.logo} alt="" />
+              <span>
+                <b>{s.club.name}</b>
+                <small className={s.hasTifo ? "" : "is-none"}>{s.hasTifo ? STAND_NAME[s.stand ?? ""] ?? "" : "مدرج من غير تيفو"}</small>
+              </span>
+            </span>
+          </>
+        )}
       </div>
     );
   }
@@ -337,6 +423,8 @@ export default function SocialPage() {
   const [bell, setBell] = useState(false);
   const [lastLook, setLastLook] = useState(0);
   const [toast, setToast] = useState("");
+  /* the round's missing pictures are rendered once per visit, not once per refresh */
+  const captured = useRef(false);
 
   const refresh = useCallback(async () => {
     const { data } = await supabase.auth.getUser();
@@ -375,24 +463,33 @@ export default function SocialPage() {
         if (!c?.selected_club) return router.replace("/game/dashboard");
         const league = c.selected_league || "premier-league";
         const season = await activeSeason(supabase, data.user.id, league);
-        /* the tifos the stadium display serves for his own club, so the terraces recap is
-           the real stand and not a stock picture */
-        let tifos: { section: string; url: string }[] = [];
+        /* the round's stand captures, one per club in the room, so the terraces recap is the
+           stadium itself and not an uploaded picture pasted into a card */
+        let roundTifos: RoundTifos | undefined;
+        let pending: RoundManifest | null = null;
         try {
           const { data: sess } = await supabase.auth.getSession();
           const token = sess.session?.access_token;
           if (token) {
-            const r = await fetch("/api/stadium/tifo", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+            const r = await fetch("/api/stadium/round", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
             if (r.ok) {
-              const m = (await r.json()) as { tifos?: Record<string, { section?: string; imageUrl?: string | null }> };
-              tifos = Object.values(m.tifos ?? {})
-                .filter((t) => t?.imageUrl)
-                .map((t) => ({ section: t.section ?? "", url: t.imageUrl as string }));
+              const m = (await r.json()) as RoundManifest;
+              const done = m.clubs.filter((entry) => entry.capture?.url);
+              if (done.length) {
+                roundTifos = {
+                  matchday: m.matchday,
+                  clubs: done.map((entry) => ({
+                    id: entry.id, name: entry.name, logo: entry.logo,
+                    section: entry.capture!.section, url: entry.capture!.url, hasTifo: entry.hasTifo,
+                  })),
+                };
+              }
+              if (m.clubs.some((entry) => entry.need)) pending = m;
             }
           }
-        } catch { /* no tifos yet is not an error */ }
+        } catch { /* a round with no pictures yet is not an error */ }
         const [f, sc, rc] = await Promise.all([
-          loadFeed(supabase, data.user.id, { club: c.selected_club, league, season, name: c.manager_name ?? "Manager", roomId: c.room_id ?? null, tifos }),
+          loadFeed(supabase, data.user.id, { club: c.selected_club, league, season, name: c.manager_name ?? "Manager", roomId: c.room_id ?? null, roundTifos }),
           loadSocial(supabase, data.user.id),
           loadReactions(supabase, data.user.id),
         ]);
@@ -400,6 +497,16 @@ export default function SocialPage() {
         setFeed(f);
         setSoc(sc);
         setReact(rc);
+        /* The round's pictures are made once, by the first manager who opens the feed after
+           the round: the stands that are still missing are rendered here, offscreen, and
+           stored, so everyone else gets the same file without rendering anything. */
+        if (pending && !captured.current) {
+          captured.current = true;
+          const work = pending;
+          window.setTimeout(() => {
+            void captureStands(work).then((stored) => { if (stored && !off) void refresh(); });
+          }, 1800);
+        }
       } catch {
         if (!off) setError("Could not load the feed. Check your connection and try again.");
       }
