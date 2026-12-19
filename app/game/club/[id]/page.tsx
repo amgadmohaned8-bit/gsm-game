@@ -84,7 +84,6 @@ export default function ClubPage() {
   const mine = ctx.state.squads[ctx.clubId] ?? [];
   const blocked = canBuy({ ban: signingBan(ctx.state.bank) ?? clubRegistrationBan(ctx.clubId, ctx.season, ctx.matchday), balance: ctx.spendM, fee: 0, squadSize: mine.length, windowOpen: window.open });
   const sorted = squad.slice().sort((a, b) => b.rating - a.rating);
-  const stars = sorted.slice(0, 3);
 
   /** put one of my players on the market, as the Transfers page does */
   async function listForSale(player: Player, asking: number) {
@@ -140,20 +139,6 @@ export default function ClubPage() {
           </p>
         )}
 
-        {false && (
-          <section className="tr-stars" aria-label="Best players">
-            {stars.map((p, i) => (
-              <button key={p.id} type="button" className="tr-star gx-cut" style={{ animationDelay: `${i * 90}ms` }} onClick={() => setBid(p)}>
-                <em className="tr-shine" aria-hidden="true" />
-                <b>{p.rating}</b>
-                <strong><Flag code={p.nationality} />{p.name}</strong>
-                <small>{p.position} · {p.age}</small>
-                <span>Value about {money(marketValue(p))}</span>
-                <i aria-hidden="true">Make an offer</i>
-              </button>
-            ))}
-          </section>
-        )}
 
         <SquadTable
           squad={sorted}

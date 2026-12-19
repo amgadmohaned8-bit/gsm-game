@@ -52,16 +52,8 @@ export default function PlayerStatsPanel({
   const club = allClubs.find((c) => c.id === player.club);
   const keeper = player.position === "GK";
   const hasPlayed = stats.played > 0;
-  /** the matches this season the game cannot speak for, said plainly, or "" when it can speak for all of them */
-  const words = (n: number) => (n === 1 ? "one" : String(n));
-  const gap =
-    stats.unrecorded && stats.rebuilt
-      ? `The game has no lineup saved for ${words(stats.unrecorded)} of this club's matches and rebuilt ${words(stats.rebuilt)} more from the fixture with its own eleven`
-      : stats.unrecorded
-      ? `The game has no lineup saved for ${words(stats.unrecorded)} of this club's matches`
-      : stats.rebuilt
-      ? `The game rebuilt ${words(stats.rebuilt)} of this club's matches from the fixture with its own eleven`
-      : "";
+  /** some of this club's matches cannot speak for a player: no lineup saved, or one rebuilt with the game's own eleven */
+  const gap = stats.unrecorded > 0 || stats.rebuilt > 0;
 
   /** the three that lead. For a keeper goals and assists are the same zero on every keeper, so his
    *  clean sheets and the goals he has conceded lead instead and his goals drop into the list below. */
@@ -131,10 +123,7 @@ export default function PlayerStatsPanel({
         </dl>
 
         {!hasPlayed && gap && (
-          <p className="ps-note is-warn">
-            {gap}, so a team picked by hand is not in his record for {stats.unrecorded + stats.rebuilt === 1 ? "it" : "those"}. He may have played
-            there: what the game can count for him starts with the matches it saved a lineup for.
-          </p>
+          <p className="ps-note is-warn">Some of this club&apos;s matches have no saved lineup, so they are not counted for him.</p>
         )}
         {!hasPlayed && !gap && <p className="ps-note is-warn">He has not been on the pitch this season yet, so there is nothing to judge him on.</p>}
         {hasPlayed && stats.replayed > 0 && (
@@ -150,8 +139,12 @@ export default function PlayerStatsPanel({
           </button>
         )}
 
+        {hasPlayed && stats.rating === null && (
+          <p className="ps-note">Only the eleven that start are given a match rating, so he has none yet.</p>
+        )}
+
         <p className="ps-foot">
-          Minutes played, shots, passes, tackles and a keeper&apos;s saves are not recorded by the game yet, so they are not shown.
+          Minutes played, shots, passes and tackles are not recorded by the game yet. A keeper&apos;s saves are recorded for the team, not for him.
         </p>
       </div>
     </div>
