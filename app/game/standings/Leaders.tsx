@@ -9,6 +9,7 @@ import { applyDeals, type Deal } from "@/lib/football/transfers";
 import { marketValue } from "@/lib/football/squads";
 import { supabase } from "@/lib/supabase";
 import { publishSquadValue } from "@/lib/football/squadValues";
+import { refreshRoomValues } from "@/lib/football/roomValuesClient";
 
 export type LeaderTab = "scorers" | "assists" | "teams" | "best" | "value";
 
@@ -78,9 +79,20 @@ export default function Leaders({
     let off = false;
     (async () => {
       try {
-        await publishSquadValue(supabase, (await supabase.auth.getUser()).data.user?.id ?? "", myClub, mySquad);
-        const { data } = await supabase.from("room_squad_values").select("club_id, players, value").eq("room_id", roomId);
-        if (!off) setPublished(Object.fromEntries((data ?? []).map((r: { club_id: string; players: number; value: number }) => [r.club_id, { value: Number(r.value), players: r.players }])));
+        // the server republishes every club in the room, so a club whose manager has not opened
+        // the table today is not shown at an old number; only his own club is published here if
+        // that call cannot run
+        const fresh = await refreshRoomValues(supabase);
+        if (!fresh) await publishSquadValue(supabase, (await supabase.auth.getUser()).data.user?.id ?? "", myClub, mySquad);
+        const [{ data }, { data: members }] = await Promise.all([
+          supabase.from("room_squad_values").select("club_id, players, value").eq("room_id", roomId),
+          supabase.from("room_members").select("club_id").eq("room_id", roomId),
+        ]);
+        // a club nobody in this room manages is worth its starting squad: its old row is a number
+        // from a manager who has left, and it would be a different number for whoever read it
+        const inRoom = new Set(((members ?? []) as { club_id: string }[]).map((m) => m.club_id));
+        const rows = ((data ?? []) as { club_id: string; players: number; value: number }[]).filter((r) => inRoom.has(r.club_id));
+        if (!off) setPublished(Object.fromEntries(rows.map((r) => [r.club_id, { value: Number(r.value), players: r.players }])));
       } catch { /* the base squads are the fallback */ }
     })();
     return () => { off = true; };

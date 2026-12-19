@@ -14,7 +14,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { allClubs, clubsOfLeague, leagueOfClub } from "@/lib/football/leagueClubs";
 import { africanClubs } from "@/lib/football/africa";
 import { getTier } from "@/lib/football/finance";
-import { publishSquadValue } from "@/lib/football/squadValues";
+import { refreshRoomValues } from "@/lib/football/roomValuesClient";
 import { marketValue, squads as baseSquads, type Player, type Position } from "@/lib/football/squads";
 import { marketPlayers, originOf } from "@/lib/football/market";
 import { contractOf, seasonsLeft, type Renewal } from "@/lib/football/contracts";
@@ -646,10 +646,13 @@ export async function loadTransferState(
       listings = mineOnly(l2 as Listing[] | null);
       squads = view(deals);
     }
-    void publishSquadValue(client, userId, myClub, squads[myClub] ?? []);
+    // the whole room is republished from the server's own rows, not from this page's copy of the
+    // squad: the page holds every club's deals and the league's training log, and a number taken
+    // from that copy was the manager's squad on one screen and something else in the table
+    void refreshRoomValues(client);
     return { deals, listings, squads, training, leagueTraining, renewals, offers: resolveListings(userId, listings, squads, myClub, matchday ?? 99).offers, aiDeals: others, net: transfersNet(deals, myClub) + friendlyMoney + awardMoney - renewalFees + bank.cash, matchday, bank };
   }
 
-  void publishSquadValue(client, userId, myClub, squads[myClub] ?? []);
+  void refreshRoomValues(client);
   return { deals, listings, squads, training, leagueTraining, renewals, offers: [], aiDeals: others, net: transfersNet(deals, myClub) + friendlyMoney + awardMoney - renewalFees + bank.cash, matchday, bank };
 }

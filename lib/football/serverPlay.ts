@@ -6,6 +6,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { scoreKey } from "@/lib/football/strength";
+import { refreshRoomValues } from "@/lib/football/roomValuesClient";
 import type { MatchEvent, SimulationResult } from "@/lib/football/matchSim";
 import type { Revised } from "@/lib/football/halftime";
 
@@ -22,6 +23,9 @@ export async function playOnServer(client: SupabaseClient, season: string, match
     throw new Error(message);
   }
   const rows = (data?.scores ?? []) as { home: string; away: string; hs: number; as: number; events?: MatchEvent[] | null }[];
+  // the round is settled on the server: the room's squad values are republished now, not when
+  // each manager next opens the table
+  void refreshRoomValues(client);
   return { scores: new Map(rows.map((r) => [scoreKey(r.home, r.away), { home: r.hs, away: r.as, ...(Array.isArray(r.events) && r.events.length ? { events: r.events } : {}) }])), playedAt: String(data?.playedAt ?? new Date().toISOString()) };
 }
 
