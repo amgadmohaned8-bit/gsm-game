@@ -6,7 +6,7 @@ import { SECTIONS, type StadiumSection, type StadiumTifos } from "@/lib/stadiumT
 import { stadiumShot } from "@/lib/stadiumDirector";
 import { tifoClothGeometry, tifoCutoutGeometry } from "@/lib/stadiumTifoGeometry";
 
-const SOURCE = "/stadium-display/crowd-v1.webp";
+const SOURCE = "/stadium-display/crowd-v2.webp";
 type View = { colors: [string, string]; tifos: StadiumTifos; focus: StadiumSection | null; awayColors?: [string,string]; awayTifos?: StadiumTifos };
 type ClothKey = `${"mine"|"away"}:${StadiumSection}`;
 const vertexShader = `
@@ -20,6 +20,7 @@ const fragmentShader = `
   uniform sampler2D surface; uniform sampler2D crowdTile; uniform int kind;
   uniform vec3 tone; uniform vec3 clubA; uniform vec3 clubB; uniform vec3 awayA; uniform vec3 awayB; uniform float seconds;
   uniform bool mapped; uniform bool crowdReady;
+  uniform vec3 hot[8];
   void main(){
     vec3 n=normalize(normalWorld);
     float shade=.58+.27*max(0.,dot(n,normalize(vec3(-.18,.8,.45))))+.15*max(0.,dot(n,normalize(vec3(.44,.7,-.40))));
@@ -32,12 +33,23 @@ const fragmentShader = `
         bool end=abs(pos.x)>abs(pos.z)*1.23;
         float x=end?pos.z:pos.x+39.;
         vec2 tile=vec2(x/31.0+(upper?.34:0.)+.075*sin(rad*.47), (rad-(upper?64.:44.5))/13.4 + .085*sin(x*.23));
-        vec3 detail=texture2D(crowdTile,tile).rgb;
+        /* Two scales of the same tile: the second, much larger and offset, breaks the
+           repeat that made the stands read as one repeating pattern of blocks. */
+        vec3 fine=texture2D(crowdTile,tile).rgb;
+        vec3 broad=texture2D(crowdTile,tile*0.31+vec2(.217,.413)).rgb;
+        vec3 detail=clamp(mix(fine,vec3(broad.r*.92,broad.g*.96,broad.b),.34),0.,1.);
+        /* Far away a crowd is a colour, not dots: fade the individual figures out with
+           distance so the stands read as a packed terrace instead of noise. */
+        float far=smoothstep(34.,150.,length(cameraPosition-pos));
         vec3 a=pos.x<0.?clubA:awayA; vec3 b=pos.x<0.?clubB:awayB;
         vec3 shirt=mix(a,b,smoothstep(.20,.72,detail.b));
         vec3 skin=vec3(.93,.65,.46)*(detail.g*.74);
-        float variation=.87+.13*sin(x*.47+pos.y*.4)+.10*sin(x*.17+pos.y*.76);
-        col=(vec3(.060,.084,.105)+shirt*detail.r*.94+skin+vec3(.79,.80,.84)*detail.b*.43)*variation;
+        float variation=.90+.07*sin(x*.47+pos.y*.4)+.05*sin(x*.17+pos.y*.76);
+        vec3 crowd=(vec3(.060,.084,.105)+shirt*detail.r*.94+skin+vec3(.79,.80,.84)*detail.b*.43)*variation;
+        /* Far away the individuals stop being readable: the stand becomes one dark mass of
+           club colour with the crowd's warmth in it, which is how a packed terrace looks. */
+        vec3 mass=mix(vec3(.055,.068,.082),mix(a,b,.5)*.34,.62);
+        col=mix(crowd,mass,far*.86);
         shade=.95;
       }
     }else if(kind==3){
@@ -52,7 +64,12 @@ const fragmentShader = `
     }else if(kind==6){
       vec4 print=texture2D(surface,texCoord);
       if(print.a<.4) discard;
-      col=pow(max(vec3(0.),print.rgb),vec3(.48))*(1.14+.14*max(0.,dot(n,normalize(vec3(.35,.8,.45)))));
+      col=pow(max(vec3(0.),print.rgb),vec3(.42))*(1.42+.20*max(0.,dot(n,normalize(vec3(.35,.8,.45)))));
+      shade=1.;
+    }else if(kind==7){
+      vec4 print=texture2D(surface,texCoord);
+      if(print.a<.5) discard;
+      col=vec3(.045,.055,.07);
       shade=1.;
     }else if(kind==4){
       vec2 p=abs(pos.xz);float l=10.;
@@ -65,7 +82,47 @@ const fragmentShader = `
     }
     col*=shade;
     if(kind!=3) col+=vec3(.040,.065,.09)*exp(-pow(length((pos-vec3(0.,27.,-37.))*vec3(.010,.024,.014)),2.));
+    /* Firelight on everything the flares can see: the concrete, the ad boards, the cloth. */
+    float fire=0.0;
+    for(int i=0;i<8;i++){ vec3 d=(pos-hot[i])*vec3(1.0,0.85,1.0); fire+=exp(-dot(d,d)/240.0); }
+    col+=vec3(1.0,0.13,0.05)*min(fire,2.0)*0.50*(kind==3?0.18:1.0);
     gl_FragColor=vec4(col,1.);
+  }
+`;
+
+/* The crowd is geometry now: one small card per seat, turned to face the pitch and tinted
+   from the club colours, so the stands read as people instead of a repeating texture. */
+const crowdCardVertex = `
+  attribute float side; attribute float mixAB; attribute float neutral; attribute float shade;
+  uniform vec3 clubA; uniform vec3 clubB; uniform vec3 awayA; uniform vec3 awayB;
+  varying vec3 vTint; varying vec2 vUv; varying float vDepth; varying vec3 vW;
+  void main(){
+    vW = position;
+    vec3 a = side < 0.5 ? clubA : awayA;
+    vec3 b = side < 0.5 ? clubB : awayB;
+    vTint = mix(mix(a, b, mixAB), vec3(.14, .15, .17), neutral) * shade;
+    vUv = uv;
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vDepth = -mv.z;
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+const crowdCardFragment = `
+  uniform sampler2D person; uniform vec4 pyro; uniform vec3 hot[8];
+  varying vec3 vTint; varying vec2 vUv; varying float vDepth; varying vec3 vW;
+  void main(){
+    vec4 t = texture2D(person, vUv);
+    if (t.a < 0.35) discard;
+    float fog = smoothstep(180.0, 320.0, vDepth);
+    vec3 col = mix(vTint * t.rgb, vec3(.045, .06, .075), fog);
+    float pd = length((vW - pyro.xyz) * vec3(1.0, 1.35, 1.0));
+    col += vec3(1.0, 0.16, 0.06) * pyro.w * exp(-pd * pd / 620.0) * 0.45;
+    /* Pools of light where the flares actually are: near ones blow out to red-white, the
+       crowd between them stays dark, which is what a real flare stand looks like. */
+    float fire = 0.0;
+    for (int i = 0; i < 8; i++) { vec3 d = (vW - hot[i]) * vec3(1.0, 0.70, 1.0); fire += exp(-dot(d, d) / 110.0); }
+    col += vec3(1.0, 0.15, 0.06) * min(fire, 2.4) * 0.75;
+    gl_FragColor = vec4(col, 1.0);
   }
 `;
 function uiColor(hex: string) {
@@ -78,6 +135,86 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
   renderer.setClearColor(0x0b1825, 1);
   renderer.domElement.setAttribute("aria-hidden", "true");
   host.appendChild(renderer.domElement);
+  /* A light post pass: the bright parts of the frame bleed, the edges fall away and a little
+     grain sits over it. Without this the pyro looks like flat colour rather than light. */
+  const postScene = new T.Scene();
+  const postCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const postQuad: T.Mesh<T.BufferGeometry, T.Material> = new T.Mesh(new T.PlaneGeometry(2, 2), new T.MeshBasicMaterial());
+  postQuad.frustumCulled = false;
+  postScene.add(postQuad);
+  const postRT = new T.WebGLRenderTarget(1, 1, { depthBuffer: true, stencilBuffer: false });
+  const halfA = new T.WebGLRenderTarget(1, 1, { depthBuffer: false, stencilBuffer: false });
+  const halfB = new T.WebGLRenderTarget(1, 1, { depthBuffer: false, stencilBuffer: false });
+  for (const rt of [postRT, halfA, halfB]) { rt.texture.minFilter = T.LinearFilter; rt.texture.magFilter = T.LinearFilter; }
+  const UV_VERT = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+  const brightMat = new T.ShaderMaterial({
+    uniforms: { src: { value: null }, threshold: { value: 0.80 }, gain: { value: 1.15 } },
+    vertexShader: UV_VERT,
+    fragmentShader: `
+      varying vec2 vUv; uniform sampler2D src; uniform float threshold; uniform float gain;
+      void main(){
+        vec3 c = texture2D(src, vUv).rgb;
+        float l = max(max(c.r, c.g), c.b);
+        float k = max(0.0, l - threshold);
+        gl_FragColor = vec4(c * (k * gain / max(l, 0.0001)), 1.0);
+      }`,
+    depthTest: false, depthWrite: false,
+  });
+  const blurMat = new T.ShaderMaterial({
+    uniforms: { src: { value: null }, dir: { value: new T.Vector2(1, 0) } },
+    vertexShader: UV_VERT,
+    fragmentShader: `
+      varying vec2 vUv; uniform sampler2D src; uniform vec2 dir;
+      void main(){
+        vec2 o = dir;
+        vec3 s = texture2D(src, vUv).rgb * 0.2270;
+        s += (texture2D(src, vUv + o * 1.3846).rgb + texture2D(src, vUv - o * 1.3846).rgb) * 0.3162;
+        s += (texture2D(src, vUv + o * 3.2308).rgb + texture2D(src, vUv - o * 3.2308).rgb) * 0.0702;
+        gl_FragColor = vec4(s, 1.0);
+      }`,
+    depthTest: false, depthWrite: false,
+  });
+  const compositeMat = new T.ShaderMaterial({
+    uniforms: { scene: { value: null }, blur: { value: null }, grain: { value: 0 } },
+    vertexShader: UV_VERT,
+    fragmentShader: `
+      varying vec2 vUv; uniform sampler2D scene; uniform sampler2D blur; uniform float grain;
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      void main(){
+        vec3 c = texture2D(scene, vUv).rgb + texture2D(blur, vUv).rgb * 0.34;
+        vec2 d = vUv - 0.5;
+        c *= 1.0 - dot(d, d) * 0.42;
+        c += (hash(vUv * 1400.0 + grain) - 0.5) * 0.026;
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+    depthTest: false, depthWrite: false,
+  });
+  function renderFrame(now: number) {
+    renderer.setRenderTarget(postRT);
+    renderer.clear();
+    renderer.render(scene, camera);
+    brightMat.uniforms.src.value = postRT.texture;
+    postQuad.material = brightMat;
+    renderer.setRenderTarget(halfA);
+    renderer.render(postScene, postCam);
+    const tw = 1 / Math.max(1, halfA.width), th = 1 / Math.max(1, halfA.height);
+    blurMat.uniforms.src.value = halfA.texture;
+    blurMat.uniforms.dir.value.set(tw * 1.15, 0);
+    postQuad.material = blurMat;
+    renderer.setRenderTarget(halfB);
+    renderer.render(postScene, postCam);
+    blurMat.uniforms.src.value = halfB.texture;
+    blurMat.uniforms.dir.value.set(0, th * 1.15);
+    renderer.setRenderTarget(halfA);
+    renderer.render(postScene, postCam);
+    compositeMat.uniforms.scene.value = postRT.texture;
+    compositeMat.uniforms.blur.value = halfA.texture;
+    compositeMat.uniforms.grain.value = (now * 0.001) % 97;
+    postQuad.material = compositeMat;
+    renderer.setRenderTarget(null);
+    renderer.render(postScene, postCam);
+  }
+
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(63, 1, .45, 600);
   const textures = new T.TextureLoader();
@@ -94,7 +231,14 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
   const shirt = { value: uiColor("#178958") }, trim = { value: uiColor("#ffffff") };
   const visitor={value:uiColor("#6182b5")}, visitorTrim={value:uiColor("#c4d4f0")};
   const timeUniform={value:0};
+  const pyroGlow={value:new T.Vector4(-28,6,-34,0)};
+  /* A handful of flare positions spread along the band: the fire lights the crowd and the
+     concrete in local pools instead of one glow at the middle of the stand. */
+  const hotSpots={value:Array.from({length:8},()=>new T.Vector3(0,-999,0))};
+  /* zmin, zmax, ymax, active: the band the goal-end cloth hangs in, kept clear of smoke */
+  const pyroClear={value:new T.Vector4(-38,38,30,0)};
   let cinemaMs:number|null=null;
+  let pyroLive=false; let tick:ReturnType<typeof setTimeout>|null=null;
   let alive=true, modelReady=false, first=true, request=0;
   let angle=Math.atan2(25,47), altitude=31, radius=Math.hypot(47,25);
   let aim = new T.Vector3(-24,5,-4);
@@ -114,9 +258,9 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
      the club's stand from the pitch and tilts down, so the stand and its whole cloth sit across
      the top of the frame and the pitch fills the rest. */
   const portraitShots: Record<StadiumSection, Shot> = {
-    goal_end: [54, 14, 0, -58, -22, 0],
-    left_sideline: [-32, 14, 48, -32, -22, -62],
-    right_sideline: [-32, 14, -48, -32, -22, 62],
+    goal_end: [68, 17, 0, -58, -14, 0],
+    left_sideline: [-32, 15, 48, -32, -16, -62],
+    right_sideline: [-32, 15, -48, -32, -16, 62],
   };
   let artSections: StadiumSection[] = [];
   let touched = false, framed: boolean | null = null;
@@ -223,7 +367,12 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     const budget = mobile ? 2_200_000 : 4_600_000;
     const scale = Math.max(1, Math.min(want, Math.sqrt(budget / (w * h)), mobile ? 2.2 : 3));
     const bw=Math.max(1,Math.round(w*scale)),bh=Math.max(1,Math.round(h*scale));
-    if (renderer.domElement.width!==bw || renderer.domElement.height!==bh) renderer.setSize(bw,bh,false);
+    if (renderer.domElement.width!==bw || renderer.domElement.height!==bh) {
+      renderer.setSize(bw,bh,false);
+      postRT.setSize(bw,bh);
+      halfA.setSize(Math.max(1,Math.round(bw/2)),Math.max(1,Math.round(bh/2)));
+      halfB.setSize(Math.max(1,Math.round(bw/2)),Math.max(1,Math.round(bh/2)));
+    }
     if (move) {
       const x=Math.min(1,(now-move.start)/510),v=1-(1-x)**3;
       [angle,altitude,radius]=move.from.map((p,i)=>T.MathUtils.lerp(p,move!.to[i],v));
@@ -232,18 +381,24 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
       else invalidate();
     }
     camera.aspect=w/h;
-    camera.fov=w<h ? 74 : 68;
+    camera.fov=w<h ? 80 : 68;
     camera.position.set(Math.cos(angle)*radius,altitude,Math.sin(angle)*radius);
     camera.lookAt(aim);
     if(cinemaMs!==null){const shot=stadiumShot(cinemaMs,w<h);camera.position.set(...shot.eye);camera.lookAt(...shot.look);camera.fov=shot.fov;}
     camera.updateProjectionMatrix();
-    try { renderer.render(scene,camera); } catch { callbacks.unavailable();return; }
+    try { renderFrame(now); } catch { callbacks.unavailable();return; }
     if (first) { first=false; host.dataset.stadiumRendered="true"; callbacks.ready(); }
+    /* Pyro and flags move, so the display keeps a slow loop of its own. 20fps is enough for
+       sparks and costs a fraction of a full-rate loop. */
+    if (pyroLive && cinemaMs === null && !document.hidden && tick === null) {
+      timeUniform.value = now / 1000;
+      tick = setTimeout(() => { tick = null; invalidate(); }, 50);
+    }
   }
   function makeMaterial(kind: number, rgb: [number, number, number], map: T.Texture | null) {
     const mat=new T.ShaderMaterial({ vertexShader, fragmentShader, side:T.DoubleSide, uniforms:{
       tone:{value:new T.Vector3(...rgb)}, kind:{value:kind}, surface:{value:map}, mapped:{value:!!map},
-      clubA:shirt,clubB:trim,awayA:visitor,awayB:visitorTrim,crowdReady:crowdUniform,crowdTile:crowdMap,seconds:timeUniform,
+      clubA:shirt,clubB:trim,awayA:visitor,awayB:visitorTrim,crowdReady:crowdUniform,crowdTile:crowdMap,seconds:timeUniform,hot:hotSpots,
     } });
     allMaterials.add(mat);
     return mat;
@@ -264,7 +419,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     cutouts.set(section,board);
     scene.add(board);
     // A board has a back: one step behind the print it gives the cut-out its thickness.
-    const back=new T.Mesh(geo,makeMaterial(0,[.06,.095,.135],null));
+    const back=new T.Mesh(geo,makeMaterial(7,[.045,.055,.07],null));
     back.visible=false;
     cutoutBacks.set(section,back);
     scene.add(back);
@@ -280,10 +435,397 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(p,3));geo.setAttribute("normal",new T.Float32BufferAttribute(n,3));geo.setAttribute("uv",new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geometries.add(geo);
     scene.add(new T.Mesh(geo,makeMaterial(5,[1,1,1],null)));
   }
+  {
+    /* Banners on the front of the lower tier and flags along the top: big, in club colours,
+       readable from the far side of the ground. */
+    const pos: number[] = [], idx: number[] = [], tint: number[] = [];
+    const quad = (cx: number, cy: number, cz: number, w: number, h: number, ax: number, az: number, pick: number) => {
+      const base = pos.length / 3;
+      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        pos.push(cx + ax * sx * w, cy + sy * h, cz + az * sx * w);
+        tint.push(pick, pick, pick);
+      }
+      idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+    };
+    for (let i = 0; i < 10; i++) {
+      const t = (i / 10) * 2 - 1;                     // along the long side
+      quad(-20 + t * 46, 3.6, -44.6, 4.2, 1.5, 1, 0, i % 2);
+      quad(-20 + t * 46, 3.6, 44.6, 4.2, 1.5, 1, 0, (i + 1) % 2);
+    }
+    for (let i = 0; i < 6; i++) {
+      const t = (i / 6) * 2 - 1;
+      quad(-65.5, 3.8, t * 30, 4.6, 1.6, 0, 1, i % 2);
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("tint", new T.Float32BufferAttribute(tint, 3));
+    geo.setIndex(idx);
+    geometries.add(geo);
+    const mat = new T.ShaderMaterial({
+      vertexShader: `attribute vec3 tint; varying vec3 vTint; void main(){ vTint=tint; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+      fragmentShader: `uniform vec3 clubA; uniform vec3 clubB; varying vec3 vTint; void main(){ vec3 c=mix(clubA,clubB,step(.5,vTint.r)); gl_FragColor=vec4(c*.82+vec3(.04),1.); }`,
+      side: T.DoubleSide,
+      uniforms: { clubA: shirt, clubB: trim },
+    });
+    allMaterials.add(mat);
+    scene.add(new T.Mesh(geo, mat));
+  }
+  {
+    /* Ultras pyro, not sky fireworks. The reference he sent is a stand full of flares: the
+       smoke comes out of the crowd at the foot of the far end, boils up across the terrace,
+       glows from inside and thins to pale pink at the top, with the banners and flags showing
+       through it. Every puff is drawn from the clock in the shader, so this is one draw call
+       per layer and no per-frame CPU work. */
+    /* The pyro sits on the end the club's tifo hangs on, in front of the lower tier, so the
+       smoke rises in front of the crowd and drifts out over the pitch instead of hiding
+       behind the seats. */
+    const sources: [number, number, number][] = [];
+    /* A handful of flare clusters with dark stretches between them. Real pyro is a few
+       groups lighting up, not the whole terrace on fire, and the gaps are what let the
+       flags and the tifo read. The cloth band stays clear of smoke in the shader. */
+    const clusterZ = [-40, -21, -2, 17, 36];
+    const clusterHead: [number, number, number][] = [];
+    clusterZ.forEach((cz, ci) => {
+      const n = ci % 2 === 0 ? 3 : 4;
+      for (let k = 0; k < n; k++) {
+        const off = (k - (n - 1) / 2) * 1.9;
+        const src: [number, number, number] = [-46.5 - (k % 2) * 3.4, 3.0 + (k % 2) * 1.6, cz + off];
+        sources.push(src);
+        if (k === 0) clusterHead.push(src);
+      }
+    });
+    [0, 1, 2, 3, 4, 1, 3, 0].forEach((ci, i) => {
+      const [hx, hy, hz] = clusterHead[ci];
+      hotSpots.value[i].set(hx - 1.5, hy + 7, hz);
+    });
+    const QUAD = [-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1];
+    const PUFFS = 42;
+    const puffCount = sources.length * PUFFS;
+    const pPos = new Float32Array(puffCount * 6 * 3);
+    const pSeed = new Float32Array(puffCount * 6 * 4);
+    const pCorner = new Float32Array(puffCount * 6 * 2);
+    let pn = 0;
+    for (const [sx, sy, sz] of sources) {
+      for (let i = 0; i < PUFFS; i++) {
+        const bx = sx + (Math.random() - .5) * 4.0;
+        const by = sy + Math.random() * 2.2;
+        const bz = sz + (Math.random() - .5) * 4.4;
+        const sd = [Math.random(), .35 + Math.random() * 1.1, Math.random(), 26 + Math.random() * 20];
+        for (let k = 0; k < 6; k++) {
+          pPos[pn * 3] = bx; pPos[pn * 3 + 1] = by; pPos[pn * 3 + 2] = bz;
+          pSeed[pn * 4] = sd[0]; pSeed[pn * 4 + 1] = sd[1]; pSeed[pn * 4 + 2] = sd[2]; pSeed[pn * 4 + 3] = sd[3];
+          pCorner[pn * 2] = QUAD[k * 2]; pCorner[pn * 2 + 1] = QUAD[k * 2 + 1];
+          pn++;
+        }
+      }
+    }
+    const pg = new T.BufferGeometry();
+    pg.setAttribute("position", new T.Float32BufferAttribute(pPos, 3));
+    pg.setAttribute("seed", new T.Float32BufferAttribute(pSeed, 4));
+    pg.setAttribute("corner", new T.Float32BufferAttribute(pCorner, 2));
+    geometries.add(pg);
+    const pm = new T.ShaderMaterial({
+      vertexShader: `
+        attribute vec4 seed; attribute vec2 corner;
+        uniform float seconds; uniform float scale;
+        varying float fade; varying vec2 vCorner; varying float dens; varying float phase; varying vec3 vWorld;
+        void main(){
+          dens = seed.z;
+          vCorner = corner;
+          float life = 4.6 + seed.y * 5.4;
+          float p = fract(seed.x + seconds / life); phase = p;
+          vec3 q = position;
+          q.y += p * seed.w * 1.35 + p * p * 9.0;
+          vec3 inward = normalize(vec3(-position.x, 0.0, -position.z));
+          q += inward * (0.5 + 4.0 * p * p) + vec3(sin(seed.z * 31.0 + p * 4.2), 0.0, cos(seed.z * 27.0 + p * 3.1)) * (0.8 + 4.6 * p * p);
+          q.z += p * 3.6 * sin(seconds * 0.19 + seed.z * 11.0);
+          vWorld = (modelMatrix * vec4(q, 1.0)).xyz;
+          vec4 mv = modelViewMatrix * vec4(q, 1.0);
+          float size = scale * (0.92 + 1.85 * p) * (0.38 + 1.05 * seed.y) * (0.35 + 1.20 * seed.z);
+          mv.xy += corner * size;
+          gl_Position = projectionMatrix * mv;
+          fade = smoothstep(0.0, 0.05, p) * (1.0 - smoothstep(0.56 + 0.38 * seed.x, 1.0, p));
+        }`,
+      fragmentShader: `
+        varying float fade; varying vec2 vCorner; varying float dens; varying float phase; varying vec3 vWorld;
+        uniform vec4 clearZone; uniform vec3 hot[8];
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+        float vnoise(vec2 p){
+          vec2 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+        }
+        void main(){
+          if (clearZone.w > 0.5 && vWorld.z > clearZone.x && vWorld.z < clearZone.y && vWorld.y < clearZone.z) discard;
+          float r = length(vCorner);
+          if (r > 1.0) discard;
+          vec2 q = (vCorner * 0.5 + 0.5) * 5.5 + vec2(dens * 37.0, dens * 53.0);
+          float fine = vnoise(q) * 0.62 + vnoise(q * 2.3) * 0.27 + vnoise(q * 5.1) * 0.11;
+          float billow = vnoise(vWorld.xz * 0.075 + vec2(vWorld.y * 0.05, 0.0));
+          float n = mix(fine, billow, 0.40);
+          float puff = smoothstep(0.30, 0.64, n);
+          float a = pow(1.0 - r, 0.70) * (0.13 + 1.05 * puff) * (0.55 + 0.55 * dens) * fade * (1.0 - 0.45 * smoothstep(0.35, 1.0, phase));
+          if (a < 0.004) discard;
+          float lit = 0.0;
+          for (int i = 0; i < 8; i++) { vec3 d = (vWorld - hot[i]) * vec3(1.0, 0.40, 1.0); lit += exp(-dot(d, d) / 620.0); }
+          lit = min(lit, 1.4);
+          vec3 dark = mix(vec3(0.40, 0.028, 0.012), vec3(0.86, 0.09, 0.035), smoothstep(0.0, 0.85, phase));
+          vec3 glow = vec3(1.0, 0.24, 0.09);
+          vec3 colour = mix(dark, glow, clamp(lit, 0.0, 1.0) * 0.72);
+          gl_FragColor = vec4(colour * (0.80 + 0.45 * a), clamp(a, 0.0, 0.92));
+        }`,
+      transparent: true, depthWrite: false, blending: T.NormalBlending,
+      uniforms: { seconds: timeUniform, scale: { value: 1 }, clearZone: pyroClear, hot: hotSpots },
+    });
+    allMaterials.add(pm);
+    const smoke = new T.Mesh(pg, pm);
+    smoke.frustumCulled = false;
+    scene.add(smoke);
+
+    /* the flares themselves and the warm light they throw on the stand behind them */
+    const PER = 3;
+    const fCount = sources.length * PER * 3;
+    const fPos = new Float32Array(fCount * 6 * 3);
+    const fSeed = new Float32Array(fCount * 6 * 2);
+    const fCorner = new Float32Array(fCount * 6 * 2);
+    let fn = 0;
+    sources.forEach(([x, y, z]) => {
+      for (let k = 0; k < PER; k++) {
+        const bx = x + (Math.random() - .5) * 3.4;
+        const by = y + 1.5 + Math.random() * 2.0;
+        const bz = z + (Math.random() - .5) * 3.4;
+        const sd = [Math.random(), 0];
+        for (let layer = 0; layer < 3; layer++) {
+          sd[1] = layer;
+          for (let v = 0; v < 6; v++) {
+            fPos[fn * 3] = bx; fPos[fn * 3 + 1] = by; fPos[fn * 3 + 2] = bz;
+            fSeed[fn * 2] = sd[0]; fSeed[fn * 2 + 1] = sd[1];
+            fCorner[fn * 2] = QUAD[v * 2]; fCorner[fn * 2 + 1] = QUAD[v * 2 + 1];
+            fn++;
+          }
+        }
+      }
+    });
+    const fg = new T.BufferGeometry();
+    fg.setAttribute("position", new T.Float32BufferAttribute(fPos, 3));
+    fg.setAttribute("fseed", new T.Float32BufferAttribute(fSeed, 2));
+    fg.setAttribute("corner", new T.Float32BufferAttribute(fCorner, 2));
+    geometries.add(fg);
+    const fm = new T.ShaderMaterial({
+      vertexShader: `
+        attribute vec2 fseed; attribute vec2 corner;
+        uniform float seconds; uniform float scale;
+        varying vec3 colour; varying float fade; varying vec2 vCorner; varying vec3 vWorld;
+        void main(){
+          vCorner = corner;
+          vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+          float flick = 0.72 + 0.28 * sin(seconds * (5.0 + fseed.x * 7.0) + fseed.x * 40.0);
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          if (fseed.y > 1.5) {
+            float a = fseed.x * 6.2832;
+            vec2 rc = vec2(corner.x * cos(a) - corner.y * sin(a), corner.x * sin(a) + corner.y * cos(a));
+            mv.xy += vec2(rc.x * scale * 30.0, rc.y * scale * 0.42);
+            colour = vec3(1.0, 0.40, 0.24);
+            fade = 0.080 * flick;
+          } else if (fseed.y > 0.5) {
+            mv.xy += corner * scale * 13.0;
+            colour = vec3(1.0, 0.20, 0.075);
+            fade = 0.26 * flick;
+          } else {
+            mv.xy += corner * scale * (0.95 + 0.45 * fseed.x);
+            colour = vec3(1.0, 0.95, 0.88);
+            fade = flick;
+          }
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: `
+        varying vec3 colour; varying float fade; varying vec2 vCorner; varying vec3 vWorld;
+        uniform vec4 clearZone;
+        void main(){
+          if (clearZone.w > 0.5 && vWorld.z > clearZone.x && vWorld.z < clearZone.y && vWorld.y < clearZone.z) discard;
+          float r = length(vCorner);
+          if (r > 1.0) discard;
+          float a = pow(1.0 - r, 2.0) * fade;
+          gl_FragColor = vec4(colour * a, a);
+        }`,
+      transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+      uniforms: { seconds: timeUniform, scale: { value: 1 }, clearZone: pyroClear },
+    });
+    allMaterials.add(fm);
+    const flare = new T.Mesh(fg, fm);
+    flare.frustumCulled = false;
+    scene.add(flare);
+    {
+      let cx = 0, cy = 0, cz = 0;
+      for (const [x, y, z] of sources) { cx += x / sources.length; cy += y / sources.length; cz += z / sources.length; }
+      pyroGlow.value.set(cx, cy + 4, cz, 1);
+    }
+    pyroLive = true;
+  }
+  {
+    /* Flag masts around the ground, cloth in the club's colours waving off the top of each. */
+    /* No flags on the side stands: they all sit behind the goal, planted in the body of the
+       terrace among the crowd rather than on poles along the front edge. The pole starts on
+       the terrace floor at that row, so each flag rides at the height of the people around
+       it, and they are spread over the depth of the tier and across its width. */
+    const rakeAt = (r: number) => r <= 63.4 ? 1.6 + (r - 44.8) * .80 : 16.6 + (r - 64.2) * 1.26;
+    const spots: [number, number, number][] = [];
+    for (const r of [74, 78]) {
+      for (const z of [-30, -14, 2, 18, 32]) {
+        if ((r + z) % 3 === 0) continue;
+        spots.push([-(r + 20) + 2.2, z, rakeAt(r)]);
+      }
+    }
+    const mast: number[] = [], mastIdx: number[] = [], flag: number[] = [], flagUv: number[] = [], flagIdx: number[] = [], flagPick: number[] = [], flagNrm: number[] = [];
+    const H = 6.4, w = 0.16;
+    for (let i = 0; i < spots.length; i++) {
+      const [x, z, y0] = spots[i];
+      const a = mast.length / 3;
+      for (const [dx, dy, dz] of [[-w, 0, -w], [w, 0, -w], [w, 0, w], [-w, 0, w], [-w, H, -w], [w, H, -w], [w, H, w], [-w, H, w]]) mast.push(x + dx, y0 + dy, z + dz);
+      mastIdx.push(a, a + 1, a + 2, a, a + 2, a + 3, a + 4, a + 6, a + 5, a + 4, a + 7, a + 6,
+        a, a + 4, a + 5, a, a + 5, a + 1, a + 3, a + 2, a + 6, a + 3, a + 6, a + 7);
+      /* the cloth faces the middle of the ground and runs along the touchline, so it shows its
+         face to the camera from either end of the stadium instead of turning edge-on */
+      const len = Math.max(0.001, Math.hypot(x, z));
+      const rx = -x / len, rz = -z / len;      // toward the centre of the pitch
+      const tx = -rz, tz = rx;                 // along the stand
+      const segs = 6, fw = 4.6, fh = 2.6, top = y0 + H - 0.2;
+      const base = flag.length / 3;
+      for (let sx = 0; sx <= segs; sx++) for (const sy of [0, 1]) {
+        const d = (sx / segs) * fw;
+        flag.push(x + tx * d, top - sy * fh, z + tz * d);
+        flagNrm.push(rx, 0, rz);
+        flagUv.push(sx / segs, sy);
+        flagPick.push((i + sx) % 2);
+      }
+      for (let sx = 0; sx < segs; sx++) {
+        const c = base + sx * 2;
+        flagIdx.push(c, c + 2, c + 1, c + 1, c + 2, c + 3);
+      }
+    }
+    const mg = new T.BufferGeometry();
+    mg.setAttribute("position", new T.Float32BufferAttribute(mast, 3));
+    mg.setIndex(mastIdx);
+    geometries.add(mg);
+    scene.add(new T.Mesh(mg, makeMaterial(5, [.72, .74, .78], null)));
+    const fg = new T.BufferGeometry();
+    fg.setAttribute("position", new T.Float32BufferAttribute(flag, 3));
+    fg.setAttribute("uv", new T.Float32BufferAttribute(flagUv, 2));
+    fg.setAttribute("pick", new T.Float32BufferAttribute(flagPick, 1));
+    fg.setAttribute("wnrm", new T.Float32BufferAttribute(flagNrm, 3));
+    fg.setIndex(flagIdx);
+    geometries.add(fg);
+    const fm = new T.ShaderMaterial({
+      vertexShader: `attribute float pick; attribute vec3 wnrm; uniform float seconds; varying vec3 vTint; varying vec2 vUv; varying float vPick;
+        void main(){ vPick=pick; vUv=uv; float wave=sin(uv.x*7.0-seconds*4.2)*0.85*uv.x; vec3 p=position+wnrm*wave+vec3(0.0,wave*0.12,0.0); vTint=vec3(pick); gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0); }`,
+      fragmentShader: `uniform vec3 clubA; uniform vec3 clubB; varying vec2 vUv; varying float vPick;
+        void main(){ vec3 c=mix(clubA,clubB,step(.5,vPick)); float edge=smoothstep(0.0,0.06,vUv.x)*smoothstep(1.0,0.94,vUv.x); gl_FragColor=vec4(c*(0.95+0.3*edge),1.0); }`,
+      side: T.DoubleSide,
+      uniforms: { seconds: timeUniform, clubA: shirt, clubB: trim },
+    });
+    allMaterials.add(fm);
+    scene.add(new T.Mesh(fg, fm));
+    pyroLive = true;
+  }
+  /* One card per seat on both tiers. A merged buffer keeps it a single draw call, which a
+     phone can afford; the tint comes from the club colours so it recolours with the club. */
+  {
+    /* Two figures side by side: arms down, and arms up. Part of the stand has its arms up,
+       which is what a terrace under fire looks like, and it breaks the even top edge. */
+    const canvas = document.createElement("canvas");
+    canvas.width = 96; canvas.height = 96;
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      const grad = ctx.createLinearGradient(0, 20, 0, 96);
+      grad.addColorStop(0, "#ffffff"); grad.addColorStop(1, "#8d8d8d");
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(24, 24, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(8, 96); ctx.lineTo(10, 52); ctx.quadraticCurveTo(12, 36, 24, 34);
+      ctx.quadraticCurveTo(36, 36, 38, 52); ctx.lineTo(40, 96); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#6f6f6f";
+      ctx.fillRect(6, 54, 7, 42); ctx.fillRect(35, 54, 7, 42);
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(72, 26, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(58, 96); ctx.lineTo(60, 54); ctx.quadraticCurveTo(62, 40, 72, 38);
+      ctx.quadraticCurveTo(82, 40, 84, 54); ctx.lineTo(86, 96); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "#6f6f6f"; ctx.lineWidth = 7; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(61, 58); ctx.lineTo(52, 12); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(83, 58); ctx.lineTo(92, 12); ctx.stroke();
+    }
+    const person = new T.CanvasTexture(canvas);
+    person.colorSpace = T.SRGBColorSpace;
+    baseTextures.add(person);
+
+    const pos: number[] = [], uvs: number[] = [], idx: number[] = [];
+    const sideA: number[] = [], mixA: number[] = [], neuA: number[] = [], shdA: number[] = [];
+    const rng = (() => { let seed = 20261219; return () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296); })();
+    const up = new T.Vector3(0, 1, 0);
+    const tiers: [number, number, number, number][] = [[44.8, 62.6, 1.6, .80], [64.2, 80.4, 16.6, 1.26]];
+    for (const [r0, r1, y0, slope] of tiers) {
+      for (let r = r0; r <= r1; r += .96) {
+        const halfW = r + 20, halfD = r, step = .52;
+        const seats: [number, number][] = [];
+        for (let x = -halfW; x <= halfW; x += step) { seats.push([x, -halfD]); seats.push([x, halfD]); }
+        for (let z = -halfD + step; z < halfD; z += step) { seats.push([-halfW, z]); seats.push([halfW, z]); }
+        const y = y0 + (r - r0) * slope;
+        for (const [x, z] of seats) {
+          /* The tifo hangs in front of the stand; leave the people behind it out of that
+             plane so the print is not covered by the row nearest the pitch. */
+          if (Math.abs(x + 66) < 2.6 && Math.abs(z) < 39) continue;
+          if (Math.abs(z + 59) < 2.6 && x > -63 && x < -1) continue;
+          if (Math.abs(z - 59) < 2.6 && x > -63 && x < -1) continue;
+          const out = new T.Vector3(x, 0, z).normalize();
+          const right = new T.Vector3().crossVectors(up, out).normalize();
+          /* People are not a grid: each card gets its own height, width, small lean and
+             whether its arms are up, so the rows read as a crowd instead of a pattern. */
+          const arms = rng() < .30 ? .5 : 0;
+          const hs = .86 + rng() * .40, ws = .92 + rng() * .20, lean = (rng() - .5) * .10;
+          const jy = (rng() - .5) * .06;
+          const w = .36 * ws, h = .62 * hs;
+          const base = pos.length / 3;
+          const corners: [number, number][] = [[-1, 0], [1, 0], [-1, 1], [1, 1]];
+          /* Slightly further out than the seat itself, so a tifo hanging in front of the
+             stand is not covered by the people sitting behind it. */
+          const bx = x + out.x * .5, bz = z + out.z * .5;
+          for (const [sx, sy] of corners) {
+            const lx = lean * sy;
+            pos.push(bx + right.x * (sx * w + lx), y + sy * h * 2 + jy, bz + right.z * (sx * w + lx));
+            uvs.push(arms + (sx + 1) / 4, sy);
+          }
+          idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+          const q = rng(), shade = .74 + rng() * .5;
+          const neutral = q < .30 ? .55 + rng() * .35 : 0;
+          for (let k = 0; k < 4; k++) { sideA.push(x < 0 ? 0 : 1); mixA.push(rng()); neuA.push(neutral); shdA.push(shade); }
+        }
+      }
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("uv", new T.Float32BufferAttribute(uvs, 2));
+    geo.setAttribute("side", new T.Float32BufferAttribute(sideA, 1));
+    geo.setAttribute("mixAB", new T.Float32BufferAttribute(mixA, 1));
+    geo.setAttribute("neutral", new T.Float32BufferAttribute(neuA, 1));
+    geo.setAttribute("shade", new T.Float32BufferAttribute(shdA, 1));
+    geo.setIndex(idx);
+    geometries.add(geo);
+    const mat = new T.ShaderMaterial({
+      vertexShader: crowdCardVertex, fragmentShader: crowdCardFragment, side: T.DoubleSide,
+      uniforms: { person: { value: person }, clubA: shirt, clubB: trim, awayA: visitor, awayB: visitorTrim, pyro: pyroGlow, hot: hotSpots },
+    });
+    allMaterials.add(mat);
+    scene.add(new T.Mesh(geo, mat));
+  }
   textures.load(SOURCE,(map)=>{
     if(!alive){map.dispose();return;}
     map.wrapS=T.RepeatWrapping;map.wrapT=T.RepeatWrapping;
-    map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+    /* The stands are seen from far away: without mipmaps the tile aliases into a
+       checkerboard of blocks, which is what the crowd looked like. */
+    map.generateMipmaps=true;
+    map.minFilter=T.LinearMipmapLinearFilter;
+    map.magFilter=T.LinearFilter;
+    map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
     baseTextures.add(map);crowdMap.value=map;crowdUniform.value=true;invalidate();
   },undefined,()=>{});
   const collectModel = (model: T.Object3D) => {
@@ -355,9 +897,12 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
         const art=(side==="mine"?view.tifos:view.awayTifos)?.[section];const before=images.get(key);
         // Keep the last complete print visible until the replacement texture actually decodes.
         if(!art) {
-          before?.texture?.dispose();images.delete(key);obj.visible=false;obj.material.uniforms.surface.value=null;continue;
+          before?.texture?.dispose();images.delete(key);obj.visible=false;obj.material.uniforms.surface.value=null;
+          if(side==="mine"&&section==="goal_end") pyroClear.value.w=0;
+          continue;
         }
-        obj.visible=art.style!=="cutout";
+        obj.visible=art.style!=="cutout" && !cutouts.get(section)?.visible;
+        if(side==="mine"&&section==="goal_end") pyroClear.value.set(-38,38,30,obj.visible?1:0);
         if(!art.imageUrl || art.version===before?.version)continue;
         images.set(key,{version:art.version,texture:before?.texture??null});
         textures.load(art.imageUrl,(map)=>{
@@ -393,24 +938,28 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
           current.texture?.dispose(); current.texture = texture;
           const aspect = image && image.height ? image.width / image.height : 1;
           const span = section === "goal_end" ? 74 : 60;
-          const height = Math.min(24, span / Math.max(.2, aspect));
+          const height = Math.min(26, span / Math.max(.2, aspect));
           const width = height * aspect;
           board.material.uniforms.surface.value = texture;
           board.material.uniforms.mapped.value = true;
           // The board stands on the lower tier and leans back with the rake, the way the crowd
           // holds one up, instead of hanging flat in the middle of the stand.
-          if (section === "goal_end") { board.position.set(-66, 2.4, 0); board.rotation.set(0, 0, -.26); board.scale.set(1, height, width); }
+          if (section === "goal_end") { board.position.set(-58, 3.0, 0); board.rotation.set(0, 0, -.20); board.scale.set(1, height, width); }
           else if (section === "left_sideline") { board.position.set(-32, 2.4, -59); board.rotation.set(.26, 0, 0); board.scale.set(width, height, 1); }
           else { board.position.set(-32, 2.4, 59); board.rotation.set(-.26, 0, 0); board.scale.set(width, height, 1); }
           // A board has thickness only when the print fills it; a real cut-out has nothing behind it.
           if (back) {
-            const solid = !keyed?.cutout;
+            back.material.uniforms.surface.value = texture;
+            back.material.uniforms.mapped.value = true;
             back.position.copy(board.position); back.rotation.copy(board.rotation); back.scale.copy(board.scale);
-            back.position.x -= section === "goal_end" ? .38 : 0;
-            back.position.z += section === "left_sideline" ? -.38 : section === "right_sideline" ? .38 : 0;
-            back.visible = solid;
+            back.position.x -= section === "goal_end" ? .45 : 0;
+            back.position.z += section === "left_sideline" ? -.45 : section === "right_sideline" ? .45 : 0;
+            back.visible = true;
           }
           board.visible = true;
+          const flat = cloths.get(`mine:${section}`);
+          if (flat) flat.visible = false;
+          if (section === "goal_end") pyroClear.value.set(-width * 0.47, width * 0.47, 30, 1);
           invalidate();
         }, undefined, () => {
           const failed = cutoutImages.get(section);
@@ -424,6 +973,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
       alive=false;delete host.dataset.stadiumRendered;cancelAnimationFrame(request);resize.disconnect();window.removeEventListener("resize",onWindowResize);
       host.removeEventListener("pointerdown",pointerDown);host.removeEventListener("pointermove",pointerMove);host.removeEventListener("pointerup",pointerUp);host.removeEventListener("pointercancel",pointerUp);host.removeEventListener("keydown",key);
       document.removeEventListener("visibilitychange",invalidate);
+      if (tick) { clearTimeout(tick); tick = null; }
       renderer.domElement.removeEventListener("webglcontextlost",lost);
       for(const item of images.values())item.texture?.dispose();images.clear();disposeModel();
       renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();
