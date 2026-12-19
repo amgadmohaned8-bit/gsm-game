@@ -43,10 +43,16 @@ const shots=(portrait:boolean)=>{
     UP:{eye:[52,56,22] as XYZ,look:[-24,-10,14] as XYZ,fov:74},
     RISE:{eye:[58,60,26] as XYZ,look:[-12,-18,4] as XYZ,fov:74},
   };
+  /* A phone has to shoot the opponent's goal end from inside the bowl: the mirrored portrait shot
+     stands beyond his own end, which puts his cloth ten units in front of the lens and fills the
+     frame with it. From over the pitch the opponent's end is the subject and his is behind us. */
+  const awayGoal = portrait ? {
+    AGOAL_IN:{eye:[-34,38,16] as XYZ,look:[46,-10,-4] as XYZ,fov:78},
+    AGOAL:{eye:[-14,30,2] as XYZ,look:[58,-14,0] as XYZ,fov:80},
+  } : { AGOAL_IN:flip(mine.GOAL_IN), AGOAL:flip(mine.GOAL) };
   return {
     ...mine,
-    AGOAL_IN:flip(mine.GOAL_IN),
-    AGOAL:flip(mine.GOAL),
+    ...awayGoal,
     ALEFT_IN:flip(mine.LEFT_IN),
     ALEFT:flip(mine.LEFT),
     ARIGHT_IN:flip(mine.RIGHT_IN),
