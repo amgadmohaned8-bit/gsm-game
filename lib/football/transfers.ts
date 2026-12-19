@@ -89,6 +89,43 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 /** rows a single read of the league's training log asks for: the server's own cap on one response */
 const LEAGUE_LOG_PAGE = 1000;
 
+/**
+ * One copy of a league's training log per league for a short while.
+ *
+ * The log is read a thousand rows at a time and it grows with every session every manager in the
+ * league logs, so every screen that values another club's player was paying for the whole history
+ * again: two pages and about 1.1 seconds on the Egyptian league tonight. A copy that lives half a
+ * minute means a screen opened after another one is free, and a session logged in the last half
+ * minute can only be missing from one price check.
+ */
+const LEAGUE_LOG_TTL = 30_000;
+const leagueLogs = new Map<string, { at: number; value: Promise<TrainingRow[]> }>();
+
+function leagueTrainingLog(client: SupabaseClient, leagueId: string): Promise<TrainingRow[]> {
+  const now = Date.now();
+  const hit = leagueLogs.get(leagueId);
+  if (hit && now - hit.at < LEAGUE_LOG_TTL) return hit.value;
+  const value = (async (): Promise<TrainingRow[]> => {
+    const rows: TrainingRow[] = [];
+    for (let from = 0; ; from += LEAGUE_LOG_PAGE) {
+      const { data: leagueGains } = await client
+        .rpc("league_training_gains", { p_league: leagueId })
+        .order("created_at", { ascending: true })
+        .order("player_id", { ascending: true })
+        .order("season", { ascending: true })
+        .order("matchday", { ascending: true })
+        .range(from, from + LEAGUE_LOG_PAGE - 1);
+      const page = (leagueGains ?? []) as TrainingRow[];
+      rows.push(...page);
+      if (page.length < LEAGUE_LOG_PAGE) break;
+    }
+    return rows;
+  })();
+  leagueLogs.set(leagueId, { at: now, value });
+  value.catch(() => leagueLogs.delete(leagueId));
+  return value;
+}
+
 export type Squads = Record<string, Player[]>;
 
 export type SquadOpts = {
@@ -461,19 +498,7 @@ export async function loadTransferState(
       // it page by page, in a fixed order so the pages do not overlap. Read in one go, everything
       // past the first thousand rows never arrives, and those players are shown - and priced - at
       // their day-one rating in every list that values another club's squad.
-      const rows: TrainingRow[] = [];
-      for (let from = 0; ; from += LEAGUE_LOG_PAGE) {
-        const { data: leagueGains } = await client
-          .rpc("league_training_gains", { p_league: leagueId })
-          .order("created_at", { ascending: true })
-          .order("player_id", { ascending: true })
-          .order("season", { ascending: true })
-          .order("matchday", { ascending: true })
-          .range(from, from + LEAGUE_LOG_PAGE - 1);
-        const page = (leagueGains ?? []) as TrainingRow[];
-        rows.push(...page);
-        if (page.length < LEAGUE_LOG_PAGE) break;
-      }
+      const rows: TrainingRow[] = await leagueTrainingLog(client, leagueId);
       if (rows.length) {
         // added to his own log, never in place of it: the function only returns rows that carry
         // this league's id, so an older row without one would otherwise drop out and a player he
