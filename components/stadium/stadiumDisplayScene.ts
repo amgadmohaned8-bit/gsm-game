@@ -80,45 +80,14 @@ const fragmentShader = `
   }
 `;
 
-/* Fireworks: nothing to download. Each spark knows where it was launched, which way it
-   flew and when, and the shader draws it from the clock, so a burst costs no CPU work. */
-const fireworkVertex = `
-  attribute vec3 origin; attribute vec3 dir;
-  attribute float speed; attribute float delay; attribute float life; attribute float pick; attribute float tail;
-  uniform float seconds; uniform float scale; uniform vec3 clubA; uniform vec3 clubB; uniform float cycle; uniform float trail;
-  varying vec3 colour; varying float fade;
-  void main(){
-    float lag = tail * 0.026;
-    float t = mod(seconds - delay - lag, cycle);
-    float k = clamp(t / life, 0.0, 1.0);
-    vec3 p = origin + dir * (speed * t) - vec3(0.0, 4.4 * t * t, 0.0);
-    float taper = 1.0 - tail / trail;
-    fade = step(t, life) * pow(1.0 - k, 0.45) * (0.25 + 0.75 * taper);
-    vec3 hot = mix(vec3(1.0, 0.72, 0.28), mix(clubA, clubB, pick), 0.6);
-    colour = hot * (1.25 - 0.45 * k);
-    vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    gl_Position = projectionMatrix * mv;
-    gl_PointSize = clamp(scale * 430.0 * (0.45 + 0.55 * taper) * (0.75 + 0.5 * (1.0 - k)) / max(1.0, -mv.z), 1.6, 30.0);
-  }
-`;
-const fireworkFragment = `
-  varying vec3 colour; varying float fade;
-  void main(){
-    vec2 d = gl_PointCoord - vec2(0.5);
-    float r = length(d);
-    if (r > 0.5 || fade <= 0.001) discard;
-    float core = smoothstep(0.5, 0.0, r);
-    gl_FragColor = vec4(colour * (0.6 + 1.1 * core), fade * core);
-  }
-`;
-
 /* The crowd is geometry now: one small card per seat, turned to face the pitch and tinted
    from the club colours, so the stands read as people instead of a repeating texture. */
 const crowdCardVertex = `
   attribute float side; attribute float mixAB; attribute float neutral; attribute float shade;
   uniform vec3 clubA; uniform vec3 clubB; uniform vec3 awayA; uniform vec3 awayB;
-  varying vec3 vTint; varying vec2 vUv; varying float vDepth;
+  varying vec3 vTint; varying vec2 vUv; varying float vDepth; varying vec3 vW;
   void main(){
+    vW = position;
     vec3 a = side < 0.5 ? clubA : awayA;
     vec3 b = side < 0.5 ? clubB : awayB;
     vTint = mix(mix(a, b, mixAB), vec3(.14, .15, .17), neutral) * shade;
@@ -129,13 +98,16 @@ const crowdCardVertex = `
   }
 `;
 const crowdCardFragment = `
-  uniform sampler2D person;
-  varying vec3 vTint; varying vec2 vUv; varying float vDepth;
+  uniform sampler2D person; uniform vec4 pyro;
+  varying vec3 vTint; varying vec2 vUv; varying float vDepth; varying vec3 vW;
   void main(){
     vec4 t = texture2D(person, vUv);
     if (t.a < 0.35) discard;
     float fog = smoothstep(180.0, 320.0, vDepth);
-    gl_FragColor = vec4(mix(vTint * t.rgb, vec3(.045, .06, .075), fog), 1.0);
+    vec3 col = mix(vTint * t.rgb, vec3(.045, .06, .075), fog);
+    float pd = length((vW - pyro.xyz) * vec3(1.0, 1.35, 1.0));
+    col += vec3(1.0, 0.33, 0.11) * pyro.w * exp(-pd * pd / 620.0) * 0.85;
+    gl_FragColor = vec4(col, 1.0);
   }
 `;
 function uiColor(hex: string) {
@@ -164,6 +136,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
   const shirt = { value: uiColor("#178958") }, trim = { value: uiColor("#ffffff") };
   const visitor={value:uiColor("#6182b5")}, visitorTrim={value:uiColor("#c4d4f0")};
   const timeUniform={value:0};
+  const pyroGlow={value:new T.Vector4(-28,6,-34,0)};
   let cinemaMs:number|null=null;
   let pyroLive=false; let tick:ReturnType<typeof setTimeout>|null=null;
   let alive=true, modelReady=false, first=true, request=0;
@@ -393,146 +366,131 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     scene.add(new T.Mesh(geo, mat));
   }
   {
-    /* Fireworks. From the display camera the roof closes the sky, so these break just over the
-       stands, inside the bowl. Each shell is a bright flash, a warm glow, a puff of smoke and
-       sparks that leave trails and fall: five of them, slow, so each one reads as a firework. */
-    const shells: [number, number, number][] = [[-52, 33, -44], [-24, 35, -45], [2, 31, -43], [-62, 29, -8], [-52, 27, 10], [20, 28, -46]];
-    const CYCLE = 7.0, TRAIL = 8;
-    const per = 130;
-    const sparkCount = shells.length * per * TRAIL;
-    const o = new Float32Array(sparkCount * 3), dir = new Float32Array(sparkCount * 3);
-    const speed = new Float32Array(sparkCount), delay = new Float32Array(sparkCount), life = new Float32Array(sparkCount);
-    const pick = new Float32Array(sparkCount), tail = new Float32Array(sparkCount);
-    let n = 0;
-    for (let b = 0; b < shells.length; b++) {
-      const [ox, oy, oz] = shells[b];
-      for (let i = 0; i < per; i++) {
-        /* an even shell, slightly flattened, so it opens as a ball of fire */
-        const u = (i / per) * 2 - 1, theta = i * 2.399963, r = Math.sqrt(Math.max(0, 1 - u * u));
-        const dx = Math.cos(theta) * r, dy = u * 0.82, dz = Math.sin(theta) * r;
-        const sp = 12 + ((i * 53) % 17) / 17 * 8;
-        const dl = b * 1.45;
-        const lf = 2.1 + ((i * 23) % 11) / 11 * 0.9;
-        const pk = ((i + b) % 3) === 0 ? 1 : 0;
-        for (let ta = 0; ta < TRAIL; ta++) {
-          o[n * 3] = ox; o[n * 3 + 1] = oy; o[n * 3 + 2] = oz;
-          dir[n * 3] = dx; dir[n * 3 + 1] = dy; dir[n * 3 + 2] = dz;
-          speed[n] = sp; delay[n] = dl; life[n] = lf; pick[n] = pk; tail[n] = ta;
-          n++;
-        }
+    /* Ultras pyro, not sky fireworks. The reference he sent is a stand full of flares: the
+       smoke comes out of the crowd at the foot of the far end, boils up across the terrace,
+       glows from inside and thins to pale pink at the top, with the banners and flags showing
+       through it. Every puff is drawn from the clock in the shader, so this is one draw call
+       per layer and no per-frame CPU work. */
+    /* The pyro sits on the end the club's tifo hangs on, in front of the lower tier, so the
+       smoke rises in front of the crowd and drifts out over the pitch instead of hiding
+       behind the seats. */
+    const sources: [number, number, number][] = [];
+    for (let i = 0; i < 7; i++) {
+      sources.push([-52.0 - (i % 2) * 1.6, 2.6 + (i % 3) * 0.9, -21 + i * 7]);
+    }
+    const PUFFS = 78;
+    const puffCount = sources.length * PUFFS;
+    const pPos = new Float32Array(puffCount * 3), pSeed = new Float32Array(puffCount * 4);
+    let pn = 0;
+    for (const [sx, sy, sz] of sources) {
+      for (let i = 0; i < PUFFS; i++) {
+        pPos[pn * 3] = sx + (Math.random() - .5) * 5.2;
+        pPos[pn * 3 + 1] = sy + Math.random() * 2.6;
+        pPos[pn * 3 + 2] = sz + (Math.random() - .5) * 5.2;
+        pSeed[pn * 4] = Math.random();
+        pSeed[pn * 4 + 1] = .55 + Math.random() * .55;
+        pSeed[pn * 4 + 2] = Math.random();
+        pSeed[pn * 4 + 3] = 9 + Math.random() * 13;
+        pn++;
       }
     }
-    const geo = new T.BufferGeometry();
-    geo.setAttribute("position", new T.Float32BufferAttribute(new Float32Array(sparkCount * 3), 3));
-    geo.setAttribute("origin", new T.Float32BufferAttribute(o, 3));
-    geo.setAttribute("dir", new T.Float32BufferAttribute(dir, 3));
-    geo.setAttribute("speed", new T.Float32BufferAttribute(speed, 1));
-    geo.setAttribute("delay", new T.Float32BufferAttribute(delay, 1));
-    geo.setAttribute("life", new T.Float32BufferAttribute(life, 1));
-    geo.setAttribute("pick", new T.Float32BufferAttribute(pick, 1));
-    geo.setAttribute("tail", new T.Float32BufferAttribute(tail, 1));
-    geometries.add(geo);
-    const mat = new T.ShaderMaterial({
-      vertexShader: fireworkVertex, fragmentShader: fireworkFragment,
-      transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-      uniforms: { seconds: timeUniform, scale: { value: 1 }, clubA: shirt, clubB: trim, cycle: { value: CYCLE }, trail: { value: TRAIL } },
-    });
-    allMaterials.add(mat);
-    const sparks = new T.Points(geo, mat);
-    sparks.frustumCulled = false;
-    scene.add(sparks);
-
-    /* the burst itself: a white-hot flash, then a warm glow that sits on the stand behind it */
-    const gOrigin = new Float32Array(shells.length * 2 * 3), gDelay = new Float32Array(shells.length * 2);
-    const gPick = new Float32Array(shells.length * 2), gKind = new Float32Array(shells.length * 2);
-    shells.forEach(([x, y, z], i) => {
-      for (let kind = 0; kind < 2; kind++) {
-        const j = i * 2 + kind;
-        gOrigin[j * 3] = x; gOrigin[j * 3 + 1] = y; gOrigin[j * 3 + 2] = z;
-        gDelay[j] = i * 1.45; gPick[j] = i % 2; gKind[j] = kind;
-      }
-    });
-    const gg = new T.BufferGeometry();
-    gg.setAttribute("position", new T.Float32BufferAttribute(new Float32Array(shells.length * 2 * 3), 3));
-    gg.setAttribute("origin", new T.Float32BufferAttribute(gOrigin, 3));
-    gg.setAttribute("gdelay", new T.Float32BufferAttribute(gDelay, 1));
-    gg.setAttribute("gpick", new T.Float32BufferAttribute(gPick, 1));
-    gg.setAttribute("gkind", new T.Float32BufferAttribute(gKind, 1));
-    geometries.add(gg);
-    const gm = new T.ShaderMaterial({
-      vertexShader: `attribute vec3 origin; attribute float gdelay; attribute float gpick; attribute float gkind;
-        uniform float seconds; uniform float scale; uniform vec3 clubA; uniform vec3 clubB; uniform float cycle;
+    const pg = new T.BufferGeometry();
+    pg.setAttribute("position", new T.Float32BufferAttribute(pPos, 3));
+    pg.setAttribute("seed", new T.Float32BufferAttribute(pSeed, 4));
+    geometries.add(pg);
+    const pm = new T.ShaderMaterial({
+      vertexShader: `
+        attribute vec4 seed;
+        uniform float seconds; uniform float scale;
         varying vec3 colour; varying float fade;
         void main(){
-          float t = mod(seconds - gdelay, cycle);
-          float k; float sz;
-          if (gkind < 0.5) {
-            k = clamp(t / 0.5, 0.0, 1.0);
-            fade = step(t, 0.5) * pow(1.0 - k, 2.2);
-            colour = vec3(1.0, 0.96, 0.86);
-            sz = 420.0 * (1.0 + k * 1.6);
-          } else {
-            k = clamp(t / 1.8, 0.0, 1.0);
-            fade = step(t, 1.8) * pow(1.0 - k, 1.7) * 0.9;
-            colour = mix(vec3(1.0, 0.52, 0.16), mix(clubA, clubB, gpick), 0.3);
-            sz = 1500.0 * (1.0 + k * 0.9);
-          }
-          vec4 mv = modelViewMatrix * vec4(origin, 1.0);
+          float life = 5.4 + seed.y * 2.6;
+          float p = fract(seed.x + seconds / life);
+          vec3 q = position;
+          q.y += p * seed.w;
+          vec3 inward = normalize(vec3(-position.x, 0.0, -position.z));
+          q += inward * (0.6 + 6.0 * p) + vec3(sin(seed.z * 31.0 + p * 4.2), 0.0, cos(seed.z * 27.0 + p * 3.1)) * (0.6 + 2.8 * p);
+          vec4 mv = modelViewMatrix * vec4(q, 1.0);
           gl_Position = projectionMatrix * mv;
-          gl_PointSize = clamp(scale * sz / max(1.0, -mv.z), 10.0, 520.0);
+          gl_PointSize = clamp(scale * (2.5 + 9.0 * p) * 470.0 / max(1.0, -mv.z), 4.0, 900.0);
+          fade = sin(3.14159 * clamp(p * 1.02, 0.0, 1.0));
+          colour = mix(vec3(1.0, 0.26, 0.09), vec3(1.0, 0.78, 0.74), smoothstep(0.08, 0.85, p));
         }`,
-      fragmentShader: `varying vec3 colour; varying float fade;
-        void main(){ vec2 d = gl_PointCoord - vec2(0.5); float r = length(d) * 2.0; if (r > 1.0) discard; float a = pow(1.0 - r, 2.4); gl_FragColor = vec4(colour * a * fade, a * fade); }`,
-      transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-      uniforms: { seconds: timeUniform, scale: { value: 1 }, clubA: shirt, clubB: trim, cycle: { value: CYCLE } },
-    });
-    allMaterials.add(gm);
-    const glow = new T.Points(gg, gm);
-    glow.frustumCulled = false;
-    scene.add(glow);
-
-    /* smoke: a slow grey puff that swells and drifts down out of the burst */
-    const smPer = 5;
-    const smCount = shells.length * smPer;
-    const sO = new Float32Array(smCount * 3), sD = new Float32Array(smCount), sJ = new Float32Array(smCount * 3);
-    let m = 0;
-    for (let b = 0; b < shells.length; b++) {
-      const [ox, oy, oz] = shells[b];
-      for (let i = 0; i < smPer; i++) {
-        const a = (i / smPer) * Math.PI * 2;
-        sO[m * 3] = ox + Math.cos(a) * 3.2; sO[m * 3 + 1] = oy + (i % 2) * 2.4; sO[m * 3 + 2] = oz + Math.sin(a) * 3.2;
-        sD[m] = b * 1.45 + i * 0.05;
-        sJ[m * 3] = Math.cos(a) * 2.4; sJ[m * 3 + 1] = -1.6; sJ[m * 3 + 2] = Math.sin(a) * 2.4;
-        m++;
-      }
-    }
-    const sg = new T.BufferGeometry();
-    sg.setAttribute("position", new T.Float32BufferAttribute(sO, 3));
-    sg.setAttribute("sdelay", new T.Float32BufferAttribute(sD, 1));
-    sg.setAttribute("drift", new T.Float32BufferAttribute(sJ, 3));
-    geometries.add(sg);
-    const sm = new T.ShaderMaterial({
-      vertexShader: `attribute float sdelay; attribute vec3 drift;
-        uniform float seconds; uniform float scale; uniform float cycle;
-        varying float fade;
+      fragmentShader: `
+        varying vec3 colour; varying float fade;
         void main(){
-          float t = mod(seconds - sdelay, cycle);
-          float k = clamp(t / 4.6, 0.0, 1.0);
-          fade = step(t, 4.6) * sin(3.14159 * k) * 0.20;
-          vec3 p = position + drift * k * 3.4 + vec3(0.0, -k * 4.0, 0.0);
-          vec4 mv = modelViewMatrix * vec4(p, 1.0);
-          gl_Position = projectionMatrix * mv;
-          gl_PointSize = clamp(scale * (420.0 + k * 900.0) / max(1.0, -mv.z), 8.0, 400.0);
+          vec2 d = gl_PointCoord - vec2(0.5);
+          float r = length(d) * 2.0;
+          if (r > 1.0) discard;
+          float billow = 0.60 + 0.40 * sin(gl_PointCoord.x * 15.0 + 1.7) * sin(gl_PointCoord.y * 12.0);
+          float a = pow(1.0 - r, 1.8) * billow * fade * 0.34;
+          gl_FragColor = vec4(colour * (0.9 + 0.6 * a), a);
         }`,
-      fragmentShader: `varying float fade;
-        void main(){ vec2 d = gl_PointCoord - vec2(0.5); float r = length(d) * 2.0; if (r > 1.0) discard; float a = pow(1.0 - r, 1.6) * fade; gl_FragColor = vec4(vec3(0.34, 0.35, 0.38), a); }`,
       transparent: true, depthWrite: false, blending: T.NormalBlending,
-      uniforms: { seconds: timeUniform, scale: { value: 1 }, cycle: { value: CYCLE } },
+      uniforms: { seconds: timeUniform, scale: { value: 1 } },
     });
-    allMaterials.add(sm);
-    const smoke = new T.Points(sg, sm);
+    allMaterials.add(pm);
+    const smoke = new T.Points(pg, pm);
     smoke.frustumCulled = false;
     scene.add(smoke);
+
+    /* the flares themselves and the warm light they throw on the stand behind them */
+    const fCount = sources.length * 3;
+    const fPos = new Float32Array(fCount * 3), fSeed = new Float32Array(fCount * 2);
+    sources.forEach(([x, y, z], i) => {
+      for (let k = 0; k < 3; k++) {
+        const j = i * 3 + k;
+        fPos[j * 3] = x + (Math.random() - .5) * 3.2;
+        fPos[j * 3 + 1] = y + Math.random() * 1.6;
+        fPos[j * 3 + 2] = z + (Math.random() - .5) * 3.2;
+        fSeed[j * 2] = Math.random();
+        fSeed[j * 2 + 1] = k === 0 ? 1 : 0;
+      }
+    });
+    const fg = new T.BufferGeometry();
+    fg.setAttribute("position", new T.Float32BufferAttribute(fPos, 3));
+    fg.setAttribute("fseed", new T.Float32BufferAttribute(fSeed, 2));
+    geometries.add(fg);
+    const fm = new T.ShaderMaterial({
+      vertexShader: `
+        attribute vec2 fseed;
+        uniform float seconds; uniform float scale;
+        varying vec3 colour; varying float fade;
+        void main(){
+          float flick = 0.72 + 0.28 * sin(seconds * (5.0 + fseed.x * 7.0) + fseed.x * 40.0);
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_Position = projectionMatrix * mv;
+          if (fseed.y > 0.5) {
+            gl_PointSize = clamp(scale * 2.4 * 470.0 * flick / max(1.0, -mv.z), 2.0, 90.0);
+            colour = vec3(1.0, 0.94, 0.82);
+            fade = flick;
+          } else {
+            gl_PointSize = clamp(scale * 34.0 * 470.0 / max(1.0, -mv.z), 40.0, 1400.0);
+            colour = vec3(1.0, 0.34, 0.12);
+            fade = 0.34 * flick;
+          }
+        }`,
+      fragmentShader: `
+        varying vec3 colour; varying float fade;
+        void main(){
+          vec2 d = gl_PointCoord - vec2(0.5);
+          float r = length(d) * 2.0;
+          if (r > 1.0) discard;
+          float a = pow(1.0 - r, 2.2) * fade;
+          gl_FragColor = vec4(colour * a, a);
+        }`,
+      transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+      uniforms: { seconds: timeUniform, scale: { value: 1 } },
+    });
+    allMaterials.add(fm);
+    const flare = new T.Points(fg, fm);
+    flare.frustumCulled = false;
+    scene.add(flare);
+    {
+      let cx = 0, cy = 0, cz = 0;
+      for (const [x, y, z] of sources) { cx += x / sources.length; cy += y / sources.length; cz += z / sources.length; }
+      pyroGlow.value.set(cx, cy + 4, cz, 1);
+    }
     pyroLive = true;
   }
   {
@@ -662,7 +620,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     geometries.add(geo);
     const mat = new T.ShaderMaterial({
       vertexShader: crowdCardVertex, fragmentShader: crowdCardFragment, side: T.DoubleSide,
-      uniforms: { person: { value: person }, clubA: shirt, clubB: trim, awayA: visitor, awayB: visitorTrim },
+      uniforms: { person: { value: person }, clubA: shirt, clubB: trim, awayA: visitor, awayB: visitorTrim, pyro: pyroGlow },
     });
     allMaterials.add(mat);
     scene.add(new T.Mesh(geo, mat));
