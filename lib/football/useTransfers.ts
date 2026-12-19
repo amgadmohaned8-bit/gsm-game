@@ -86,7 +86,10 @@ export function useTransfers() {
 
       const rows = matches ?? [];
       const matchday = currentMatchday(rows);
-      const served = await withTimeout(settleOnServer(supabase), LOAD_TIMEOUT_MS);
+      // the server settles due sales on its own time; the screen must not wait for it.
+      // A slow server is treated as "not served" and the screen settles locally, exactly as
+      // it does when the function is not deployed.
+      const served = await withTimeout(settleOnServer(supabase).catch(()=>false), 900).catch(()=>false);
       const state = await withTimeout(
         loadTransferState(supabase, user.id, contract.selected_club, season, matchday, leagueId, true, !served),
         LOAD_TIMEOUT_MS,
