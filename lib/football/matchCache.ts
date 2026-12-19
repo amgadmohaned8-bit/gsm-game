@@ -11,6 +11,7 @@
  * 30 second memory is safe - the same rule the contract row uses.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readResults } from "./results";
 
 /* the rows as supabase hands them back: every caller treats them as its own shape */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -34,7 +35,8 @@ export function getAllMatchRows(client: SupabaseClient, userId: string): Promise
   if (slot && slot.userId === userId && now - slot.at < TTL) return slot.value;
   const value = (async (): Promise<Payload> => {
     try {
-      const { data, error } = await client.from("league_matches").select(COLUMNS).eq("user_id", userId);
+      // one accessor for results: the room's shared score over this manager's rows (lib/football/results.ts)
+      const { data, error } = await readResults(client, { userId });
       if (error) return { data: null, error };
       return { data: (data ?? []) as MatchRow[], error: null };
     } catch (error) {

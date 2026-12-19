@@ -1,5 +1,6 @@
 "use client";
 
+import { readResults } from "@/lib/football/results";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -68,7 +69,8 @@ export default function MyTeamsPage() {
         const { data: contract } = await supabase.from("manager_contracts").select("manager_name, avatar, selected_club, selected_league, room_id, club_appointed_at").eq("user_id", user.id).maybeSingle();
         if (!contract?.selected_club) { router.replace("/game/leagues"); return; }
         const careers = await syncCareers(supabase, user.id, contract);
-        const { data: ms } = await supabase.from("league_matches").select("league_id, season, matchday, home_club, away_club, home_score, away_score, status").eq("user_id", user.id);
+        // one accessor for results, over every season: the room's shared score laid over his own rows
+        const { data: ms } = await readResults(supabase, { userId: user.id });
         const rows = (ms ?? []) as MatchRow[];
         const stats = careerStats(rows as never[], careers);
 

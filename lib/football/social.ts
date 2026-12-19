@@ -4,6 +4,7 @@
  * generated is seeded, so the feed looks the same every time you open it.
  */
 
+import { readResults } from "./results";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { teamRating, squadOf } from "@/lib/football/squads";
@@ -175,12 +176,8 @@ export async function loadFeed(
 ): Promise<Feed> {
   const { club, league, season, name, roomId, roundTifos } = opts;
 
-  const { data: mrows } = await client
-    .from("league_matches")
-    .select("home_club, away_club, home_score, away_score, status, matchday")
-    .eq("user_id", userId)
-    .eq("league_id", league)
-    .eq("season", season);
+  // one accessor for results: the feed shows the same scores as the tables
+  const { data: mrows } = await readResults(client, { userId, leagueId: league, season });
   const matches = (mrows ?? []) as MatchRow[];
 
   const room = await myRoom(client, roomId).catch(() => null);

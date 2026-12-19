@@ -1,5 +1,6 @@
 "use client";
 
+import { readResults } from "@/lib/football/results";
 import Flag from "@/components/Flag";
 import { squadOf } from "@/lib/football/squads";
 
@@ -103,7 +104,8 @@ export default function AwardsPage() {
         let season: string | null = now;
         let guard = 0;
         while (season && guard++ < 12) {
-          const { data } = await supabase.from("league_matches").select("id, home_club, away_club, home_score, away_score, status, matchday, season").eq("user_id", uid).eq("league_id", league).eq("season", season);
+          // one accessor for results: the awards count the same scores every screen shows
+          const { data } = await readResults(supabase, { userId: uid, leagueId: league, season });
           const matches = (data ?? []) as Match[];
           if (!matches.length) break;
           const summary = summarizeSeason(club, matches);

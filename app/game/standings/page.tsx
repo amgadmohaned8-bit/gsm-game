@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { loadDeductions } from "@/lib/football/bank";
 import { leagueOf } from "@/lib/football/leaguesCatalog";
 import { activeSeason, seasonLabel } from "@/lib/football/season";
+import { readResults } from "@/lib/football/results";
 import { calculateStandings, Match } from "@/lib/football/table";
 import { loadRoomPoints } from "@/lib/football/fifa";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
@@ -71,12 +72,8 @@ export default function StandingsPage() {
 
         const season = await activeSeason(supabase, authData.user.id, league);
 
-        const { data, error: matchesError } = await supabase
-          .from("league_matches")
-          .select("*")
-          .eq("user_id", authData.user.id)
-          .eq("league_id", league)
-          .eq("season", season);
+        // the room's shared score over this manager's rows: the table every manager in the room sees
+        const { data, error: matchesError } = await readResults(supabase, { userId: authData.user.id, leagueId: league, season });
 
         if (matchesError) throw matchesError;
 

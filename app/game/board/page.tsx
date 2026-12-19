@@ -1,5 +1,6 @@
 "use client";
 
+import { readResults } from "@/lib/football/results";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -47,12 +48,8 @@ export default function BoardPage() {
       if (!c?.selected_club) return router.replace("/game/leagues");
       const league = c.selected_league || "premier-league";
       const s = await activeSeason(supabase, auth.user.id, league);
-      const { data: rows } = await supabase
-        .from("league_matches")
-        .select("home_club, away_club, home_score, away_score, status, matchday, played_at")
-        .eq("user_id", auth.user.id)
-        .eq("league_id", league)
-        .eq("season", s);
+      // one accessor for results, so the board counts the same scores every screen shows
+      const { data: rows } = await readResults(supabase, { userId: auth.user.id, leagueId: league, season: s });
       const start = await boardStart(supabase, auth.user.id, c.club_appointed_at);
       const r = evaluateBoard((rows ?? []) as BoardMatch[], c.selected_club, start);
       if (cancelled) return;
