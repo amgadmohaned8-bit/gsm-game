@@ -6,7 +6,7 @@ import { readSettings } from "@/lib/settings";
 import { supabase } from "@/lib/supabase";
 import { type EntranceFixture } from "@/lib/stadiumEntrance";
 import { createKickoffGate } from "@/lib/stadiumKickoffGate.mjs";
-import { CREST_CARD_MS, SEQUENCE_MS } from "@/lib/stadiumDirector";
+import { BEAT_GOAL_END, BEAT_LEFT, BEAT_RIGHT, SEQUENCE_MS } from "@/lib/stadiumDirector";
 import { type StadiumTifos } from "@/lib/stadiumTifo";
 import type { mountStadiumDisplay } from "./stadiumDisplayScene";
 import "./stadiumEntrance.css";
@@ -121,7 +121,7 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
     let frame=0, previousBeat=-1;
     const update=(now:number)=>{
       const elapsed=Math.min(Math.max(0,now-startAt),SEQUENCE_MS);
-      const next=elapsed<4100?0:elapsed<8100?1:elapsed<CREST_CARD_MS?2:3;
+      const next=elapsed<BEAT_GOAL_END?0:elapsed<BEAT_LEFT?1:elapsed<BEAT_RIGHT?2:3;
       if(next!==previousBeat){previousBeat=next;setBeat(next);}
       core.current?.cinematicFrame(elapsed);
       if(elapsed<SEQUENCE_MS)frame=requestAnimationFrame(update);
@@ -138,7 +138,7 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
     if(e.shiftKey && document.activeElement===first){e.preventDefault();last.focus();}
     else if(!e.shiftKey && document.activeElement===last){e.preventDefault();first.focus();}
   }
-  const caption=active?["Stadium",`${active.mine.name} supporters`,`${active.other.name} supporters`,""][beat]:"";
+  const caption=active?["Stadium","Behind the goal","Left stand","Right stand",""][beat]:"";
   return <Ctx.Provider value={{warm,prepare,start}}>
     {children}
     <section className={`stadium-entrance${active?" is-active":""}`} role={active?"dialog":undefined} aria-modal={active?true:undefined} aria-label={active?"Match entrance":undefined} aria-hidden={!active} onKeyDown={key}>
