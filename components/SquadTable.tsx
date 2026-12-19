@@ -60,8 +60,11 @@ export default function SquadTable({ squad, stats, onOpen, value, action, groups
               {list.map((p) => {
                 const st = stats.get(p.id);
                 const avg = st?.rating ? st.rating.toFixed(1) : "—";
+                // a keeper with no recorded appearance has not kept a clean sheet and has not conceded:
+                // the two zeros are the absence of a record, so the row shows a dash instead of a number
+                const blank = !st?.played;
                 const cells: [string, string][] = keeper
-                  ? [["apps", String(st?.played ?? 0)], ["goals", String(st?.conceded ?? 0)], ["ast", String(st?.cleanSheets ?? 0)], ["cards", ""], ["avg", avg]]
+                  ? [["apps", String(st?.played ?? 0)], ["goals", blank ? "—" : String(st?.conceded ?? 0)], ["ast", blank ? "—" : String(st?.cleanSheets ?? 0)], ["cards", ""], ["avg", avg]]
                   : [["apps", String(st?.played ?? 0)], ["goals", String(st?.goals ?? 0)], ["ast", String(st?.assists ?? 0)], ["cards", ""], ["avg", avg]];
                 return (
                   <li key={p.id}>
