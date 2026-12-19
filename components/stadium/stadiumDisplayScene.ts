@@ -53,10 +53,9 @@ const fragmentShader = `
         shade=.95;
       }
     }else if(kind==3){
-      vec3 direction=normalize(vec3(.3,.84,-.45));
-      float rip=.88+.10*sin(texCoord.x*59.+texCoord.y*5.)+.065*sin(texCoord.x*111.5-texCoord.y*4.);
-      float body=.86+.25*abs(dot(n,direction));
-      col=pow(max(vec3(0.),texture2D(surface,texCoord).rgb),vec3(.49))*rip*body;
+      /* The print is shown as one flat, crisp image: no fold shading, no wrinkle stripes and no
+         gamma wash, so the artwork reads as the artwork from the stands. */
+      col=texture2D(surface,texCoord).rgb;
       shade=1.;
     }else if(kind==5){
       vec3 a=pos.x<0.?clubA:awayA, b=pos.x<0.?clubB:awayB;
