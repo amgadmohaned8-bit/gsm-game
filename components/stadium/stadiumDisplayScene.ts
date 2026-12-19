@@ -106,7 +106,7 @@ const crowdCardFragment = `
     float fog = smoothstep(180.0, 320.0, vDepth);
     vec3 col = mix(vTint * t.rgb, vec3(.045, .06, .075), fog);
     float pd = length((vW - pyro.xyz) * vec3(1.0, 1.35, 1.0));
-    col += vec3(1.0, 0.33, 0.11) * pyro.w * exp(-pd * pd / 620.0) * 0.85;
+    col += vec3(1.0, 0.16, 0.06) * pyro.w * exp(-pd * pd / 620.0) * 0.85;
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -160,7 +160,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
      the club's stand from the pitch and tilts down, so the stand and its whole cloth sit across
      the top of the frame and the pitch fills the rest. */
   const portraitShots: Record<StadiumSection, Shot> = {
-    goal_end: [54, 15, 0, -58, -16, 0],
+    goal_end: [68, 17, 0, -58, -14, 0],
     left_sideline: [-32, 15, 48, -32, -16, -62],
     right_sideline: [-32, 15, -48, -32, -16, 62],
   };
@@ -278,7 +278,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
       else invalidate();
     }
     camera.aspect=w/h;
-    camera.fov=w<h ? 74 : 68;
+    camera.fov=w<h ? 80 : 68;
     camera.position.set(Math.cos(angle)*radius,altitude,Math.sin(angle)*radius);
     camera.lookAt(aim);
     if(cinemaMs!==null){const shot=stadiumShot(cinemaMs,w<h);camera.position.set(...shot.eye);camera.lookAt(...shot.look);camera.fov=shot.fov;}
@@ -428,7 +428,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
           mv.xy += corner * size;
           gl_Position = projectionMatrix * mv;
           fade = smoothstep(0.0, 0.05, p) * (1.0 - smoothstep(0.82, 1.0, p));
-          colour = mix(vec3(0.72, 0.06, 0.02), vec3(1.0, 0.42, 0.08), smoothstep(0.0, 0.85, p));
+          colour = mix(vec3(0.46, 0.03, 0.02), vec3(0.90, 0.11, 0.05), smoothstep(0.0, 0.85, p));
         }`,
       fragmentShader: `
         varying vec3 colour; varying float fade; varying vec2 vCorner; varying float dens; varying float phase; varying vec3 vWorld;
@@ -499,11 +499,11 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
           if (fseed.y > 0.5) {
             mv.xy += corner * scale * 7.0;
-            colour = vec3(1.0, 0.36, 0.12);
+            colour = vec3(1.0, 0.14, 0.05);
             fade = 0.20 * flick;
           } else {
             mv.xy += corner * scale * (0.55 + 0.25 * fseed.x);
-            colour = vec3(1.0, 0.72, 0.34);
+            colour = vec3(1.0, 0.30, 0.16);
             fade = flick;
           }
           gl_Position = projectionMatrix * mv;
