@@ -29,7 +29,7 @@ const shots=(portrait:boolean)=>{
     RIGHT_IN:{eye:[40,32,4] as XYZ,look:[-20,12,24] as XYZ,fov:55},
     RIGHT:{eye:[12,24,8] as XYZ,look:[-32,13,58] as XYZ,fov:55},
     UP:{eye:[52,56,22] as XYZ,look:[-24,-2,14] as XYZ,fov:56},
-    RISE:{eye:[58,60,26] as XYZ,look:[-12,-10,4] as XYZ,fov:56},
+    RISE:{eye:[6,50,38] as XYZ,look:[-8,-10,-6] as XYZ,fov:58},
   } : {
     /* A phone crops the sides of the same shot, and the cloth is wider than the screen, so the
        portrait beats are anchored on the display's own portrait shots - the framings already
@@ -41,7 +41,7 @@ const shots=(portrait:boolean)=>{
     RIGHT_IN:{eye:[10,26,-80] as XYZ,look:[-50,-18,38] as XYZ,fov:78},
     RIGHT:{eye:[-46,17,-46] as XYZ,look:[-52,-20,58] as XYZ,fov:80},
     UP:{eye:[52,56,22] as XYZ,look:[-24,-10,14] as XYZ,fov:74},
-    RISE:{eye:[58,60,26] as XYZ,look:[-12,-18,4] as XYZ,fov:74},
+    RISE:{eye:[6,50,38] as XYZ,look:[-8,-18,-6] as XYZ,fov:74},
   };
   /* A phone has to shoot the opponent's goal end from inside the bowl: the mirrored portrait shot
      stands beyond his own end, which puts his cloth ten units in front of the lens and fills the
