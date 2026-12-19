@@ -100,7 +100,10 @@
    row and the name, age and club drop under them. In a narrow column a long name broke inside
    itself ("MOHAME / D AL- / DEAYEA"), which reads as a broken screen. */
 @media (max-width: 640px) {
-  .ps-head { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; padding-right: 10px; row-gap: 6px; }
+  /* the space on the right is the close button's: without it the overall box runs under the X */
+  .ps-head { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; padding-right: 54px; row-gap: 6px; }
   .ps-who { grid-column: 1 / -1; grid-row: 2; }
   .ps-who h2 { font-size: clamp(21px, 6.2vw, 30px); }
+  /* the overall stays the small block it is: a stretched box with one number in it reads as a bug */
+  .ps-ovr { justify-self: end; align-self: start; }
 }
