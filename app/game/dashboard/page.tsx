@@ -49,6 +49,7 @@ import DashboardView from "./DashboardView";
 import "./dashboard.css";
 import "./dashboard-zed.css";
 import { getContractRow } from "@/lib/football/contractCache";
+import { seasonMatchRows } from "@/lib/football/matchCache";
 
 type Manager = {
   manager_name: string;
@@ -262,12 +263,12 @@ export default function DashboardPage() {
             boardStart(supabase, authData.user.id, (data as { club_appointed_at?: string | null }).club_appointed_at, data.room_id ?? null),
           ]);
           currentSeason = season;
-          const { data: matchData } = await supabase
-            .from("league_matches")
-            .select("id, home_club, away_club, home_score, away_score, status, matchday, kickoff_at, played_at")
-            .eq("user_id", authData.user.id)
-            .eq("league_id", data.selected_league || "premier-league")
-            .eq("season", season);
+          const { data: matchData } = await seasonMatchRows(
+            supabase,
+            authData.user.id,
+            data.selected_league || "premier-league",
+            season
+          );
 
           seasonMatches = (matchData ?? []) as PresMatch[];
 
