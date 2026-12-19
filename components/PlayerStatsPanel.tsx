@@ -59,8 +59,10 @@ export default function PlayerStatsPanel({
    *  clean sheets and the goals he has conceded lead instead and his goals drop into the list below. */
   const lead = keeper
     ? [
-        { value: String(stats.cleanSheets ?? 0), label: "Clean sheets" },
-        { value: String(stats.conceded ?? 0), label: "Goals conceded" },
+        // a keeper with no recorded appearance has kept no clean sheet and conceded nothing on record:
+        // the tiles say so with a dash rather than a pair of zeros that read like a season
+        { value: hasPlayed ? String(stats.cleanSheets ?? 0) : "—", label: "Clean sheets" },
+        { value: hasPlayed ? String(stats.conceded ?? 0) : "—", label: "Goals conceded" },
         { value: stats.rating === null ? "—" : stats.rating.toFixed(1), label: "Avg rating" },
       ]
     : [
