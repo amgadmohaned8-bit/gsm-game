@@ -647,7 +647,9 @@ export default function DashboardPage() {
           if (window.history.length > 1) router.back();
           else router.push("/game/myteams");
         }}
-        playLocked={!!nextMatch && !!nextMatch.cup && !!nextMatch.kickoff && Date.parse(nextMatch.kickoff) > Date.now()}
+        /* the button used to read PLAY MATCH for a league fixture that has not kicked off either:
+           tapping it only sent him to the fixtures page. It is locked whenever the match cannot start. */
+        playLocked={!!nextMatch && !canPlay}
         onPlay={requestDashboardMatch}
         onTactics={() => router.push("/game/tactics")}
         onSquad={() => router.push("/game/squad")}
