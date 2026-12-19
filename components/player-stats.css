@@ -38,7 +38,7 @@
 .ps-pos { position: absolute; right: 0; top: 0; z-index: 2; padding: 3px 7px; font: 800 10px/1 var(--font-display); font-style: normal; letter-spacing: 0.12em; color: var(--brass-ink); background: var(--brass-hi); border-bottom-left-radius: 6px; }
 
 .ps-who { display: grid; gap: 3px; min-width: 0; }
-.ps-who h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--font-display); font-weight: 900; font-size: clamp(24px, 6.4vw, 32px); line-height: 1.02; text-transform: uppercase; letter-spacing: 0.01em; overflow-wrap: anywhere; }
+.ps-who h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--font-display); font-weight: 900; font-size: clamp(22px, 6vw, 32px); line-height: 1.02; text-transform: uppercase; letter-spacing: 0.01em; overflow-wrap: normal; word-break: normal; hyphens: none; }
 .ps-meta { margin: 0; color: var(--chalk-2); font-size: 12.5px; }
 .ps-club { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--brass); font: 800 11.5px/1.2 var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; }
 .ps-club img { width: 20px; height: 20px; object-fit: contain; flex: none; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.6)); }
@@ -94,4 +94,13 @@
   .ps-facts dd { font-size: 16px; }
   .ps-action { margin-top: 10px; min-height: 46px; padding: 7px 16px; font-size: 17px; }
   .ps-foot { margin-top: 8px; padding-top: 7px; font-size: 10.5px; }
+}
+
+/* On a phone the name gets the full width of the panel: the face and the overall keep the top
+   row and the name, age and club drop under them. In a narrow column a long name broke inside
+   itself ("MOHAME / D AL- / DEAYEA"), which reads as a broken screen. */
+@media (max-width: 640px) {
+  .ps-head { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; padding-right: 10px; row-gap: 6px; }
+  .ps-who { grid-column: 1 / -1; grid-row: 2; }
+  .ps-who h2 { font-size: clamp(21px, 6.2vw, 30px); }
 }
