@@ -379,11 +379,12 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     const sources: [number, number, number][] = [];
     /* Across the whole goal-end terrace, the stand the club's cloth hangs on. The cloth
        itself is the only clear zone: the shader drops any puff that would sit on it. */
-    for (let i = 0; i < 11; i++) {
-      sources.push([-47.0 - (i % 2) * 2.4, 3.0 + (i % 3) * 1.0, -46 + i * 9.2]);
+    for (let i = 0; i < 27; i++) {
+      const z = -47 + i * (94 / 26);
+      for (let d = 0; d < 2; d++) sources.push([-46.5 - d * 7.5, 3.0 + d * 3.2 + (i % 2) * 1.2, z]);
     }
     const QUAD = [-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1];
-    const PUFFS = 96;
+    const PUFFS = 80;
     const puffCount = sources.length * PUFFS;
     const pPos = new Float32Array(puffCount * 6 * 3);
     const pSeed = new Float32Array(puffCount * 6 * 4);
@@ -391,9 +392,9 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     let pn = 0;
     for (const [sx, sy, sz] of sources) {
       for (let i = 0; i < PUFFS; i++) {
-        const bx = sx + (Math.random() - .5) * 5.4;
-        const by = sy + Math.random() * 2.4;
-        const bz = sz + (Math.random() - .5) * 5.4;
+        const bx = sx + (Math.random() - .5) * 4.0;
+        const by = sy + Math.random() * 2.2;
+        const bz = sz + (Math.random() - .5) * 4.4;
         const sd = [Math.random(), .35 + Math.random() * 1.1, Math.random(), 26 + Math.random() * 20];
         for (let k = 0; k < 6; k++) {
           pPos[pn * 3] = bx; pPos[pn * 3 + 1] = by; pPos[pn * 3 + 2] = bz;
@@ -421,10 +422,10 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
           vec3 q = position;
           q.y += p * seed.w;
           vec3 inward = normalize(vec3(-position.x, 0.0, -position.z));
-          q += inward * (0.6 + 7.0 * p * p) + vec3(sin(seed.z * 31.0 + p * 4.2), 0.0, cos(seed.z * 27.0 + p * 3.1)) * (1.2 + 7.5 * p * p);
+          q += inward * (0.5 + 4.0 * p * p) + vec3(sin(seed.z * 31.0 + p * 4.2), 0.0, cos(seed.z * 27.0 + p * 3.1)) * (0.8 + 4.6 * p * p);
           vWorld = (modelMatrix * vec4(q, 1.0)).xyz;
           vec4 mv = modelViewMatrix * vec4(q, 1.0);
-          float size = scale * (0.9 + 2.6 * p) * (0.70 + 0.55 * seed.y) * (0.55 + 0.90 * seed.z);
+          float size = scale * (1.15 + 1.95 * p) * (0.70 + 0.55 * seed.y) * (0.55 + 0.90 * seed.z);
           mv.xy += corner * size;
           gl_Position = projectionMatrix * mv;
           fade = smoothstep(0.0, 0.05, p) * (1.0 - smoothstep(0.82, 1.0, p));
