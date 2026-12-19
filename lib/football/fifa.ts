@@ -163,10 +163,38 @@ export function clubFinance(row: PresidentMoneyClub, actions: PresidentAction[])
 
 /* ---------- talking to the database ---------- */
 
+/**
+ * Whether this manager is a league president. The office gate asks as the game opens, on every
+ * load, and the answer only changes when a presidency does, so one answer is kept for half a
+ * minute: a manager made president waits that long to see the office, and nothing about money
+ * hangs on the answer.
+ */
+const PRESIDENT_TTL = 30_000;
+/* the answer belongs to the account that asked for it: a second account signing in must never
+   inherit the first one's yes */
+let presidentRead: { key: string; at: number; value: Promise<boolean> } | null = null;
+
 export async function isPresident(client: SupabaseClient): Promise<boolean> {
-  const { data, error } = await client.rpc("is_president");
-  if (error) return false;
-  return data === true;
+  let key = "";
+  try {
+    const { data } = await client.auth.getSession();
+    key = data.session?.user?.id ?? "";
+  } catch {
+    key = "";
+  }
+  const now = Date.now();
+  if (key && presidentRead && presidentRead.key === key && now - presidentRead.at < PRESIDENT_TTL) {
+    return presidentRead.value;
+  }
+  const value = (async (): Promise<boolean> => {
+    const { data, error } = await client.rpc("is_president");
+    if (error) return false;
+    return data === true;
+  })();
+  if (!key) return value;
+  presidentRead = { key, at: now, value };
+  value.then((v) => { if (!v) presidentRead = null; }, () => { presidentRead = null; });
+  return value;
 }
 
 /** The leagues this president has already opened, newest first.
