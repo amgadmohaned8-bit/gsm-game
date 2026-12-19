@@ -375,115 +375,146 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
        smoke rises in front of the crowd and drifts out over the pitch instead of hiding
        behind the seats. */
     const sources: [number, number, number][] = [];
-    for (let i = 0; i < 7; i++) {
-      sources.push([-52.0 - (i % 2) * 1.6, 2.6 + (i % 3) * 0.9, -21 + i * 7]);
+    for (let i = 0; i < 9; i++) {
+      sources.push([-45.0 - (i % 2) * 2.4, 3.0 + (i % 3) * 1.2, -32 + i * 8.0]);
     }
-    const PUFFS = 78;
+    /* smoke: instanced billboard quads rather than gl_Points, because the software
+       GL caps point size and clipped the puffs to dots */
+    const QUAD = [-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1];
+    const PUFFS = 58;
     const puffCount = sources.length * PUFFS;
-    const pPos = new Float32Array(puffCount * 3), pSeed = new Float32Array(puffCount * 4);
+    const pPos = new Float32Array(puffCount * 6 * 3);
+    const pSeed = new Float32Array(puffCount * 6 * 4);
+    const pCorner = new Float32Array(puffCount * 6 * 2);
     let pn = 0;
     for (const [sx, sy, sz] of sources) {
       for (let i = 0; i < PUFFS; i++) {
-        pPos[pn * 3] = sx + (Math.random() - .5) * 5.2;
-        pPos[pn * 3 + 1] = sy + Math.random() * 2.6;
-        pPos[pn * 3 + 2] = sz + (Math.random() - .5) * 5.2;
-        pSeed[pn * 4] = Math.random();
-        pSeed[pn * 4 + 1] = .55 + Math.random() * .55;
-        pSeed[pn * 4 + 2] = Math.random();
-        pSeed[pn * 4 + 3] = 9 + Math.random() * 13;
-        pn++;
+        const bx = sx + (Math.random() - .5) * 5.4;
+        const by = sy + Math.random() * 2.4;
+        const bz = sz + (Math.random() - .5) * 5.4;
+        const sd = [Math.random(), .35 + Math.random() * 1.1, Math.random(), 17 + Math.random() * 21];
+        for (let k = 0; k < 6; k++) {
+          pPos[pn * 3] = bx; pPos[pn * 3 + 1] = by; pPos[pn * 3 + 2] = bz;
+          pSeed[pn * 4] = sd[0]; pSeed[pn * 4 + 1] = sd[1]; pSeed[pn * 4 + 2] = sd[2]; pSeed[pn * 4 + 3] = sd[3];
+          pCorner[pn * 2] = QUAD[k * 2]; pCorner[pn * 2 + 1] = QUAD[k * 2 + 1];
+          pn++;
+        }
       }
     }
     const pg = new T.BufferGeometry();
     pg.setAttribute("position", new T.Float32BufferAttribute(pPos, 3));
     pg.setAttribute("seed", new T.Float32BufferAttribute(pSeed, 4));
+    pg.setAttribute("corner", new T.Float32BufferAttribute(pCorner, 2));
     geometries.add(pg);
     const pm = new T.ShaderMaterial({
       vertexShader: `
-        attribute vec4 seed;
+        attribute vec4 seed; attribute vec2 corner;
         uniform float seconds; uniform float scale;
-        varying vec3 colour; varying float fade;
+        varying vec3 colour; varying float fade; varying vec2 vCorner; varying float dens;
         void main(){
+          dens = seed.z;
+          vCorner = corner;
           float life = 5.4 + seed.y * 2.6;
           float p = fract(seed.x + seconds / life);
           vec3 q = position;
           q.y += p * seed.w;
           vec3 inward = normalize(vec3(-position.x, 0.0, -position.z));
-          q += inward * (0.6 + 6.0 * p) + vec3(sin(seed.z * 31.0 + p * 4.2), 0.0, cos(seed.z * 27.0 + p * 3.1)) * (0.6 + 2.8 * p);
+          q += inward * (0.6 + 7.0 * p * p) + vec3(sin(seed.z * 31.0 + p * 4.2), 0.0, cos(seed.z * 27.0 + p * 3.1)) * (1.2 + 7.5 * p * p);
           vec4 mv = modelViewMatrix * vec4(q, 1.0);
+          float size = scale * (0.9 + 2.0 * p) * (0.70 + 0.55 * seed.y) * (0.55 + 0.90 * seed.z);
+          mv.xy += corner * size;
           gl_Position = projectionMatrix * mv;
-          gl_PointSize = clamp(scale * (2.5 + 9.0 * p) * 470.0 / max(1.0, -mv.z), 4.0, 900.0);
-          fade = sin(3.14159 * clamp(p * 1.02, 0.0, 1.0));
-          colour = mix(vec3(1.0, 0.26, 0.09), vec3(1.0, 0.78, 0.74), smoothstep(0.08, 0.85, p));
+          fade = smoothstep(0.0, 0.05, p) * (1.0 - smoothstep(0.82, 1.0, p));
+          colour = mix(vec3(1.0, 0.37, 0.11), vec3(0.90, 0.81, 0.78), smoothstep(0.16, 0.86, p));
         }`,
       fragmentShader: `
-        varying vec3 colour; varying float fade;
+        varying vec3 colour; varying float fade; varying vec2 vCorner; varying float dens;
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+        float vnoise(vec2 p){
+          vec2 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+        }
         void main(){
-          vec2 d = gl_PointCoord - vec2(0.5);
-          float r = length(d) * 2.0;
+          float r = length(vCorner);
           if (r > 1.0) discard;
-          float billow = 0.60 + 0.40 * sin(gl_PointCoord.x * 15.0 + 1.7) * sin(gl_PointCoord.y * 12.0);
-          float a = pow(1.0 - r, 1.8) * billow * fade * 0.34;
-          gl_FragColor = vec4(colour * (0.9 + 0.6 * a), a);
+          vec2 q = (vCorner * 0.5 + 0.5) * 5.5 + vec2(dens * 37.0, dens * 53.0);
+          float n = vnoise(q) * 0.62 + vnoise(q * 2.3) * 0.27 + vnoise(q * 5.1) * 0.11;
+          float billow = smoothstep(0.32, 0.60, n);
+          float a = pow(1.0 - r, 0.70) * (0.35 + 1.20 * billow) * (0.60 + 0.50 * dens) * fade;
+          if (a < 0.004) discard;
+          gl_FragColor = vec4(colour * (0.88 + 0.35 * a), clamp(a, 0.0, 0.90));
         }`,
       transparent: true, depthWrite: false, blending: T.NormalBlending,
       uniforms: { seconds: timeUniform, scale: { value: 1 } },
     });
     allMaterials.add(pm);
-    const smoke = new T.Points(pg, pm);
+    const smoke = new T.Mesh(pg, pm);
     smoke.frustumCulled = false;
     scene.add(smoke);
 
     /* the flares themselves and the warm light they throw on the stand behind them */
-    const fCount = sources.length * 3;
-    const fPos = new Float32Array(fCount * 3), fSeed = new Float32Array(fCount * 2);
-    sources.forEach(([x, y, z], i) => {
-      for (let k = 0; k < 3; k++) {
-        const j = i * 3 + k;
-        fPos[j * 3] = x + (Math.random() - .5) * 3.2;
-        fPos[j * 3 + 1] = y + Math.random() * 1.6;
-        fPos[j * 3 + 2] = z + (Math.random() - .5) * 3.2;
-        fSeed[j * 2] = Math.random();
-        fSeed[j * 2 + 1] = k === 0 ? 1 : 0;
+    const PER = 3;
+    const fCount = sources.length * PER * 2;
+    const fPos = new Float32Array(fCount * 6 * 3);
+    const fSeed = new Float32Array(fCount * 6 * 2);
+    const fCorner = new Float32Array(fCount * 6 * 2);
+    let fn = 0;
+    sources.forEach(([x, y, z]) => {
+      for (let k = 0; k < PER; k++) {
+        const bx = x + (Math.random() - .5) * 3.4;
+        const by = y + 1.5 + Math.random() * 2.0;
+        const bz = z + (Math.random() - .5) * 3.4;
+        const sd = [Math.random(), 0];
+        for (let layer = 0; layer < 2; layer++) {
+          sd[1] = layer;
+          for (let v = 0; v < 6; v++) {
+            fPos[fn * 3] = bx; fPos[fn * 3 + 1] = by; fPos[fn * 3 + 2] = bz;
+            fSeed[fn * 2] = sd[0]; fSeed[fn * 2 + 1] = sd[1];
+            fCorner[fn * 2] = QUAD[v * 2]; fCorner[fn * 2 + 1] = QUAD[v * 2 + 1];
+            fn++;
+          }
+        }
       }
     });
     const fg = new T.BufferGeometry();
     fg.setAttribute("position", new T.Float32BufferAttribute(fPos, 3));
     fg.setAttribute("fseed", new T.Float32BufferAttribute(fSeed, 2));
+    fg.setAttribute("corner", new T.Float32BufferAttribute(fCorner, 2));
     geometries.add(fg);
     const fm = new T.ShaderMaterial({
       vertexShader: `
-        attribute vec2 fseed;
+        attribute vec2 fseed; attribute vec2 corner;
         uniform float seconds; uniform float scale;
-        varying vec3 colour; varying float fade;
+        varying vec3 colour; varying float fade; varying vec2 vCorner;
         void main(){
-          float flick = 0.72 + 0.28 * sin(seconds * (5.0 + fseed.x * 7.0) + fseed.x * 40.0);
+          vCorner = corner;
+          float flick = 0.70 + 0.30 * sin(seconds * (5.0 + fseed.x * 7.0) + fseed.x * 40.0);
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          gl_Position = projectionMatrix * mv;
           if (fseed.y > 0.5) {
-            gl_PointSize = clamp(scale * 2.4 * 470.0 * flick / max(1.0, -mv.z), 2.0, 90.0);
-            colour = vec3(1.0, 0.94, 0.82);
-            fade = flick;
+            mv.xy += corner * scale * 7.0;
+            colour = vec3(1.0, 0.36, 0.12);
+            fade = 0.20 * flick;
           } else {
-            gl_PointSize = clamp(scale * 34.0 * 470.0 / max(1.0, -mv.z), 40.0, 1400.0);
-            colour = vec3(1.0, 0.34, 0.12);
-            fade = 0.34 * flick;
+            mv.xy += corner * scale * (0.55 + 0.25 * fseed.x);
+            colour = vec3(1.0, 0.95, 0.84);
+            fade = flick;
           }
+          gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: `
-        varying vec3 colour; varying float fade;
+        varying vec3 colour; varying float fade; varying vec2 vCorner;
         void main(){
-          vec2 d = gl_PointCoord - vec2(0.5);
-          float r = length(d) * 2.0;
+          float r = length(vCorner);
           if (r > 1.0) discard;
-          float a = pow(1.0 - r, 2.2) * fade;
+          float a = pow(1.0 - r, 2.0) * fade;
           gl_FragColor = vec4(colour * a, a);
         }`,
       transparent: true, depthWrite: false, blending: T.AdditiveBlending,
       uniforms: { seconds: timeUniform, scale: { value: 1 } },
     });
     allMaterials.add(fm);
-    const flare = new T.Points(fg, fm);
+    const flare = new T.Mesh(fg, fm);
     flare.frustumCulled = false;
     scene.add(flare);
     {
