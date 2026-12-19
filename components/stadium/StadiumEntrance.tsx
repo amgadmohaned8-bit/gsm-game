@@ -6,8 +6,8 @@ import { readSettings } from "@/lib/settings";
 import { supabase } from "@/lib/supabase";
 import { type EntranceFixture } from "@/lib/stadiumEntrance";
 import { createKickoffGate } from "@/lib/stadiumKickoffGate.mjs";
-import { BEAT_MINE_GOAL, BEAT_MINE_LEFT, BEAT_MINE_RIGHT, BEAT_AWAY_GOAL, BEAT_AWAY_LEFT, BEAT_AWAY_RIGHT, SEQUENCE_MS } from "@/lib/stadiumDirector";
-import { SECTIONS, type StadiumClub, type StadiumTifos } from "@/lib/stadiumTifo";
+import { CREST_CARD_MS, SEQUENCE_MS } from "@/lib/stadiumDirector";
+import { type StadiumTifos } from "@/lib/stadiumTifo";
 import type { mountStadiumDisplay } from "./stadiumDisplayScene";
 import "./stadiumEntrance.css";
 
@@ -19,61 +19,13 @@ const Ctx=createContext<Controller|null>(null);
 const keyOf=(s:EntranceFixture)=>`${s.kind}:${s.id}:${s.mine.id}:${s.other.id}`;
 const EMPTY:StadiumTifos={};
 
-/* Only his own settings switch the entrance off. A phone that reports little memory, a
-   data-saver flag or a reduced-motion preference used to drop the whole cinematic without a
-   word, which is why a match could start with no entrance at all; those now only mean the
-   card shows over the stadium still until the 3D arrives. */
 function cinematicAllowed() {
-  const {entrance,speed}=readSettings();
-  return entrance && speed!=="instant";
+  const {studio,speed}=readSettings();
+  const nav=navigator as Navigator&{ deviceMemory?:number;connection?:{saveData?:boolean} };
+  return studio && speed!=="instant" && !nav.connection?.saveData && !(nav.deviceMemory && nav.deviceMemory<3) && !matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
-const houseBoards=new Map<string,string>();
-/* An AI opponent has no uploaded artwork and no manager to make one, so the away end gets a house
-   board: the club's own crest on its own colours, drawn here. It is their badge, not an invented
-   print, and a club that has uploaded its own tifo keeps it. */
-export function houseBoardFor(club:StadiumClub):Promise<string>{
-  return new Promise((resolve,reject)=>{
-    const W=1024,H=768;
-    const canvas=document.createElement("canvas");canvas.width=W;canvas.height=H;
-    const g=canvas.getContext("2d");
-    if(!g){reject(new Error("no canvas"));return;}
-    g.fillStyle=club.colors[0];g.fillRect(0,0,W,H);
-    g.fillStyle=club.colors[1];g.fillRect(0,H*.34,W,H*.30);
-    const logo=new Image();logo.crossOrigin="anonymous";
-    logo.onload=()=>{
-      const size=Math.min(H*.62,W*.62);
-      g.save();g.globalAlpha=.94;g.fillStyle="#f7f7f7";
-      g.beginPath();g.arc(W/2,H*.47,size*.56,0,Math.PI*2);g.fill();g.restore();
-      g.drawImage(logo,(W-size)/2,H*.47-size/2,size,size);
-      g.fillStyle=club.colors[0];
-      g.font=`bold ${Math.round(H*.10)}px system-ui, sans-serif`;
-      g.textAlign="center";g.textBaseline="middle";
-      g.fillText(club.name.toUpperCase(),W/2,H*.88,W*.92);
-      resolve(canvas.toDataURL("image/jpeg",.9));
-    };
-    logo.onerror=()=>reject(new Error("logo"));
-    logo.src=club.logo;
-  });
-}
-/* The opponent gets the same three stands he has. A club that uploaded its own artwork keeps it;
-   every other club gets the house board - its crest on its own colours - in all three stands. */
-function awayArt(api:Renderer,plan:Prepared) {
-  const art={...(plan.art?.away??{})};
-  if(SECTIONS.every((section)=>art[section]))return art;
-  const other=plan.spec.other;
-  const cached=houseBoards.get(other.id);
-  if(!cached){void houseBoardFor(other).then((url)=>{houseBoards.set(other.id,url);paint(api,plan);}).catch(()=>{});return art;}
-  for(const section of SECTIONS){
-    if(!art[section]) art[section]={section,version:`house:${other.id}`,imageUrl:cached,updatedAt:"",style:"cloth"};
-  }
-  return art;
-}
-/* Set while the entrance waits for the print: the beats do not start until it is up, so his
-   tifo is in his goal end from the first frame instead of turning up halfway through. */
-let artPending=false;
 function paint(api:Renderer,plan:Prepared) {
-  if(plan.art) artPending=false;
-  api.update({colors:plan.spec.mine.colors,awayColors:plan.spec.other.colors,focus:null,tifos:plan.art?.mine??EMPTY,awayTifos:awayArt(api,plan)});
+  api.update({colors:plan.spec.mine.colors,awayColors:plan.spec.other.colors,focus:null,tifos:plan.art?.mine??EMPTY,awayTifos:plan.art?.away??EMPTY});
 }
 
 export function StadiumEntranceProvider({children}:{children:ReactNode}) {
@@ -106,7 +58,7 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
     };
     void import("./stadiumDisplayScene").then(({mountStadiumDisplay})=>{
       if(epoch!==loadEpoch.current || !enabled.current)return;
-      core.current=mountStadiumDisplay(node,{ready:()=>{if(epoch!==loadEpoch.current)return;ready.current=true;if(activeRef.current)setFallback(false);},unavailable:failed,artError:()=>{}},true);
+      core.current=mountStadiumDisplay(node,{ready:()=>{if(epoch===loadEpoch.current)ready.current=true;},unavailable:failed,artError:()=>{}},true);
       core.current.cinematicFrame(0);
       const warmed=prepared.current.get(lastPrepared.current);
       if(warmed)paint(core.current,warmed);
@@ -129,28 +81,13 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
     };
   },[load]);
   const prepare=useCallback((next:Prepared)=>{
+    if(activeRef.current)return;
     const key=keyOf(next.spec);
     // One artwork per fixture: a tie warmed earlier keeps its cloth when another tie is prepared.
     if(prepared.current.get(key)?.art && !next.art)return;
     prepared.current.set(key,next);
     lastPrepared.current=key;
-    /* Artwork that arrives after the entrance has started still goes up: the print belongs in
-       the stand for his whole side of the entrance, not only on the last frame. */
-    if(core.current && (!activeRef.current || keyOf(activeRef.current)===key))paint(core.current,next);
-  },[]);
-  /* A friendly has no fixture row to look up, so his own saved tifos are read straight from the
-     club's display and painted onto the running entrance when they arrive. */
-  const loadFriendlyArt=useCallback(async(spec:EntranceFixture)=>{
-    try{
-      const {data}=await supabase.auth.getSession();
-      if(!data.session)return;
-      const clubs=[spec.mine.id,spec.other.id].join(",");
-      const result=await fetch(`/api/stadium/tifo?clubs=${encodeURIComponent(clubs)}`,{headers:{Authorization:`Bearer ${data.session.access_token}`},cache:"no-store"});
-      if(!result.ok)return;
-      const body=await result.json() as {tifos?:StadiumTifos;away?:StadiumTifos};
-      if(!activeRef.current||!core.current)return;
-      paint(core.current,{spec,art:{mine:body.tifos??{},away:body.away??{}}});
-    }catch{/* the entrance still plays, without the print */}
+    if(core.current)paint(core.current,next);
   },[]);
   const close=useCallback((commit:boolean)=>{
     if(!activeRef.current)return;
@@ -161,24 +98,16 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
     if(!enabled.current) { loadEpoch.current++;ready.current=false;pending.current=false;core.current?.destroy();core.current=null; }
   },[]);
   const start=useCallback((spec:EntranceFixture|null,original:()=>void)=>{
-    /* A friendly plays the same entrance. It has no competitive fixture row, so its artwork is
-       read from the club's own saved tifos instead of a fixture lookup. */
-    /* The entrance plays whether or not the scene finished loading: a slow phone gets the card
-       over the stadium still straight away instead of being taken to the match with no cinematic. */
-    const canShow=!!(spec && cinematicAllowed());
-    const scene=!!(ready.current && core.current && !document.hidden);
-    if(callback.current.request(spec?keyOf(spec):"original",canShow,original,performance.now())!=="entrance" || !spec)return;
+    /* The stadium is for official matches only: a friendly goes straight to the kickoff. */
+    if(spec?.kind==="friendly"){original();return;}
+    const warmed=!!(spec && ready.current && core.current && !document.hidden && cinematicAllowed());
+    if(callback.current.request(spec?keyOf(spec):"original",warmed,original,performance.now())!=="entrance" || !spec)return;
     activeRef.current=spec;
-    if(!scene)load();
     lastFocus.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
     const plan=prepared.current.get(keyOf(spec));
     if(core.current){paint(core.current,plan&&keyOf(plan.spec)===keyOf(spec)?plan:{spec});core.current.cinematicFrame(0);}
-    if(!(plan&&keyOf(plan.spec)===keyOf(spec)&&plan.art)){
-      artPending=true;
-      if(spec.kind==="friendly")void loadFriendlyArt(spec);
-    }
-    setFallback(!scene);setBeat(0);setActive(spec);
-  },[load,loadFriendlyArt]);
+    setFallback(false);setBeat(0);setActive(spec);
+  },[]);
   useEffect(()=>{
     if(pathname===oldPath.current)return;
     oldPath.current=pathname;
@@ -189,16 +118,12 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
     if(!active)return;
     focus.current?.focus({preventScroll:true});
     const startAt=performance.now();
-    let frame=0, previousBeat=-1, paintedAt=0;
+    let frame=0, previousBeat=-1;
     const update=(now:number)=>{
-      const waited=Math.min(Math.max(0,now-startAt),SEQUENCE_MS);
-      /* Hold on the opening shot for at most 1.6s while the print is still arriving. */
-      const elapsed=artPending&&waited<1_600?0:waited;
-      const next=elapsed<BEAT_MINE_GOAL?0:elapsed<BEAT_MINE_LEFT?1:elapsed<BEAT_MINE_RIGHT?2:elapsed<BEAT_AWAY_GOAL?3:elapsed<BEAT_AWAY_LEFT?4:elapsed<BEAT_AWAY_RIGHT?5:6;
+      const elapsed=Math.min(Math.max(0,now-startAt),SEQUENCE_MS);
+      const next=elapsed<4100?0:elapsed<8100?1:elapsed<CREST_CARD_MS?2:3;
       if(next!==previousBeat){previousBeat=next;setBeat(next);}
-      /* A slow camera move does not need 60 draws a second: 30 holds it smooth on a phone and
-         halves the work the GPU does while the entrance runs. */
-      if(now-paintedAt>=32){paintedAt=now;core.current?.cinematicFrame(elapsed);}
+      core.current?.cinematicFrame(elapsed);
       if(elapsed<SEQUENCE_MS)frame=requestAnimationFrame(update);
     };
     frame=requestAnimationFrame(update);
@@ -213,14 +138,14 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
     if(e.shiftKey && document.activeElement===first){e.preventDefault();last.focus();}
     else if(!e.shiftKey && document.activeElement===last){e.preventDefault();first.focus();}
   }
-  const caption=active?["Stadium","Behind the goal","Left stand","Right stand","Their goal end","Their left stand","Their right stand"][beat]??"":"";
+  const caption=active?["Stadium",`${active.mine.name} supporters`,`${active.other.name} supporters`,""][beat]:"";
   return <Ctx.Provider value={{warm,prepare,start}}>
     {children}
     <section className={`stadium-entrance${active?" is-active":""}`} role={active?"dialog":undefined} aria-modal={active?true:undefined} aria-label={active?"Match entrance":undefined} aria-hidden={!active} onKeyDown={key}>
       <div className="stadium-entrance-canvas" ref={host} aria-hidden="true" style={fallback?{opacity:0}:undefined}/>
       {active&&<>
         <div className="stadium-entrance-top"><span>{caption}</span><button ref={focus} type="button" onClick={()=>close(true)}>Skip</button></div>
-        {(beat===6||fallback)&&<div className="stadium-entrance-card">
+        {(beat===3||fallback)&&<div className="stadium-entrance-card">
           <div className="stadium-entrance-line">{active.line}</div>
           <div className="stadium-entrance-pair"><strong><img src={active.mine.logo} alt=""/>{active.mine.name}</strong><span>VS</span><strong>{active.other.name}<img src={active.other.logo} alt=""/></strong></div>
           <button className="stadium-entrance-start" type="button" onClick={()=>close(true)}>Start match</button>
@@ -236,7 +161,16 @@ export function useStadiumKickoff(spec:EntranceFixture|null,enabled:boolean,also
   const controller=useContext(Ctx);
   const warm=controller?.warm,prepare=controller?.prepare,start=controller?.start;
   const specKey=spec?keyOf(spec):"";
-  useEffect(()=>enabled?warm?.():undefined,[enabled,warm]);
+  // The 3D model and its engine are only needed when he actually starts a match: warming them
+  // the moment the screen opens cost every visit 354 KB of stadium and a megabyte of engine for
+  // a match he may not play. Warm it once the screen has settled, or as soon as he touches it.
+  useEffect(()=>{
+    if(!enabled) return;
+    const id=window.setTimeout(()=>void warm?.(),2500);
+    const onFirst=()=>{ window.clearTimeout(id); void warm?.(); };
+    window.addEventListener("pointerdown",onFirst,{once:true,passive:true});
+    return ()=>{ window.clearTimeout(id); window.removeEventListener("pointerdown",onFirst); };
+  },[enabled,warm]);
   useEffect(()=>{
     if(!enabled || !spec || !prepare || !cinematicAllowed())return;
     prepare({spec});
