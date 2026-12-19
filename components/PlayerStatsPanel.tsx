@@ -65,7 +65,7 @@ export default function PlayerStatsPanel({
 
   /** the supporting numbers, in the order they matter */
   const facts: { label: string; value: string; sub?: string }[] = [
-    { label: "Appearances", value: String(stats.played), sub: stats.played ? `${stats.starts} starts` : "not yet" },
+    { label: "Appearances", value: String(stats.played), sub: stats.played ? `${stats.starts} starts` : stats.unrecorded ? "not recorded" : "not yet" },
     {
       label: "Best rating",
       value: stats.best ? stats.best.rating.toFixed(1) : "—",
@@ -116,7 +116,14 @@ export default function PlayerStatsPanel({
           ))}
         </dl>
 
-        {!hasPlayed && <p className="ps-note is-warn">He has not been on the pitch this season yet, so there is nothing to judge him on.</p>}
+        {!hasPlayed && stats.unrecorded > 0 && (
+          <p className="ps-note is-warn">
+            The game has no lineup saved for {stats.unrecorded === 1 ? "one of this season's matches" : `${stats.unrecorded} of this season's matches`},
+            so nothing that happened in {stats.unrecorded === 1 ? "it" : "them"} is counted for him. He may have played there: his record is
+            only complete from the matches the game saved a lineup for.
+          </p>
+        )}
+        {!hasPlayed && !stats.unrecorded && <p className="ps-note is-warn">He has not been on the pitch this season yet, so there is nothing to judge him on.</p>}
         {hasPlayed && stats.replayed > 0 && (
           <p className="ps-note">
             {stats.replayed === 1 ? "One of his matches" : `${stats.replayed} of his matches`} had no saved match detail, so {stats.replayed === 1 ? "its" : "their"} numbers are worked out again from the fixture.
