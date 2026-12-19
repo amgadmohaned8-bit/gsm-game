@@ -749,7 +749,7 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
           continue;
         }
         obj.visible=art.style!=="cutout";
-        if(side==="mine"&&section==="goal_end") pyroClear.value.w=1;
+        if(side==="mine"&&section==="goal_end") pyroClear.value.w=obj.visible?1:0;
         if(!art.imageUrl || art.version===before?.version)continue;
         images.set(key,{version:art.version,texture:before?.texture??null});
         textures.load(art.imageUrl,(map)=>{
