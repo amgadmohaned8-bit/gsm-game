@@ -70,6 +70,22 @@ export async function scheduledLeagueRows(
   return { data: rows, error: null };
 }
 
+/** the club's next scheduled match in this league and season, soonest matchday first */
+export async function nextScheduledRow(
+  client: SupabaseClient,
+  userId: string,
+  leagueId: string,
+  season: string,
+  clubId: string
+): Promise<Payload> {
+  const { data, error } = await seasonMatchRows(client, userId, leagueId, season);
+  if (error) return { data: null, error };
+  const row = (data ?? [])
+    .filter((r) => r.status === "scheduled" && (r.home_club === clubId || r.away_club === clubId))
+    .sort((a, b) => Number(a.matchday ?? 0) - Number(b.matchday ?? 0))[0];
+  return { data: row ? [row] : [], error: null };
+}
+
 /** forget the rows, so the next screen reads them fresh */
 export function forgetMatchRows() {
   slot = null;
