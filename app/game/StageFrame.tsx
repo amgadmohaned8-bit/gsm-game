@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { GAME_BACK, gameBackFallback } from "@/lib/gameBack";
-import { readViewMode } from "@/components/viewMode";
 import { giveUpStageSession } from "@/lib/supabase";
 
 
@@ -52,24 +51,12 @@ function pickLayout(): Layout {
   const vh = Math.max(1, window.innerHeight - pad.t - pad.b);
   const upright = vw < vh;
 
-  // what he asked for from the header; "auto" follows the phone. A locked phone never
-  // turns, so the stage turns itself instead.
-  const mode = readViewMode();
-  const wantLandscape = mode === "landscape" ? true : mode === "portrait" ? false : !upright;
-
-  // the page is never moved between the frame and the window: that swap reloads it, and a
-  // reload in the middle of a match throws the player out of the match.
-  if (wantLandscape === !upright) {
-    // the phone is already the shape he wants: draw it straight
-    if (!wantLandscape) return { kind: "frame", w: vw, h: vh, scale: 1, rotate: false };
-    return { kind: "frame", ...stageBox(vw, vh), rotate: false };
-  }
-
-  // the phone is the other way round: draw the shape he wants, turned to fit this screen
-  const lw = vh;
-  const lh = vw;
-  const box = wantLandscape ? stageBox(lw, lh) : { w: lw, h: lh, scale: 1 };
-  return { kind: "frame", w: box.w, h: box.h, scale: Math.min(vw / box.h, vh / box.w), rotate: true };
+  // The stage follows the phone's own shape, always: a sideways phone gets the 720-tall
+  // stage scaled to fill it, an upright one gets the real page laid out for its width.
+  // Nothing is ever turned on its side. A stored orientation used to be able to draw the
+  // tall layout lying down, which is what he saw when he rotated the phone.
+  if (upright) return { kind: "frame", w: vw, h: vh, scale: 1, rotate: false };
+  return { kind: "frame", ...stageBox(vw, vh), rotate: false };
 }
 
 /** "boot" until this document knows which half of the stage it is. It starts
@@ -145,14 +132,6 @@ export default function StageFrame({ children }: { children: ReactNode }) {
     window.addEventListener("popstate", settle);
     window.addEventListener("orientationchange", settle);
     window.visualViewport?.addEventListener("resize", settle);
-    // the header's orientation control asks the stage for the other shape
-    const onView = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin) return;
-      const data = event.data as { type?: string } | null;
-      if (data?.type !== "gsm-view") return;
-      settle();
-    };
-    window.addEventListener("message", onView);
     return () => {
       timers.forEach(window.clearTimeout);
       resizeCurrent.current = () => {};
@@ -161,7 +140,6 @@ export default function StageFrame({ children }: { children: ReactNode }) {
       window.removeEventListener("popstate", settle);
       window.removeEventListener("orientationchange", settle);
       window.visualViewport?.removeEventListener("resize", settle);
-      window.removeEventListener("message", onView);
     };
   }, []);
 
