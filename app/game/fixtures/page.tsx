@@ -312,9 +312,11 @@ export default function FixturesPage() {
   const mine = useMemo(
     () =>
       matches
-        .filter((m) => m.home_club === myClub || m.away_club === myClub)
+        // this season and this league only: the same rows the dashboard reads, so the two screens cannot
+        // name a different "next match" even if the fetch above ever widens
+        .filter((m) => m.season === season && m.league_id === manager?.selected_league && (m.home_club === myClub || m.away_club === myClub))
         .sort((a, b) => a.matchday - b.matchday),
-    [matches, myClub]
+    [matches, myClub, season, manager?.selected_league]
   );
 
   /** the hour this season kicks off: its own matchday 1, not a constant, not a stored minute */
@@ -480,8 +482,10 @@ export default function FixturesPage() {
           .eq("id", match.id);
         if (upError) throw upError;
         if (manager.room_id) {
-          // the shared result follows, when the league allows the update
-          await supabase
+          // the shared result follows, when the league allows the update. If it does not, the manager's own
+          // result is still saved, but the room keeps the old score and every other screen in the room drifts
+          // from his - so it is said out loud rather than swallowed.
+          const { error: roomError } = await supabase
             .from("room_results")
             .update({ home_score: revised.home_score, away_score: revised.away_score })
             .eq("room_id", manager.room_id)
@@ -489,6 +493,9 @@ export default function FixturesPage() {
             .eq("matchday", match.matchday)
             .eq("home_club", match.home_club)
             .eq("away_club", match.away_club);
+          if (roomError) {
+            setError("Your result is saved, but the shared league copy of it was not. The other managers may still see the old score.");
+          }
         }
         return revised;
       },
