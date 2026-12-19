@@ -151,7 +151,7 @@ export default function EuropePage() {
     try {
       const sim = await loadSim(supabase, { userId, clubId: myClub, roomId: null, season: setup!.season, matchday: null, leagueId: manager?.selected_league });
       const served = await withTimeout(playRoundOnServer(supabase, "euro", setup!.season, next.round_no, setup!.comp_id, ownPrefs(userId)), 25000);
-      setPlaying(await playEuroRound(supabase, rows, next.round_no, myClub, userId, sim, served ?? undefined));
+      setPlaying(await playEuroRound(supabase, rows, next.round_no, myClub, userId, sim, served));
     } catch (err) {
       console.error("Europe match error:", err);
       setError("The match could not start. Check your connection and try again.");

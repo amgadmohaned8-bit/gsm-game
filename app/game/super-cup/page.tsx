@@ -260,7 +260,7 @@ export default function SuperCupPage() {
       const roundNo = soloSheet.match.round_no;
       const sim = await loadSim(supabase, { userId, clubId: view.myClub, roomId: null, season: soloSetup.season, matchday: null, leagueId: EGYPT_LEAGUE }).catch(() => undefined);
       const served = await withTimeout(playRoundOnServer(supabase, "cont", soloSetup.season, roundNo, soloSetup.comp_id, ownPrefs(userId)), 25000);
-      const res = await playContRound(supabase, soloRows, roundNo, view.myClub, userId, sim, served ?? undefined);
+      const res = await playContRound(supabase, soloRows, roundNo, view.myClub, userId, sim, served);
       setSoloPlaying(res);
       setSoloSheet(null);
       const rows = await settleCont(supabase, userId, soloSetup);

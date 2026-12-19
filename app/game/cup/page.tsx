@@ -225,7 +225,7 @@ export default function CupPage() {
     try {
       const sim = await loadSim(supabase, { userId, clubId: myClub, roomId: manager?.room_id, season, matchday: null, leagueId: manager?.selected_league });
       const served = await withTimeout(playRoundOnServer(supabase, "cup", season, next.round_no, null, ownPrefs(userId)), 25000);
-      const result = await playCupRound(supabase, rows, next.round_no, myClub, manager?.room_id ?? userId, sim, served ?? undefined);
+      const result = await playCupRound(supabase, rows, next.round_no, myClub, manager?.room_id ?? userId, sim, served);
       // The phone does not know the pins a tie may be played to, so a shoot-out it rolls itself
       // is not the stored one. Read the round back and show what the server saved, never the
       // device's own version: the screen and the row have to agree.

@@ -10,16 +10,15 @@ import { supabase } from "@/lib/supabase";
 import { allClubs as clubs, clubsOfLeague } from "@/lib/football/leagueClubs";
 import { getTier } from "@/lib/football/finance";
 import { activeSeason, seasonLabel } from "@/lib/football/season";
-import { getRating, simulateFixture, type SimulationResult } from "@/lib/football/matchSim";
+import { getRating, type SimulationResult } from "@/lib/football/matchSim";
 import { FRIENDLIES_PER_ROUND, loadFriendlies, sendFriendNotice, type Friendly } from "@/lib/football/friendlies";
 import { myRoom } from "@/lib/football/rooms";
 import { friendlyOnServer, ownPrefs } from "@/lib/football/serverPlay";
-import { currentLineup, loadSim, withTimeout } from "@/lib/football/strength";
+import { currentLineup, withTimeout } from "@/lib/football/strength";
 import { useTransfers } from "@/lib/football/useTransfers";
 import { failureText } from "@/lib/football/errorText";
 import { pushPrefNow } from "@/lib/prefsSync";
 import { squadOf, teamRating } from "@/lib/football/squads";
-import { aiStyle, matchup } from "@/lib/football/tactics";
 import GsmMark from "@/components/GsmMark";
 import MatchOverlay from "@/components/MatchOverlay";
 import MatchStats from "@/components/MatchStats";
@@ -165,56 +164,13 @@ export default function FriendliesPage() {
     try {
       // the eleven he has on this device goes up first, so the server cannot play an older one
       await Promise.all([pushPrefNow(`gsm-lineup:${userId}:${myClub}`), pushPrefNow(`gsm-tactic:${userId}:${myClub}`)]);
-      // the server plays it (venue, shine and score); the old way below is only for before it is deployed
+      // the server plays it (venue, shine and score). The page does not play a friendly itself:
+      // if the server cannot, he is told why and the friendly is not used up.
       const served = await withTimeout(friendlyOnServer(supabase, season, slot, target, friends[target]?.name ?? null, friends[target]?.user_id ?? null, ownPrefs(userId)), 25000);
-      let homeClub: string;
-      let awayClub: string;
-      let result: SimulationResult;
+      const homeClub = served.home;
+      const awayClub = served.away;
+      const result = served.result;
       const income = 0; // friendlies pay nothing
-      if (served) {
-        homeClub = served.home;
-        awayClub = served.away;
-        result = served.result;
-      } else {
-        const sim = await loadSim(supabase, { userId, clubId: myClub, roomId: null, season, matchday: slot, leagueId, friendly: true });
-        const home = Math.random() < 0.5; // only the venue is random
-        const shine = 4 + Math.floor(Math.random() * 4);
-        homeClub = home ? myClub : target;
-        awayClub = home ? target : myClub;
-        const mine = sim.style;
-        const theirs = mine ? aiStyle(target) : undefined;
-        const edge = mine && theirs ? matchup(mine, theirs) : 0;
-        result = simulateFixture({
-          leagueKey: `friendly|${userId}`,
-          season,
-          matchday: 100 + slot + count * 1000,
-          homeClub,
-          awayClub,
-          // in a friendly my players shine: a few rating points more than usual, like a team in top form
-          homeBonus: (sim.bonus[homeClub] ?? 0) + (homeClub === myClub ? shine + edge : 0),
-          awayBonus: (sim.bonus[awayClub] ?? 0) + (awayClub === myClub ? shine + edge : 0),
-          ...(mine && theirs ? { homeStyle: homeClub === myClub ? mine : theirs, awayStyle: awayClub === myClub ? mine : theirs } : {}),
-          ...(("penalty" in sim && sim.penalty) ? (homeClub === myClub ? { homePen: sim.penalty } : { awayPen: sim.penalty }) : {}),
-          ...(("xi" in sim && sim.xi) ? (homeClub === myClub ? { homeXi: sim.xi } : { awayXi: sim.xi }) : {}),
-          squads: sim.squads,
-        });
-        const insertRow = {
-          user_id: userId,
-          season,
-          after_matchday: slot,
-          home_club: homeClub,
-          away_club: awayClub,
-          home_score: result.home_score,
-          away_score: result.away_score,
-          income,
-          league_id: leagueId || "premier-league",
-          opp_manager: friends[target]?.name ?? null,
-        };
-        let { error: insertError } = await supabase.from("friendlies").insert({ ...insertRow, events: result.events });
-        if (insertError) ({ error: insertError } = await supabase.from("friendlies").insert(insertRow));
-        if (insertError) throw insertError;
-
-      }
       const pal = friends[target];
       if (pal) {
         // the friend is told he was played

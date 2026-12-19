@@ -184,7 +184,7 @@ export default function ContinentalPage() {
       const sim = await loadSim(supabase, { userId, clubId: myClub, roomId: null, season: setup!.season, matchday: null, leagueId: manager?.selected_league }).catch(() => undefined);
       // matches are played by the server; the Super Cup is one match but it is a match like any other
       const served = await withTimeout(playRoundOnServer(supabase, "cont", setup!.season, next.round_no, setup!.comp_id, ownPrefs(userId)), 25000);
-      const res = await playContRound(supabase, rows, next.round_no, myClub, userId, sim, served ?? undefined);
+      const res = await playContRound(supabase, rows, next.round_no, myClub, userId, sim, served);
       setPlaying(res);
     } catch (err) {
       console.error("Continental match error:", err);

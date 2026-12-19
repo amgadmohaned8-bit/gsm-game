@@ -50,9 +50,7 @@ import GameHud from "@/components/GameHud";
 import Icon from "@/components/Icon";
 import TeamSheet from "@/components/TeamSheet";
 import { saveLineup } from "@/lib/football/fitness";
-import { availableSquad } from "@/lib/football/availability";
 import { teamRating } from "@/lib/football/squads";
-import { reviseSecondHalf, type Revised } from "@/lib/football/halftime";
 import { squadOf, type Player } from "@/lib/football/squads";
 import MatchStats from "@/components/MatchStats";
 import { simulateFixture } from "@/lib/football/matchSim";
@@ -411,7 +409,7 @@ export default function FixturesPage() {
       // the server decides the scores (it reads the same lineup and tactic): the page only shows them
       const served = await withTimeout(playOnServer(supabase, season, next.matchday, ownPrefs(userId)), 25000);
       const result = await withTimeout(
-        playMatchday(supabase, matches, next.matchday, myClub, manager.room_id ?? userId, sim, served ?? undefined),
+        playMatchday(supabase, matches, next.matchday, myClub, manager.room_id ?? userId, sim, served),
         20000
       );
       liveSquad.current = sim.squads?.[myClub] ?? squadOf(myClub);
@@ -421,9 +419,9 @@ export default function FixturesPage() {
       setPlaying(result);
     } catch (err) {
       console.error("Start match error:", err);
-      setError(
-        "The match could not start. Check your connection and try again. If it keeps failing, the kickoff time may not have arrived yet."
-      );
+      // the server's own words when it said why ("not kicked off yet", "play the earlier matchday first"),
+      // otherwise the retry line: the fixture is still unplayed either way
+      setError(err instanceof Error && err.message ? err.message : "The match could not start. Check your connection and try again.");
     } finally {
       setSaving(false);
     }
@@ -451,49 +449,13 @@ export default function FixturesPage() {
     if (!manager) return undefined;
     const squad = liveSquad.current;
     if (squad.length < 14) return undefined;
-    const day = { key: manager.room_id ?? userId, season, matchday: match.matchday };
-    const eleven = currentLineup(userId, myClub, squad, day).starters;
-    const home = match.home_club === myClub;
-    const opp = home ? match.away_club : match.home_club;
     return {
       clubId: myClub,
-      apply: async (change: { style: "attack" | "balanced" | "defend" }, now: Revised) => {
-        // the server redraws the second half and saves the new score (once per match)
-        const served = await withTimeout(halftimeOnServer(supabase, match.id, change.style, ownPrefs(userId)), 25000);
-        if (served) return served;
-        const revised = reviseSecondHalf({
-          events: now.events,
-          myIsHome: home,
-          style: change.style,
-          seed: `${day.key}|${season}|${match.matchday}|${match.home_club}|${match.away_club}|ht|${eleven.map((p) => p.id).join(",")}|${change.style}`,
-          myClub,
-          myEleven: eleven,
-          mySquad: squad,
-          theirSquad: availableSquad(squadOf(opp), day.key, day.season, day.matchday),
-          clubName: { mine: clubOf(myClub)?.name ?? myClub, theirs: clubOf(opp)?.name ?? opp },
-        });
-        const { error: upError } = await supabase
-          .from("league_matches")
-          .update({ home_score: revised.home_score, away_score: revised.away_score, events: revised.events })
-          .eq("id", match.id);
-        if (upError) throw upError;
-        if (manager.room_id) {
-          // the shared result follows, when the league allows the update. If it does not, the manager's own
-          // result is still saved, but the room keeps the old score and every other screen in the room drifts
-          // from his - so it is said out loud rather than swallowed.
-          const { error: roomError } = await supabase
-            .from("room_results")
-            .update({ home_score: revised.home_score, away_score: revised.away_score })
-            .eq("room_id", manager.room_id)
-            .eq("season", season)
-            .eq("matchday", match.matchday)
-            .eq("home_club", match.home_club)
-            .eq("away_club", match.away_club);
-          if (roomError) {
-            setError("Your result is saved, but the shared league copy of it was not. The other managers may still see the old score.");
-          }
-        }
-        return revised;
+      apply: async (change: { style: "attack" | "balanced" | "defend" }) => {
+        // the server redraws the second half and saves the new score (once per match).
+        // The page does not redraw it itself: a score is the server's to change, so a failure
+        // here means "try again", not a second-half score invented on the phone.
+        return await withTimeout(halftimeOnServer(supabase, match.id, change.style, ownPrefs(userId)), 25000);
       },
     };
   }
@@ -538,7 +500,7 @@ export default function FixturesPage() {
       if (!nextTie || new Date(nextTie.kickoff_at).getTime() > nowMs()) throw new Error("This cup round is not open yet.");
       const sim = await withTimeout(loadSim(supabase, { userId, clubId: myClub, roomId: manager.room_id, season, matchday: null, leagueId: league }), 8000).catch(() => ({ bonus: {} as Record<string, number>, roomId: manager.room_id, squads: undefined }));
       const served = await withTimeout(playRoundOnServer(supabase, "cup", season, nextTie.round_no, null, ownPrefs(userId)), 25000);
-      setCupPlaying(await playCupRound(supabase, rows, nextTie.round_no, myClub, manager.room_id ?? userId, sim, served ?? undefined));
+      setCupPlaying(await playCupRound(supabase, rows, nextTie.round_no, myClub, manager.room_id ?? userId, sim, served));
     } catch (err) {
       console.error("Cup match error:", err);
       setCupError(err instanceof Error && err.message.includes("not open") ? err.message : "The cup match could not start. Check your connection and try again.");

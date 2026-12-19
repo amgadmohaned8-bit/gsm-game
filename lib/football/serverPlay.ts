@@ -1,7 +1,15 @@
 /**
- * Asks the server (Supabase Edge Function "play-matchday") to play a league matchday.
- * Returns the scores it saved, or null when the function is not deployed yet
- * (the page then plays on the device, as before).
+ * Asks the server (Supabase Edge Functions) to play a match and returns what it saved.
+ *
+ * One door for results: the page no longer plays a match itself when the server does not
+ * answer. It shows the server's own refusal, or "press play again", and the fixture stays
+ * unplayed - so a bad minute at 19:00 costs a retry, never a match.
+ *
+ * The league matchday is asked of "play-matchday-v2" first, then of the older
+ * "play-matchday": the newer function goes out under a new name and the old one stays live,
+ * so a broken deploy falls back to the function that has been playing matchdays for weeks.
+ * Only a function that is not there at all, or that fails before it can answer, falls
+ * through; a refusal it gives on purpose (kickoff not arrived, not your round) is final.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -10,19 +18,52 @@ import { refreshRoomValues } from "@/lib/football/roomValuesClient";
 import type { MatchEvent, SimulationResult } from "@/lib/football/matchSim";
 import type { Revised } from "@/lib/football/halftime";
 
+/** What the manager sees when no function could play the match. Nothing was saved. */
+export const SERVER_BUSY = "The server could not play this match. Nothing was saved - your match is still open, press play again in a minute.";
+
 export type ServerRound = { scores: Map<string, { home: number; away: number; events?: MatchEvent[] }>; playedAt: string };
 
-export async function playOnServer(client: SupabaseClient, season: string, matchday: number, prefs: Record<string, string>): Promise<ServerRound | null> {
-  const { data, error } = await client.functions.invoke("play-matchday", { body: { season, matchday, prefs } });
-  if (error) {
-    // not deployed: keep the old way. Any other answer (too early, not your round...) is a real refusal.
-    const status = (error as { context?: { status?: number } }).context?.status;
-    if (status === undefined || status === 404) return null;
-    let message = "The server refused this match.";
-    try { message = (await (error as { context: Response }).context.json()).error ?? message; } catch { /* keep the default */ }
-    throw new Error(message);
+type Answer = { error?: string; message?: string; code?: string };
+
+/** The body a function or the platform answered with, when there is one. */
+async function answerOf(error: unknown): Promise<Answer | null> {
+  const context = (error as { context?: { json?: () => Promise<unknown> } })?.context;
+  try {
+    const body = await context?.json?.();
+    return body && typeof body === "object" ? (body as Answer) : null;
+  } catch {
+    return null;
   }
-  const rows = (data?.scores ?? []) as { home: string; away: string; hs: number; as: number; events?: MatchEvent[] | null }[];
+}
+
+/** A function that is not deployed at all: the platform's own answer, not ours. */
+const notDeployed = (a: Answer | null) => !!a && (a.code === "NOT_FOUND" || /not found/i.test(a.message ?? ""));
+
+/**
+ * Calls the first of these functions that answers. The next name is tried only when the one
+ * before it is missing or died before it could answer; a refusal is returned to the page.
+ */
+async function invokeAny(client: SupabaseClient, names: string[], body: Record<string, unknown>): Promise<unknown> {
+  let lastRefusal: string | null = null;
+  for (const name of names) {
+    const { data, error } = await client.functions.invoke(name, { body });
+    if (!error) return data;
+    const answer = await answerOf(error);
+    // the function itself said no: that is the answer, and it is not asked again elsewhere
+    if (answer?.error) throw new Error(answer.error);
+    if (notDeployed(answer)) continue;
+    // no answer of its own (a crash, a timeout, the network): the next name, if there is one
+    lastRefusal = answer?.message ?? null;
+  }
+  throw new Error(lastRefusal || SERVER_BUSY);
+}
+
+export async function playOnServer(client: SupabaseClient, season: string, matchday: number, prefs: Record<string, string>): Promise<ServerRound> {
+  const data = (await invokeAny(client, ["play-matchday-v2", "play-matchday"], { season, matchday, prefs })) as {
+    scores?: { home: string; away: string; hs: number; as: number; events?: MatchEvent[] | null }[];
+    playedAt?: string;
+  };
+  const rows = data?.scores ?? [];
   // the round is settled on the server: the room's squad values are republished now, not when
   // each manager next opens the table
   void refreshRoomValues(client);
@@ -40,16 +81,13 @@ export async function playRoundOnServer(
   roundNo: number,
   compId: string | null,
   prefs: Record<string, string>
-): Promise<ServerCompRound | null> {
-  const { data, error } = await client.functions.invoke("play-round", { body: { kind, season, round_no: roundNo, comp_id: compId, prefs } });
-  if (error) {
-    const status = (error as { context?: { status?: number } }).context?.status;
-    if (status === undefined || status === 404) return null;
-    let message = "The server refused this match.";
-    try { message = (await (error as { context: Response }).context.json()).error ?? message; } catch { /* keep the default */ }
-    throw new Error(message);
-  }
-  const rows = (data?.scores ?? []) as { id: string; hs: number; as: number }[];
+): Promise<ServerCompRound> {
+  const data = (await invokeAny(client, ["play-round"], { kind, season, round_no: roundNo, comp_id: compId, prefs })) as {
+    scores?: { id: string; hs: number; as: number }[];
+    results?: Record<string, CompetitionResult>;
+    playedAt?: string;
+  };
+  const rows = data?.scores ?? [];
   const results = new Map<string, CompetitionResult>(Object.entries(data?.results ?? {}));
   return { scores: new Map(rows.map((r) => [r.id, { home: r.hs, away: r.as }])), results, playedAt: String(data?.playedAt ?? new Date().toISOString()) };
 }
@@ -74,30 +112,14 @@ export function ownPrefs(userId: string): Record<string, string> {
   return out;
 }
 
-/** A friendly played by the server ("play-friendly"). Null when the function is not deployed yet. */
-export async function friendlyOnServer(client: SupabaseClient, season: string, slot: number, opponent: string, oppManager: string | null, oppUser: string | null = null, prefs: Record<string, string> = {}): Promise<{ home: string; away: string; result: SimulationResult } | null> {
-  const { data, error } = await client.functions.invoke("play-friendly", { body: { season, slot, opponent, opp_manager: oppManager, opp_user: oppUser, prefs } });
-  if (error) {
-    const status = (error as { context?: { status?: number } }).context?.status;
-    if (status === undefined || status === 404) return null;
-    let message = "The server refused this friendly.";
-    try { message = (await (error as { context: Response }).context.json()).error ?? message; } catch { /* keep the default */ }
-    throw new Error(message);
-  }
-  return data as { home: string; away: string; result: SimulationResult };
+/** A friendly played by the server ("play-friendly"). */
+export async function friendlyOnServer(client: SupabaseClient, season: string, slot: number, opponent: string, oppManager: string | null, oppUser: string | null = null, prefs: Record<string, string> = {}): Promise<{ home: string; away: string; result: SimulationResult }> {
+  return (await invokeAny(client, ["play-friendly"], { season, slot, opponent, opp_manager: oppManager, opp_user: oppUser, prefs })) as { home: string; away: string; result: SimulationResult };
 }
 
-/** The half-time changes decided by the server ("play-halftime"), once per match. Null when it is not deployed yet. */
-export async function halftimeOnServer(client: SupabaseClient, matchId: string, style: string, prefs: Record<string, string>): Promise<Revised | null> {
-  const { data, error } = await client.functions.invoke("play-halftime", { body: { match_id: matchId, style, prefs } });
-  if (error) {
-    const status = (error as { context?: { status?: number } }).context?.status;
-    if (status === undefined || status === 404) return null;
-    let message = "The server refused these changes.";
-    try { message = (await (error as { context: Response }).context.json()).error ?? message; } catch { /* keep the default */ }
-    throw new Error(message);
-  }
-  return data as Revised;
+/** The half-time changes decided by the server ("play-halftime"), once per match. */
+export async function halftimeOnServer(client: SupabaseClient, matchId: string, style: string, prefs: Record<string, string>): Promise<Revised> {
+  return (await invokeAny(client, ["play-halftime"], { match_id: matchId, style, prefs })) as Revised;
 }
 
 /**
