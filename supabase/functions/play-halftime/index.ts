@@ -7,6 +7,7 @@ import { reviseSecondHalf } from "../_shared/src/lib/football/halftime.ts";
 import { currentLineup, loadSim } from "../_shared/src/lib/football/strength.ts";
 import { availableSquad } from "../_shared/src/lib/football/availability.ts";
 import { loadRoomDiscipline } from "../_shared/src/lib/football/discipline.ts";
+import { loadPlayerClears, setPlayerClears } from "../_shared/src/lib/football/availabilityClears.ts";
 import { mergeSavedPrefs, type PrefRow } from "../_shared/src/lib/football/prefsMerge.ts";
 import { squadOf } from "../_shared/src/lib/football/squads.ts";
 import { allClubs } from "../_shared/src/lib/football/leagueClubs.ts";
@@ -82,6 +83,9 @@ async function handle(req: Request): Promise<Response> {
   if (!(await loadRoomDiscipline(admin, contract.room_id ?? null))) {
     return reply(500, { error: "Could not read the room's card log, so the half-time changes were not made." });
   }
+  // injuries lifted by hand (supabase/064_availability_clears.sql): the same register the page reads.
+  // A register that cannot be read leaves the injury standing rather than clearing everyone.
+  setPlayerClears((await loadPlayerClears(admin, contract.room_id ?? user.id)) ?? []);
 
   const leagueKey = contract.room_id ?? user.id;
   const sim = await loadSim(asUser, { userId: user.id, clubId: myClub, roomId: contract.room_id ?? null, season: match.season, matchday: match.matchday, leagueId: contract.selected_league });

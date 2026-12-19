@@ -10,6 +10,7 @@ import { loadTransferState, type TransferState } from "@/lib/football/transfers"
 import type { StatMatch } from "@/lib/football/stats";
 import { settleOnServer } from "@/lib/football/serverPlay";
 import { withTimeout } from "@/lib/football/strength";
+import { loadPlayerClears, setPlayerClears } from "@/lib/football/availabilityClears";
 
 export type TransferContext = {
   userId: string;
@@ -60,6 +61,18 @@ export function useTransfers() {
         .eq("user_id", user.id)
         .maybeSingle()), LOAD_TIMEOUT_MS);
       if (!contract?.selected_club) return router.replace("/game/leagues");
+
+      // injuries lifted by hand (supabase/064_availability_clears.sql): read before the first
+      // screen asks who can play, so the squad and the team sheet never show a lifted injury
+      try {
+        const lifted = await withTimeout(
+          loadPlayerClears(supabase, (contract.room_id as string | null) ?? user.id),
+          LOAD_TIMEOUT_MS,
+        );
+        if (lifted) setPlayerClears(lifted);
+      } catch {
+        /* a league with nothing lifted plays exactly as it always did */
+      }
 
       const leagueId = contract.selected_league || "premier-league";
       const season = await withTimeout(activeSeason(supabase, user.id, leagueId), LOAD_TIMEOUT_MS);

@@ -6,6 +6,7 @@ import { StadiumEntranceProvider } from "@/components/stadium/StadiumEntrance";
 import KickoffNotifier from "@/components/KickoffNotifier";
 import FriendNotices from "@/components/FriendNotices";
 import RegistrationBans from "@/components/RegistrationBans";
+import AvailabilityClears from "@/components/AvailabilityClears";
 import PresidentGate from "@/components/PresidentGate";
 import PresidentNoticeBanner from "@/components/PresidentNoticeBanner";
 import PushRegister from "@/components/PushRegister";
@@ -50,6 +51,7 @@ export default function GameLayout({ children }: { children: ReactNode }) {
         <FriendNotices />
         <PresidentGate />
         <RegistrationBans />
+        <AvailabilityClears />
         <PresidentNoticeBanner />
       </Suspense>
       <PushRegister />

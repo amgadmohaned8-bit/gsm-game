@@ -9,6 +9,7 @@
 
 import { bestEleven, squadOf, type Player } from "./squads.ts";
 import { pushPref } from "../prefsSync.ts";
+import { clearOn } from "./availabilityClears.ts";
 
 export type Absence = { kind: "injury" | "ban"; from: number; to: number; label: string };
 
@@ -132,6 +133,9 @@ export function absenceOn(key: string, season: string, playerId: string, matchda
       const red = readCards().some((c) => c.id === playerId && c.season === season && c.kind === "red" && c.matchday + 1 === matchday);
       return { kind: "ban", from: matchday, to: matchday, label: red ? "Red card ban" : `Yellow card ban (${YELLOWS_FOR_BAN} yellows)` };
     }
+    // an injury the league lifted by hand (supabase/064_availability_clears.sql) is no injury.
+    // Asked before the hash, and after the cards: a red card still bans a cleared player.
+    if (clearOn(key, season, playerId, matchday)) return null;
     return absences(key, season, playerId).find((a) => matchday >= a.from && matchday <= a.to) ?? null;
   } catch (error) {
     // availability is a decoration on a screen and a rule on the pitch, so a surprise here

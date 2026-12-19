@@ -8,6 +8,7 @@ import { playContRound, fetchCont } from "../_shared/src/lib/football/continenta
 import { leagueRounds } from "../_shared/src/lib/football/leagueGate.ts";
 import { loadSim } from "../_shared/src/lib/football/strength.ts";
 import { loadRoomDiscipline } from "../_shared/src/lib/football/discipline.ts";
+import { loadPlayerClears, setPlayerClears } from "../_shared/src/lib/football/availabilityClears.ts";
 import { mergeSavedPrefs, type PrefRow } from "../_shared/src/lib/football/prefsMerge.ts";
 
 const cors = {
@@ -241,6 +242,9 @@ async function handle(req: Request): Promise<Response> {
   if (!(await loadRoomDiscipline(admin, contract.room_id ?? null))) {
     return reply(500, { error: "Could not read the room's card log, so the round was not played." });
   }
+  // injuries lifted by hand (supabase/064_availability_clears.sql): the same register the page reads.
+  // A register that cannot be read leaves the injury standing rather than clearing everyone.
+  setPlayerClears((await loadPlayerClears(admin, contract.room_id ?? user.id)) ?? []);
 
   const sim = await loadSim(asUser, {
     userId: user.id,

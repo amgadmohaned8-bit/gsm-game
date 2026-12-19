@@ -10,6 +10,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { CONT_ROUNDS, cafCup, drawGroups, groupPairs, isGroupRound, knockoutPairs, simulateContMatch, simOptions } from "../_shared/src/lib/football/continental.ts";
 import { loadSim } from "../_shared/src/lib/football/strength.ts";
 import { loadRoomDiscipline } from "../_shared/src/lib/football/discipline.ts";
+import { loadPlayerClears, setPlayerClears } from "../_shared/src/lib/football/availabilityClears.ts";
 import { PLACES_FROM, placesSeason } from "../_shared/src/lib/football/cafShared.ts";
 
 const cors = {
@@ -226,6 +227,9 @@ async function handle(req: Request): Promise<Response> {
   if (!(await loadRoomDiscipline(admin, roomId))) {
     return reply(500, { error: "Could not read the room's card log, so the round was not played." });
   }
+  // injuries lifted by hand (supabase/064_availability_clears.sql): the same register the page reads.
+  // A register that cannot be read leaves the injury standing rather than clearing everyone.
+  setPlayerClears((await loadPlayerClears(admin, roomId)) ?? []);
 
   const sim = await loadSim(admin, { userId: mgr, clubId: club, roomId, season, matchday: null, leagueId, readOnly: true });
           options = { ...options, ...simOptions(tie.home_club, tie.away_club, sim) };
