@@ -849,40 +849,6 @@
   .zd-mtop { gap: 8px; }
   .zd-mtop .zd-caps { letter-spacing: 0.15em; }
   .zd-mtop em { padding: 3px 9px; border-width: 1px; border-radius: 6px; }
-  /* A club name gets its own full-width row under its crest: the crests and the clock keep
-     the first row, the names sit under them. A long name then reads on one line instead of
-     breaking inside a word or running under the countdown. */
-  .zd-mmid {
-    grid-template-columns: var(--zd-tile) minmax(0, 1fr) var(--zd-tile);
-    grid-template-rows: auto auto auto;
-    row-gap: 2px;
-  }
-  .zd-team { display: contents; }
-  .zd-team .zd-tile { grid-row: 1; }
-  .zd-team:first-of-type .zd-tile { grid-column: 1; }
-  .zd-team:last-of-type .zd-tile { grid-column: 3; }
-  .zd-mmid .zd-ko { grid-row: 1; grid-column: 2; }
-  .zd-team strong {
-    grid-column: 1 / -1;
-    width: 100%;
-    margin-top: 4px;
-    font-size: 12px;
-    letter-spacing: 0.05em;
-    white-space: nowrap;
-    overflow-wrap: normal;
-    word-break: normal;
-  }
-  .zd-team:first-of-type strong { grid-row: 2; text-align: left; padding-left: 4px; }
-  .zd-team:last-of-type strong { grid-row: 3; text-align: right; padding-right: 4px; }
-  /* one club only (no fixture yet): one name row, centred */
-  .zd-mmid.is-single .zd-team strong { grid-row: 2; text-align: center; padding: 0; }
-  /* the countdown has to fit between the two crests now that the names have their own rows */
-  .zd-mmid .zd-cd { font-size: 9.5px; letter-spacing: 0.06em; padding-left: 6px; padding-right: 6px; }
-  .zd-team .zd-rule { display: none; }
-  /* the gap between the crests is 126px at 360 and 156px at 390 */
-  @media (max-width: 400px) { .zd-mmid .zd-cd { font-size: 9px; letter-spacing: 0.05em; padding-left: 5px; padding-right: 5px; } }
-  /* a 360-wide phone leaves about 126px between the crests: the words KICK-OFF IN go, the time stays */
-  @media (max-width: 374px) { .zd-mmid .zd-cd-lbl { display: none; } }
   .zd-rule { width: 44px; height: 2px; margin-top: 4px; }
   .zd-cd { margin-top: 5px; padding: 3px 9px; gap: 5px; border-width: 1px; letter-spacing: 0.1em; }
   .zd-cd i { width: 5px; height: 5px; }
@@ -1037,3 +1003,39 @@
 .zd-cta.is-locked .zd-sheen,
 .zd-cta.is-locked .zd-glare { opacity: 0; }
 .zd-cta.is-locked .zd-lbl { letter-spacing: .10em; font-size: 12px; }
+
+/* Phones: a club name gets its own full-width row under its crest, so a long name reads on
+   one line instead of breaking inside a word or running under the countdown. The crests and
+   the clock keep the first row; the names sit under them, each tied to its own side. */
+@media (max-width: 640px) {
+  .zd-mmid {
+    grid-template-columns: var(--zd-tile) minmax(0, 1fr) var(--zd-tile);
+    grid-template-rows: auto auto auto;
+    row-gap: 2px;
+  }
+  .zd-team { display: contents; }
+  .zd-team .zd-tile { grid-row: 1; }
+  .zd-team:first-of-type .zd-tile { grid-column: 1; }
+  .zd-team:last-of-type .zd-tile { grid-column: 3; }
+  .zd-mmid .zd-ko { grid-row: 1; grid-column: 2; }
+  .zd-team strong {
+    grid-column: 1 / -1;
+    width: 100%;
+    margin-top: 4px;
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+  .zd-team:first-of-type strong { grid-row: 2; text-align: left; padding-left: 4px; }
+  .zd-team:last-of-type strong { grid-row: 3; text-align: right; padding-right: 4px; }
+  /* one club only (no fixture yet): one name row, centred */
+  .zd-mmid.is-single .zd-team strong { grid-row: 2; text-align: center; padding: 0; }
+  .zd-team .zd-rule { display: none; }
+  /* the gap between the crests is 126px at 360 and 156px at 390 */
+  .zd-mmid .zd-cd { font-size: 9px; letter-spacing: 0.05em; padding-left: 5px; padding-right: 5px; }
+}
+/* a 360-wide phone leaves about 126px between the crests: the words KICK-OFF IN go, the time stays.
+   At 390 the gap is 156px and the whole label still fits. */
+@media (max-width: 374px) { .zd-mmid .zd-cd-lbl { display: none; } }
