@@ -358,6 +358,50 @@ export async function loadFederationNet(
   }
 }
 
+/** What the federation took from a club this season, and what the club still owes it.
+ *
+ *  A fine never takes a balance below zero: it takes what the club holds and the rest is
+ *  debt on the club's own books (president_actions.debt). The bank and the finances page
+ *  read that debt here, so a fine the president recorded is a debt the manager can see and
+ *  not a line only the federation's register knows about. */
+export type FederationMoney = { net: number; fines: number; debt: number };
+
+export async function loadFederationMoney(
+  client: SupabaseClient,
+  roomId: string | null | undefined,
+  season: string,
+  clubId: string | null | undefined
+): Promise<FederationMoney> {
+  const none: FederationMoney = { net: 0, fines: 0, debt: 0 };
+  if (!roomId || !clubId) return none;
+  try {
+    const { data, error } = await client
+      .from("president_actions")
+      .select("act, amount, debt, club_id")
+      .eq("room_id", roomId)
+      .eq("season", season)
+      .eq("club_id", clubId)
+      .in("act", ["fine", "lower", "award", "raise", "payout"]);
+    if (error) throw error;
+    let net = 0;
+    let fines = 0;
+    let debt = 0;
+    for (const a of (data ?? []) as { act: PresidentActKind; amount: number; debt: number }[]) {
+      const amount = Number(a.amount) || 0;
+      const owed = Number(a.debt) || 0;
+      if (MONEY_IN.includes(a.act)) net += amount;
+      else {
+        net -= amount;
+        fines += amount;
+        debt += owed;
+      }
+    }
+    return { net, fines, debt };
+  } catch {
+    return none;
+  }
+}
+
 /* ---------- interest on debt ----------
    The game stores no debt column on a club: what it owes is the sum, over its
    active bank loans, of principal + interest + fees + penalties - paid, in

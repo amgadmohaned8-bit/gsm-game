@@ -12,7 +12,7 @@ import {
   type FinanceMatch,
 } from "@/lib/football/finance";
 import { loadTransferState } from "@/lib/football/transfers";
-import { loadFederationNet } from "@/lib/football/fifa";
+import { loadFederationMoney } from "@/lib/football/fifa";
 import { loadCarriedPrizeMoney } from "@/lib/football/prizes";
 import { loadSlots, dealsSince, totalIncome as sponsorIncomePerWin } from "@/lib/sponsors";
 import { currentMatchday } from "@/lib/football/useTransfers";
@@ -64,6 +64,8 @@ export default function FinancesPage() {
   const [matches, setMatches] = useState<FinanceMatch[]>([]);
   const [net, setNet] = useState(0);
   const [fedNet, setFedNet] = useState(0);
+  const [fedFines, setFedFines] = useState(0);
+  const [fedDebt, setFedDebt] = useState(0);
   const [prizesCarried, setPrizesCarried] = useState(0);
   const [sponsorPerWin, setSponsorPerWin] = useState(0);
   const [sponsorSince, setSponsorSince] = useState("");
@@ -115,14 +117,17 @@ export default function FinancesPage() {
           setManager(contract as ManagerData);
           setMatches((matchData ?? []) as FinanceMatch[]);
           setNet(ts.net);
-          setFedNet(
-            await loadFederationNet(
-              supabase,
-              (contract as { room_id?: string | null }).room_id ?? null,
-              season,
-              contract.selected_club
-            )
+          // what the federation took this season and what the club still owes it: the fine is
+          // already out of the balance, and the part it could not take is debt on the books
+          const fed = await loadFederationMoney(
+            supabase,
+            (contract as { room_id?: string | null }).room_id ?? null,
+            season,
+            contract.selected_club
           );
+          setFedNet(fed.net);
+          setFedFines(fed.fines);
+          setFedDebt(fed.debt);
           // prize money from the seasons before this one sits in the treasury
           setPrizesCarried(await loadCarriedPrizeMoney(supabase, user.id, contract.selected_club, season));
           // the four stands' sponsor deals pay their rates for every win from the day they were made
@@ -231,6 +236,13 @@ export default function FinancesPage() {
               {formatMoney(delta, true)} since the season started
             </span>
             <em>Opening balance {formatMoney(finance.opening)}</em>
+            {fedDebt > 0 ? (
+              <em className="is-down">
+                Federation fines {formatMoney(fedFines)} taken · {formatMoney(fedDebt)} still owed
+              </em>
+            ) : fedFines > 0 ? (
+              <em className="is-down">Federation fines {formatMoney(fedFines)} taken</em>
+            ) : null}
           </div>
         </section>
 

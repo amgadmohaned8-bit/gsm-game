@@ -62,6 +62,9 @@
 .bk-loan-top small { color: var(--chalk-3); font-size: 13px; }
 .bk-due { flex: none; padding: 5px 12px; background: color-mix(in srgb, var(--brass) 16%, transparent); color: var(--brass-hi); font-size: 14px; font-weight: 800; }
 .bk-due.is-bad { background: color-mix(in srgb, var(--card-red) 20%, transparent); color: #ffb4ad; }
+.bk-fed { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 14px; padding: 16px 18px; background: var(--ink-2); border-left: 3px solid var(--card-red); }
+.bk-fed b { display: block; font-family: var(--font-display); font-size: 20px; font-weight: 800; }
+.bk-fed small { color: var(--chalk-3); font-size: 13px; }
 .bk-bar { height: 8px; background: var(--ink-4); overflow: hidden; }
 .bk-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--brass-lo), var(--brass-hi)); transition: width 1s var(--ease-out); }
 .bk-loan-nums { display: flex; flex-wrap: wrap; gap: 6px 20px; color: var(--chalk-3); font-size: 13px; }

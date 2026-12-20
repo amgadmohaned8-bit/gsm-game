@@ -106,7 +106,11 @@ export default function BankPage() {
   const closed = bank.loans.filter((l) => l.status !== "active");
 
   const loansTotal = active.reduce((s, l) => s + l.principal, 0);
-  const debt = active.reduce((s, l) => s + owed(l), 0);
+  // what the federation is still owed is debt on the club too: a fine took what the club
+  // held and left the rest on its books, so it counts here and on the finances page.
+  const fedFines = Math.round((ctx.federationFinesM ?? 0) * 10) / 10;
+  const fedDebt = Math.round((ctx.federationDebtM ?? 0) * 10) / 10;
+  const debt = Math.round((active.reduce((s, l) => s + owed(l), 0) + fedDebt) * 10) / 10;
   const costs = active.reduce((s, l) => s + l.interest + l.fees + l.penalties, 0);
   const next = [...active].sort((a, b) => daysUntilDue(a, day) - daysUntilDue(b, day))[0];
   const left = next ? daysUntilDue(next, day) : null;
@@ -156,7 +160,7 @@ export default function BankPage() {
 
         <section className="bk-kpis" aria-label="Your debts">
           <div className="bk-kpi"><span>Total loans</span><strong>{fm(loansTotal)}</strong><small>{active.length} active</small></div>
-          <div className="bk-kpi is-debt"><span>Total debt</span><strong>{fm(debt)}</strong><small>{debt > 0 ? "still to repay" : "no debt"}</small></div>
+          <div className="bk-kpi is-debt"><span>Total debt</span><strong>{fm(debt)}</strong><small>{debt > 0 ? "loans and federation fines" : "no debt"}</small></div>
           <div className="bk-kpi"><span>Interest and fines</span><strong>{fm(costs)}</strong><small>on open loans</small></div>
           <div className={`bk-kpi ${left !== null && left < 0 ? "is-late" : ""}`}>
             <span>Next payment</span>
@@ -177,6 +181,17 @@ export default function BankPage() {
         <div className="bk-cols">
           <section className="bk-card gx-cut" aria-label="Your loans">
             <h2>Your loans</h2>
+            {(fedFines > 0 || fedDebt > 0) && (
+              <div className="bk-fed">
+                <div>
+                  <b>Federation fines</b>
+                  <small>{fm(fedFines)} taken from the balance this season</small>
+                </div>
+                <span className={`bk-due ${fedDebt > 0 ? "is-bad" : ""}`}>
+                  {fedDebt > 0 ? `${fm(fedDebt)} owed` : "paid"}
+                </span>
+              </div>
+            )}
             {active.length === 0 ? (
               <p className="bk-empty">No open loans. Borrow {fm(10)} to {fm(Math.min(300, creditLimit(bank.score)))} against your {rating.grade} rating.</p>
             ) : (

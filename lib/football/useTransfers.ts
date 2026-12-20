@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { activeSeason } from "@/lib/football/season";
-import { clubMoney } from "@/lib/football/fifa";
+import { clubMoney, loadFederationMoney } from "@/lib/football/fifa";
 import { spendable } from "@/lib/football/bank";
 import { loadTransferState, type TransferState } from "@/lib/football/transfers";
 import type { StatMatch } from "@/lib/football/stats";
@@ -31,6 +31,10 @@ export type TransferContext = {
   balanceM: number;
   /** what can go on transfers: the balance minus any part the bank froze */
   spendM: number;
+  /** federation fines taken from the club this season, in millions */
+  federationFinesM: number;
+  /** the part of a fine the club could not pay, owed to the federation, in millions */
+  federationDebtM: number;
 };
 
 /** The current matchday: the first one not played yet. Null once the season is over. */
@@ -89,15 +93,21 @@ export function useTransfers() {
         loadTransferState(supabase, user.id, contract.selected_club, season, matchday, leagueId, true, !served),
         LOAD_TIMEOUT_MS,
       );
+      const roomId = (contract.room_id as string | null) ?? null;
       // the same balance every other screen shows: transfers, the president's acts and the prizes
       const finance = await clubMoney(supabase, {
         userId: user.id,
         clubId: contract.selected_club,
-        roomId: (contract.room_id as string | null) ?? null,
+        roomId,
         season,
         matches: rows as never,
         transfersNet: state.net * 1_000_000,
       });
+      // a fine the president issued: what it took from the balance and what the club still owes
+      const fed = await withTimeout(
+        loadFederationMoney(supabase, roomId, season, contract.selected_club),
+        LOAD_TIMEOUT_MS,
+      ).catch(() => ({ net: 0, fines: 0, debt: 0 }));
 
       setCtx({
         userId: user.id,
@@ -111,6 +121,8 @@ export function useTransfers() {
         leagueKey: (contract.room_id as string | null) ?? user.id,
         balanceM: finance.balance / 1_000_000,
         spendM: spendable(finance.balance / 1_000_000, state.bank),
+        federationFinesM: fed.fines / 1_000_000,
+        federationDebtM: fed.debt / 1_000_000,
       });
       setError("");
     } catch (err) {
