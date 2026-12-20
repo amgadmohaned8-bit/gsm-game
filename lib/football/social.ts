@@ -10,6 +10,7 @@ import { loadSigningStills } from "./signingStills";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { teamRating, squadOf, squads, type Player } from "@/lib/football/squads";
+import { frozenPlayer } from "@/lib/football/playerIds";
 import { myRoom } from "@/lib/football/rooms";
 import { cupTitle } from "./competitionNames";
 import type { Quote, Tone } from "@/lib/football/press";
@@ -90,7 +91,9 @@ const euro = (m: number) => (m > 0 ? `€${m.toFixed(1)}M` : "Free");
 const WORDS = ["", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN"];
 const word = (n: number) => WORDS[n] ?? String(n);
 
-/** every player the game has a squad for, by id: the feed needs his name, position and age */
+/** every player the game can name, by id: the club squads, then the id ledger for the ones no
+    squad holds. A player signed from the transfer market belongs to no club's static squad, and
+    the ledger is the only place that still knows his name, so the feed never prints an id. */
 let playerIndex: Map<string, Player> | null = null;
 function playerById(id: string): Player | null {
   if (!playerIndex) {
@@ -102,7 +105,7 @@ function playerById(id: string): Player | null {
 /** the name as a person writes it, from an id the game may no longer hold a squad for */
 const nameFromId = (id: string) =>
   id.split("-").map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w)).join(" ");
-const playerName = (id: string) => playerById(id)?.name ?? nameFromId(id);
+const playerName = (id: string) => playerById(id)?.name ?? frozenPlayer(id)?.name ?? nameFromId(id);
 const POSITION: Record<string, string> = { GK: "goalkeeper", DF: "defender", MF: "midfielder", FW: "forward" };
 
 /* ---------- rival coaches ---------- */
@@ -565,7 +568,9 @@ export function buildFeed(input: FeedInput): Feed {
       if (t.to_club !== club) continue;
       const uid = buyerOf.get(t.to_club);
       if (uid && uid !== userId) continue;
-      const p = playerById(t.player_id);
+      /* his position and age come from the same two places his name does: the squad he left, or
+         the ledger, for a player the market signed and no static squad has ever held */
+      const p = playerById(t.player_id) ?? frozenPlayer(t.player_id);
       const still = stillFor(t);
       const sid = `s-${seasonOf}-${md}-${t.player_id}`;
       const who = p ? `, ${POSITION[p.position] ?? p.position.toLowerCase()}, ${p.age}` : "";
