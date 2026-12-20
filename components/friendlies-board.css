@@ -238,7 +238,7 @@
   font: 600 9px/1.25 var(--font-text), system-ui, sans-serif;
   color: var(--chalk-3);
   overflow: hidden;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .fmb-plus {
   display: grid;
