@@ -1,3 +1,4 @@
+import { clubStrength } from "@/lib/football/squads";
 /**
  * The board.
  *
@@ -10,7 +11,6 @@
 
 import { clubsOfLeague, leagueOfClub } from "@/lib/football/leagueClubs";
 import { leagueRounds } from "@/lib/football/leagueGate";
-import { getRating } from "@/lib/football/matchSim";
 
 export type BoardMatch = {
   home_club: string;
@@ -27,7 +27,7 @@ export const START_CONFIDENCE = 70;
 const SACK_BELOW = 10;
 
 /** Clubs by strength, strongest first. */
-export const ranked = (clubId?: string) => [...clubsOfLeague(leagueOfClub(clubId))].sort((a, b) => getRating(b.id) - getRating(a.id) || a.name.localeCompare(b.name));
+export const ranked = (clubId?: string) => [...clubsOfLeague(leagueOfClub(clubId))].sort((a, b) => clubStrength(b.id) - clubStrength(a.id) || a.name.localeCompare(b.name));
 export const strengthRank = (clubId: string) => ranked(clubId).findIndex((c) => c.id === clubId) + 1;
 
 export type Objective = {
@@ -249,7 +249,7 @@ export function jobOffers(lostClub: string, seed: string): Offer[] {
   };
   const picked = [...pool].sort((a, b) => hash(`${seed}|${a.id}`) - hash(`${seed}|${b.id}`)).slice(0, 4);
   return picked
-    .sort((a, b) => getRating(b.id) - getRating(a.id))
+    .sort((a, b) => clubStrength(b.id) - clubStrength(a.id))
     .map((c) => {
       const rank = strengthRank(c.id);
       const o = objectivesFor(c.id)[0];

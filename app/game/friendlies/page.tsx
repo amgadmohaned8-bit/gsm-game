@@ -9,7 +9,7 @@ import { allClubs as clubs, clubsOfLeague } from "@/lib/football/leagueClubs";
 import { getTier } from "@/lib/football/finance";
 import { activeSeason, seasonLabel } from "@/lib/football/season";
 import { readResults } from "@/lib/football/results";
-import { getRating, type SimulationResult } from "@/lib/football/matchSim";
+import { type SimulationResult } from "@/lib/football/matchSim";
 import { FRIENDLIES_PER_ROUND, loadFriendlies, sendFriendNotice, type Friendly } from "@/lib/football/friendlies";
 import { myRoom } from "@/lib/football/rooms";
 import { friendlyOnServer, ownPrefs } from "@/lib/football/serverPlay";
@@ -17,7 +17,7 @@ import { currentLineup, withTimeout } from "@/lib/football/strength";
 import { useTransfers } from "@/lib/football/useTransfers";
 import { failureText } from "@/lib/football/errorText";
 import { pushPrefNow } from "@/lib/prefsSync";
-import { squadOf, teamRating } from "@/lib/football/squads";
+import { clubStrength, squadOf, teamRating } from "@/lib/football/squads";
 import GsmMark from "@/components/GsmMark";
 import MatchOverlay from "@/components/MatchOverlay";
 import MatchStats from "@/components/MatchStats";
@@ -201,7 +201,7 @@ export default function FriendliesPage() {
   const liveSquads = ctx?.state.squads;
   const ratingOf = (clubId: string) => {
     const squad = liveSquads?.[clubId];
-    return squad && squad.length ? teamRating(squad) : baseRatingOf(clubId);
+    return squad && squad.length ? teamRating(squad) : clubStrength(clubId);
   };
 
   const name = (id: string) => clubs.find((c) => c.id === id)?.name ?? id;

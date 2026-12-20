@@ -1,3 +1,4 @@
+import { clubStrength } from "@/lib/football/squads";
 /**
  * The CAF Champions League and the CAF Confederation Cup.
  *
@@ -16,7 +17,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { allClubs } from "@/lib/football/leagueClubs";
 import { CAF_CUPS, EGYPT_LEAGUE, type CafCup } from "@/lib/football/africa";
-import { getRating, simulateFixture, type SimOptions, type SimulationResult } from "@/lib/football/matchSim";
+import { simulateFixture, type SimOptions, type SimulationResult } from "@/lib/football/matchSim";
 import { matchup, aiStyle } from "@/lib/football/tactics";
 import type { SimContext } from "@/lib/football/strength";
 import { nextSeason } from "@/lib/football/season";
@@ -111,7 +112,7 @@ export function entrantsOf(compId: string, egypt: string[]): string[] {
 
 /** Four pots by strength, one club from each pot in every group. */
 export function drawGroups(userId: string, season: string, compId: string, egypt: string[]): string[][] {
-  const ids = entrantsOf(compId, egypt).sort((a, b) => getRating(b) - getRating(a) || a.localeCompare(b));
+  const ids = entrantsOf(compId, egypt).sort((a, b) => clubStrength(b) - clubStrength(a) || a.localeCompare(b));
   const random = rng(`${userId}|${season}|${compId}|group-draw`);
   const groups: string[][] = [[], [], [], []];
   for (let pot = 0; pot < 4; pot++) {
@@ -154,7 +155,7 @@ export function groupTables(rows: ContMatch[], groups: string[][]): GroupRow[][]
     }
     return [...table.values()]
       .map((r) => ({ ...r, gd: r.gf - r.ga }))
-      .sort((x, y) => y.points - x.points || y.gd - x.gd || y.gf - x.gf || getRating(y.clubId) - getRating(x.clubId) || x.clubId.localeCompare(y.clubId));
+      .sort((x, y) => y.points - x.points || y.gd - x.gd || y.gf - x.gf || clubStrength(y.clubId) - clubStrength(x.clubId) || x.clubId.localeCompare(y.clubId));
   });
 }
 

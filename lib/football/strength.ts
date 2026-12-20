@@ -12,7 +12,7 @@
 
 import type { MatchEvent } from "@/lib/football/matchSim";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { bestEleven, squadOf, formations, type FormationName, type Player, type Position } from "@/lib/football/squads";
+import { STRENGTH_FLOOR, bestEleven, squadOf, formations, type FormationName, type Player, type Position } from "@/lib/football/squads";
 import { availableSquad } from "@/lib/football/availability";
 import { loadFitness, tired } from "@/lib/football/fitness";
 import { cardShape, readTactic, tacticBonus, type CardShape, type StyleId, type Tactic } from "@/lib/football/tactics";
@@ -200,17 +200,23 @@ export function matchEffect(
   /** the tactic being edited on screen; omitted means the saved one */
   tactic?: Tactic | null
 ): { xi: number; tactics: number; captain: number; total: number } {
-  const xi = bonusFor(eleven, clubId, fit, formation);
+  /* The eleven is no longer a bonus: its average IS the strength that plays, so the screen quotes
+     that average and the points the tactic and the armband add on top of it. */
+  const xi = eleven.length ? Math.max(STRENGTH_FLOOR, Math.round((eleven.reduce((sum, p) => sum + tired(p, fit).rating, 0) / eleven.length) * 10) / 10) : 0;
   const tactics = tacticBonus(tactic === undefined ? readTactic(userId, clubId) : tactic, eleven, formation);
   const captain = captainPoints(savedExtras(userId, clubId).captain, eleven);
   return { xi, tactics, captain, total: Math.round((xi + tactics + captain) * 10) / 10 };
 }
 
-/** Rating points for this club, from today's squad and lineup compared with the club's starting squad. */
+/**
+ * The points a club adds to its own strength: what the tactic is worth, and the armband. The squad
+ * itself is no longer a bonus - the eleven's average is the strength now - so adding it here would
+ * count the same players twice.
+ */
 export function strengthBonus(userId: string, clubId: string, squad: Player[], day?: DayCtx): number {
   const { starters: eleven, formation } = currentLineup(userId, clubId, squad, day);
   const captain = captainPoints(savedExtras(userId, clubId).captain, eleven);
-  return Math.round((bonusFor(eleven, clubId, day?.fit, formation) + tacticBonus(readTactic(userId, clubId), eleven, formation) + captain) * 10) / 10;
+  return Math.round((tacticBonus(readTactic(userId, clubId), eleven, formation) + captain) * 10) / 10;
 }
 
 /** The position of each slot of a formation, in lineup order: goalkeeper, defenders, midfielders, forwards. */
@@ -237,14 +243,11 @@ export function bonusFor(eleven: Player[], clubId: string, fit?: Record<string, 
 }
 
 /**
- * A club's strength as one number: its static rating plus what its squad adds to it. This is the
- * number that plays, and it is the number every screen shows, so a screen can never disagree with
- * the match. Omit the eleven for a club the manager does not pick: its best eleven is used.
+ * A club's strength as one number: the average rating of the eleven it fields, which is what the
+ * match plays at. Defined in squads.ts so the match, the screens, the seeding and the second
+ * simulator all read the same function and cannot drift apart.
  */
-export function clubStrength(clubId: string, eleven?: Player[]): number {
-  const xi = eleven && eleven.length ? eleven : bestEleven(squadOf(clubId), "4-3-3");
-  return Math.round((getRating(clubId) + bonusFor(xi, clubId)) * 10) / 10;
-}
+export { clubStrength } from "@/lib/football/squads";
 
 /** A call that never answers must not freeze the match centre. */
 export function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {

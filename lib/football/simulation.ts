@@ -1,3 +1,4 @@
+import { clubStrength } from "@/lib/football/squads";
 import { clubs } from "@/lib/football/clubs";
 
 export type MatchEvent = {
@@ -13,33 +14,8 @@ export type SimulationResult = {
 };
 
 // تقييمات مبدئية للأندية، وليست تقييمات اللاعبين الفعلية.
-const clubRatings: Record<string, number> = {
-  "man-city": 92,
-  arsenal: 90,
-  liverpool: 89,
-  "chelsea": 86,
-  "man-united": 85,
-  "tottenham": 84,
-  "newcastle": 83,
-  "aston-villa": 82,
-  brighton: 80,
-  "west-ham": 79,
-  "crystal-palace": 77,
-  "nottingham-forest": 76,
-  fulham: 75,
-  everton: 74,
-  brentford: 74,
-  bournemouth: 73,
-  ipswich: 70,
-  leeds: 72,
-  sunderland: 70,
-  coventry: 69,
-  "hull-city": 68,
-};
-
-function getRating(clubId: string) {
-  return clubRatings[clubId] ?? 72;
-}
+/* The static club ratings are gone: strength is the average of the eleven a club fields, read
+   from squads.ts, so this simulator and the real one cannot disagree. */
 
 function randomGoals(expected: number): number {
   // توزيع احتمالي مبسط لعدد الأهداف.
@@ -57,8 +33,8 @@ export function simulateMatch(
   homeClub: string,
   awayClub: string
 ): SimulationResult {
-  const homeRating = getRating(homeClub) + 3;
-  const awayRating = getRating(awayClub);
+  const homeRating = clubStrength(homeClub) + 3;
+  const awayRating = clubStrength(awayClub);
 
   const difference = (homeRating - awayRating) / 20;
 

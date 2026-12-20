@@ -16,8 +16,8 @@ import { laligaRatings } from "@/lib/football/laliga";
 import { serieaRatings } from "@/lib/football/seriea";
 import { bundesligaRatings } from "@/lib/football/bundesliga";
 import { pickScorers, type Squads } from "@/lib/football/goals";
-import { bestEleven, formations, squads as baseSquads, type FormationName, type Player, type Position } from "@/lib/football/squads";
-import { absenceOn, availableSquad, injuryBonus } from "@/lib/football/availability";
+import { STRENGTH_FLOOR, bestEleven, formations, squads as baseSquads, type FormationName, type Player, type Position } from "@/lib/football/squads";
+import { absenceOn, availableSquad } from "@/lib/football/availability";
 
 export type MatchEvent = {
   minute: number;
@@ -292,12 +292,25 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
     const squad = pool[club] ?? [];
     return friendly ? squad : availableSquad(squad, absenceKey, key.season, absenceDay);
   };
-  const homeBonus = key.homeBonus ?? (friendly ? 0 : injuryBonus(key.homeClub, pool[key.homeClub] ?? [], absenceKey, key.season, absenceDay));
-  const awayBonus = key.awayBonus ?? (friendly ? 0 : injuryBonus(key.awayClub, pool[key.awayClub] ?? [], absenceKey, key.season, absenceDay));
+  /* The strength that plays is the average of the eleven that plays. Not a club rating with a
+     squad delta on top: the men on the pitch are the strength, so a manager who builds a better
+     squad is stronger for it and a club that sold its best players is weaker for it, without a
+     ceiling. Injuries are already in it, because an injured man is not in the eleven. The static
+     club ratings are kept for the work that compares clubs across leagues (the cup and the
+     continental seeding), where one calibrated number per club is what keeps those draws sane. */
+  const homeAvail = eligible(key.homeClub);
+  const awayAvail = eligible(key.awayClub);
+  const homeLu = lineupFor(key.homeClub, homeAvail, key.homeXi);
+  const awayLu = lineupFor(key.awayClub, awayAvail, key.awayXi);
+  const strengthOf = (lu: { xi: Player[] }) =>
+    lu.xi.length ? Math.max(STRENGTH_FLOOR, lu.xi.reduce((sum, p) => sum + p.rating, 0) / lu.xi.length) : STRENGTH_FLOOR;
   const homeForm = key.homeBonus === undefined ? formOf(key.homeClub, key.season) : 0;
   const awayForm = key.awayBonus === undefined ? formOf(key.awayClub, key.season) : 0;
-  const homeRating = getRating(key.homeClub) + 2 + homeBonus + homeForm; // home advantage
-  const awayRating = getRating(key.awayClub) + awayBonus + awayForm;
+  /* The eleven's average is the strength. On top of it the club's own points: the tactic and the
+     armband, and the style matchup, which the caller folds into the same number. Then home
+     advantage, then the season's form (a computer club's, never the manager's own). */
+  const homeRating = strengthOf(homeLu) + (key.homeBonus ?? 0) + 2 + homeForm; // home advantage
+  const awayRating = strengthOf(awayLu) + (key.awayBonus ?? 0) + awayForm;
   const difference = ((homeRating - awayRating) * GAP) / 20;
 
   const hs = key.homeStyle ? GOAL_SHAPE[key.homeStyle] : null;
@@ -432,10 +445,6 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   // who scores depends on how the club plays: the style it used (my club) or its usual one (the computer clubs)
   const homePlay = key.homeStyle ?? loggedStyle(key.season, key.matchday, key.homeClub) ?? aiStyle(key.homeClub);
   const awayPlay = key.awayStyle ?? loggedStyle(key.season, key.matchday, key.awayClub) ?? aiStyle(key.awayClub);
-  const homeAvail = eligible(key.homeClub);
-  const awayAvail = eligible(key.awayClub);
-  const homeLu = lineupFor(key.homeClub, homeAvail, key.homeXi);
-  const awayLu = lineupFor(key.awayClub, awayAvail, key.awayXi);
   /* ---- substitutions -------------------------------------------------------
      An injured man makes way, and so does one sacrificed after a red card. The rate is the season
      model's own: 1.5% for one player in one match, so a side is hurt in about one match in six and a
