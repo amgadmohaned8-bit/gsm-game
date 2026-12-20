@@ -3,6 +3,7 @@ import SettingsApplier from "@/components/SettingsApplier";
 import LoadWatchdog from "@/components/LoadWatchdog";
 import StageFrame from "./StageFrame";
 import { StadiumEntranceProvider } from "@/components/stadium/StadiumEntrance";
+import { SigningPresentationProvider } from "@/components/signing/SigningPresentation";
 import KickoffNotifier from "@/components/KickoffNotifier";
 import FriendNotices from "@/components/FriendNotices";
 import RegistrationBans from "@/components/RegistrationBans";
@@ -40,9 +41,11 @@ export default function GameLayout({ children }: { children: ReactNode }) {
     <Suspense fallback={<div className="gsm-teal gsm-boot" aria-hidden="true" />}>
     <StageFrame>
       <StadiumEntranceProvider>
-        <div className="gsm-teal">
-          <Suspense fallback={null}>{children}</Suspense>
-        </div>
+        <SigningPresentationProvider>
+          <div className="gsm-teal">
+            <Suspense fallback={null}>{children}</Suspense>
+          </div>
+        </SigningPresentationProvider>
       </StadiumEntranceProvider>
       <Suspense fallback={null}>
         <KickoffNotifier />

@@ -33,6 +33,9 @@ import {
   acceptOffer as dbAccept, answerOffer, buyNow, dealError, listPlayer, loadListings, loadLog, makeOffer, sellToComputer, signFromClubPriced, withdrawListing,
   type DealCtx, type LogRow, type ManagerListing,
 } from "@/lib/football/dealing";
+import { preloadSigningPresentation, useSigningPresentation } from "@/components/signing/SigningPresentation";
+import { kitOf } from "@/lib/football/kits";
+import { loadSlots, sponsorOf } from "@/lib/sponsors";
 import PlayerFace from "@/components/PlayerFace";
 import GsmMark from "@/components/GsmMark";
 import DxBar from "@/components/DxBar";
@@ -53,6 +56,18 @@ type Sort = "rating" | "value" | "age";
 const PAGE = 40;
 /** what the game pays at once for a player: less than the market value, the price of a quick sale */
 const QUICK = 0.75;
+
+const POS_ORDER: Record<Position, number> = { GK: 0, DF: 1, MF: 2, FW: 3 };
+/** The game keeps no shirt numbers anywhere, so the presentation assigns them: the lowest free
+    number in squad order, keeper first then defence, midfield, attack, and the same list every
+    time for the same squad. */
+function shirtNumbers(squad: Player[]) {
+  const order = [...squad].sort((a, b) => (POS_ORDER[a.position] ?? 9) - (POS_ORDER[b.position] ?? 9) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  const map = new Map<string, number>();
+  let n = 1;
+  for (const player of order) { while ([...map.values()].includes(n)) n++; map.set(player.id, n++); }
+  return map;
+}
 
 function untilRefresh(ms: number) {
   const m = Math.max(0, Math.ceil(ms / 60_000));
@@ -120,6 +135,14 @@ export default function TransfersPage() {
 
   // the world market is a different selection every two days
   const [now, setNow] = useState(0); // set after mount: nowMs() during the first render breaks static prerendering
+  const present = useSigningPresentation();
+  /* The models are warmed while he browses, not when he signs: a signing should not wait on a
+     download, and a manager who never signs never pays for it. */
+  useEffect(() => {
+    const idle = (globalThis as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
+    if (idle) idle(() => preloadSigningPresentation(), { timeout: 2500 });
+    else globalThis.setTimeout(preloadSigningPresentation, 1800);
+  }, []);
   useEffect(() => {
     setNow(nowMs());
     const t = setInterval(() => setNow(nowMs()), 60_000);
@@ -253,12 +276,37 @@ export default function TransfersPage() {
     }
   }
 
+  /** After the money moves: the new signing walks in holding his own shirt. It never blocks the
+      deal - a phone that cannot run the scene still completes the signing. */
+  async function presentSigningFor(player: Player) {
+    try {
+      const club = clubs.find((c) => c.id === ctx!.clubId);
+      const slots = await loadSlots(supabase, ctx!.userId, ctx!.clubId, String(ctx!.season));
+      const marks = Object.values(slots)
+        .map((key) => sponsorOf(key))
+        .filter((s): s is NonNullable<typeof s> => !!s)
+        .slice(0, 2)
+        .map((s) => ({ name: s.name, logo: s.logo }));
+      const number = shirtNumbers([...mine, player]).get(player.id) ?? 10;
+      present({
+        name: player.name.toUpperCase(),
+        number,
+        clubId: ctx!.clubId,
+        clubName: club?.name ?? "",
+        colors: kitOf(ctx!.clubId) as [string, string],
+        crest: club?.logo ?? "",
+        sponsors: marks,
+      });
+    } catch { /* the signing stands even if its presentation cannot play */ }
+  }
+
   async function sign(player: Player, fee: number) {
     const fb = foreignBlock(ctx!.clubId, mine, player);
     if (fb) throw new Error(fb);
     const paid = await signFromClubPriced(supabase, dctx, player, fee);
     await reload();
     await refreshShared(ctx!.userId, roomId);
+    void presentSigningFor(player);
     return paid;
   }
 
