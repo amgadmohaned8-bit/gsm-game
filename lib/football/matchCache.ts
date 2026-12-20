@@ -21,13 +21,12 @@ type Payload = { data: MatchRow[] | null; error: any };
 type Slot = { userId: string; at: number; value: Promise<Payload> };
 
 const TTL = 30_000;
-/** the widest set the readers need: the dashboard's ids and times, the badges' league and season,
-    and the events - a player's season numbers are read out of the lineups and goals saved in them,
-    so a cache without events left every player reading "has not played this season yet" */
-const COLUMNS =
-  "id, league_id, season, matchday, home_club, away_club, home_score, away_score, status, kickoff_at, played_at, events";
 
 let slot: Slot | null = null;
+/** one season's rows with the events in them, kept apart from the light list: a player's season
+    numbers are read out of the lineups and goals saved in the events, and reading them for every
+    season of the career at once was the one query that took seconds */
+const eventSlots = new Map<string, Slot>();
 
 /** every match of every season for this manager, read once per screen */
 export function getAllMatchRows(client: SupabaseClient, userId: string): Promise<Payload> {
@@ -47,16 +46,32 @@ export function getAllMatchRows(client: SupabaseClient, userId: string): Promise
   return value;
 }
 
-/** this season of this league, taken from the same read */
+/**
+ * This season of this league, with the events of the matches already played: the screens that
+ * read player numbers (apps, goals, ratings) come through here. It is one season's rows, not
+ * every season of the career, which is what made the wide read slow.
+ */
 export async function seasonMatchRows(
   client: SupabaseClient,
   userId: string,
   leagueId: string,
   season: string
 ): Promise<Payload> {
-  const { data, error } = await getAllMatchRows(client, userId);
-  if (error) return { data: null, error };
-  return { data: (data ?? []).filter((r) => r.league_id === leagueId && r.season === season), error: null };
+  const key = `${userId}|${leagueId}|${season}`;
+  const now = Date.now();
+  const kept = eventSlots.get(key);
+  if (kept && now - kept.at < TTL) return kept.value;
+  const value = (async (): Promise<Payload> => {
+    try {
+      const { data, error } = await readResults(client, { userId, leagueId, season, events: true });
+      if (error) return { data: null, error };
+      return { data: (data ?? []) as MatchRow[], error: null };
+    } catch (error) {
+      return { data: null, error };
+    }
+  })();
+  eventSlots.set(key, { userId, at: now, value });
+  return value;
 }
 
 /** the scheduled league matches a club still has, soonest matchday first */

@@ -114,7 +114,8 @@ export default function FixturesPage() {
   const fetchMatches = useCallback(
     async (uid: string, league: string, seasonName: string): Promise<StoredMatch[]> => {
       // one accessor for results, so the fixtures list shows the room's score like every other screen
-      const { data, error: fetchError } = await readResults(supabase, { userId: uid, leagueId: league, season: seasonName });
+      // (this screen also opens a played match's detail, so it asks for the events with the row)
+      const { data, error: fetchError } = await readResults(supabase, { userId: uid, leagueId: league, season: seasonName, events: true });
 
       if (fetchError) throw fetchError;
       return (data ?? []) as StoredMatch[];

@@ -18,8 +18,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export type ResultRow = any;
 type Payload = { data: ResultRow[] | null; error: any };
 
+/* The scoreboard columns are cheap; the events column carries every shot, goal and lineup of a
+   match and is what makes a wide read slow. A screen that only needs scores and dates asks for
+   the cheap set, and only a screen that reads player numbers asks for the events as well. */
 const COLUMNS =
-  "id, league_id, season, matchday, home_club, away_club, home_score, away_score, status, kickoff_at, played_at, events";
+  "id, league_id, season, matchday, home_club, away_club, home_score, away_score, status, kickoff_at, played_at";
+const COLUMNS_WITH_EVENTS = `${COLUMNS}, events`;
 
 type RoomResult = {
   season: string;
@@ -53,10 +57,10 @@ async function roomOf(client: SupabaseClient, userId: string): Promise<string | 
  */
 export async function readResults(
   client: SupabaseClient,
-  opts: { userId: string; leagueId?: string; season?: string }
+  opts: { userId: string; leagueId?: string; season?: string; events?: boolean }
 ): Promise<Payload> {
   try {
-    let own = client.from("league_matches").select(COLUMNS).eq("user_id", opts.userId);
+    let own = client.from("league_matches").select(opts.events ? COLUMNS_WITH_EVENTS : COLUMNS).eq("user_id", opts.userId);
     if (opts.leagueId) own = own.eq("league_id", opts.leagueId);
     if (opts.season) own = own.eq("season", opts.season);
     const { data, error } = await own;

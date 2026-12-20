@@ -64,36 +64,41 @@ export function useTransfers() {
       const { data: contract } = await withTimeout(getContractRow(supabase, user.id), LOAD_TIMEOUT_MS);
       if (!contract?.selected_club) return router.replace("/game/leagues");
 
-      // injuries lifted by hand (supabase/064_availability_clears.sql): read before the first
-      // screen asks who can play, so the squad and the team sheet never show a lifted injury
-      try {
-        const lifted = await withTimeout(
-          loadPlayerClears(supabase, (contract.room_id as string | null) ?? user.id),
-          LOAD_TIMEOUT_MS,
-        );
-        if (lifted) setPlayerClears(lifted);
-      } catch {
-        /* a league with nothing lifted plays exactly as it always did */
-      }
-
       const leagueId = contract.selected_league || "premier-league";
-      const season = await withTimeout(activeSeason(supabase, user.id, leagueId), LOAD_TIMEOUT_MS);
+      const roomId = (contract.room_id as string | null) ?? null;
 
-      const { data: matches } = await withTimeout(
-        seasonMatchRows(supabase, user.id, leagueId, season),
-        LOAD_TIMEOUT_MS);
+      // These three ask the database different questions and none needs another's answer, so
+      // they go together: the season, the injuries lifted by hand (supabase/064_availability_clears.sql,
+      // read before the first screen asks who can play), and the server settling due sales on its
+      // own time. One after another, on a phone, that was three waits before anything could draw.
+      const clears = withTimeout(loadPlayerClears(supabase, roomId ?? user.id), LOAD_TIMEOUT_MS)
+        .then((lifted) => { if (lifted) setPlayerClears(lifted); })
+        .catch(() => { /* a league with nothing lifted plays exactly as it always did */ });
+      const settle = withTimeout(settleOnServer(supabase).catch(() => false), 900).catch(() => false);
+      const [season] = await Promise.all([
+        withTimeout(activeSeason(supabase, user.id, leagueId), LOAD_TIMEOUT_MS),
+        clears,
+      ]);
+
+      // the season's rows and the settled sales both answer here, before the squad is worked out
+      const [{ data: matches }, served] = await Promise.all([
+        withTimeout(seasonMatchRows(supabase, user.id, leagueId, season), LOAD_TIMEOUT_MS),
+        settle,
+      ]);
 
       const rows = matches ?? [];
       const matchday = currentMatchday(rows);
-      // the server settles due sales on its own time; the screen must not wait for it.
-      // A slow server is treated as "not served" and the screen settles locally, exactly as
-      // it does when the function is not deployed.
-      const served = await withTimeout(settleOnServer(supabase).catch(()=>false), 900).catch(()=>false);
+      // a fine the president issued (what it took from the balance and what is still owed) needs
+      // only the season, so it is asked while the squad is being worked out, not after it
+      const fedP = withTimeout(
+        loadFederationMoney(supabase, roomId, season, contract.selected_club),
+        LOAD_TIMEOUT_MS,
+      ).catch(() => ({ net: 0, fines: 0, debt: 0 }));
       const state = await withTimeout(
         loadTransferState(supabase, user.id, contract.selected_club, season, matchday, leagueId, true, !served),
         LOAD_TIMEOUT_MS,
       );
-      const roomId = (contract.room_id as string | null) ?? null;
+      const fed = await fedP;
       // the same balance every other screen shows: transfers, the president's acts and the prizes
       const finance = await clubMoney(supabase, {
         userId: user.id,
@@ -103,11 +108,6 @@ export function useTransfers() {
         matches: rows as never,
         transfersNet: state.net * 1_000_000,
       });
-      // a fine the president issued: what it took from the balance and what the club still owes
-      const fed = await withTimeout(
-        loadFederationMoney(supabase, roomId, season, contract.selected_club),
-        LOAD_TIMEOUT_MS,
-      ).catch(() => ({ net: 0, fines: 0, debt: 0 }));
 
       setCtx({
         userId: user.id,
