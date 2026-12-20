@@ -62,9 +62,11 @@ Deno.serve(async (req) => {
     const roomId = (contract?.room_id as string | null) ?? null;
 
     const season = String(body.season ?? "") || (await activeSeason(admin, user.id, leagueId));
+    // every column the balance needs: a score-less row is read as a draw, which under-counts
+    // the club's money and refuses signings it can afford (the wallet function reads them all)
     const { data: matches } = await admin
       .from("league_matches")
-      .select("matchday, status")
+      .select("matchday, status, home_club, away_club, home_score, away_score, played_at")
       .eq("user_id", user.id)
       .eq("league_id", leagueId)
       .eq("season", season);
