@@ -246,7 +246,7 @@ export function coherence(t: Tactic): number {
 }
 
 export const MAX_TACTIC = 14;
-/** How much of a tactic's rating-point worth actually counts in a match. */
+/** How much of a tactic's rating-point worth actually counts in a match. (Touched to retrigger the deploy of c176104, whose build never landed.) */
 export const TACTIC_WEIGHT = 0.75;
 
 /** Formations that suit a style (+1), and ones that work against it (-1). Everything else is neutral. */
