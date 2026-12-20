@@ -26,7 +26,7 @@ import { clubMoney, loadRoomPoints } from "@/lib/football/fifa";
 import { teamRating, type Player } from "@/lib/football/squads";
 import { loadTransferState } from "@/lib/football/transfers";
 import { settleOnServer } from "@/lib/football/serverPlay";
-import { currentMatchday } from "@/lib/football/useTransfers";
+import { currentMatchday, useTransfers } from "@/lib/football/useTransfers";
 import { InviteModal } from "@/components/RoomModals";
 import { pendingCode } from "@/lib/football/rooms";
 import PressConference from "@/components/PressConference";
@@ -46,6 +46,31 @@ type TrophyCounts = { league: number; league_cup: number; objective: number };
 import { summarizeSeason, recordSeasonTrophies, type SeasonSummary } from "@/lib/football/achievements";
 import { activeSeason, seasonLabel } from "@/lib/football/season";
 import DashboardView from "./DashboardView";
+
+/* Squad, tactics and the market all wait on the same club context. The dashboard has already read
+   most of that by the time it draws, so the club is read once more in the background while he is
+   looking at it: the first tap on any of those screens then finds the answer waiting instead of
+   paying for the whole chain again. Nothing is drawn from it here. */
+function ClubContextWarm() {
+  useTransfers();
+  return null;
+}
+
+/* Started only once the dashboard has drawn, and only when the browser is idle, so it never
+   competes with the screen he is actually looking at. */
+function WarmClubContext() {
+  const [go, setGo] = useState(false);
+  useEffect(() => {
+    const idle = (globalThis as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
+    if (idle) {
+      const id = idle(() => setGo(true), { timeout: 2_500 });
+      return () => (globalThis as unknown as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(id);
+    }
+    const timer = globalThis.setTimeout(() => setGo(true), 1_500);
+    return () => globalThis.clearTimeout(timer);
+  }, []);
+  return go ? <ClubContextWarm /> : null;
+}
 import "./dashboard.css";
 import "./dashboard-zed.css";
 import { getContractRow } from "@/lib/football/contractCache";
@@ -624,6 +649,7 @@ export default function DashboardPage() {
   return (
     <main className="dx zd">
       <TrophyCelebration />
+      <WarmClubContext />
 
       <DashboardView
         clubName={club.name}

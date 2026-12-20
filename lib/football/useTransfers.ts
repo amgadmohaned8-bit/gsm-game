@@ -56,7 +56,11 @@ const LOAD_TIMEOUT_MS = 20000;
  * long as a matchday is not played, so the answer is kept briefly. Every screen that changes
  * something calls reload(), which reads it again, and a played matchday reloads the page.
  */
-const CONTEXT_TTL = 60_000;
+/* Three minutes, not one: he taps squad, tactics and the market in a row and then sits on one of
+   them, and a minute ran out while he was still reading. Every screen that changes something calls
+   reload(), which forgets it, and a played matchday reloads the page, so nothing he can act on is
+   ever read from here stale. */
+const CONTEXT_TTL = 180_000;
 let keptCtx: { key: string; at: number; value: TransferContext } | null = null;
 
 /** forget the kept context, so the next screen reads it fresh */
