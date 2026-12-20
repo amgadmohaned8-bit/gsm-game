@@ -194,20 +194,6 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
        the stand for his whole side of the entrance, not only on the last frame. */
     if(core.current && (!activeRef.current || keyOf(activeRef.current)===key))paint(core.current,next);
   },[]);
-  /* A friendly has no fixture row to look up, so his own saved tifos are read straight from the
-     club's display and painted onto the running entrance when they arrive. */
-  const loadFriendlyArt=useCallback(async(spec:EntranceFixture)=>{
-    try{
-      const {data}=await supabase.auth.getSession();
-      if(!data.session)return;
-      const clubs=[spec.mine.id,spec.other.id].join(",");
-      const result=await fetch(`/api/stadium/tifo?clubs=${encodeURIComponent(clubs)}`,{headers:{Authorization:`Bearer ${data.session.access_token}`},cache:"no-store"});
-      if(!result.ok)return;
-      const body=await result.json() as {tifos?:StadiumTifos;away?:StadiumTifos};
-      if(!activeRef.current||!core.current)return;
-      paint(core.current,{spec,art:{mine:body.tifos??{},away:body.away??{}}});
-    }catch{/* the entrance still plays, without the print */}
-  },[]);
   const close=useCallback((commit:boolean)=>{
     if(!activeRef.current)return;
     activeRef.current=null;
@@ -218,10 +204,10 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
     if(!enabled.current) { loadEpoch.current++;ready.current=false;pending.current=false;core.current?.destroy();core.current=null; }
   },[]);
   const start=useCallback((spec:EntranceFixture|null,original:()=>void)=>{
-    /* A friendly plays the same entrance. It has no competitive fixture row, so its artwork is
-       read from the club's own saved tifos instead of a fixture lookup. */
     /* The entrance plays whether or not the scene finished loading: a slow phone gets the card
        over the stadium still straight away instead of being taken to the match with no cinematic. */
+    /* Official matches only: a friendly goes straight to its result, with no entrance and no tifo. */
+    if(spec?.kind==="friendly"){original();return;}
     const canShow=!!(spec && cinematicAllowed());
     const scene=!!(ready.current && core.current && !document.hidden);
     if(callback.current.request(spec?keyOf(spec):"original",canShow,original,performance.now())!=="entrance" || !spec)return;
@@ -232,12 +218,11 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
     if(core.current){paint(core.current,plan&&keyOf(plan.spec)===keyOf(spec)?plan:{spec});core.current.cinematicFrame(0);}
     if(!(plan&&keyOf(plan.spec)===keyOf(spec)&&plan.art)){
       artPending=true;
-      if(spec.kind==="friendly")void loadFriendlyArt(spec);
     }
     setFallback(!scene);setBeat(0);setActive(spec);
     startedAt.current=performance.now();
     playTrack(0);
-  },[load,loadFriendlyArt]);
+  },[load]);
   useEffect(()=>{
     if(pathname===oldPath.current)return;
     oldPath.current=pathname;
@@ -311,7 +296,7 @@ export function useStadiumKickoff(spec:EntranceFixture|null,enabled:boolean,also
   // the moment the screen opens cost every visit 354 KB of stadium and a megabyte of engine for
   // a match he may not play. Warm once the screen has painted, or as soon as he touches it.
   useEffect(()=>{
-    if(!enabled) return;
+    if(!enabled || spec?.kind==="friendly") return;
     let id:number|undefined;
     const w=window as Window & { requestIdleCallback?:(cb:()=>void,opts?:{timeout:number})=>number };
     if(w.requestIdleCallback) id=w.requestIdleCallback(()=>void warm?.(),{timeout:1200});
@@ -321,9 +306,8 @@ export function useStadiumKickoff(spec:EntranceFixture|null,enabled:boolean,also
     return ()=>{ if(id!==undefined) window.clearTimeout(id); window.removeEventListener("pointerdown",onFirst); };
   },[enabled,warm]);
   useEffect(()=>{
-    if(!enabled || !spec || !prepare || !cinematicAllowed())return;
+    if(!enabled || !spec || spec.kind==="friendly" || !prepare || !cinematicAllowed())return;
     prepare({spec});
-    if(spec.kind==="friendly")return;
     const abort=new AbortController();
     const timer=window.setTimeout(()=>void (async()=>{
       try {
