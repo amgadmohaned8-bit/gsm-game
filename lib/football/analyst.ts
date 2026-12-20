@@ -9,7 +9,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { bestEleven, formations, type FormationName, type Player, type Position } from "@/lib/football/squads";
-import { STYLES, aiStyle, formationEdge, matchup, styleOf, tacticBonus, fitOf, type StyleId, type Tactic } from "@/lib/football/tactics";
+import { STYLES, aiStyle, formationEdge, matchup, planForSquad, styleOf, tacticBonus, fitOf, type StyleId, type Tactic } from "@/lib/football/tactics";
 import { clubStrength } from "@/lib/football/strength";
 
 /** millions */
@@ -55,7 +55,6 @@ export type Report = {
   tips: string[];
 };
 
-const tacticFor = (style: StyleId): Tactic => ({ style, ...styleOf(style).ideal, opts: Object.fromEntries(styleOf(style).synergy.map((o) => [o, true])) });
 
 /**
  * The plan and tactics a club plays to: its own style, in the shape that suits
@@ -63,17 +62,8 @@ const tacticFor = (style: StyleId): Tactic => ({ style, ...styleOf(style).ideal,
  * plan and the tactics of both teams and not only the manager's.
  */
 export function planFor(squad: Player[], style: StyleId): TheirPlan {
-  const tactic = tacticFor(style);
-  let best: TheirPlan = { style, formation: "4-3-3", tactic };
-  let bestGain = -Infinity;
-  for (const formation of Object.keys(formations) as FormationName[]) {
-    const gain = tacticBonus(tactic, bestEleven(squad, formation), formation) + formationEdge(style, formation);
-    if (gain > bestGain) {
-      bestGain = gain;
-      best = { style, formation, tactic };
-    }
-  }
-  return best;
+  const { formation, tactic } = planForSquad(squad, style);
+  return { style, formation, tactic };
 }
 
 export function analyze(args: { myClub: string; opponent: string; mySquad: Player[]; theirSquad: Player[]; currentTactic: Tactic | null; currentFormation: FormationName }): Report {

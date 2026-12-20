@@ -7,7 +7,7 @@
  * ends up as rating points for the match, like squad strength does.
  */
 
-import type { FormationName, Player } from "@/lib/football/squads";
+import { bestEleven, formations, type FormationName, type Player } from "@/lib/football/squads";
 import { getTier } from "@/lib/football/finance";
 import { pushPref } from "@/lib/prefsSync";
 
@@ -247,7 +247,7 @@ export function coherence(t: Tactic): number {
 
 export const MAX_TACTIC = 14;
 /** How much of a tactic's rating-point worth actually counts in a match. */
-export const TACTIC_WEIGHT = 0.25;
+export const TACTIC_WEIGHT = 0.75;
 
 /** Formations that suit a style (+1), and ones that work against it (-1). Everything else is neutral. */
 const SHAPES: Record<StyleId, { good: FormationName[]; bad: FormationName[] }> = {
@@ -314,6 +314,31 @@ export function cardShape(t: Tactic | null): CardShape {
     out.concedes *= m.c;
   }
   return out;
+}
+
+/** The tactic a club plays when its style is all anyone knows about it: that style, set up the way
+    the style wants to be set up. */
+export function tacticFor(style: StyleId): Tactic {
+  return { style, ...styleOf(style).ideal, opts: Object.fromEntries(styleOf(style).synergy.map((o) => [o, true])) };
+}
+
+/**
+ * The shape and tactic a club should play for the players it has: its own style, in the shape that
+ * suits that style best for this squad. Used for a computer club's own tactic and for the analyst's
+ * report, so the opponent's plan is the plan it actually plays.
+ */
+export function planForSquad(squad: Player[], style: StyleId): { formation: FormationName; tactic: Tactic } {
+  const tactic = tacticFor(style);
+  let best = { formation: "4-3-3" as FormationName, tactic };
+  let bestGain = -Infinity;
+  for (const formation of Object.keys(formations) as FormationName[]) {
+    const gain = tacticBonus(tactic, bestEleven(squad, formation), formation) + formationEdge(style, formation);
+    if (gain > bestGain) {
+      bestGain = gain;
+      best = { formation, tactic };
+    }
+  }
+  return best;
 }
 
 /** Rating points from the style, the sliders and the instructions. */
