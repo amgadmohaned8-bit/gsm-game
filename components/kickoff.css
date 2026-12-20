@@ -44,5 +44,7 @@ body:has(.ko-banner) .an { padding-bottom: calc(var(--ko-h, 0px) + 18px); }
 /* the bars that sit on the bottom edge (the social tab bar, the sponsors confirm bar) are not
    sheets: they keep their own background right down to the edge and lift only their content, so
    the labels and the confirm button read above the banner instead of under it */
-body:has(.ko-banner) .sc-tabs { padding-bottom: calc(var(--ko-h, 0px) + 8px + env(safe-area-inset-bottom, 0px)); }
-body:has(.ko-banner) .sp-confirm { padding-bottom: calc(var(--ko-h, 0px) + 10px + env(safe-area-inset-bottom, 0px)); }
+body:has(.ko-banner) .sc-tabs { padding-bottom: calc(var(--ko-h, 0px) + clamp(12px, 2vw, 28px) + 8px + env(safe-area-inset-bottom, 0px)); }
+/* the feed keeps the same extra room at its end, so the last post is not behind the taller bar */
+body:has(.ko-banner) .sc { padding-bottom: calc(var(--ko-h, 0px) + clamp(12px, 2vw, 28px) + 104px); }
+body:has(.ko-banner) .sp-confirm { padding-bottom: calc(var(--ko-h, 0px) + clamp(12px, 2vw, 28px) + 10px + env(safe-area-inset-bottom, 0px)); }
