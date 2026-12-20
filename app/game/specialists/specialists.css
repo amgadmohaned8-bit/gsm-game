@@ -622,6 +622,10 @@
   .sp-photo {
     min-height: 0;
   }
+  /* short and wide: the window sits lower on the picture so the face is in frame */
+  .sp-photo img {
+    object-position: 50% 32%;
+  }
   /* two lines of effect is what fits under the picture on a phone held sideways */
   .sp-fx {
     display: -webkit-box;
