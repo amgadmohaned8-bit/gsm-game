@@ -1,0 +1,749 @@
+/* =========================================================================
+   Transfers, the market board.
+   A dark navy board with hairline rules, a gold accent, and one row per
+   player: the face in a ring coloured by his rating, his name in heavy type,
+   the facts as small chips, the price on a gold pill with BUY NOW beneath it.
+   This layer sits on top of tx-skin.css and replaces its look, not its
+   behaviour: every class here already exists in page.tsx.
+   ========================================================================= */
+
+main.tx.tx2 {
+  --v-gold: #e9b64a;
+  --v-gold-hi: #f7d98d;
+  --v-gold-lo: #b8842a;
+  --v-ink: #070a12;
+  --v-ink-2: #0c1120;
+  --v-card: #141a2b;
+  --v-line: rgba(255, 255, 255, 0.07);
+  --v-line-2: rgba(255, 255, 255, 0.12);
+  --v-chalk: #eef1f7;
+  --v-chalk-2: #a8b0c4;
+  --v-chalk-3: #737c92;
+  --v-green: #3ecf7e;
+  --v-cyan: #38bdf8;
+  --v-red: #ff5a4d;
+  font-family: "Chakra Petch", var(--font-text), system-ui, sans-serif;
+  color: var(--v-chalk);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.014) 0 1px, transparent 1px 7px),
+    radial-gradient(90% 55% at 50% -12%, rgba(58, 78, 130, 0.35), transparent 62%),
+    linear-gradient(180deg, #0a0f1c, #06080f 62%, #04060b);
+}
+
+/* ---------- the top: season line, wordmark, subtitle ---------- */
+
+main.tx.tx2 .tx-top.tv-head {
+  display: grid;
+  gap: 10px;
+  padding: 16px 18px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--v-line);
+  border-radius: 0;
+  background: none;
+}
+
+main.tx.tx2 .tv-kicker {
+  display: flex;
+  white-space: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--v-chalk-3);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+main.tx.tx2 .tv-kicker b {
+  color: var(--v-gold);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+main.tx.tx2 .tv-live {
+  display: inline-flex;
+  white-space: nowrap;
+  align-items: center;
+  gap: 7px;
+  color: var(--v-chalk-2);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+}
+
+main.tx.tx2 .tv-live i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--v-red);
+  box-shadow: 0 0 10px rgba(255, 90, 77, 0.8);
+}
+
+main.tx.tx2 .tv-title {
+  display: grid;
+  gap: 4px;
+}
+
+main.tx.tx2 .tv-title h1 {
+  margin: 0;
+  font-family: var(--font-display), "Russo One", sans-serif;
+  font-weight: 800;
+  font-size: clamp(34px, 9vw, 54px);
+  line-height: 0.95;
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+}
+
+main.tx.tx2 .tv-title h1 .tv-trans {
+  color: #ffffff;
+}
+
+main.tx.tx2 .tv-title h1 .tv-fers {
+  color: var(--v-gold);
+}
+
+main.tx.tx2 .tv-title .tv-sub {
+  margin: 0;
+  color: var(--v-chalk-3);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+/* ---------- the budget strip: three cells, hairline dividers ---------- */
+
+main.tx.tx2 .tv-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 14px 16px 0;
+  border: 1px solid rgba(233, 182, 74, 0.32);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(20, 26, 43, 0.85), rgba(9, 12, 21, 0.9));
+  overflow: hidden;
+}
+
+main.tx.tx2 .tv-cell {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+}
+
+main.tx.tx2 .tv-cell + .tv-cell {
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+main.tx.tx2 .tv-cell small {
+  color: var(--v-chalk-3);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+main.tx.tx2 .tv-cell strong {
+  font-family: var(--font-display), "Russo One", sans-serif;
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 1.1;
+  color: #ffffff;
+}
+
+main.tx.tx2 .tv-cell:first-child strong {
+  color: var(--v-gold);
+}
+
+main.tx.tx2 .tv-cell strong em {
+  color: var(--v-chalk-3);
+  font-style: normal;
+  font-size: 13px;
+}
+
+/* ---------- tabs: quiet labels, the active one white over a gold rule ---------- */
+
+main.tx.tx2 .tx-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 16px 16px 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--v-line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+main.tx.tx2 .tx-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+main.tx.tx2 .tx-tabs button {
+  position: relative;
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--v-chalk-3);
+  font-family: "Chakra Petch", var(--font-text), sans-serif;
+  font-weight: 700;
+  font-size: 14.5px;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+main.tx.tx2 .tx-tabs button:hover {
+  color: var(--v-chalk);
+}
+
+main.tx.tx2 .tx-tabs .is-on {
+  color: #ffffff;
+}
+
+main.tx.tx2 .tx-tabs .is-on::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--v-gold-lo), var(--v-gold-hi));
+}
+
+
+
+/* ---------- the filter row ---------- */
+
+main.tx.tx2 .tx-pane {
+  padding: 0 16px 28px;
+}
+
+main.tx.tx2 .tx-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 12px;
+}
+
+main.tx.tx2 .tx-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+main.tx.tx2 .tx-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--v-line-2);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--v-chalk-2);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+main.tx.tx2 .tx-chips button::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.55;
+}
+
+main.tx.tx2 .tx-chips button.is-on {
+  border-color: transparent;
+  background: linear-gradient(180deg, var(--v-gold-hi), var(--v-gold));
+  color: #17130a;
+  box-shadow: 0 6px 18px rgba(233, 182, 74, 0.22);
+}
+
+main.tx.tx2 .tx-chips button.is-on::before {
+  opacity: 1;
+  background: #17130a;
+}
+
+/* the sorts read as small square controls, not pills */
+main.tx.tx2 .tx-chips[aria-label="Sort"] button {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--v-chalk-2);
+  font-size: 12.5px;
+}
+
+main.tx.tx2 .tx-chips[aria-label="Sort"] button::before {
+  display: none;
+}
+
+main.tx.tx2 .tx-chips[aria-label="Sort"] button.is-on {
+  background: rgba(233, 182, 74, 0.14);
+  border-color: rgba(233, 182, 74, 0.55);
+  color: var(--v-gold-hi);
+  box-shadow: none;
+}
+
+main.tx.tx2 .tx-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--v-line-2);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--v-chalk-3);
+  order: 9;
+  flex: 1 1 150px;
+  max-width: 260px;
+}
+
+main.tx.tx2 .tx-search input {
+  min-width: 0;
+  flex: 1;
+  background: none;
+  border: 0;
+  outline: 0;
+  color: var(--v-chalk);
+  font-size: 13px;
+}
+
+main.tx.tx2 .tx-search input::placeholder {
+  color: var(--v-chalk-3);
+}
+
+main.tx.tx2 .tv-count {
+  margin-left: auto;
+  color: var(--v-chalk-3);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* the hint paragraph is noise on the new board */
+main.tx.tx2 .tx-hint {
+  display: none;
+}
+
+/* ---------- one player, one row ---------- */
+
+main.tx.tx2 .tx-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+main.tx.tx2 .tx-row.tv-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 14px;
+  border: 1px solid var(--v-line);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(23, 30, 48, 0.92), rgba(11, 15, 26, 0.96));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  overflow: hidden;
+}
+
+main.tx.tx2 .tx-row.tv-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--v-band, rgba(255, 255, 255, 0.14));
+}
+
+main.tx.tx2 .tx-row.tv-row:hover {
+  border-color: rgba(233, 182, 74, 0.4);
+}
+
+main.tx.tx2 .tx-row.tv-row.is-sel {
+  border-color: var(--v-gold);
+  background: linear-gradient(180deg, rgba(38, 33, 20, 0.92), rgba(16, 15, 12, 0.96));
+}
+
+/* the ring colours: gold, green, cyan, chalk, dim */
+main.tx.tx2 .tx-row.band-gold { --v-band: var(--v-gold); --v-band-ink: #17130a; }
+main.tx.tx2 .tx-row.band-green { --v-band: var(--v-green); --v-band-ink: #04160c; }
+main.tx.tx2 .tx-row.band-cyan { --v-band: var(--v-cyan); --v-band-ink: #04141c; }
+main.tx.tx2 .tx-row.band-white { --v-band: #c9d2e4; --v-band-ink: #0b0f18; }
+main.tx.tx2 .tx-row.band-dim { --v-band: #6b7386; --v-band-ink: #0b0f18; }
+
+main.tx.tx2 .tx-row.tv-row .tx-rate {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #0d1220;
+  box-shadow: 0 0 0 2px var(--v-band, rgba(255, 255, 255, 0.14)) inset;
+}
+
+main.tx.tx2 .tx-row.tv-row .tx-rate .tx-face,
+main.tx.tx2 .tx-row.tv-row .tx-rate .pf {
+  width: 50px;
+  height: 50px;
+  border: 0;
+  border-radius: 50%;
+  background: #10182b;
+  object-fit: cover;
+}
+
+main.tx.tx2 .tx-row.tv-row .tx-rate i {
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  transform: translateX(-50%);
+  min-width: 26px;
+  padding: 1px 4px;
+  border: 1px solid var(--v-band, rgba(255, 255, 255, 0.2));
+  border-radius: 5px;
+  background: #0a0e18;
+  color: var(--v-band, var(--v-chalk));
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1.4;
+  text-align: center;
+}
+
+main.tx.tx2 .tx-row.tv-row .tx-name {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+main.tx.tx2 .tx-row.tv-row .tx-name strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: #ffffff;
+  font-family: var(--font-display), "Russo One", sans-serif;
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: -0.005em;
+  line-height: 1.15;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+main.tx.tx2 .tx-row.tv-row .tx-name strong .tr-tag {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-family: "Chakra Petch", var(--font-text), sans-serif;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+main.tx.tx2 .tv-meta {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0;
+  color: var(--v-chalk-2);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  overflow: hidden;
+}
+
+main.tx.tx2 .tv-meta > * {
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+main.tx.tx2 .tv-meta > * + * {
+  border-left: 1px solid rgba(255, 255, 255, 0.13);
+}
+
+main.tx.tx2 .tv-meta > *:first-child {
+  padding-left: 0;
+}
+
+main.tx.tx2 .tv-meta i {
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 7px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+  color: var(--v-chalk);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+main.tx.tx2 .tx-row.tv-row .tx-name small {
+  color: var(--v-chalk-3);
+  font-size: 11.5px;
+}
+
+/* ---------- the price on the right ---------- */
+
+main.tx.tx2 .tv-buy {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+
+main.tx.tx2 .tv-buy .tx-btn.tv-price {
+  min-width: 92px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(180deg, var(--v-gold-hi), var(--v-gold) 58%, #d09b2f);
+  color: #17130a;
+  font-family: var(--font-display), "Russo One", sans-serif;
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0.01em;
+  box-shadow: 0 8px 20px rgba(233, 182, 74, 0.18);
+}
+
+main.tx.tx2 .tv-buy .tx-btn.tv-price.is-sure {
+  background: linear-gradient(180deg, #ff8b7d, #e0574a);
+  color: #fff;
+}
+
+main.tx.tx2 .tv-buy .tx-btn.tv-price:disabled {
+  filter: grayscale(0.6) brightness(0.75);
+}
+
+main.tx.tx2 .tv-buy .tv-under {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--v-chalk-3);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+main.tx.tx2 .tv-buy .tv-offer {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--v-chalk-2);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+main.tx.tx2 .tv-buy .tv-offer:hover {
+  color: var(--v-gold-hi);
+}
+
+main.tx.tx2 .tv-buy .tx-btn.is-ghost {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--v-line-2);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--v-chalk-2);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  box-shadow: none;
+}
+
+/* the mine list keeps its two actions stacked and small */
+main.tx.tx2 .tx-row.is-sell .tx-acts {
+  display: grid;
+  gap: 6px;
+  justify-items: stretch;
+}
+
+main.tx.tx2 .tx-row.is-sell .tx-btn {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 11.5px;
+}
+
+main.tx.tx2 .tx-row.is-sell .tx-btn:not(.is-ghost) {
+  border: 0;
+  background: linear-gradient(180deg, var(--v-gold-hi), var(--v-gold));
+  color: #17130a;
+  font-weight: 800;
+}
+
+/* the value line on the world list stays quiet */
+main.tx.tx2 .tx-row .tx-val {
+  color: var(--v-chalk-3);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ---------- narrow screens: the row folds into two lines ---------- */
+
+@media (max-width: 560px) {
+  main.tx.tx2 .tv-strip {
+    margin: 12px 12px 0;
+  }
+
+  main.tx.tx2 .tv-cell {
+    padding: 10px 10px;
+  }
+
+  main.tx.tx2 .tv-cell small {
+    font-size: 8.5px;
+    letter-spacing: 0.1em;
+  }
+
+  main.tx.tx2 .tv-cell strong {
+    font-size: 17px;
+  }
+
+  main.tx.tx2 .tx-tabs,
+  main.tx.tx2 .tx-pane {
+    margin-left: 12px;
+    margin-right: 12px;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  main.tx.tx2 .tx-row.tv-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "face name buy";
+    gap: 8px;
+    padding: 10px 10px 10px 12px;
+  }
+
+  main.tx.tx2 .tx-row.tv-row .tx-rate {
+    grid-area: face;
+    align-self: center;
+    width: 50px;
+    height: 50px;
+  }
+
+  main.tx.tx2 .tx-row.tv-row .tx-rate .tx-face,
+  main.tx.tx2 .tx-row.tv-row .tx-rate .pf {
+    width: 45px;
+    height: 45px;
+  }
+
+  main.tx.tx2 .tx-row.tv-row .tx-name {
+    grid-area: name;
+  }
+
+  main.tx.tx2 .tx-row.tv-row .tx-name strong {
+    font-size: 16px;
+  }
+
+  main.tx.tx2 .tv-buy {
+    grid-area: buy;
+    align-content: center;
+    justify-items: end;
+    gap: 3px;
+  }
+
+  main.tx.tx2 .tv-buy .tx-btn.tv-price {
+    min-height: 34px;
+    min-width: 74px;
+    padding: 0 10px;
+    font-size: 12.5px;
+  }
+
+  main.tx.tx2 .tv-buy .tv-under > span,
+  main.tx.tx2 .tv-buy .tv-under .tv-offer {
+    display: none;
+  }
+
+  main.tx.tx2 .tv-meta {
+    font-size: 10.5px;
+  }
+
+  main.tx.tx2 .tv-meta .tv-lc {
+    display: none;
+  }
+
+  main.tx.tx2 .tv-meta > * {
+    padding: 0 6px;
+  }
+
+  main.tx.tx2 .tx-row .tx-val {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- wide screens: the board breathes, the side panel keeps its card ---------- */
+
+@media (min-width: 900px) {
+  main.tx.tx2 .tx-wrap {
+    padding-top: 22px;
+  }
+
+  main.tx.tx2 .tx-top.tv-head {
+    padding: 4px 0 16px;
+  }
+
+  main.tx.tx2 .tv-strip {
+    margin: 16px 0 0;
+  }
+
+  main.tx.tx2 .tx-tabs {
+    margin: 18px 0 0;
+  }
+
+  main.tx.tx2 .tx-pane {
+    padding: 0 0 40px;
+  }
+
+  main.tx.tx2 .tx-row.tv-row {
+    padding: 14px 16px 14px 18px;
+  }
+}
+
+/* the window state, as the dot on the season line */
+main.tx.tx2 .tv-live.is-open i { background: var(--v-green); box-shadow: 0 0 10px rgba(62, 207, 126, 0.75); }
+main.tx.tx2 .tv-live.is-shut { color: var(--v-red); }
+main.tx.tx2 .tv-live.is-shut i { background: var(--v-red); }
+
+/* the bank-freeze line keeps its place under the strip */
+main.tx.tx2 .tx-frozen {
+  display: inline-block;
+  margin: 10px 16px 0;
+  color: #ffb4a8;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+main.tx.tx2 .tx-empty {
+  padding: 22px 16px;
+  border: 1px dashed var(--v-line-2);
+  border-radius: 12px;
+  color: var(--v-chalk-3);
+  font-size: 13px;
+  list-style: none;
+}
