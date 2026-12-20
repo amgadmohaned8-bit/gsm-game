@@ -45,3 +45,10 @@
 @keyframes tb-dot { 0%, 100% { transform: translateY(0); opacity: 0.4; } 50% { transform: translateY(-8px); opacity: 1; } }
 @media (max-width: 640px) { .tb { padding: 0; align-items: end; } .tb-panel { padding: 22px 18px; } .tb-head h2 { font-size: 26px; } }
 @media (prefers-reduced-motion: reduce) { .tb, .tb-panel, .tb-stamp, .tb-dots i { animation: none; } }
+
+/* what the player has done this season, on the screen where he is bought */
+.tb-train { margin: 2px 0 0; color: var(--brass-hi); font-size: 12px; font-weight: 700; letter-spacing: 0.01em; }
+.tb-perf { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
+.tb-perf li { display: grid; justify-items: center; gap: 3px; padding: 8px 4px; background: var(--ink-2); border-top: 2px solid var(--brass-lo); }
+.tb-perf b { font-family: var(--font-display); font-size: 20px; line-height: 1; color: var(--chalk); }
+.tb-perf small { color: var(--chalk-3); font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; text-align: center; }

@@ -9,7 +9,8 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { allClubs as clubs, clubsOfLeague, leagueOfClub } from "@/lib/football/leagueClubs";
 import { getTier } from "@/lib/football/finance";
-import { marketValue, teamRating, type Player, type Position } from "@/lib/football/squads";
+import { marketValue, type Player, type Position } from "@/lib/football/squads";
+import { playerSeasonStats } from "@/lib/football/playerStats";
 import { hiddenOrigin, nextRefresh, originOf, visibleMarket, visibleRegional } from "@/lib/football/market";
 import {
   MARKET,
@@ -188,6 +189,14 @@ export default function TransfersPage() {
   }, [ctx, roomId, members, mlist, mine, reload, refreshShared]);
   const toAnswer = offers.filter((o) => ctx && ((o.status === "open" && o.seller_id === ctx.userId) || (o.status === "countered" && o.buyer_id === ctx.userId))).length;
   const listingOf = useMemo(() => new Map(mlist.map((l) => [l.player_id, l])), [mlist]);
+  /** what the buying screen shows beside the overall: his goals and appearances, from the record the
+      whole game reads (the same one the squad's statistics panel uses), not a figure of its own */
+  const statsOf = useCallback(
+    (p: Player | null) => (ctx && p ? playerSeasonStats({ id: p.id, position: p.position }, { matches: ctx.matches, leagueKey: ctx.leagueKey, clubId: p.club }) : null),
+    [ctx],
+  );
+  const bidStats = useMemo(() => statsOf(bid), [statsOf, bid]);
+  const offerStats = useMemo(() => statsOf(offerFor?.player ?? null), [statsOf, offerFor]);
 
   const onSale = useMemo(() => {
     if (!ctx || !squads) return { list: [] as Player[], isNew: new Set<string>(), leaving: new Set<string>() };
@@ -839,15 +848,11 @@ export default function TransfersPage() {
                     <strong>{c.name}</strong>
                     <small>{humans.get(c.id) ? `Manager: ${humans.get(c.id)!.name}` : tierLabel(c.id)}</small>
                   </span>
-                  <span className="tx-clubrate" title="Average overall of the club's best eleven">
-                    <b>{teamRating(squads[c.id] ?? [])}</b>
-                    <u>XI</u>
-                  </span>
                 </button>
               ))}
             </div>
             <p className="tx-clubnote">
-              {otherClubs.length} clubs in this league. The figure on each card is the average overall of that club&apos;s best eleven, so it moves when a club signs, sells or trains a player.
+              {otherClubs.length} clubs in this league.
             </p>
           </section>
         )}
@@ -941,6 +946,7 @@ export default function TransfersPage() {
           matchday={ctx.matchday}
           balanceM={ctx.spendM}
           blocked={blocked}
+          stats={bidStats}
           onClose={() => setBid(null)}
           onSign={async (fee) => { await sign(bid, fee); }}
         />
@@ -952,6 +958,7 @@ export default function TransfersPage() {
           balanceM={ctx.spendM}
           blocked={blocked}
           asking={offerFor.asking}
+          stats={offerStats}
           onClose={() => setOfferFor(null)}
           onSend={(amount) => sendOffer(offerFor.player, amount)}
         />

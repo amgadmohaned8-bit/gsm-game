@@ -4,6 +4,7 @@ import Flag from "@/components/Flag";
 import { useEffect, useRef, useState } from "react";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { marketValue, type Player } from "@/lib/football/squads";
+import type { PlayerSeasonStats } from "@/lib/football/playerStats";
 import { originLabel, originOf, realClubOf } from "@/lib/football/market";
 import { respondToBid, fairPrice, type BidResult } from "@/lib/football/transfers";
 import Icon from "@/components/Icon";
@@ -54,21 +55,50 @@ function Shell({
   );
 }
 
-function PlayerHead({ player, sub }: { player: Player; sub: string }) {
+function PlayerHead({ player, sub, stats }: { player: Player; sub: string; stats?: PlayerSeasonStats | null }) {
+  const keeper = player.position === "GK";
+  const played = stats?.played ?? 0;
   return (
-    <div className="tb-head">
-      <div className="tb-rate">
-        <b>{player.rating}</b>
-        <small>{player.position}</small>
+    <>
+      <div className="tb-head">
+        <div className="tb-rate">
+          <b>{player.rating}</b>
+          <small>{player.position}</small>
+        </div>
+        <div>
+          <h2><Flag code={player.nationality} />{player.name}</h2>
+          <p>
+            {player.age} years{player.nationality ? ` · ${player.nationality}` : ""} · {sub}
+          </p>
+          <p className="tb-value">Market value {money(marketValue(player))}</p>
+          {/* the number in the badge is the player as he stands today: the game's own rating plus every
+              training gain he has banked, so a trained player is not judged on his day-one figure */}
+          <p className="tb-train">Overall {player.rating} today, training included</p>
+        </div>
       </div>
-      <div>
-        <h2><Flag code={player.nationality} />{player.name}</h2>
-        <p>
-          {player.age} years{player.nationality ? ` · ${player.nationality}` : ""} · {sub}
-        </p>
-        <p className="tb-value">Market value {money(marketValue(player))}</p>
-      </div>
-    </div>
+
+      {/* what he has actually done this season, from the same record the squad's statistics panel reads */}
+      {stats && (
+        <>
+          <ul className="tb-perf" aria-label="This season">
+            <li><b>{stats.played}</b><small>Apps</small></li>
+            {keeper ? (
+              <>
+                <li><b>{played ? stats.cleanSheets ?? 0 : "—"}</b><small>Clean sheets</small></li>
+                <li><b>{played ? stats.conceded ?? 0 : "—"}</b><small>Conceded</small></li>
+              </>
+            ) : (
+              <>
+                <li><b>{stats.goals}</b><small>Goals</small></li>
+                <li><b>{stats.assists}</b><small>Assists</small></li>
+              </>
+            )}
+            <li><b>{stats.rating === null ? "—" : stats.rating.toFixed(1)}</b><small>Avg rating</small></li>
+          </ul>
+          {!played && <p className="tb-note">He has not been on the pitch this season yet, so there is nothing to judge him on.</p>}
+        </>
+      )}
+    </>
   );
 }
 
@@ -86,6 +116,7 @@ export function BidModal({
   matchday,
   balanceM,
   blocked,
+  stats,
   onClose,
   onSign,
 }: {
@@ -98,6 +129,8 @@ export function BidModal({
   balanceM: number;
   /** why the manager cannot sign anyone right now (window closed, squad full...) */
   blocked: string | null;
+  /** what he has done this season, shown next to his overall */
+  stats?: PlayerSeasonStats | null;
   onClose: () => void;
   onSign: (fee: number) => Promise<void>;
 }) {
@@ -168,7 +201,7 @@ export function BidModal({
 
   return (
     <Shell title={`Offer for ${player.name}`} onClose={onClose}>
-      <PlayerHead player={player} sub={sellerLabel(player)} />
+      <PlayerHead player={player} sub={sellerLabel(player)} stats={stats} />
 
       {phase === "done" ? (
         <div className="tb-stage tb-done">
@@ -336,6 +369,7 @@ export function OfferModal({
   balanceM,
   blocked,
   asking,
+  stats,
   onClose,
   onSend,
 }: {
@@ -345,6 +379,8 @@ export function OfferModal({
   blocked: string | null;
   /** the asking price when the player is listed for sale */
   asking?: number;
+  /** what he has done this season, shown next to his overall */
+  stats?: PlayerSeasonStats | null;
   onClose: () => void;
   onSend: (amount: number) => Promise<void>;
 }) {
@@ -373,7 +409,7 @@ export function OfferModal({
 
   return (
     <Shell title={`Offer for ${player.name}`} onClose={onClose}>
-      <PlayerHead player={player} sub={`${manager}'s player`} />
+      <PlayerHead player={player} sub={`${manager}'s player`} stats={stats} />
       {done ? (
         <div className="tb-stage tb-done">
           <div className="tb-stamp is-yes"><Icon name="check" size={34} /></div>

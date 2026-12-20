@@ -125,26 +125,4 @@ main.tr.tx {
   line-height: 1.25;
   color: #a89e8b;
 }
-.tx .tx-club .tx-clubrate {
-  display: grid;
-  justify-items: center;
-  gap: 1px;
-  flex: none;
-  min-width: 46px;
-  padding-left: 12px;
-  border-left: 1px solid rgba(227, 178, 88, 0.16);
-}
-.tx .tx-club .tx-clubrate b {
-  font-family: var(--font-display), system-ui, sans-serif;
-  font-size: 22px;
-  line-height: 1;
-  color: var(--brass-hi);
-}
-.tx .tx-club .tx-clubrate u {
-  text-decoration: none;
-  font-size: 9px;
-  letter-spacing: 0.16em;
-  font-weight: 700;
-  color: #8a8272;
-}
 .tx .tx-clubnote { margin: 0; color: #8a8272; font-size: 12px; line-height: 1.5; }
