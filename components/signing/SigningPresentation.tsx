@@ -23,11 +23,14 @@ export type SigningSpec = {
   crest: string;
   sponsors: { name: string; logo: string }[];
   kicker?: string;
+  /** called once with the frame of the hold, so the signing can leave a picture in the feed */
+  onStill?: (blob: Blob) => void;
 };
 
 type Scene = {
   ready: Promise<boolean>;
   renderAt: (t: number) => void;
+  grab: (width?: number, height?: number, at?: number) => Promise<Blob | null>;
   stats: () => { calls: number; triangles: number };
   destroy: () => void;
 };
@@ -103,12 +106,24 @@ export function SigningPresentationProvider({ children }: { children: ReactNode 
         },
       ) as Scene;
       core.current = scene;
-      void scene.ready.then((ok) => {
+      void scene.ready.then(async (ok) => {
         if (cancelled) return;
         if (!ok) {
           setFailed(true);
           return;
         }
+        /* The picture for the feed is taken before the walk-in starts, from the same hold the
+           presentation ends on: a manager who skips the scene still leaves his signing in the
+           feed, and the still is identical on every device. */
+        if (spec.onStill) {
+          try {
+            const blob = await scene.grab();
+            if (blob && !cancelled) spec.onStill(blob);
+          } catch {
+            /* the signing stands without its picture */
+          }
+        }
+        if (cancelled) return;
         const started = performance.now();
         startedAt.current = started;
         /* The sound starts with the picture, from the same tap that completed the signing - the

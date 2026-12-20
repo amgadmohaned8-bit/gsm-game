@@ -5,12 +5,16 @@
  */
 
 import { readResults } from "./results";
+import { loadLog } from "./dealing";
+import { loadSigningStills } from "./signingStills";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
-import { teamRating, squadOf } from "@/lib/football/squads";
+import { teamRating, squadOf, squads, type Player } from "@/lib/football/squads";
 import { myRoom } from "@/lib/football/rooms";
 import { cupTitle } from "./competitionNames";
 import type { Quote, Tone } from "@/lib/football/press";
+import type { LogRow } from "./dealing";
+import { stillKey, type SigningStill } from "./signingStills";
 import { clubNameAr } from "./egyptAr";
 import { matchPrize } from "./finance";
 import {
@@ -24,7 +28,17 @@ export type Slide =
   /** a real photograph: a journalist on air */
   | { kind: "still"; image: string; focus: string }
   /** a capture of a club's stand, taken inside the stadium after the round */
-  | { kind: "tifo"; image: string; label: string; club?: { id: string; name: string; logo: string }; stand?: string; hasTifo?: boolean };
+  | { kind: "tifo"; image: string; label: string; club?: { id: string; name: string; logo: string }; stand?: string; hasTifo?: boolean }
+  /** one move of the round: the frame of him holding the shirt, or the club's colours when the
+      signing happened on a device the picture never came back from */
+  | { kind: "signing"; name: string; number: number; fee: string; from: ClubFace; to: ClubFace; still?: string }
+  /** the round's cover: how many moves, how much money, and the biggest of them */
+  | { kind: "roundup"; md: number; moves: number; total: string; biggest?: string; still?: string }
+  /** the tail of a round too big for the carousel: the moves that did not get their own slide */
+  | { kind: "rest"; moves: { name: string; fee: string; to: string }[] };
+
+/** a club as a card shows it: the crest, the name, and the colours behind it */
+export type ClubFace = { id: string; name: string; logo: string };
 
 export type Comment = { who: string; text: string; me?: boolean };
 
@@ -67,6 +81,29 @@ const pick = <T,>(list: T[], seed: string, n = 0) => list[hash(seed + n) % list.
 const nameOf = (id: string) => clubs.find((c) => c.id === id)?.name ?? id;
 const logoOf = (id: string) => clubs.find((c) => c.id === id)?.logo ?? "";
 const rating = (id: string) => teamRating(squadOf(id));
+
+
+/* ---------- the transfer window ---------- */
+
+/** a fee as the cards print it: millions, one decimal, and "Free" when nothing moved */
+const euro = (m: number) => (m > 0 ? `€${m.toFixed(1)}M` : "Free");
+const WORDS = ["", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN"];
+const word = (n: number) => WORDS[n] ?? String(n);
+
+/** every player the game has a squad for, by id: the feed needs his name, position and age */
+let playerIndex: Map<string, Player> | null = null;
+function playerById(id: string): Player | null {
+  if (!playerIndex) {
+    playerIndex = new Map();
+    for (const list of Object.values(squads)) for (const p of list) if (!playerIndex.has(p.id)) playerIndex.set(p.id, p);
+  }
+  return playerIndex.get(id) ?? null;
+}
+/** the name as a person writes it, from an id the game may no longer hold a squad for */
+const nameFromId = (id: string) =>
+  id.split("-").map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w)).join(" ");
+const playerName = (id: string) => playerById(id)?.name ?? nameFromId(id);
+const POSITION: Record<string, string> = { GK: "goalkeeper", DF: "defender", MF: "midfielder", FW: "forward" };
 
 /* ---------- rival coaches ---------- */
 
@@ -160,6 +197,10 @@ export type FeedInput = {
   pressRows: {
     user_id: string; manager_name: string | null; club_id: string; opponent_id: string; kind: string; matchday: number; quotes: Quote[];
   }[];
+  /** the room's transfer log, newest first: what the ora.transfer posts are drawn from */
+  roundTransfers?: LogRow[];
+  /** the signing pictures this round already has, keyed by manager, season, matchday and player */
+  stills?: Map<string, SigningStill>;
 };
 
 /** One club's stand in the round: the picture taken inside the stadium, and whether the
@@ -188,13 +229,34 @@ export async function loadFeed(
     user_id: string; manager_name: string | null; club_id: string; opponent_id: string; kind: string; matchday: number; quotes: Quote[];
   }[];
 
-  return buildFeed({ userId, club, league, season, name, matches, members, pressRows, roundTifos });
+  /* The transfer window: the room's log, then the pictures the signings left behind. A room
+     with no log, or a signing made before the pictures existed, simply has fewer posts. */
+  const roundTransfers = roomId
+    ? await loadLog(client, roomId).catch(() => [] as LogRow[])
+    : ((await client
+        .from("transfers")
+        .select("id, season, player_id, from_club, to_club, fee, matchday, created_at")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(120)
+        .then(({ data }) => (data ?? []) as LogRow[])) as LogRow[]);
+  const stills = roundTransfers.length
+    ? await loadSigningStills(
+        client,
+        roundTransfers
+          .map((t) => members.find((m) => m.club_id === t.to_club))
+          .filter((m): m is { user_id: string; club_id: string; name: string | null } => !!m)
+          .map((m) => ({ userId: m.user_id, season })),
+      ).catch(() => new Map<string, SigningStill>())
+    : undefined;
+
+  return buildFeed({ userId, club, league, season, name, matches, members, pressRows, roundTifos, roundTransfers, stills });
 }
 
 /** Everything the feed says, from rows already read: no queries in here, so the same generator
     draws a real career and a fixture alike. */
 export function buildFeed(input: FeedInput): Feed {
-  const { userId, club, league, season, name, matches, members, pressRows, roundTifos } = input;
+  const { userId, club, league, season, name, matches, members, pressRows, roundTifos, roundTransfers, stills } = input;
   const posts: Post[] = [];
   const stories: Story[] = [];
   const done = matches.filter((m) => m.status === "completed" && m.home_score != null);
@@ -420,6 +482,112 @@ export function buildFeed(input: FeedInput): Feed {
       });
     }
   }
+
+
+  /* ---------- the transfer window, as the feed tells it ----------
+     One ora.transfer post per round, carrying every move of that round: a cover, then a slide
+     per move. A manager's own signing also gets its own post, from his own account. Both are
+     drawn from the room's transfer log, so a round nobody traded in has no post at all, and a
+     signing made before the pictures existed still reads, on the club's colours. */
+  const log = roundTransfers ?? [];
+  const faceOf = (clubId: string): ClubFace => ({ id: clubId, name: nameOf(clubId), logo: logoOf(clubId) });
+  const buyerOf = new Map(members.map((m) => [m.club_id, m.user_id]));
+  const byRound = new Map<string, LogRow[]>();
+  for (const t of log) {
+    if (!t.matchday) continue;
+    const key = `${t.season}|${t.matchday}`;
+    const list = byRound.get(key);
+    if (list) list.push(t);
+    else byRound.set(key, [t]);
+  }
+  const rounds = [...byRound.values()]
+    .sort((a, b) => b[0].season.localeCompare(a[0].season) || b[0].matchday - a[0].matchday)
+    .slice(0, 2);
+
+  const transferPosts: Post[] = [];
+  for (const rows of rounds) {
+    const md = rows[0].matchday;
+    const seasonOf = rows[0].season;
+    const moves = [...rows].sort((a, b) => b.fee - a.fee);
+    const total = moves.reduce((n, t) => n + t.fee, 0);
+    const stillFor = (t: LogRow) => {
+      const uid = buyerOf.get(t.to_club) ?? (t.to_club === club ? userId : undefined);
+      return uid ? stills?.get(stillKey(uid, t.season, t.matchday, t.player_id)) : undefined;
+    };
+    const moveSlide = (t: LogRow): Slide => {
+      const still = stillFor(t);
+      return {
+        kind: "signing",
+        name: playerName(t.player_id),
+        number: still?.number ?? 0,
+        fee: euro(t.fee),
+        from: faceOf(t.from_club),
+        to: faceOf(t.to_club),
+        still: still?.url,
+      };
+    };
+
+    const first = moves[0];
+    const biggest = `${playerName(first.player_id)} to ${nameOf(first.to_club)} for ${euro(first.fee)}`;
+    const caption =
+      moves.length === 1
+        ? `Matchday ${md}: one move. ${playerName(first.player_id)} leaves ${nameOf(first.from_club)} for ${nameOf(first.to_club)}, ${euro(first.fee)}. That is the whole round.`
+        : `Matchday ${md}: ${word(moves.length).toLowerCase()} moves, ${euro(total)}. ${biggest} is the biggest, then ${playerName(moves[1].player_id)} to ${nameOf(moves[1].to_club)} for ${euro(moves[1].fee)}. Swipe through all ${moves.length}.`;
+
+    const id = `t-${seasonOf}-${md}`;
+    transferPosts.push({
+      id,
+      account: "o:ora",
+      name: "ora.transfer",
+      handle: "ora.transfer",
+      logo: "/ultras/ora.webp",
+      role: "ultras",
+      avatarFit: "contain",
+      tag: `Matchday ${md}`,
+      matchday: md,
+      caption,
+      slides: [
+        { kind: "roundup", md, moves: moves.length, total: euro(total), biggest, still: stillFor(first)?.url },
+        ...moves.slice(0, 9).map(moveSlide),
+        /* ten is the ceiling the feed holds: a round bigger than nine moves closes on one list
+           of the rest rather than on an eleventh slide nobody would reach */
+        ...(moves.length > 9
+          ? [{ kind: "rest" as const, moves: moves.slice(9).map((t) => ({ name: playerName(t.player_id), fee: euro(t.fee), to: nameOf(t.to_club) })) }]
+          : []),
+      ],
+      likes: likesFor(id, first.to_club, 900),
+      comments: [],
+      order: 2,
+    });
+
+    /* his own signings, from his own account: the announcement post, once per player */
+    for (const t of moves) {
+      if (t.to_club !== club) continue;
+      const uid = buyerOf.get(t.to_club);
+      if (uid && uid !== userId) continue;
+      const p = playerById(t.player_id);
+      const still = stillFor(t);
+      const sid = `s-${seasonOf}-${md}-${t.player_id}`;
+      const who = p ? `, ${POSITION[p.position] ?? p.position.toLowerCase()}, ${p.age}` : "";
+      const shirt = still?.number ? `, and takes the No. ${still.number} shirt` : "";
+      transferPosts.push({
+        id: sid,
+        account: `m:${userId}`,
+        name,
+        handle: name.toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.|\.$/g, "") || "manager",
+        logo: logoOf(club),
+        role: "you",
+        tag: "New signing",
+        matchday: md,
+        caption: `Done. ${playerName(t.player_id)} joins ${nameOf(t.to_club)}${who}${shirt}.`,
+        slides: [moveSlide(t)],
+        likes: likesFor(sid, club, 1200),
+        comments: [{ who: "oraultras", text: "أهلاً بيك في النادي" }],
+        order: 0,
+      });
+    }
+  }
+  posts.push(...transferPosts);
 
   posts.sort((a, b) => b.matchday - a.matchday || (a.order ?? 5) - (b.order ?? 5) || hash(a.id) - hash(b.id));
 

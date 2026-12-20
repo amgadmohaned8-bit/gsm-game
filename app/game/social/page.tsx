@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { activeSeason } from "@/lib/football/season";
+import { kitOf } from "@/lib/football/kits";
 import { loadFeed, type Feed, type Post, type RoundTifos, type Slide, type Story } from "@/lib/football/social";
 import type { StadiumSection, StadiumTifos } from "@/lib/stadiumTifo";
 import type { Tone } from "@/lib/football/press";
@@ -119,6 +120,74 @@ const Send = () => (<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden=
 const Mark = ({ on }: { on: boolean }) => (<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" {...svg} fill={on ? "currentColor" : "none"}><path d="M6 3.500h12v17l-6-4.500-6 4.500z" /></svg>);
 
 function SlideView({ s }: { s: Slide }) {
+  if (s.kind === "roundup") {
+    const word = ["", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN"][s.moves] ?? String(s.moves);
+    return (
+      <div className="sc-slide sc-roundup">
+        {s.still && <img className="sc-frame" src={s.still} alt="" loading="lazy" />}
+        <span className="sc-veil" aria-hidden="true" />
+        <span className="sc-ghost" aria-hidden="true">{s.md}</span>
+        <div className="sc-card">
+          <div className="sc-card-top">
+            <img className="sc-ora" src="/ultras/ora.webp" alt="" />
+            <span><b>ora.transfer</b><small>official &middot; every move of the round</small></span>
+            <em>MD {s.md}</em>
+          </div>
+          <div className="sc-card-foot">
+            <span className="sc-kick">Transfer round-up</span>
+            <h3>{word} MOVE{s.moves === 1 ? "" : "S"}</h3>
+            <span className="sc-badge"><span>moved</span><b>{s.total}</b></span>
+            <i className="sc-rule" aria-hidden="true" />
+            {s.biggest && <p className="sc-big">{s.biggest}</p>}
+            <span className="sc-hint">Swipe for every move &rarr;</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  if (s.kind === "rest") {
+    return (
+      <div className="sc-slide sc-rest">
+        <div className="sc-card sc-rest-card">
+          <span className="sc-kick">Also this round</span>
+          <ul>
+            {s.moves.map((m, i) => (
+              <li key={i}><b>{m.name}</b><span>{m.to}</span><em>{m.fee}</em></li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    );
+  }
+  if (s.kind === "signing") {
+    const kit = kitOf(s.to.id) as [string, string] | undefined;
+    return (
+      <div className="sc-slide sc-signing">
+        {s.still ? (
+          <img className="sc-frame" src={s.still} alt="" loading="lazy" />
+        ) : (
+          <>
+            <span className="sc-colours" aria-hidden="true" style={{ background: `linear-gradient(160deg, ${kit?.[0] ?? "#0b2b22"}, ${kit?.[1] ?? "#04120e"})` }} />
+            <img className="sc-fallback-crest" src={s.to.logo} alt="" loading="lazy" />
+          </>
+        )}
+        <span className="sc-veil" aria-hidden="true" />
+        {s.number > 0 && <span className="sc-ghost" aria-hidden="true">{s.number}</span>}
+        <div className="sc-card">
+          <div className="sc-card-foot">
+            <h3>{s.name}</h3>
+            <span className="sc-badge"><span>fee</span><b>{s.fee}</b></span>
+            <i className="sc-rule" aria-hidden="true" />
+            <div className="sc-crests">
+              <img src={s.from.logo} alt="" /><span>{s.from.name}</span>
+              <em>&rarr;</em>
+              <img src={s.to.logo} alt="" /><span>{s.to.name}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
   if (s.kind === "still") {
     return (
       <div className="sc-slide sc-still">

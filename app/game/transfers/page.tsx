@@ -36,6 +36,7 @@ import {
 import { preloadSigningPresentation, useSigningPresentation } from "@/components/signing/SigningPresentation";
 import { kitOf } from "@/lib/football/kits";
 import { loadSlots, sponsorOf } from "@/lib/sponsors";
+import { uploadSigningStill } from "@/lib/football/signingStills";
 import PlayerFace from "@/components/PlayerFace";
 import GsmMark from "@/components/GsmMark";
 import DxBar from "@/components/DxBar";
@@ -296,6 +297,16 @@ export default function TransfersPage() {
         colors: kitOf(ctx!.clubId) as [string, string],
         crest: club?.logo ?? "",
         sponsors: marks,
+        /* the frame of the hold goes into the feed, so the signing is news for the whole room */
+        onStill: (blob) => {
+          void uploadSigningStill(supabase, {
+            userId: ctx!.userId,
+            season: String(ctx!.season),
+            matchday: ctx!.matchday ?? 0,
+            playerId: player.id,
+            number,
+          }, blob);
+        },
       });
     } catch { /* the signing stands even if its presentation cannot play */ }
   }

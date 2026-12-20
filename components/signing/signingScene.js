@@ -1548,6 +1548,33 @@ return {
   ready,
   /* draw the presentation at t seconds on the authored timeline */
   renderAt(t) { if (!disposed) { poseAt(t); renderer.render(scene, camera); } },
+  /* One frame at a fixed size, for the post the signing leaves in the feed.
+     The moment, the size and the crop are fixed here rather than taken from the screen it
+     happened to be rendered on, so a small phone and a desktop produce the same picture: the
+     hold, framed portrait, 1080x1350 - the shape the feed shows. */
+  async grab(width = 1080, height = 1350, at = 4.6) {
+    if (disposed) return null;
+    const w0 = boxW(), h0 = boxH(), a0 = w0 / h0;
+    const mode0 = a0 < 0.9 ? "portrait" : a0 < 1.4 ? "square" : a0 > 2.2 ? "landscape" : "desktop";
+    try {
+      frame(width / height, "portrait");
+      renderer.setSize(width, height, false);
+      poseAt(at);
+      renderer.render(scene, camera);
+      return await new Promise((resolve) => {
+        if (typeof canvas.toBlob !== "function") return resolve(null);
+        canvas.toBlob((blob) => resolve(blob), "image/webp", 0.9);
+      });
+    } catch (e) {
+      console.warn("signing still failed", e);
+      return null;
+    } finally {
+      frame(a0, mode0);
+      renderer.setSize(w0, h0, false);
+      poseAt(at);
+      renderer.render(scene, camera);
+    }
+  },
   /* draw calls and triangles of the last frame, for the performance budget */
   stats() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }; },
   debug() { return { w: boxW(), h: boxH(), aspect: boxW() / boxH(), fov: camera.fov, pos: camera.position.toArray().map((v) => +v.toFixed(2)), lastAspect }; },
