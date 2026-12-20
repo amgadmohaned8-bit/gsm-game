@@ -139,6 +139,21 @@ function goalsFrom(expected: number, roll: number): number {
   return k;
 }
 
+/** A penalty is a duel with the keeper: a 90 puts most of them away, a 62 gives him a real chance. */
+function penaltyChance(rating: number): number {
+  return Math.max(0.55, Math.min(0.92, 0.5 + (rating - 62) * 0.014));
+}
+
+/** A free kick in range is a shot, not a goal: even the best dead-ball man beats the wall and the keeper once in a while. */
+function freeKickChance(rating: number): number {
+  return Math.max(0.05, Math.min(0.2, (rating - 62) * 0.0055));
+}
+
+/** A corner is a chance, and a good delivery turns a few of them into a goal. */
+function cornerChance(rating: number): number {
+  return Math.max(0.07, Math.min(0.24, (rating - 60) * 0.008));
+}
+
 /** Changes to one match: squad strength on top of the club rating, or a score that is already decided. */
 export type SimOptions = {
   homeBonus?: number;
@@ -153,6 +168,11 @@ export type SimOptions = {
   /** the manager's chosen penalty taker (player id), for his own club */
   homePen?: string;
   awayPen?: string;
+  /** the free-kick taker and the corner taker, for the manager's own club */
+  homeFK?: string;
+  awayFK?: string;
+  homeCO?: string;
+  awayCO?: string;
   /** the eleven the manager really fields (formation and player ids), for his own club */
   homeXi?: LineupInfo;
   awayXi?: LineupInfo;
@@ -320,6 +340,22 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   const bookedSide = (roll: number): Side => (roll < homeShare ? "home" : "away");
   const adjust = { home: 0, away: 0 };
   const penalty = { home: false, away: false };
+  /** the set-piece goal each side owes its specialist, written onto one of its goals further down */
+  const setPieceGoal: { home?: { player: Player; job: "fk" | "co" }; away?: { player: Player; job: "fk" | "co" } } = {};
+  /** the man the manager gave the job to, but only while he can actually play: on the pitch, and not banned or hurt */
+  const specialist = (s: Side, homeId?: string, awayId?: string): Player | undefined => {
+    const id = s === "home" ? homeId : awayId;
+    const club = s === "home" ? key.homeClub : key.awayClub;
+    if (!id) return undefined;
+    const man = (pool[club] ?? []).find((x) => x.id === id);
+    if (!man || man.position === "GK") return undefined;
+    // only a man in the eleven he actually fields can take a job
+    const xi = s === "home" ? key.homeXi : key.awayXi;
+    if (xi?.ids?.length && !xi.ids.includes(id)) return undefined;
+    return eligible(club).some((x) => x.id === id) ? man : undefined;
+  };
+  /** room for one more goal on that side, so the specialist's goal never eats the penalty's own goal */
+  const hasRoom = (s: Side) => (s === "home" ? rolledHome : rolledAway) + adjust[s] >= 2;
 
   // a friendly has no cards: nobody is booked or sent off
   for (const s of sides) {
@@ -348,12 +384,42 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   }
   for (let i = 0; i < 2; i++) {
     const s: Side = er() < 0.5 ? "home" : "away";
-    incidents.push({ minute: 6 + Math.floor(er() * 82), type: "foul", team: other(s), text: `Foul on ${nameOfSide(other(s))}. Free kick.` });
+    const roll = er();
+    const minute = 6 + Math.floor(roll * 82);
+    const fk = specialist(s, key.homeFK, key.awayFK);
+    if (!fk) {
+      incidents.push({ minute, type: "foul", team: other(s), text: `Foul on ${nameOfSide(other(s))}. Free kick.` });
+      continue;
+    }
+    // the same roll picks the minute and decides the shot, so the rest of the match keeps its draws
+    const shot = roll * 82 - Math.floor(roll * 82);
+    if (shot < freeKickChance(fk.rating) && !setPieceGoal[s] && hasRoom(s)) {
+      adjust[s] += 1;
+      setPieceGoal[s] = { player: fk, job: "fk" };
+    } else {
+      incidents.push({ minute, type: "chance", team: s, text: `${fk.name} stands over a free kick for ${nameOfSide(s)}: over the wall, and the keeper pushes it round the post.` });
+    }
+  }
+  /* Corners: the corner taker's delivery is a chance of its own. It comes from the extra-bookings
+     stream, which nothing else reads, so a side with no corner taker plays exactly as before. */
+  for (const s of sides) {
+    const co = specialist(s, key.homeCO, key.awayCO);
+    if (!co) continue;
+    const roll = yr();
+    if (roll < cornerChance(co.rating) && !setPieceGoal[s] && hasRoom(s)) {
+      adjust[s] += 1;
+      setPieceGoal[s] = { player: co, job: "co" };
+    } else {
+      incidents.push({ minute: 10 + Math.floor(yr() * 74), type: "chance", team: s, text: `Corner from ${co.name} for ${nameOfSide(s)}; the header is cleared off the line.` });
+    }
   }
   if (er() < 0.13) {
     const s: Side = er() < 0.5 ? "home" : "away";
     const minute = 5 + Math.floor(er() * 84);
-    if (er() < 0.78) { penalty[s] = true; adjust[s] += 1; }
+    // his finishing decides it: the man he picked, or the referee's default of three in four
+    const taker = specialist(s, key.homePen, key.awayPen);
+    const chance = taker ? penaltyChance(taker.rating) : 0.78;
+    if (er() < chance) { penalty[s] = true; adjust[s] += 1; }
     else incidents.push({ minute, type: "pen_miss", team: s, saved: er() < 0.6, text: `${nameOfSide(s)} miss a penalty.` });
   }
 
@@ -455,6 +521,26 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
     const takerOk = taker && (friendly ? (s === "home" ? homeLu.xi : awayLu.xi).some((p) => p.id === taker.id) : !absenceOn(key.absenceKey ?? key.leagueKey, key.season, taker.id, key.absenceMatchday ?? key.matchday)) && taker.position !== "GK";
     if (g && takerOk) { g.player = taker.name; g.playerId = taker.id; }
     if (g) { g.pen = true; g.assist = undefined; g.assistId = undefined; g.text = `GOAL from the penalty spot! ${g.player ?? ""} (${nameOfSide(s)})`.replace("!  ", "! "); }
+  }
+
+  // a free kick or a corner that went in is one of the goals above, told properly
+  for (const s of sides) {
+    const sp = setPieceGoal[s];
+    if (!sp) continue;
+    const open = events.filter((e) => e.type === "goal" && e.team === s && !e.pen);
+    const g = open[open.length - 1];
+    if (!g) continue;
+    if (sp.job === "fk") {
+      g.player = sp.player.name;
+      g.playerId = sp.player.id;
+      g.assist = undefined;
+      g.assistId = undefined;
+      g.text = `Free kick! ${sp.player.name} bends it over the wall and in for ${nameOfSide(s)}.`;
+    } else {
+      g.assist = sp.player.name;
+      g.assistId = sp.player.id;
+      g.text = `Corner from ${sp.player.name}: ${g.player ?? nameOfSide(s)} rises and heads it in.`;
+    }
   }
   events.push(...incidents);
 

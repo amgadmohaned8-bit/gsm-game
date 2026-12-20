@@ -250,6 +250,8 @@ export function tieSimOptions(
   const myBonus = (bonus[sim.myClub] ?? 0) + edge;
   const xi = sim.xi;
   const pen = sim.penalty;
+  const fk = sim.freeKick;
+  const co = sim.corner;
   return {
     ...base,
     ...(sim.squads ? { squads: sim.squads } : {}),
@@ -259,12 +261,16 @@ export function tieSimOptions(
           ...(style ? { homeStyle: style, awayStyle: aiStyle(match.away_club) } : {}),
           ...(xi ? { homeXi: xi } : {}),
           ...(pen ? { homePen: pen } : {}),
+          ...(fk ? { homeFK: fk } : {}),
+          ...(co ? { homeCO: co } : {}),
         }
       : {
           awayBonus: myBonus,
           ...(style ? { awayStyle: style, homeStyle: aiStyle(match.home_club) } : {}),
           ...(xi ? { awayXi: xi } : {}),
           ...(pen ? { awayPen: pen } : {}),
+          ...(fk ? { awayFK: fk } : {}),
+          ...(co ? { awayCO: co } : {}),
         }),
   };
 }

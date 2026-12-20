@@ -189,6 +189,8 @@ export function simOptions(home: string, away: string, sim?: SimContext): SimOpt
   // his own eleven and formation, exactly as a league match fields them; the other side stays the computer's
   const xi = sim.xi;
   const pen = sim.penalty;
+  const fk = sim.freeKick;
+  const co = sim.corner;
   return {
     ...(sim.squads ? { squads: sim.squads } : {}),
     ...(mine === "home"
@@ -197,12 +199,16 @@ export function simOptions(home: string, away: string, sim?: SimContext): SimOpt
           ...(style ? { homeStyle: style, awayStyle: aiStyle(away) } : {}),
           ...(xi ? { homeXi: xi } : {}),
           ...(pen ? { homePen: pen } : {}),
+          ...(fk ? { homeFK: fk } : {}),
+          ...(co ? { homeCO: co } : {}),
         }
       : {
           awayBonus: bonus,
           ...(style ? { awayStyle: style, homeStyle: aiStyle(home) } : {}),
           ...(xi ? { awayXi: xi } : {}),
           ...(pen ? { awayPen: pen } : {}),
+          ...(fk ? { awayFK: fk } : {}),
+          ...(co ? { awayCO: co } : {}),
         }),
   };
 }

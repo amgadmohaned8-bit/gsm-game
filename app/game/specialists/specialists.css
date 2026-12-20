@@ -1,0 +1,830 @@
+/* The specialists screen: a squad sheet, not a form. Four plates for the four jobs, the eleven
+   underneath, and one bar at the foot. Portrait stacks the plates two by two; landscape and desktop
+   keep the single row of four, which is the shape it takes on a phone held sideways. */
+
+.sp {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--ink-1);
+  color: var(--chalk);
+  font-family: var(--font-text);
+  overflow-x: hidden;
+}
+
+.sp-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 70% at 50% -10%, rgba(227, 178, 88, 0.12), transparent 60%),
+    radial-gradient(90% 60% at 100% 110%, rgba(227, 178, 88, 0.06), transparent 65%);
+}
+
+.sp-bg::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  width: 46vmax;
+  height: 46vmax;
+  margin-left: -23vmax;
+  border: 1px solid rgba(236, 228, 208, 0.05);
+  border-radius: 50%;
+}
+
+/* ---------- header ---------- */
+
+.sp-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px;
+  border-bottom: 2px solid var(--brass-lo);
+  background: linear-gradient(180deg, rgba(20, 28, 41, 0.96), rgba(8, 12, 19, 0.92));
+}
+
+.sp-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--brass-lo);
+  border-radius: 9px;
+  background: var(--ink-2);
+  color: var(--chalk);
+  cursor: pointer;
+}
+
+.sp-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.sp-crest {
+  height: 26px;
+  padding: 4px;
+  border: 1px solid var(--brass-lo);
+  border-radius: 50%;
+  background: #0e1216;
+  flex: none;
+}
+
+.sp-brand small {
+  display: block;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  color: var(--brass-hi);
+  text-transform: uppercase;
+}
+
+.sp-brand strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.sp-brand em {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-style: italic;
+  font-weight: 700;
+  color: var(--brass-hi);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sp-kpis {
+  display: flex;
+  gap: 7px;
+  margin: 0 0 0 auto;
+  flex: none;
+}
+
+.sp-kpis div {
+  min-width: 62px;
+  padding: 4px 10px;
+  border: 1px solid var(--brass-lo);
+  border-radius: 8px;
+  background: var(--ink-2);
+  text-align: center;
+}
+
+.sp-kpis dt {
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: var(--brass);
+  text-transform: uppercase;
+}
+
+.sp-kpis dd {
+  margin: 3px 0 0;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--brass-hi);
+}
+
+/* ---------- ribbon ---------- */
+
+.sp-ribbon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 16px 6px;
+  border-bottom: 1px solid rgba(236, 228, 208, 0.1);
+}
+
+.sp-ribbon h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 27px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sp-rule {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(227, 178, 88, 0.5), rgba(227, 178, 88, 0.06));
+}
+
+.sp-hint {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: var(--brass);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ---------- the four plates ---------- */
+
+.sp-plates {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: 10px 16px 0;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.sp-plate {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 190px;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+  border: 1px solid var(--brass-lo);
+  border-radius: 12px;
+  background: linear-gradient(168deg, #1b232e, #101720 62%, #0b1119);
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.45);
+  color: inherit;
+  cursor: pointer;
+  transition: box-shadow 0.16s var(--ease), border-color 0.16s var(--ease), transform 0.16s var(--ease);
+}
+
+.sp-plate.is-on {
+  border-color: var(--brass-hi);
+  box-shadow: 0 0 0 2px rgba(247, 219, 150, 0.7), 0 0 26px rgba(227, 178, 88, 0.22), 0 6px 0 rgba(0, 0, 0, 0.45);
+}
+
+.sp-plate.is-empty {
+  border-color: rgba(164, 122, 44, 0.55);
+}
+
+.sp-badge {
+  position: absolute;
+  z-index: 3;
+  left: 10px;
+  top: 9px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--brass-hi);
+  border-radius: 50%;
+  background: rgba(10, 14, 20, 0.82);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--brass-hi);
+  box-shadow: 0 0 0 3px rgba(10, 14, 20, 0.7);
+}
+
+.sp-plate.is-on .sp-badge {
+  background: linear-gradient(180deg, var(--brass-hi), var(--brass));
+  color: #14181c;
+  box-shadow: 0 0 0 3px rgba(10, 14, 20, 0.8), 0 0 22px rgba(247, 219, 150, 0.6);
+}
+
+.sp-rate {
+  position: absolute;
+  z-index: 3;
+  right: 11px;
+  top: 8px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--chalk);
+  text-shadow: 0 2px 6px #000;
+}
+
+.sp-photo {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 96px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 92%, rgba(247, 219, 150, 0.22), transparent 72%);
+}
+
+.sp-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 10%;
+}
+
+.sp-photo::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 34%;
+  background: linear-gradient(180deg, transparent, #101720);
+}
+
+.sp-silhouette {
+  position: absolute;
+  inset: 0;
+}
+
+.sp-silhouette::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 16%;
+  width: 34%;
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: rgba(242, 237, 224, 0.13);
+}
+
+.sp-silhouette::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 62%;
+  height: 44%;
+  transform: translateX(-50%);
+  border-radius: 999px 999px 0 0;
+  background: rgba(242, 237, 224, 0.13);
+}
+
+.sp-foot {
+  position: relative;
+  z-index: 2;
+  display: block;
+  padding: 10px 12px 12px;
+  border-top: 1px solid rgba(236, 228, 208, 0.08);
+  background: linear-gradient(180deg, rgba(8, 12, 19, 0.55), rgba(8, 12, 19, 0.94));
+}
+
+.sp-job {
+  display: block;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: var(--brass);
+  text-transform: uppercase;
+}
+
+.sp-name {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.sp-meta {
+  display: block;
+  margin-top: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--chalk-3);
+  text-transform: uppercase;
+}
+
+.sp-fx {
+  display: block;
+  margin-top: 6px;
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: var(--chalk-2);
+}
+
+.sp-tag {
+  position: absolute;
+  z-index: 4;
+  left: 10px;
+  top: 58px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--brass);
+  color: var(--brass-ink);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* ---------- the eleven ---------- */
+
+.sp-strip {
+  position: relative;
+  padding: 10px 16px 8px;
+}
+
+.sp-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.sp-head h2 {
+  margin: 0;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: var(--brass);
+  text-transform: uppercase;
+}
+
+.sp-note {
+  font-size: 10px;
+  color: var(--chalk-3);
+}
+
+.sp-open {
+  margin-left: auto;
+  padding: 3px 9px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: rgba(227, 178, 88, 0.07);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--brass-hi);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sp-row {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.sp-mini {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+  height: 112px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--brass-lo);
+  border-radius: 9px;
+  background: linear-gradient(165deg, #1d232a, #14181c);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.5);
+  color: inherit;
+  cursor: pointer;
+}
+
+.sp-mini.is-live:hover {
+  border-color: var(--brass-hi);
+  box-shadow: 0 0 0 2px rgba(247, 219, 150, 0.45), 0 3px 0 rgba(0, 0, 0, 0.5);
+}
+
+.sp-mini-photo {
+  position: absolute;
+  inset: 0 0 26% 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 88%, rgba(247, 219, 150, 0.22), transparent 72%);
+}
+
+.sp-mini-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 8%;
+}
+
+.sp-mini-rate {
+  position: absolute;
+  left: 5px;
+  top: 4px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--chalk);
+  text-shadow: 0 2px 4px #000;
+}
+
+.sp-mini-badges {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  display: flex;
+  gap: 2px;
+}
+
+.sp-mini-badges i {
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  font-size: 6.5px;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.sp-mini-badges .is-captain {
+  background: #f5c84b;
+  color: #1c1300;
+}
+
+.sp-mini-badges .is-penalty {
+  background: #fff;
+  color: var(--brass-lo);
+}
+
+.sp-mini-badges .is-freeKick {
+  background: var(--brass);
+  color: #14181c;
+}
+
+.sp-mini-badges .is-corner {
+  border: 1px solid var(--chalk);
+  color: var(--chalk);
+}
+
+.sp-mini-name {
+  position: relative;
+  width: 100%;
+  padding: 4px 3px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.15), rgba(0, 0, 0, 0.9));
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  color: #f2e9d6;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 3px #000;
+}
+
+/* ---------- the bar ---------- */
+
+.sp-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--line-2);
+  background: rgba(4, 6, 10, 0.9);
+}
+
+.sp-status {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.25;
+  color: var(--chalk-2);
+}
+
+.sp-acts {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.sp-ghost,
+.sp-primary {
+  border-radius: 9px;
+  padding: 9px 16px;
+  font-family: var(--font-text);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.sp-ghost {
+  border: 1px solid var(--line-2);
+  background: var(--ink-3);
+  color: var(--chalk);
+}
+
+.sp-primary {
+  border: 1px solid var(--brass-hi);
+  background: linear-gradient(180deg, var(--brass-hi), var(--brass) 55%, var(--brass-lo));
+  color: var(--brass-ink);
+}
+
+.sp-empty {
+  margin: auto;
+  padding: 24px;
+  text-align: center;
+}
+
+.sp-loading {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 6, 10, 0.35);
+  pointer-events: none;
+}
+
+/* ---------- a phone held sideways, and the desktop: the same single row ---------- */
+
+@media (max-height: 470px) and (orientation: landscape) {
+  .sp-top {
+    padding: 5px 10px;
+  }
+  .sp-brand strong {
+    font-size: 19px;
+  }
+  .sp-brand em {
+    font-size: 9.5px;
+  }
+  .sp-kpis div {
+    min-width: 52px;
+    padding: 3px 8px;
+  }
+  .sp-kpis dd {
+    font-size: 12px;
+  }
+  .sp-ribbon {
+    padding: 4px 10px 4px;
+  }
+  .sp-ribbon h1 {
+    font-size: 21px;
+  }
+  .sp-plates {
+    gap: 7px;
+    padding: 6px 10px 0;
+  }
+  .sp-plate {
+    min-height: 150px;
+    border-radius: 9px;
+  }
+  .sp-badge {
+    width: 30px;
+    height: 30px;
+    left: 7px;
+    top: 6px;
+    font-size: 10px;
+  }
+  .sp-rate {
+    font-size: 17px;
+    right: 8px;
+    top: 5px;
+  }
+  .sp-tag {
+    top: 40px;
+    left: 7px;
+    font-size: 6.5px;
+  }
+  .sp-foot {
+    padding: 6px 8px 7px;
+  }
+  .sp-job {
+    font-size: 7px;
+  }
+  .sp-name {
+    font-size: 17px;
+  }
+  .sp-meta {
+    font-size: 8px;
+    margin-top: 2px;
+  }
+  .sp-fx {
+    font-size: 9px;
+    line-height: 1.22;
+    margin-top: 3px;
+  }
+  .sp-strip {
+    padding: 6px 10px 5px;
+  }
+  .sp-head {
+    margin-bottom: 4px;
+  }
+  .sp-head h2 {
+    font-size: 7px;
+  }
+  .sp-note {
+    font-size: 8px;
+  }
+  .sp-open {
+    font-size: 6.5px;
+    padding: 2px 7px;
+  }
+  .sp-mini {
+    height: 66px;
+    border-radius: 7px;
+  }
+  .sp-mini-rate {
+    font-size: 10px;
+    left: 4px;
+    top: 3px;
+  }
+  .sp-mini-badges i {
+    width: 11px;
+    height: 11px;
+    font-size: 5.4px;
+  }
+  .sp-mini-name {
+    font-size: 6.4px;
+    padding: 3px 2px;
+  }
+  .sp-bar {
+    padding: 5px 10px;
+    gap: 8px;
+  }
+  .sp-status {
+    font-size: 8px;
+  }
+  .sp-ghost,
+  .sp-primary {
+    padding: 6px 12px;
+    font-size: 8px;
+  }
+}
+
+/* ---------- portrait: the plates go two by two so the pictures stay big ---------- */
+
+@media (orientation: portrait) and (max-width: 640px) {
+  .sp-top {
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 7px 9px;
+  }
+  .sp-icon {
+    width: 32px;
+    height: 32px;
+  }
+  .sp-crest {
+    height: 22px;
+    padding: 3px;
+  }
+  .sp-brand {
+    gap: 6px;
+  }
+  .sp-brand strong {
+    font-size: 20px;
+  }
+  .sp-brand em {
+    font-size: 9px;
+  }
+  .sp-kpis {
+    gap: 4px;
+  }
+  .sp-kpis div {
+    min-width: 44px;
+    padding: 3px 6px;
+  }
+  .sp-kpis dt {
+    font-size: 5.6px;
+    letter-spacing: 0.1em;
+  }
+  .sp-kpis dd {
+    font-size: 11px;
+    margin-top: 2px;
+  }
+  .sp-ribbon {
+    padding: 5px 10px;
+  }
+  .sp-ribbon h1 {
+    font-size: 21px;
+  }
+  .sp-hint {
+    font-size: 7px;
+  }
+  .sp-plates {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 8px 10px 0;
+  }
+  .sp-plate {
+    min-height: 168px;
+  }
+  .sp-photo {
+    min-height: 88px;
+  }
+  .sp-badge {
+    width: 32px;
+    height: 32px;
+    left: 8px;
+    top: 7px;
+    font-size: 11px;
+  }
+  .sp-rate {
+    font-size: 18px;
+    right: 9px;
+    top: 6px;
+  }
+  .sp-tag {
+    top: 44px;
+    left: 8px;
+    font-size: 7px;
+    padding: 2px 7px;
+  }
+  .sp-foot {
+    padding: 7px 9px 8px;
+  }
+  .sp-job {
+    font-size: 7.5px;
+  }
+  .sp-name {
+    font-size: 18px;
+  }
+  .sp-meta {
+    font-size: 8.5px;
+    margin-top: 2px;
+  }
+  .sp-fx {
+    font-size: 9.5px;
+    line-height: 1.25;
+    margin-top: 4px;
+  }
+  .sp-strip {
+    padding: 8px 10px 6px;
+  }
+  .sp-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .sp-mini {
+    height: 82px;
+    border-radius: 7px;
+  }
+  .sp-mini-rate {
+    font-size: 11px;
+  }
+  .sp-mini-badges i {
+    width: 12px;
+    height: 12px;
+    font-size: 5.6px;
+  }
+  .sp-mini-name {
+    font-size: 6.6px;
+    padding: 4px 2px;
+  }
+  .sp-bar {
+    padding: 6px 10px;
+    gap: 8px;
+  }
+  .sp-status {
+    font-size: 8.5px;
+  }
+  .sp-ghost,
+  .sp-primary {
+    padding: 7px 12px;
+    font-size: 8.5px;
+  }
+}

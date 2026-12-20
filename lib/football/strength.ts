@@ -35,6 +35,12 @@ export type SimContext = {
   fitness?: Record<string, number>;
   /** the penalty taker the manager chose (player id) */
   penalty?: string;
+  /** the captain, whose armband is worth half a point of strength while he is on the pitch */
+  captain?: string;
+  /** the man who takes the free kicks in range (player id) */
+  freeKick?: string;
+  /** the man who takes the corners (player id) */
+  corner?: string;
   /** the formation and eleven the manager fields */
   xi?: { formation: string; ids: string[]; bench?: string[] };
 };
@@ -45,11 +51,23 @@ const SCALE = 6;
 export type DayCtx = { key: string; season: string; matchday: number; /** fitness of the players, 45-100 */ fit?: Record<string, number>; /** friendly: injuries, bans and cards do not apply */ noAbsence?: boolean };
 
 /** Captain and penalty taker, saved with the lineup (kept on this device and in the manager's prefs). */
-export function savedExtras(userId: string, clubId: string): { captain?: string; penalty?: string } {
+export function savedExtras(userId: string, clubId: string): { captain?: string; penalty?: string; freeKick?: string; corner?: string } {
+  const id = (v: unknown) => (typeof v === "string" && v ? v : undefined);
   try {
     const saved = JSON.parse(localStorage.getItem(`gsm-lineup:${userId}:${clubId}`) ?? "null");
-    return { captain: typeof saved?.captain === "string" ? saved.captain : undefined, penalty: typeof saved?.penalty === "string" ? saved.penalty : undefined };
+    return {
+      captain: id(saved?.captain),
+      penalty: id(saved?.penalty),
+      // free kicks and corners are saved on the same lineup object, so one save keeps all four jobs
+      freeKick: id(saved?.freeKick) ?? id(saved?.fk),
+      corner: id(saved?.corner) ?? id(saved?.co),
+    };
   } catch { return {}; }
+}
+
+/** Half a point of strength while the captain is on the pitch: the armband is worth something, and little enough that it never decides a league. */
+export function captainPoints(captain: string | undefined, eleven: { id: string }[]): number {
+  return captain && eleven.some((p) => p.id === captain) ? 0.5 : 0;
 }
 
 /**
@@ -172,16 +190,18 @@ export function matchEffect(
   fit?: Record<string, number>,
   /** the tactic being edited on screen; omitted means the saved one */
   tactic?: Tactic | null
-): { xi: number; tactics: number; total: number } {
+): { xi: number; tactics: number; captain: number; total: number } {
   const xi = bonusFor(eleven, clubId, fit, formation);
   const tactics = tacticBonus(tactic === undefined ? readTactic(userId, clubId) : tactic, eleven, formation);
-  return { xi, tactics, total: Math.round((xi + tactics) * 10) / 10 };
+  const captain = captainPoints(savedExtras(userId, clubId).captain, eleven);
+  return { xi, tactics, captain, total: Math.round((xi + tactics + captain) * 10) / 10 };
 }
 
 /** Rating points for this club, from today's squad and lineup compared with the club's starting squad. */
 export function strengthBonus(userId: string, clubId: string, squad: Player[], day?: DayCtx): number {
   const { starters: eleven, formation } = currentLineup(userId, clubId, squad, day);
-  return Math.round((bonusFor(eleven, clubId, day?.fit, formation) + tacticBonus(readTactic(userId, clubId), eleven, formation)) * 10) / 10;
+  const captain = captainPoints(savedExtras(userId, clubId).captain, eleven);
+  return Math.round((bonusFor(eleven, clubId, day?.fit, formation) + tacticBonus(readTactic(userId, clubId), eleven, formation) + captain) * 10) / 10;
 }
 
 /** The position of each slot of a formation, in lineup order: goalkeeper, defenders, midfielders, forwards. */
@@ -261,7 +281,8 @@ export async function loadSim(
       /* the other managers play at base strength */
     }
   }
-  return { bonus, roomId: opts.roomId ?? null, squads, style: readTactic(opts.userId, opts.clubId)?.style, cards: cardShape(readTactic(opts.userId, opts.clubId)), myClub: opts.clubId, fitness, penalty: savedExtras(opts.userId, opts.clubId).penalty, xi };
+  const jobs = savedExtras(opts.userId, opts.clubId);
+  return { bonus, roomId: opts.roomId ?? null, squads, style: readTactic(opts.userId, opts.clubId)?.style, cards: cardShape(readTactic(opts.userId, opts.clubId)), myClub: opts.clubId, fitness, penalty: jobs.penalty, captain: jobs.captain, freeKick: jobs.freeKick, corner: jobs.corner, xi };
 }
 
 /* ---------- shared results ---------- */

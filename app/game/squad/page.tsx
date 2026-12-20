@@ -288,7 +288,7 @@ export default function SquadPage() {
   // availability path loses the numbers, never the screen
   const rating = guarded(() => teamRating(eleven.length ? eleven : players, formation), 0);
   // the same number the tactics board and the match itself use: this eleven plus this tactic
-  const effect = guarded(() => matchEffect(userId, clubId, eleven, formation), { xi: 0, tactics: 0, total: 0 });
+  const effect = guarded(() => matchEffect(userId, clubId, eleven, formation), { xi: 0, tactics: 0, captain: 0, total: 0 });
   // the bench: one goalkeeper and two of every other line, his choice when he has made one
   const derived = ORDER.map((g) => ({ g, list: bench.filter((p) => p.position === g && !outOf(p)).slice(0, BENCH_SIZE[g]) }));
   const chosen = benchPick !== null
@@ -469,16 +469,6 @@ export default function SquadPage() {
           <button type="button" className="lu-stats-btn" onClick={() => setLook(pickedPlayer)}>
             Statistics
           </button>
-          {starters.includes(pickedPlayer.id) && (
-            <>
-              <button type="button" className={captain === pickedPlayer.id ? "is-on" : ""} onClick={() => { const v = captain === pickedPlayer.id ? undefined : pickedPlayer.id; setCaptain(v); save(formation, starters, { captain: v, penalty }); }}>
-                {captain === pickedPlayer.id ? "Captain ✓" : "Make captain"}
-              </button>
-              <button type="button" className={penalty === pickedPlayer.id ? "is-on" : ""} onClick={() => { const v = penalty === pickedPlayer.id ? undefined : pickedPlayer.id; setPenalty(v); save(formation, starters, { captain, penalty: v }); }}>
-                {penalty === pickedPlayer.id ? "Penalty taker ✓" : "Penalty taker"}
-              </button>
-            </>
-          )}
         </div>
       )}
 

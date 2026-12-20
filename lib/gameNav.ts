@@ -15,6 +15,7 @@ export const GAME_NAV: NavItem[] = [
   { icon: "user", label: "Manager", note: "Your office and the manager", href: "/game/management" },
   { icon: "squad", label: "Squad", note: "Your players, and sell them", href: "/game/players" },
   { icon: "squad", label: "Lineups", note: "Formation and tactics", href: "/game/squad" },
+  { icon: "star", label: "Specialists", note: "Captain, penalties, free kicks, corners", href: "/game/specialists" },
   { icon: "calendar", label: "Fixtures", note: "League and cup matches", href: "/game/fixtures" },
   { icon: "table", label: "League", note: "Table and form", href: "/game/standings" },
   { icon: "tactics", label: "Analyst", note: "Scout the next opponent", href: "/game/analyst" },
