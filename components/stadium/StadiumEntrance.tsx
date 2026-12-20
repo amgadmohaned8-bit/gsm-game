@@ -15,6 +15,8 @@ type Renderer=ReturnType<typeof mountStadiumDisplay>;
 type Art={mine: StadiumTifos;away:StadiumTifos};
 type Prepared={spec:EntranceFixture;art?:Art};
 type Controller={warm:()=>()=>void;prepare:(plan:Prepared)=>void;start:(spec:EntranceFixture|null,original:()=>void)=>void};
+const ENTRANCE_TRACK="/entrance/entrance-bed.mp3";
+const SOUND_KEY="gsm-entrance-sound";
 const Ctx=createContext<Controller|null>(null);
 const keyOf=(s:EntranceFixture)=>`${s.kind}:${s.id}:${s.mine.id}:${s.other.id}`;
 const EMPTY:StadiumTifos={};
@@ -94,6 +96,59 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
   const [fallback,setFallback]=useState(false);
   const pathname=usePathname();
   const oldPath=useRef(pathname);
+  /* The entrance has its own crowd track, so it keeps its own switch: a manager who turned the
+     game's short sounds off still gets the stadium, and can silence it from here in one tap. */
+  const track=useRef<HTMLAudioElement|null>(null);
+  const startedAt=useRef(0);
+  const [soundOn,setSoundOn]=useState(true);
+  const soundRef=useRef(true);
+  useEffect(()=>{
+    let stored=true;
+    try{stored=localStorage.getItem(SOUND_KEY)!=="0";}catch{/* first run */}
+    soundRef.current=stored;setSoundOn(stored);
+  },[]);
+  const trackVolume=()=>{
+    const {volume}=readSettings();
+    return volume==="low"?0.4:volume==="high"?0.92:0.68;
+  };
+  /* One audio element for the whole app: created while the stadium warms up, so the file is in
+     the browser cache before the tap and the entrance never waits on sound. */
+  const armTrack=useCallback(()=>{
+    if(track.current || typeof window==="undefined")return;
+    const el=new Audio(ENTRANCE_TRACK);
+    el.preload="auto";el.loop=false;el.volume=trackVolume();
+    el.setAttribute("playsinline","");
+    track.current=el;
+  },[]);
+  const stopTrack=useCallback(()=>{
+    const el=track.current;
+    if(!el)return;
+    /* fade instead of a cut when he skips halfway through the crowd */
+    const from=el.volume, at=performance.now();
+    const step=()=>{
+      if(!track.current||track.current!==el)return;
+      const k=Math.min(1,(performance.now()-at)/180);
+      el.volume=from*(1-k);
+      if(k<1)requestAnimationFrame(step);
+      else{el.pause();el.currentTime=0;el.volume=trackVolume();}
+    };
+    requestAnimationFrame(step);
+  },[]);
+  const playTrack=useCallback((fromSeconds=0)=>{
+    armTrack();
+    const el=track.current;
+    if(!el||!soundRef.current)return;
+    try{el.currentTime=Math.max(0,Math.min(fromSeconds,el.duration||SEQUENCE_MS/1000));}catch{/* not seekable yet */}
+    el.volume=trackVolume();
+    void el.play().catch(()=>{/* the tap that started the entrance already allows audio; if the browser still refuses, the entrance runs silently */});
+  },[armTrack]);
+  const toggleSound=useCallback(()=>{
+    const next=!soundRef.current;
+    soundRef.current=next;setSoundOn(next);
+    try{localStorage.setItem(SOUND_KEY,next?"1":"0");}catch{/* device storage full */}
+    if(next&&activeRef.current) playTrack((performance.now()-startedAt.current)/1000);
+    else stopTrack();
+  },[playTrack,stopTrack]);
   const load=useCallback(()=>{
     const node=host.current;
     if(!enabled.current || !node || core.current || pending.current || document.hidden || !cinematicAllowed())return;
@@ -114,6 +169,7 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
   },[]);
   const warm=useCallback(()=>{
     enabled.current+=1;
+    armTrack();
     // No initializer, GL load, or fetch runs from the kickoff tap itself.
     const timer=window.setTimeout(()=>{
       if(window.requestIdleCallback) window.requestIdleCallback(load,{timeout:700}); else load();
@@ -155,6 +211,7 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
   const close=useCallback((commit:boolean)=>{
     if(!activeRef.current)return;
     activeRef.current=null;
+    stopTrack();
     setActive(null);
     if(commit)callback.current.commit(performance.now());
     else {callback.current.cancel();lastFocus.current?.focus({preventScroll:true});}
@@ -178,6 +235,8 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
       if(spec.kind==="friendly")void loadFriendlyArt(spec);
     }
     setFallback(!scene);setBeat(0);setActive(spec);
+    startedAt.current=performance.now();
+    playTrack(0);
   },[load,loadFriendlyArt]);
   useEffect(()=>{
     if(pathname===oldPath.current)return;
@@ -219,7 +278,19 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
     <section className={`stadium-entrance${active?" is-active":""}`} role={active?"dialog":undefined} aria-modal={active?true:undefined} aria-label={active?"Match entrance":undefined} aria-hidden={!active} onKeyDown={key}>
       <div className="stadium-entrance-canvas" ref={host} aria-hidden="true" style={fallback?{opacity:0}:undefined}/>
       {active&&<>
-        <div className="stadium-entrance-top"><span>{caption}</span><button ref={focus} type="button" onClick={()=>close(true)}>Skip</button></div>
+        <div className="stadium-entrance-top"><span>{caption}</span>
+          <div className="stadium-entrance-actions">
+            <button className="stadium-entrance-sound" type="button" aria-pressed={soundOn} aria-label={soundOn?"Sound on":"Sound off"} title={soundOn?"Sound on":"Sound off"} onClick={toggleSound}>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
+                {soundOn
+                  ? <path d="M15.4 8.6a4.6 4.6 0 0 1 0 6.8M18 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
+                  : <path d="M15.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>}
+              </svg>
+            </button>
+            <button ref={focus} type="button" onClick={()=>close(true)}>Skip</button>
+          </div>
+        </div>
         {(beat===6||fallback)&&<div className="stadium-entrance-card">
           <div className="stadium-entrance-line">{active.line}</div>
           <div className="stadium-entrance-pair"><strong><img src={active.mine.logo} alt=""/>{active.mine.name}</strong><span>VS</span><strong>{active.other.name}<img src={active.other.logo} alt=""/></strong></div>

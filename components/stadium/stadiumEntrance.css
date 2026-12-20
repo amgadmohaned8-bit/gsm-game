@@ -4,6 +4,10 @@
 .stadium-entrance-top{position:absolute;z-index:2;top:max(13px,env(safe-area-inset-top));left:max(13px,env(safe-area-inset-left));right:max(13px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:center;gap:8px}
 .stadium-entrance-top span{padding:8px 12px;border-radius:7px;background:#0a1d29d9;color:#dbffef;font-size:12px;text-transform:uppercase;letter-spacing:.08em}.stadium-entrance-top span:empty{visibility:hidden}
 .stadium-entrance button{background:#122735f5;border:1px solid #a3c8c6b3;border-radius:8px;padding:8px 14px;color:#f4fcfa;font:inherit;cursor:pointer}.stadium-entrance button:focus-visible{outline:2px solid #a0ffe0;outline-offset:2px}
+.stadium-entrance-actions{display:flex;align-items:center;gap:8px}
+.stadium-entrance .stadium-entrance-sound{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0}
+.stadium-entrance-sound svg{width:20px;height:20px;display:block}
+.stadium-entrance-sound[aria-pressed="false"]{color:#9fb7b6;border-color:#8aa9a866}
 .stadium-entrance-back{position:absolute;z-index:2;left:max(13px,env(safe-area-inset-left));bottom:max(13px,env(safe-area-inset-bottom));font-size:12px!important}
 .stadium-entrance-card{position:absolute;z-index:2;bottom:max(61px,11%);left:50%;translate:-50% 0;width:min(570px,calc(100% - 20px));padding:11px;border:1px solid #a1d1ce9c;border-radius:13px;background:#0b1b28f4;text-align:center;box-shadow:0 12px 26px #0006}
 .stadium-entrance-line{text-transform:uppercase;letter-spacing:.12em;font-size:10px;color:#abe0d4;padding:0 6px 8px;border-bottom:1px solid #9dd7ce55}
