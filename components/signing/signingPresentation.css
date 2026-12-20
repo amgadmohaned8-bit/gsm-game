@@ -4,6 +4,7 @@
 .signing-show-canvas canvas{display:block;width:100%;height:100%}
 .signing-show.is-active::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#0000 60%,#000000b8 100%)}
 .signing-show-top{position:absolute;z-index:2;top:max(13px,env(safe-area-inset-top));left:max(13px,env(safe-area-inset-left));right:max(13px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:center;gap:8px}
+.signing-show-actions{display:flex;gap:8px;align-items:center}
 .signing-show-top span{padding:8px 12px;border-radius:7px;background:#0a1d29d9;color:#dbffef;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
 .signing-show button{background:#122735f5;border:1px solid #a3c8c6b3;border-radius:8px;padding:8px 14px;color:#f4fcfa;font:inherit;cursor:pointer}
 .signing-show button:focus-visible{outline:2px solid #a0ffe0;outline-offset:2px}

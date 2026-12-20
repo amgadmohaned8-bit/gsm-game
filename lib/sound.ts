@@ -213,6 +213,38 @@ export function sfx(name: SoundName) {
 }
 
 /** stadium murmur under the match; swells slowly */
+/**
+ * A recorded clip (the signing presentation), played through the same master as the game's own
+ * sounds, so it obeys the sound setting, the volume level and the compressor and cannot end up
+ * louder than the game around it. `offset` starts it part-way in, for when sound is switched back
+ * on after the clip has already begun.
+ */
+export async function playClip(src: string, offset = 0): Promise<{ stop: () => void } | null> {
+  const c = ensure();
+  if (!c || !master) return null;
+  try {
+    const res = await fetch(src, { cache: "force-cache" });
+    if (!res.ok) return null;
+    const data = await res.arrayBuffer();
+    const buffer = await c.decodeAudioData(data);
+    const node = c.createBufferSource();
+    node.buffer = buffer;
+    node.connect(master);
+    node.start(0, Math.max(0, Math.min(offset, buffer.duration - 0.05)));
+    return {
+      stop: () => {
+        try {
+          node.stop();
+        } catch {
+          /* already finished */
+        }
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function startCrowd() {
   const c = ensure();
   if (!c || !master || crowd) return;

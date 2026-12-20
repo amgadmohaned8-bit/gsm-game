@@ -10,6 +10,8 @@
    shadow map, capped pixel ratio, canvas scaled up by CSS instead of shaded at full size. */
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { readSettings } from "@/lib/settings";
+import { playClip } from "@/lib/sound";
 import "./signingPresentation.css";
 
 export type SigningSpec = {
@@ -35,6 +37,10 @@ const Ctx = createContext<Controller | null>(null);
 
 /** the authored timeline: walk in, raise, hold, two small turns, back to centre */
 const DURATION = 10_400;
+/** the mixed track for that timeline: hall, cameras, applause */
+const SOUND = "/signing/signing-sound.m4a";
+/** his own choice for this scene, kept on the device */
+const SOUND_KEY = "gsm-signing-sound";
 
 function phone() {
   if (typeof window === "undefined") return false;
@@ -48,13 +54,28 @@ export function SigningPresentationProvider({ children }: { children: ReactNode 
   const frame = useRef(0);
   const [spec, setSpec] = useState<SigningSpec | null>(null);
   const [failed, setFailed] = useState(false);
+  const [soundOn, setSoundOn] = useState(true);
+  const clip = useRef<{ stop: () => void } | null>(null);
+  const startedAt = useRef(0);
 
   const close = useCallback(() => {
     cancelAnimationFrame(frame.current);
+    clip.current?.stop();
+    clip.current = null;
     core.current?.destroy();
     core.current = null;
     setSpec(null);
     setFailed(false);
+  }, []);
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(SOUND_KEY);
+      if (stored === "0") setSoundOn(false);
+      else if (stored !== "1" && !readSettings().sound) setSoundOn(false);
+    } catch {
+      /* no storage: sound stays on */
+    }
   }, []);
 
   /* The scene is imported only when a signing actually happens: a manager who never signs never
@@ -89,6 +110,10 @@ export function SigningPresentationProvider({ children }: { children: ReactNode 
           return;
         }
         const started = performance.now();
+        startedAt.current = started;
+        /* The sound starts with the picture, from the same tap that completed the signing - the
+           gesture a phone needs before it will play anything. */
+        if (soundOn) void playClip(SOUND).then((handle) => { clip.current = handle; });
         const tick = (now: number) => {
           const t = (now - started) / 1000;
           /* A slow camera move does not need 60 draws a second: 30 holds it smooth and halves
@@ -112,7 +137,7 @@ export function SigningPresentationProvider({ children }: { children: ReactNode 
       core.current?.destroy();
       core.current = null;
     };
-  }, [spec, close]);
+  }, [spec, close, soundOn]);
 
   /* The controller identity must be stable: a fresh object every render would re-fire the
      effect that starts a presentation, and each firing would set state again. */
@@ -126,9 +151,33 @@ export function SigningPresentationProvider({ children }: { children: ReactNode 
           <>
             <div className="signing-show-top">
               <span>{spec.clubName}</span>
-              <button type="button" onClick={close}>
-                Skip
-              </button>
+              <div className="signing-show-actions">
+                <button
+                  type="button"
+                  aria-pressed={soundOn}
+                  onClick={() => {
+                    const next = !soundOn;
+                    setSoundOn(next);
+                    try {
+                      localStorage.setItem(SOUND_KEY, next ? "1" : "0");
+                    } catch {
+                      /* private mode: the choice lasts this session */
+                    }
+                    if (!next) {
+                      clip.current?.stop();
+                      clip.current = null;
+                    } else {
+                      const offset = (performance.now() - startedAt.current) / 1000;
+                      void playClip(SOUND, offset).then((handle) => { clip.current = handle; });
+                    }
+                  }}
+                >
+                  {soundOn ? "Sound off" : "Sound on"}
+                </button>
+                <button type="button" onClick={close}>
+                  Skip
+                </button>
+              </div>
             </div>
             {failed && (
               <div className="signing-show-card">
@@ -155,6 +204,7 @@ export function preloadSigningPresentation() {
   if (warmed) return;
   warmed = true;
   void import("./signingScene");
+  void fetch(SOUND, { cache: "force-cache" }).catch(() => {});
   for (const file of ["agent.glb", "jersey-b.glb", "wall.glb"]) {
     void fetch(`/signing/${file}`, { cache: "force-cache" }).catch(() => {});
   }
