@@ -597,7 +597,7 @@ export default function TransfersPage() {
                             <i>{p.position}</i>
                             <span>{p.age} y</span>
                             <span>{clubName(l.seller_club)}</span>
-                            {leagueCode(l.seller_club) ? <span className="tv-lc">{leagueCode(l.seller_club)}</span> : null}
+                            {clubs.some((c) => c.id === l.seller_club) && leagueCode(l.seller_club) ? <span className="tv-lc">{leagueCode(l.seller_club)}</span> : null}
                             {seller ? <span>{seller.name}</span> : own ? <span>you</span> : null}
                           </span>
                         </span>
@@ -644,7 +644,7 @@ export default function TransfersPage() {
                             <i>{p.position}</i>
                             <span>{p.age} y</span>
                             {clubBits.map((bit, i) => <span key={`c${i}`}>{bit}</span>)}
-                            {leagueCode(p.club) ? <span className="tv-lc">{leagueCode(p.club)}</span> : null}
+                            {club && leagueCode(p.club) ? <span className="tv-lc">{leagueCode(p.club)}</span> : null}
                           </span>
                         </span>
                         <span className="tx-acts tv-buy">
