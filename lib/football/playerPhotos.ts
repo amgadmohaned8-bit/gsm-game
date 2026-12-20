@@ -30,25 +30,63 @@ function hasWords(hay: string[], needle: string[]) {
   return false;
 }
 
-type Entry = { file: string; words: string[] };
+/** slug() is called for every player and every file name: the same name is slugged once */
+const slugged = new Map<string, string>();
+function slugOf(s: string): string {
+  const hit = slugged.get(s);
+  if (hit !== undefined) return hit;
+  const v = slug(s);
+  slugged.set(s, v);
+  return v;
+}
+
+type Entry = { file: string; words: string[]; at: number };
 let index: Map<string, string> | null = null;
 
 function build() {
   const out = new Map<string, string>();
-  const entries: Entry[] = PHOTO_FILES.map((file) => {
+  const entries: Entry[] = PHOTO_FILES.map((file, at) => {
     const text = slug(file.replace(/\.[a-z0-9]+$/i, "")).replace(/(-?20\d\d-\d\d)?(-?(portrait|headshot|face|photo))?(-?footylogos)*$/g, "");
-    return { file, words: text.split("-").filter(Boolean) };
+    return { file, words: text.split("-").filter(Boolean), at };
   });
   if (!entries.length) return out;
 
+  /* Every run of words a file name carries, so a player's name is looked up instead of
+     every picture being read for every player. The two passes below used to scan the whole
+     list once for each of five thousand players: a phone paid seconds for that the first
+     time it needed a face, which is the freeze on the first goal of a match. The lookup
+     answers the same question - does this run of words appear, in order, in the file's name -
+     and hands the files back in the same order, so every face lands where it did before. */
+  const runs = new Map<string, Entry[]>();
+  for (const e of entries) {
+    for (let a = 0; a < e.words.length; a++) {
+      let key = e.words[a];
+      for (let b = a; b < e.words.length; b++) {
+        if (b > a) key += `-${e.words[b]}`;
+        const list = runs.get(key);
+        if (!list) runs.set(key, [e]);
+        else if (list[list.length - 1] !== e) list.push(e);
+      }
+    }
+  }
+  /** the files whose name carries these words, in order: the same answer as reading every one */
+  const matching = (words: string[]): Entry[] => (words.length ? runs.get(words.join("-")) ?? [] : []);
+  /** the files carrying any of the keys, each once, in the order the pictures are listed */
+  const matchingAny = (keys: string[][]): Entry[] => {
+    const seen = new Set<Entry>();
+    const list: Entry[] = [];
+    for (const k of keys) for (const e of matching(k)) if (!seen.has(e)) { seen.add(e); list.push(e); }
+    return list.sort((x, y) => x.at - y.at);
+  };
+
   const claimed = new Set<string>();
-  const clubKeys = new Map(allClubs.map((c) => [c.id, [slug(c.name).split("-"), c.id.split("-")]] as [string, string[][]]));
-  const all: { p: Player; words: string[]; keys?: string[][] }[] = [];
-  for (const [club, list] of Object.entries(squads)) for (const p of list) all.push({ p: { ...p, club }, words: slug(p.name).split("-").filter(Boolean) });
+  const clubKeys = new Map(allClubs.map((c) => [c.id, [slugOf(c.name).split("-"), c.id.split("-")]] as [string, string[][]]));
+  const all: { p: Player; club: string; words: string[]; keys?: string[][] }[] = [];
+  for (const [club, list] of Object.entries(squads)) for (const p of list) all.push({ p, club, words: slugOf(p.name).split("-").filter(Boolean) });
   // the world market too: players of other leagues, matched by the club they really play for
   for (const p of marketPlayers) {
     const real = realClubOf(p.id);
-    all.push({ p, words: slug(p.name).split("-").filter(Boolean), keys: real ? [slug(real).split("-")] : undefined });
+    all.push({ p, club: p.club, words: slugOf(p.name).split("-").filter(Boolean), keys: real ? [slugOf(real).split("-")] : undefined });
   }
   // the names with the most words choose first: "Gabriel Jesus" before "Gabriel"
   all.sort((a, b) => b.words.length - a.words.length || b.p.rating - a.p.rating);
@@ -57,16 +95,16 @@ function build() {
   const pick = (list: Entry[], words: string[]) => list.filter((e) => !claimed.has(e.file) && hasWords(e.words, words)).sort((a, b) => a.words.length - b.words.length)[0];
 
   // 1. the right name at the right club
-  for (const { p, words, keys: own } of all) {
-    const keys = own ?? clubKeys.get(p.club) ?? [p.club.split("-")];
-    const mine = entries.filter((e) => keys.some((k) => hasWords(e.words, k)));
+  for (const { p, club, words, keys: own } of all) {
+    const keys = own ?? clubKeys.get(club) ?? [club.split("-")];
+    const mine = matchingAny(keys);
     const hit = pick(mine, words);
     if (hit) take(p.id, hit);
   }
   // 2. the club is written another way in the file name: take the name when only one picture fits
   for (const { p, words } of all) {
     if (out.has(p.id) || (words.length < 2 && words.join("").length < 5)) continue;
-    const fits = entries.filter((e) => !claimed.has(e.file) && hasWords(e.words, words));
+    const fits = matching(words).filter((e) => !claimed.has(e.file));
     if (fits.length === 1) take(p.id, fits[0]);
   }
   // 3. the same player listed twice (a club squad and the world market): one picture serves both

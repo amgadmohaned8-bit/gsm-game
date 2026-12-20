@@ -147,8 +147,9 @@ export default function PitchView({ home, away, homeColor, awayColor, ev, seed, 
 
   /**
    * Where each name goes: under the token, or over it, or nudged along, whichever
-   * lands it clear of every name already placed. A name is never clipped and never
-   * laid on top of another.
+   * lands it clear of every name already placed. A name is never clipped, never laid
+   * on top of another, and never further from its own shirt than a glance can carry:
+   * a name that drifts onto the next man is worse than two names sharing an edge.
    */
   const labels = useMemo(() => {
     const rows: { key: string; side: "home" | "away"; x: number; y: number; name: string; role: Role; accent: string }[] = [];
@@ -158,6 +159,8 @@ export default function PitchView({ home, away, homeColor, awayColor, ev, seed, 
     for (const s of sides) {
       s.data.players.slice(0, 11).forEach((p, i) => {
         const [slotX, y] = s.slots[i] ?? [30, 34];
+        // the shirt is drawn inside a group the whole side is shifted by, so the name is
+        // worked out where the shirt really stands and moved back into that group
         const x = slotX + sx(s.side);
         rows.push({ key: `${s.side}-${p.id || i}`, side: s.side, x, y, name: shirtName(p.name), role: p.role, accent: s.accent });
       });
@@ -174,36 +177,37 @@ export default function PitchView({ home, away, homeColor, awayColor, ev, seed, 
       const hw = widthOf(name) / 2;
       return { x0: lx - hw, x1: lx + hw, y0: ny - nameSize * 0.95, y1: ny + nameSize * 0.45 };
     };
-    // the near row under the shirt, then the near row over it, then further out: on a
-    // phone the pitch is small and the near rows run out before all twenty-two fit
-    const dy = [4.55, -3.85, 8.5, -7.8, 12.4, -11.7, 16.2, -15.5];
+    // the near row under the shirt, then the near row over it, then a step further out:
+    // every name stays within a few units of its own shirt, because a name that wanders
+    // onto the next man reads as the wrong player
+    const dy = [4.55, -3.85, 8.2, -7.6];
+    const dxs = [0, -2.6, 2.6, -5.2, 5.2];
     return rows.map((r) => {
+      const sideOff = sx(r.side);
       const base = Math.min(94, Math.max(11, r.x));
       const order = r.side === "home" ? dy : [...dy].reverse();
-      let best: { lx: number; ny: number; d: number } | null = null;
+      let best: { px: number; ny: number; d: number } | null = null;
       let least = Infinity;
-      const sideOff = sx(r.side);
-      for (const dx of [0, -3.4, 3.4, -6.8, 6.8, -10, 10, -13.4, 13.4]) {
-        const lx = Math.min(94, Math.max(11, base + dx));
+      for (const dx of dxs) {
+        const px = Math.min(94, Math.max(11, base + dx));
         // a name is never clipped by the touchline, however far the side has been drawn out
-        const vx = lx + sideOff;
         const hw0 = widthOf(r.name) / 2;
-        if (vx - hw0 < 1.6 || vx + hw0 > 104.4) continue;
+        if (px - hw0 < 1.6 || px + hw0 > 104.4) continue;
         for (const d of order) {
           const ny = r.y + d;
           if (ny < 2 || ny > 69) continue;
-          const box = boxAt(lx, ny, r.name);
+          const box = boxAt(px, ny, r.name);
           const area = overlap(box);
           if (area === 0) {
             placed.push(box);
-            return { ...r, lx, ny, ry: d > 0 ? ny + 1.7 : ny - 1.4 };
+            return { ...r, lx: px - sideOff, ny, ry: d > 0 ? ny + 1.7 : ny - 1.4 };
           }
-          if (area < least) { least = area; best = { lx, ny, d }; }
+          if (area < least) { least = area; best = { px, ny, d }; }
         }
       }
-      const at = best ?? { lx: base, ny: r.y + 4.55, d: 4.55 };
-      placed.push(boxAt(at.lx, at.ny, r.name));
-      return { ...r, lx: at.lx, ny: at.ny, ry: at.d > 0 ? at.ny + 1.7 : at.ny - 1.4 };
+      const at = best ?? { px: base, ny: r.y + 4.55, d: 4.55 };
+      placed.push(boxAt(at.px, at.ny, r.name));
+      return { ...r, lx: at.px - sideOff, ny: at.ny, ry: at.d > 0 ? at.ny + 1.7 : at.ny - 1.4 };
     });
   }, [sides, nameSize, ev]);
 

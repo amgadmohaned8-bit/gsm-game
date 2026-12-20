@@ -352,6 +352,17 @@ export function Match({
   const reduced = opts?.speed === "instant";
   const fast = opts?.speed === "fast";
   const gap = (ms: number) => (fast ? Math.round(ms * 0.45) : ms);
+
+  // The pictures are matched to the players the first time one is needed, and the whole
+  // list is read for it. That first read used to land on the first goal of the match - or
+  // on a skip, when every row of the feed appears at once - and a phone froze on it. It is
+  // done now, in the quiet seconds of the kick-off, where nothing is waiting for it.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try { photoOf({ id: "photo-index-warmup" }); } catch { /* the first face builds it instead */ }
+    }, 700);
+    return () => clearTimeout(t);
+  }, []);
   const [minute, setMinute] = useState(reduced ? 90 : 0);
   const [cursor, setCursor] = useState(reduced ? moments.length : 0);
   const [varCheck, setVarCheck] = useState<VarCheck | null>(null);
