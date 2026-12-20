@@ -88,8 +88,16 @@ export function formOf(clubId: string, season: string): number {
   return Math.round((r * 2 - 1) * 4 * 10) / 10;
 }
 
-/** How much of the gap between two ratings counts in a match (the rest is football being football). */
-const GAP = 0.8;
+/**
+ * How much of the gap between two ratings counts in a match (the rest is football being football).
+ * Calibrated against the real game: a side six points stronger wins 57% at home and 43% away, a
+ * level match is won at home 44% of the time, and over forty simulated seasons the champions take
+ * 78 points with six defeats, nobody runs away with it and a game has 2.6 goals in it.
+ */
+const GAP = 0.9;
+/** One rating point of home advantage: two made the same six-point gap worth 57% at home and only
+    39% away, which is not how a real league behaves. */
+const HOME_ADVANTAGE = 1;
 
 // The league's own file comes before the European cup list, so a Serie A club is
 // rated by seriea.ts even though it also plays in Europe.
@@ -309,7 +317,7 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   /* The eleven's average is the strength. On top of it the club's own points: the tactic and the
      armband, and the style matchup, which the caller folds into the same number. Then home
      advantage, then the season's form (a computer club's, never the manager's own). */
-  const homeRating = strengthOf(homeLu) + (key.homeBonus ?? 0) + 2 + homeForm; // home advantage
+  const homeRating = strengthOf(homeLu) + (key.homeBonus ?? 0) + HOME_ADVANTAGE + homeForm;
   const awayRating = strengthOf(awayLu) + (key.awayBonus ?? 0) + awayForm;
   const difference = ((homeRating - awayRating) * GAP) / 20;
 

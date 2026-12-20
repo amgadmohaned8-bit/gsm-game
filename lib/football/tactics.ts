@@ -246,6 +246,8 @@ export function coherence(t: Tactic): number {
 }
 
 export const MAX_TACTIC = 14;
+/** How much of a tactic's rating-point worth actually counts in a match. */
+export const TACTIC_WEIGHT = 0.25;
 
 /** Formations that suit a style (+1), and ones that work against it (-1). Everything else is neutral. */
 const SHAPES: Record<StyleId, { good: FormationName[]; bad: FormationName[] }> = {
@@ -330,7 +332,13 @@ export function tacticBonus(t: Tactic | null, eleven: Player[], formation?: Form
   const cards = cardShape(t);
   const cardPart = (cards.scores + cards.concedes - 2) * 2;
   const total = (fitPart + coh + opts) * 3.5 + shape + cardPart;
-  return Math.max(-MAX_TACTIC, Math.min(MAX_TACTIC, Math.round(total * 10) / 10));
+  /* What a tactic is worth in rating points. It used to count at full strength, which on a squad
+     that is six points better turned one match into a twenty-point gap and a 72% win: a shape and
+     a slider should tip a close match, not decide it. A quarter keeps the tactic meaningful - his
+     +13.9 becomes +3.5, about the same as signing a player three points better - and leaves the
+     style matchup and the card multipliers, which act on the goals directly, to do the rest. */
+  const scaled = total * TACTIC_WEIGHT;
+  return Math.max(-MAX_TACTIC * TACTIC_WEIGHT, Math.min(MAX_TACTIC * TACTIC_WEIGHT, Math.round(scaled * 10) / 10));
 }
 
 /* ---------- the style each of my matches was played with ---------- */

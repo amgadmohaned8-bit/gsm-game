@@ -205,7 +205,9 @@ export function matchEffect(
   const xi = eleven.length ? Math.max(STRENGTH_FLOOR, Math.round((eleven.reduce((sum, p) => sum + tired(p, fit).rating, 0) / eleven.length) * 10) / 10) : 0;
   const tactics = tacticBonus(tactic === undefined ? readTactic(userId, clubId) : tactic, eleven, formation);
   const captain = captainPoints(savedExtras(userId, clubId).captain, eleven);
-  return { xi, tactics, captain, total: Math.round((xi + tactics + captain) * 10) / 10 };
+  /* xi is the strength itself (the eleven's average, which is what plays); total is what is added
+     on top of it, so the two numbers on the screen are not the same number twice. */
+  return { xi, tactics, captain, total: Math.round((tactics + captain) * 10) / 10 };
 }
 
 /**

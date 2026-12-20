@@ -233,7 +233,7 @@ export default function TacticsPage() {
             <section className="tk-card tk-effect" aria-label="Match effect">
               <small>Match effect</small>
               <strong className={bonus >= 0 ? "is-up" : "is-down"}>{bonus > 0 ? "+" : ""}{bonus.toFixed(1)}</strong>
-              <em>rating points in a match: your eleven {effect.xi > 0 ? "+" : ""}{effect.xi.toFixed(1)}, your tactics {effect.tactics > 0 ? "+" : ""}{effect.tactics.toFixed(1)}</em>
+              <em>strength: your eleven averages {effect.xi.toFixed(1)}; on top of that your tactics add {effect.tactics > 0 ? "+" : ""}{effect.tactics.toFixed(1)}</em>
               <dl className="tk-meters">
                 <div><dt>Suits your players</dt><dd><span><i style={{ width: `${fit.score}%` }} /></span>{fit.score}</dd></div>
                 <div><dt>Plan is coherent</dt><dd><span><i style={{ width: `${coh}%` }} /></span>{coh}</dd></div>

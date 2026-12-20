@@ -422,7 +422,7 @@ export default function SquadPage() {
         </div>
         <dl className="lu-kpis">
           <div><dt>Rating</dt><dd>{rating}</dd></div>
-          <div title={`Rating points this side adds in a match: your eleven ${signed(effect.xi)}, your tactics ${signed(effect.tactics)}`}><dt>Effect</dt><dd className={effect.total >= 0 ? "is-up" : "is-down"}>{signed(effect.total)}</dd></div>
+          <div title={`Strength: your eleven averages ${effect.xi.toFixed(1)}. On top of that your tactics add ${signed(effect.tactics)}`}><dt>Effect</dt><dd className={effect.total >= 0 ? "is-up" : "is-down"}>{signed(effect.total)}</dd></div>
         </dl>
         <div className="lu-actions">
           <div className="lu-formwrap">
