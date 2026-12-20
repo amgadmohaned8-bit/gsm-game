@@ -90,6 +90,10 @@ export async function readResults(
         home_score: shared.home_score,
         away_score: shared.away_score,
         status: row.status === "scheduled" ? "completed" : row.status,
+        /* when this result happened, so a screen can tell it from a match the manager was not here for.
+           Without it the board counted the room's whole season as his: a manager who joined after
+           matchday 22 was sacked on his first login by results played before he took the club. */
+        played_at: row.played_at ?? shared.created_at,
       };
     });
     return { data: merged, error: null };

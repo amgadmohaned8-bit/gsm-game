@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { activeSeason, seasonLabel } from "@/lib/football/season";
+import { readResults } from "@/lib/football/results";
 import { evaluateBoard, jobOffers, strengthRank, type BoardMatch, type BoardReport } from "@/lib/football/board";
 import { getTier } from "@/lib/football/finance";
 import GsmMark from "@/components/GsmMark";
@@ -25,36 +26,41 @@ export default function SackedPage() {
   const [step, setStep] = useState<"news" | "offers">("news");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const { data: auth } = await supabase.auth.getUser();
-      if (!auth.user) return router.replace("/");
-      const { data: c } = await supabase
-        .from("manager_contracts")
-        .select("selected_club, selected_league, club_appointed_at")
-        .eq("user_id", auth.user.id)
-        .maybeSingle();
-      if (!c?.selected_club) return router.replace("/game/leagues");
-      const lg = c.selected_league || "premier-league";
-      const s = await activeSeason(supabase, auth.user.id, lg);
-      const { data: rows } = await supabase
-        .from("league_matches")
-        .select("home_club, away_club, home_score, away_score, status, matchday, played_at")
-        .eq("user_id", auth.user.id)
-        .eq("league_id", lg)
-        .eq("season", s);
-      const start = await boardStart(supabase, auth.user.id, c.club_appointed_at);
-      const r = evaluateBoard((rows ?? []) as BoardMatch[], c.selected_club, start);
-      if (cancelled) return;
-      if (!r.sacked) return router.replace("/game/dashboard");
-      setUserId(auth.user.id);
-      setLeague(lg);
-      setClub(c.selected_club);
-      setSeason(s);
-      setReport(r);
-      setLoading(false);
+      try {
+        const { data: auth } = await supabase.auth.getUser();
+        if (!auth.user) return router.replace("/");
+        const { data: c } = await supabase
+          .from("manager_contracts")
+          .select("selected_club, selected_league, club_appointed_at")
+          .eq("user_id", auth.user.id)
+          .maybeSingle();
+        if (!c?.selected_club) return router.replace("/game/leagues");
+        const lg = c.selected_league || "premier-league";
+        const s = await activeSeason(supabase, auth.user.id, lg);
+        /* the same read the dashboard makes: the room's shared score laid over his own rows. Reading
+           the raw table here is what made the two screens disagree - the dashboard sent him here as
+           sacked, this page found no results of his and sent him back, and he bounced between them. */
+        const { data: rows, error: rowsError } = await readResults(supabase, { userId: auth.user.id, leagueId: lg, season: s });
+        if (rowsError) throw rowsError;
+        const start = await boardStart(supabase, auth.user.id, c.club_appointed_at);
+        const r = evaluateBoard((rows ?? []) as BoardMatch[], c.selected_club, start);
+        if (cancelled) return;
+        if (!r.sacked) return router.replace("/game/dashboard");
+        setUserId(auth.user.id);
+        setLeague(lg);
+        setClub(c.selected_club);
+        setSeason(s);
+        setReport(r);
+        setLoading(false);
+      } catch {
+        // a read that fails gets a way out instead of "Calling the board..." for ever
+        if (!cancelled) setFailed(true);
+      }
     })();
     return () => {
       cancelled = true;
@@ -94,6 +100,16 @@ export default function SackedPage() {
       setError("Could not leave the club. Try again.");
       setBusy("");
     }
+  }
+
+  if (failed) {
+    return (
+      <main className="fx-loading">
+        <GsmMark size={60} />
+        <p>The board could not be reached.</p>
+        <button type="button" className="gx-btn" onClick={() => window.location.reload()}>Try again</button>
+      </main>
+    );
   }
 
   if (loading || !report) {
