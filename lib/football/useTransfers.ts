@@ -47,13 +47,30 @@ export function currentMatchday(matches: { matchday: number; status: string }[])
 /** nothing on this hook may hang: a stalled request would leave every page on a spinner */
 const LOAD_TIMEOUT_MS = 20000;
 
+/**
+ * The club's context, kept for a moment after it is built.
+ *
+ * Squad, tactics, the club pages and the transfer market all open on the same context, and each
+ * of them used to ask the database for all of it again: tapping from one to the next paid the
+ * whole chain a second time. It is the same club, the same season and the same matchday for as
+ * long as a matchday is not played, so the answer is kept briefly. Every screen that changes
+ * something calls reload(), which reads it again, and a played matchday reloads the page.
+ */
+const CONTEXT_TTL = 12_000;
+let keptCtx: { key: string; at: number; value: TransferContext } | null = null;
+
+/** forget the kept context, so the next screen reads it fresh */
+export function forgetTransferContext() {
+  keptCtx = null;
+}
+
 export function useTransfers() {
   const router = useRouter();
   const [ctx, setCtx] = useState<TransferContext | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (options?: { fresh?: boolean }) => {
     setLoading(true);
     try {
       // the server settling due sales needs nothing from the contract or the season, so it starts
@@ -66,6 +83,14 @@ export function useTransfers() {
 
       const { data: contract } = await withTimeout(getContractRow(supabase, user.id), LOAD_TIMEOUT_MS);
       if (!contract?.selected_club) return router.replace("/game/leagues");
+
+      // a screen that changes nothing reuses the context it already has: tapping squad, tactics and
+      // the market one after the other is the same club, and the whole chain was paid three times
+      if (!options?.fresh && keptCtx && keptCtx.key.startsWith(`${user.id}|${contract.selected_club}|`) && Date.now() - keptCtx.at < CONTEXT_TTL) {
+        setCtx(keptCtx.value);
+        setError("");
+        return;
+      }
 
       const leagueId = contract.selected_league || "premier-league";
       const roomId = (contract.room_id as string | null) ?? null;
@@ -111,7 +136,7 @@ export function useTransfers() {
         transfersNet: state.net * 1_000_000,
       });
 
-      setCtx({
+      const built: TransferContext = {
         userId: user.id,
         roomId: (contract.room_id as string | null) ?? null,
         clubId: contract.selected_club,
@@ -125,7 +150,9 @@ export function useTransfers() {
         spendM: spendable(finance.balance / 1_000_000, state.bank),
         federationFinesM: fed.fines / 1_000_000,
         federationDebtM: fed.debt / 1_000_000,
-      });
+      };
+      keptCtx = { key: `${user.id}|${contract.selected_club}|${season}|${matchday}`, at: Date.now(), value: built };
+      setCtx(built);
       setError("");
     } catch (err) {
       console.error("Transfer load error:", err);
@@ -145,10 +172,14 @@ export function useTransfers() {
 
   // the loading bar's Try again runs this load again instead of reloading the page
   useEffect(() => {
-    const retry = () => { void load(); };
+    const retry = () => { forgetTransferContext(); void load({ fresh: true }); };
     window.addEventListener("gsm:retry", retry);
     return () => window.removeEventListener("gsm:retry", retry);
   }, [load]);
 
-  return { ctx, loading, error, reload: load };
+  // a screen that changed something (a transfer, a lineup, a loan) must see the change: reload
+  // drops the kept context and reads the whole chain again
+  const reload = useCallback(async () => { forgetTransferContext(); await load({ fresh: true }); }, [load]);
+
+  return { ctx, loading, error, reload };
 }
