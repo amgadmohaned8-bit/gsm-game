@@ -688,6 +688,11 @@ main.tx.tx2 .tx-row .tx-val {
     display: none;
   }
 
+  /* a phone keeps the position, the age and the club: the rest would cut a word */
+  main.tx.tx2 .tv-meta > *:nth-child(n + 4) {
+    display: none;
+  }
+
   main.tx.tx2 .tv-meta > * {
     padding: 0 6px;
   }
