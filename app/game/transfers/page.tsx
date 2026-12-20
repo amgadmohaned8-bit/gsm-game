@@ -44,6 +44,7 @@ import Icon from "@/components/Icon";
 import "@/app/game/fixtures/fixtures.css";
 import "./transfers.css";
 import "./tx-skin.css";
+import "./tx-v2.css";
 
 import { nowMs } from "@/lib/serverTime";
 import "@/app/game/scale.css";
@@ -466,6 +467,24 @@ export default function TransfersPage() {
   /** one player of the list: rating, name, and what to do with him */
   const rateCls = (p: Player) => `tx-rate ${p.rating >= 85 ? "is-elite" : p.rating >= 78 ? "is-high" : ""}`;
 
+  /** the ring and the number take their colour from the band he sits in */
+  const bandOf = (rating: number) =>
+    rating >= 90 ? "band-gold" : rating >= 85 ? "band-green" : rating >= 80 ? "band-cyan" : rating >= 75 ? "band-white" : "band-dim";
+  /** "2026-2027" -> "26/27" */
+  const seasonShort = (ctx.season || "").replace(/^(\d{4})-(\d{4})$/, (_m, a: string, b: string) => `${a.slice(2)}/${b.slice(2)}`);
+  /** the league a club plays in, as the three-or-four letter code the board shows */
+  const LEAGUE_CODE: Record<string, string> = {
+    "egyptian-premier-league": "EGY PL",
+    "premier-league": "ENG PL",
+    "la-liga": "ESP LL",
+    "serie-a": "ITA SA",
+    bundesliga: "GER BL",
+  };
+  const leagueCode = (clubId: string | null | undefined) => {
+    const id = leagueOfClub(clubId);
+    return LEAGUE_CODE[id] ?? id.split("-").map((w) => w.slice(0, 3).toUpperCase()).join(" ");
+  };
+
   const clubPlayers = openClub ? (squads[openClub] ?? []).slice().sort((a, b) => b.rating - a.rating) : [];
   const openMeta = openClub ? clubs.find((c) => c.id === openClub) : undefined;
   const openHuman = openClub ? humans.get(openClub) : undefined;
@@ -475,24 +494,38 @@ export default function TransfersPage() {
   const selL = selP ? listingOf.get(selP.id) : undefined;
 
   return (
-    <main className="tr tx dxp">
+    <main className="tr tx tx2 dxp">
       <DxBar title="Transfers" onBack={() => router.push("/game/dashboard")} />
 
       <div className="tr-wrap tx-wrap">
-        <header className="tx-top">
-          <div className="tx-title">
-            <h1><span className="gx-slant">Transfers</span></h1>
-            <p>{myClub?.name} · {mine.length} players, {free} free places</p>
+        <header className="tx-top tv-head">
+          <div className="tv-kicker">
+            <span>Season <b>{seasonShort}</b> · Matchday <b>{ctx.matchday ?? 0}</b></span>
+            <span className={`tv-live ${window.open ? "is-open" : "is-shut"}`}><i aria-hidden="true" />{window.open ? "Live market" : "Window closed"}</span>
           </div>
-          <div className="tx-bal" aria-live="polite">
-            <small>Balance</small>
-            <strong>{money(ctx.balanceM)}</strong>
-            {ctx.state.bank.noSigning && (
-              <Link href="/game/bank" className="tx-frozen">Bank freeze: {money(ctx.spendM)} spendable, signings banned</Link>
-            )}
-            <span className={`tx-win ${window.open ? "is-open" : "is-shut"}`}><i aria-hidden="true" />{window.label}</span>
+          <div className="tx-title tv-title">
+            <h1><span className="tv-trans">Trans</span><span className="tv-fers">fers</span></h1>
+            <p className="tv-sub">Squad management</p>
           </div>
         </header>
+
+        <section className="tv-strip" aria-label="Transfer budget" aria-live="polite">
+          <div className="tv-cell">
+            <small>Transfer budget</small>
+            <strong>{money(ctx.spendM)}</strong>
+          </div>
+          <div className="tv-cell">
+            <small>Squad</small>
+            <strong>{mine.length}<em>/{mine.length + free}</em></strong>
+          </div>
+          <div className="tv-cell">
+            <small>Free slots</small>
+            <strong>{String(free).padStart(2, "0")}</strong>
+          </div>
+        </section>
+        {ctx.state.bank.noSigning && (
+          <Link href="/game/bank" className="tx-frozen">Bank freeze: {money(ctx.spendM)} spendable, signings banned</Link>
+        )}
 
         <nav className="tx-tabs" role="tablist" aria-label="Transfer sections">
           {tabs.map(([key, label]) => (
@@ -541,6 +574,7 @@ export default function TransfersPage() {
                       <button key={k} type="button" className={sort === k ? "is-on" : ""} onClick={() => setSort(k)}>{l}</button>
                     ))}
                   </div>
+                  <span className="tv-count">{targets.length} players</span>
                 </>
               )}
             </div>
@@ -554,22 +588,30 @@ export default function TransfersPage() {
                     const own = l.seller_id === ctx.userId;
                     const seller = humans.get(l.seller_club);
                     return (
-                      <li key={l.id} className={`tx-row is-market ${selP?.id === p.id ? "is-sel" : ""}`} onClick={() => setSelId(p.id)}>
+                      <li key={l.id} className={`tx-row is-market tv-row ${bandOf(p.rating)} ${selP?.id === p.id ? "is-sel" : ""}`} onClick={() => setSelId(p.id)}>
                         <b className={rateCls(p)}><PlayerFace player={p} className="tx-face" /><i>{p.rating}</i></b>
                         <span className="tx-name">
                           <strong><Flag code={p.nationality} />{p.name}<em className="tr-tag is-new">For sale</em></strong>
-                          <small>{p.position} · {p.age} · {clubName(l.seller_club)}{seller ? ` · ${seller.name}` : own ? " · you" : ""} · value {money(marketValue(p))}</small>
+                          <span className="tv-meta">
+                            <i>{p.position}</i>
+                            <span>{p.age} y</span>
+                            <span>{clubName(l.seller_club)}</span>
+                            <span className="tv-lc">{leagueCode(l.seller_club)}</span>
+                            {seller ? <span>{seller.name}</span> : own ? <span>you</span> : null}
+                          </span>
                         </span>
-                        <span className="tx-price"><small>Asking</small><b>{money(l.asking)}</b></span>
-                        <span className="tx-acts">
+                        <span className="tx-acts tv-buy">
                           {own ? (
                             <button type="button" className="tx-btn is-ghost" disabled={busy === p.id} onClick={() => withdraw(p)}>Withdraw</button>
                           ) : (
                             <>
-                              <button type="button" className="tx-btn is-ghost" disabled={!window.open || busy === l.id} onClick={() => setOfferFor({ player: p, asking: l.asking })}>Make offer</button>
-                              <button type="button" className={`tx-btn ${confirm === l.id ? "is-sure" : ""}`} disabled={busy === l.id || !window.open} onClick={() => buyListed(l)}>
-                                {busy === l.id ? "Buying..." : confirm === l.id ? `Confirm ${money(l.asking)}` : "Buy now"}
+                              <button type="button" className={`tx-btn tv-price ${confirm === l.id ? "is-sure" : ""}`} disabled={busy === l.id || !window.open} onClick={() => buyListed(l)}>
+                                {busy === l.id ? "Buying..." : confirm === l.id ? `Confirm ${money(l.asking)}` : money(l.asking)}
                               </button>
+                              <span className="tv-under">
+                                <small>Buy now</small>
+                                <button type="button" className="tv-offer" disabled={!window.open || busy === l.id} onClick={() => setOfferFor({ player: p, asking: l.asking })}>Offer</button>
+                              </span>
                             </>
                           )}
                         </span>
@@ -591,14 +633,24 @@ export default function TransfersPage() {
                   {targets.slice(0, limit).map((p) => {
                     const club = clubs.find((c) => c.id === p.club);
                     return (
-                      <li key={p.id} className={`tx-row ${selP?.id === p.id ? "is-sel" : ""}`} onClick={() => setSelId(p.id)}>
+                      <li key={p.id} className={`tx-row tv-row ${bandOf(p.rating)} ${selP?.id === p.id ? "is-sel" : ""}`} onClick={() => setSelId(p.id)}>
                         <b className={rateCls(p)}><PlayerFace player={p} className="tx-face" /><i>{p.rating}</i></b>
                         <span className="tx-name">
                           <strong><Flag code={p.nationality} />{p.name}{onSale.isNew.has(p.id) && <em className="tr-tag is-new">New</em>}{onSale.leaving.has(p.id) && <em className="tr-tag is-leaving">Leaving soon</em>}</strong>
-                          <small>{p.position} · {p.age} · {club ? club.name : sellerLabel(p)}</small>
+                          <span className="tv-meta">
+                            <i>{p.position}</i>
+                            <span>{p.age} y</span>
+                            <span>{club ? club.name : sellerLabel(p)}</span>
+                            <span className="tv-lc">{leagueCode(p.club)}</span>
+                          </span>
                         </span>
-                        <span className="tx-val">{originOf(p.id) === "Free" ? "Free agent" : "Base price"}</span>
-                        <button type="button" className="tx-btn" disabled={!window.open || busy === p.id} onClick={() => buyWorld(p)}>{busy === p.id ? "Signing..." : `Buy ${money(worldPrice(ctx.userId, ctx.season, p))}`}</button>
+                        <span className="tx-acts tv-buy">
+                          <button type="button" className="tx-btn tv-price" disabled={!window.open || busy === p.id} onClick={() => buyWorld(p)}>{busy === p.id ? "Signing..." : money(worldPrice(ctx.userId, ctx.season, p))}</button>
+                          <span className="tv-under">
+                            <small>Buy now</small>
+                            <span>{originOf(p.id) === "Free" ? "Free agent" : "Base price"}</span>
+                          </span>
+                        </span>
                       </li>
                     );
                   })}
@@ -634,21 +686,25 @@ export default function TransfersPage() {
                     const asking = mgr && mgr.seller_id === ctx.userId ? mgr.asking : own?.asking;
                     const quick = Math.round(marketValue(p) * QUICK * 10) / 10;
                     return (
-                      <li key={p.id} className="tx-row is-sell">
+                      <li key={p.id} className={`tx-row is-sell tv-row ${bandOf(p.rating)}`}>
                         <b className={rateCls(p)}><PlayerFace player={p} className="tx-face" /><i>{p.rating}</i></b>
                         <span className="tx-name">
                           <strong><Flag code={p.nationality} />{p.name}{asking !== undefined && <em className="tr-tag is-leaving">Listed</em>}</strong>
-                          <small>{p.position} · {p.age}{asking !== undefined ? ` · asking ${money(asking)}` : ""}</small>
+                          <span className="tv-meta">
+                            <i>{p.position}</i>
+                            <span>{p.age} y</span>
+                            <span>{money(marketValue(p))}</span>
+                            {asking !== undefined ? <span>asking {money(asking)}</span> : null}
+                          </span>
                         </span>
-                        <span className="tx-val">{money(marketValue(p))}</span>
-                        <span className="tx-acts">
+                        <span className="tx-acts tv-buy">
                           {asking !== undefined ? (
                             <button type="button" className="tx-btn is-ghost" disabled={busy === p.id} onClick={() => withdraw(p)}>Withdraw</button>
                           ) : (
                             <button type="button" className="tx-btn is-ghost" onClick={() => setSell(p)}>List</button>
                           )}
                           <button type="button" className="tx-btn" disabled={busy === p.id || !window.open} onClick={() => quickSell(p)}>
-                            {busy === p.id ? "Selling..." : `Sell now ${money(quick)}`}
+                            {busy === p.id ? "Selling..." : `Sell ${money(quick)}`}
                           </button>
                         </span>
                       </li>
