@@ -8,7 +8,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Player } from "@/lib/football/squads";
-import { refreshWallet } from "@/lib/football/serverPlay";
+import { refreshWallet, signPlayerOnServer } from "@/lib/football/serverPlay";
 import { recordDeal } from "@/lib/football/transfers";
 import { clubRegistrationBan } from "@/lib/football/registration";
 
@@ -93,6 +93,25 @@ export async function signFromClub(client: SupabaseClient, c: DealCtx, player: P
   }
   await must(client.rpc("room_sign", { p_room: c.roomId, p_player: player.id, p_from_club: player.club, p_fee: fee, p_season: c.season, p_matchday: c.matchday ?? 0, p_balance: c.spendM, p_squad: c.squadSize }));
   await confirmOwner(client, c.roomId, player.id, c.clubId);
+}
+
+/**
+ * A signing priced by the server ("sign-v2"), for both paths.
+ *
+ * The page no longer names the price: it sends the player and the club he plays for, and the server
+ * works the price out from the game's rules and the money out of the wallet it holds. A price the
+ * manager agreed with the seller is sent along, and the server refuses anything under its own price.
+ * When the function is not deployed the page prices it and signs exactly as before.
+ */
+export async function signFromClubPriced(client: SupabaseClient, c: DealCtx, player: Player, fee: number): Promise<number> {
+  const banned = clubRegistrationBan(c.clubId, c.season, c.matchday);
+  if (banned) throw new Error(banned);
+  const done = await signPlayerOnServer(client, player.id, player.club, fee, c.season);
+  if (!done) {
+    await signFromClub(client, c, player, fee);
+    return fee;
+  }
+  return done.price;
 }
 
 /** Buy Now: the asking price, at once */

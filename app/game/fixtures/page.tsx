@@ -17,7 +17,7 @@ import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { myRoom, seasonRows } from "@/lib/football/rooms";
 import { sendFriendNotice } from "@/lib/football/friendlies";
 import { currentLineup, loadSim, withTimeout } from "@/lib/football/strength";
-import { playOnServer, playRoundOnServer, halftimeOnServer, ownPrefs } from "@/lib/football/serverPlay";
+import { playOnServer, playRoundOnServer, halftimeOnServer, ownPrefs, seasonTurnOnServer } from "@/lib/football/serverPlay";
 import { activeSeason, nextSeason, seasonLabel } from "@/lib/football/season";
 import { isCafCup } from "@/lib/football/africa";
 import { cupTitle } from "@/lib/football/competitionNames";
@@ -592,6 +592,16 @@ export default function FixturesPage() {
     setError("");
 
     try {
+      // the server turns the season when it can: one request, one season, and a second press does nothing
+      const turned = await seasonTurnOnServer(supabase, season);
+      if (turned) {
+        setMatches(await fetchMatches(userId, manager.selected_league, turned.season));
+        setSeason(turned.season);
+        setConfirmRestart(false);
+        setTab("upcoming");
+        return;
+      }
+
       // keep this season's trophies before the table moves on
       await recordSeasonTrophies(
         supabase,

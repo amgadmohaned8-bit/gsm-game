@@ -10,7 +10,7 @@ import { supabase } from "@/lib/supabase";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { marketValue, type Player } from "@/lib/football/squads";
 import { askingPrice, canBuy, canSell, MIN_BY_POSITION, windowStatus } from "@/lib/football/transfers";
-import { listPlayer, signFromClub } from "@/lib/football/dealing";
+import { listPlayer, signFromClubPriced } from "@/lib/football/dealing";
 import { seasonStats } from "@/lib/football/playerStats";
 import { useTransfers } from "@/lib/football/useTransfers";
 import { myRoom } from "@/lib/football/rooms";
@@ -101,7 +101,7 @@ export default function ClubPage() {
   const statsSource = { matches: ctx.matches, leagueKey: ctx.leagueKey };
 
   async function sign(player: Player, fee: number) {
-    await signFromClub(supabase, { roomId: ctx!.roomId, userId: ctx!.userId, clubId: ctx!.clubId, leagueId: ctx!.leagueId, season: ctx!.season, matchday: ctx!.matchday, spendM: ctx!.spendM, squadSize: mine.length }, player, fee);
+    await signFromClubPriced(supabase, { roomId: ctx!.roomId, userId: ctx!.userId, clubId: ctx!.clubId, leagueId: ctx!.leagueId, season: ctx!.season, matchday: ctx!.matchday, spendM: ctx!.spendM, squadSize: mine.length }, player, fee);
     await reload();
   }
 

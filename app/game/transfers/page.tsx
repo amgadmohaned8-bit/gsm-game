@@ -30,7 +30,7 @@ import { BidModal, OfferModal, SellModal, money, sellerLabel } from "@/component
 import { myRoom, type RoomMember } from "@/lib/football/rooms";
 import { loadOffers, tellAbout, type ManagerOffer } from "@/lib/football/offers";
 import {
-  acceptOffer as dbAccept, answerOffer, buyNow, dealError, listPlayer, loadListings, loadLog, makeOffer, sellToComputer, signFromClub, withdrawListing,
+  acceptOffer as dbAccept, answerOffer, buyNow, dealError, listPlayer, loadListings, loadLog, makeOffer, sellToComputer, signFromClubPriced, withdrawListing,
   type DealCtx, type LogRow, type ManagerListing,
 } from "@/lib/football/dealing";
 import PlayerFace from "@/components/PlayerFace";
@@ -256,9 +256,10 @@ export default function TransfersPage() {
   async function sign(player: Player, fee: number) {
     const fb = foreignBlock(ctx!.clubId, mine, player);
     if (fb) throw new Error(fb);
-    await signFromClub(supabase, dctx, player, fee);
+    const paid = await signFromClubPriced(supabase, dctx, player, fee);
     await reload();
     await refreshShared(ctx!.userId, roomId);
+    return paid;
   }
 
   /** the world market: the player is signed at once for his base price, no offer to make */
@@ -269,8 +270,8 @@ export default function TransfersPage() {
     const fb = foreignBlock(ctx!.clubId, mine, player);
     if (fb) return setNotice(fb);
     void run(player.id, async () => {
-      await sign(player, fee);
-      return `${player.name} is yours. ${money(fee)} paid.`;
+      const paid = await sign(player, fee);
+      return `${player.name} is yours. ${money(paid)} paid.`;
     });
   }
 
@@ -823,7 +824,7 @@ export default function TransfersPage() {
           balanceM={ctx.spendM}
           blocked={blocked}
           onClose={() => setBid(null)}
-          onSign={(fee) => sign(bid, fee)}
+          onSign={async (fee) => { await sign(bid, fee); }}
         />
       )}
       {offerFor && (

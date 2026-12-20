@@ -156,6 +156,34 @@ export async function signOnServer(client: SupabaseClient, playerId: string, sea
   return data as Signed;
 }
 
+/** The season turned over by the server ("season-turn-v2"). Null when it is not deployed. */
+export type Turned = { season: string; already: boolean; fixtures: number | null; shared?: boolean; room?: boolean; position?: number };
+export async function seasonTurnOnServer(client: SupabaseClient, season: string): Promise<Turned | null> {
+  const { data, error } = await client.functions.invoke("season-turn-v2", { body: { season } });
+  if (error) {
+    const status = (error as { context?: { status?: number } }).context?.status;
+    if (status === undefined || status === 404) return null; // not deployed: the page builds the season itself
+    let message = "Could not start the new season. Try again.";
+    try { message = (await (error as { context: Response }).context.json()).error ?? message; } catch { /* keep the default */ }
+    throw new Error(message);
+  }
+  return data as Turned;
+}
+
+/** A signing priced by the server ("sign-v2"): the price is the game's, the money is the server's. Null when it is not deployed. */
+export type SigningDone = { price: number; asking: number; balance: number; season: string; matchday: number | null };
+export async function signPlayerOnServer(client: SupabaseClient, playerId: string, fromClub: string, offer: number | null, season?: string): Promise<SigningDone | null> {
+  const { data, error } = await client.functions.invoke("sign-v2", { body: { player_id: playerId, from_club: fromClub, offer, season } });
+  if (error) {
+    const status = (error as { context?: { status?: number } }).context?.status;
+    if (status === undefined || status === 404) return null; // not deployed: the page prices it itself
+    let message = "The signing could not be made.";
+    try { message = (await (error as { context: Response }).context.json()).error ?? message; } catch { /* keep the default */ }
+    throw new Error(message);
+  }
+  return data as SigningDone;
+}
+
 /** A training session decided by the server ("train-v2"): the gain is the player's, not the page's. Null when it is not deployed. */
 export type Trained = { player_id: string; gain: number };
 export async function trainOnServer(client: SupabaseClient, playerId: string, season: string, matchday: number, leagueId: string): Promise<Trained | null> {
