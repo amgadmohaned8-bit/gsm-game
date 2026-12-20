@@ -12,6 +12,7 @@ import { loadSim } from "../_shared/src/lib/football/strength.ts";
 import { loadRoomDiscipline } from "../_shared/src/lib/football/discipline.ts";
 import { loadPlayerClears, setPlayerClears } from "../_shared/src/lib/football/availabilityClears.ts";
 import { PLACES_FROM, placesSeason } from "../_shared/src/lib/football/cafShared.ts";
+import { leagueRounds } from "../_shared/src/lib/football/leagueGate.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -237,7 +238,15 @@ async function handle(req: Request): Promise<Response> {
           /* the computer's eleven stands in for this side */
         }
       }
-      const result = simulateContMatch(roomId, season, compId, roundNo, tie.home_club, tie.away_club, options as never);
+      // A tie borrows the league's injuries and bans, the way a cup tie does, and the league of a
+      // room is keyed by the room: a man out for his league is out of this too, and back in when he
+      // is available. The competition opens once the league season is over, so the day the round
+      // sits after is the league's last one.
+      const result = simulateContMatch(roomId, season, compId, roundNo, tie.home_club, tie.away_club, {
+        ...(options as object),
+        absenceKey: roomId,
+        absenceMatchday: leagueRounds(leagueId),
+      } as never);
       // one authoritative write: the row must still be scheduled
       const upd = await admin.from("caf_ties").update({
         status: "completed",
