@@ -206,7 +206,8 @@
   .tx-tabs button { padding: 0 14px; font-size: 16px; }
   .tx-chips { flex-wrap: wrap; }
 }
-.tx-row.is-sell .tx-acts { min-width: 236px; }
+/* the wide actions column is the desktop look: below 700px the row folds to two lines, so it must shrink */
+@media (min-width: 701px) { .tx-row.is-sell .tx-acts { min-width: 236px; } }
 .tx-row.is-talk { grid-template-columns: 44px minmax(0, 1fr) auto; }
 .tx-row.is-closed { opacity: 0.55; }
 .tx-counter { display: inline-flex; align-items: center; gap: 2px; min-height: 38px; padding: 0 8px; background: var(--ink-1); border: 1px solid var(--brass-lo); color: var(--chalk-2); font-weight: 800; }

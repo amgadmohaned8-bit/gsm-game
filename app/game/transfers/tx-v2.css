@@ -700,6 +700,57 @@ main.tx.tx2 .tx-row .tx-val {
   main.tx.tx2 .tx-row .tx-val {
     grid-column: 1 / -1;
   }
+
+  /* the four tabs do not fit one line on a phone: two rows of chips, nothing hidden */
+  main.tx.tx2 .tx-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    border-bottom: 0;
+    overflow: visible;
+  }
+
+  main.tx.tx2 .tx-tabs button {
+    min-height: 38px;
+    padding: 0 8px;
+    border: 1px solid var(--v-line);
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.03);
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  main.tx.tx2 .tx-tabs .is-on {
+    border-color: transparent;
+    background: linear-gradient(180deg, var(--v-gold-hi), var(--v-gold));
+    color: #17130a;
+  }
+
+  main.tx.tx2 .tx-tabs .is-on::after {
+    display: none;
+  }
+
+  /* my players: the name keeps its width and the two actions take the line under it */
+  main.tx.tx2 .tx-row.is-sell.tv-row {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "face name"
+      "face buy";
+    row-gap: 8px;
+  }
+
+  main.tx.tx2 .tx-row.is-sell .tx-acts {
+    grid-area: buy;
+    display: flex;
+    min-width: 0;
+    gap: 6px;
+  }
+
+  main.tx.tx2 .tx-row.is-sell .tx-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 8px;
+  }
 }
 
 /* ---------- wide screens: the board breathes, the side panel keeps its card ---------- */
