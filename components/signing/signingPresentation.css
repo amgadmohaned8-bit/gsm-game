@@ -13,3 +13,8 @@
 .signing-show-card strong{font-size:clamp(18px,5vw,30px);letter-spacing:.02em}
 .signing-show-num{font-size:clamp(30px,10vw,58px);line-height:1;color:#49e4b3}
 .signing-show-card button{margin-top:8px}
+
+.signing-show-loading{position:absolute;z-index:2;bottom:max(28px,8%);left:50%;translate:-50% 0;display:grid;justify-items:center;gap:4px;width:min(420px,calc(100% - 24px));padding:14px 18px;border:1px solid #a1d1ce55;border-radius:12px;background:#0b1b28c9;text-align:center}
+.signing-show-loading strong{font-size:clamp(16px,4.4vw,24px)}
+.signing-show-loading .signing-show-num{font-size:clamp(24px,7vw,40px)}
+.signing-show-loading em{font-style:normal;font-size:11px;letter-spacing:.06em;color:#9fc4c0;text-transform:uppercase}

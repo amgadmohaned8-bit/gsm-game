@@ -10,6 +10,7 @@
    shadow map, capped pixel ratio, canvas scaled up by CSS instead of shaded at full size. */
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { readSettings } from "@/lib/settings";
 import { playClip } from "@/lib/sound";
 import "./signingPresentation.css";
@@ -44,6 +45,14 @@ const DURATION = 10_400;
 const SOUND = "/signing/signing-sound.m4a";
 /** his own choice for this scene, kept on the device */
 const SOUND_KEY = "gsm-signing-sound";
+/** How long the scene has to put its first frame up before the card takes over. */
+const READY_DEADLINE = 10_000;
+/** The picture for the feed never holds the walk-in up. */
+const STILL_DEADLINE = 1_200;
+/** The overlay never outlives this, whatever the scene does. */
+const HARD_STOP = DURATION + 5_000;
+/** A card that took over from the scene closes itself, so nothing is left on the page. */
+const CARD_LIFE = 8_000;
 
 function phone() {
   if (typeof window === "undefined") return false;
@@ -58,8 +67,13 @@ export function SigningPresentationProvider({ children }: { children: ReactNode 
   const [spec, setSpec] = useState<SigningSpec | null>(null);
   const [failed, setFailed] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
+  /* true once the first frame is drawn: until then the overlay says what it is waiting for */
+  const [playing, setPlaying] = useState(false);
   const clip = useRef<{ stop: () => void } | null>(null);
   const startedAt = useRef(0);
+  const soundRef = useRef(true);
+  const pathname = usePathname();
+  const oldPath = useRef(pathname);
 
   const close = useCallback(() => {
     cancelAnimationFrame(frame.current);
@@ -69,7 +83,38 @@ export function SigningPresentationProvider({ children }: { children: ReactNode 
     core.current = null;
     setSpec(null);
     setFailed(false);
+    setPlaying(false);
   }, []);
+
+  useEffect(() => {
+    soundRef.current = soundOn;
+  }, [soundOn]);
+
+  /* The overlay is fixed above every page, so leaving the screen has to take it down: a route
+     change closes the presentation instead of leaving it over the next page. */
+  useEffect(() => {
+    if (pathname === oldPath.current) return;
+    oldPath.current = pathname;
+    close();
+  }, [pathname, close]);
+
+  /* Off-screen the frames stop, so the timeline would freeze with the overlay still up. A
+     presentation nobody is watching ends rather than waiting on top of the page. */
+  useEffect(() => {
+    if (!spec) return;
+    const onVisibility = () => {
+      if (document.hidden) close();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [spec, close]);
+
+  /* The card is the fallback for a scene that cannot draw; it does not stay on the page either. */
+  useEffect(() => {
+    if (!spec || !failed) return;
+    const timer = window.setTimeout(close, CARD_LIFE);
+    return () => window.clearTimeout(timer);
+  }, [spec, failed, close]);
 
   useEffect(() => {
     try {
@@ -82,13 +127,30 @@ export function SigningPresentationProvider({ children }: { children: ReactNode 
   }, []);
 
   /* The scene is imported only when a signing actually happens: a manager who never signs never
-     pays for the engine, the models or the room. */
+     pays for the engine, the models or the room. However the scene behaves, the presentation
+     ends: if its first frame has not arrived by the deadline the card takes over, a frame that
+     throws hands over to the card too, and a hard stop always takes the overlay down. A phone
+     that cannot draw the scene still completes the signing. */
   useEffect(() => {
-    if (!spec || !host.current) return;
-    let cancelled = false;
+    if (!spec) return;
     const node = host.current;
+    if (!node) {
+      setFailed(true);
+      return;
+    }
+    let cancelled = false;
+    let late = false;
     const light = phone();
     let previous = 0;
+    const deadline = window.setTimeout(() => {
+      if (cancelled) return;
+      /* The card is up and this scene has missed its moment: it does not start playing over it. */
+      late = true;
+      setFailed(true);
+    }, READY_DEADLINE);
+    const hardStop = window.setTimeout(() => {
+      if (!cancelled) close();
+    }, HARD_STOP);
     void import("./signingScene").then(({ mountSigningScene }) => {
       if (cancelled) return;
       const scene = mountSigningScene(
@@ -106,53 +168,80 @@ export function SigningPresentationProvider({ children }: { children: ReactNode 
         },
       ) as Scene;
       core.current = scene;
-      void scene.ready.then(async (ok) => {
-        if (cancelled) return;
-        if (!ok) {
-          setFailed(true);
-          return;
-        }
-        /* The picture for the feed is taken before the walk-in starts, from the same hold the
-           presentation ends on: a manager who skips the scene still leaves his signing in the
-           feed, and the still is identical on every device. */
-        if (spec.onStill) {
-          try {
-            const blob = await scene.grab();
-            if (blob && !cancelled) spec.onStill(blob);
-          } catch {
-            /* the signing stands without its picture */
+      void scene.ready
+        .then(async (ok) => {
+          if (cancelled) return;
+          if (!ok) {
+            setFailed(true);
+            return;
           }
-        }
-        if (cancelled) return;
-        const started = performance.now();
-        startedAt.current = started;
-        /* The sound starts with the picture, from the same tap that completed the signing - the
-           gesture a phone needs before it will play anything. */
-        if (soundOn) void playClip(SOUND).then((handle) => { clip.current = handle; });
-        const tick = (now: number) => {
-          const t = (now - started) / 1000;
-          /* A slow camera move does not need 60 draws a second: 30 holds it smooth and halves
-             the work the GPU does. */
-          if (now - previous >= 32) {
-            previous = now;
-            scene.renderAt(Math.min(t, DURATION / 1000));
+          window.clearTimeout(deadline);
+          if (late) return;
+          const started = performance.now();
+          startedAt.current = started;
+          /* The sound starts with the picture, from the same tap that completed the signing - the
+             gesture a phone needs before it will play anything. */
+          if (soundRef.current) void playClip(SOUND).then((handle) => { if (!cancelled) clip.current = handle; });
+          const tick = (now: number) => {
+            if (cancelled) return;
+            const t = (now - started) / 1000;
+            /* A slow camera move does not need 60 draws a second: 30 holds it smooth and halves
+               the work the GPU does. */
+            if (now - previous >= 32) {
+              previous = now;
+              try {
+                scene.renderAt(Math.min(t, DURATION / 1000));
+              } catch (e) {
+                console.error("signing frame", e);
+                setFailed(true);
+                return;
+              }
+            }
+            if (t * 1000 < DURATION) frame.current = requestAnimationFrame(tick);
+            else close();
+          };
+          setPlaying(true);
+          frame.current = requestAnimationFrame(tick);
+          /* The picture for the feed is the hold, drawn at a fixed size, so it is the same on his
+             phone and on a desktop. It is taken once the presentation is already drawing - never
+             in front of it - so a slow still costs the walk-in nothing, and a still that cannot be
+             taken costs only the picture. */
+          if (spec.onStill) {
+            const still = spec.onStill;
+            window.setTimeout(() => {
+              if (cancelled) return;
+              void Promise.race([
+                scene.grab().catch(() => null),
+                new Promise<null>((resolve) => window.setTimeout(() => resolve(null), STILL_DEADLINE)),
+              ]).then((blob) => {
+                if (blob && !cancelled) {
+                  try {
+                    still(blob);
+                  } catch {
+                    /* the signing stands without its picture */
+                  }
+                }
+              });
+            }, 400);
           }
-          if (t * 1000 < DURATION) frame.current = requestAnimationFrame(tick);
-          else close();
-        };
-        frame.current = requestAnimationFrame(tick);
-      });
+        })
+        .catch((e) => {
+          console.error("signing scene", e);
+          if (!cancelled) setFailed(true);
+        });
     }).catch((e) => {
       console.error("signing scene could not load", e);
       if (!cancelled) setFailed(true);
     });
     return () => {
       cancelled = true;
+      window.clearTimeout(deadline);
+      window.clearTimeout(hardStop);
       cancelAnimationFrame(frame.current);
       core.current?.destroy();
       core.current = null;
     };
-  }, [spec, close, soundOn]);
+  }, [spec, close]);
 
   /* The controller identity must be stable: a fresh object every render would re-fire the
      effect that starts a presentation, and each firing would set state again. */
@@ -194,6 +283,16 @@ export function SigningPresentationProvider({ children }: { children: ReactNode 
                 </button>
               </div>
             </div>
+            {!failed && !playing && (
+              /* Between the tap and the first frame the overlay is not blank: it says who has
+                 signed and that the scene is coming, which is what the black screen was missing. */
+              <div className="signing-show-loading" role="status">
+                <span className="signing-show-kicker">{spec.kicker ?? "NEW SIGNING"}</span>
+                <strong>{spec.name}</strong>
+                <span className="signing-show-num">{spec.number}</span>
+                <em>Loading the presentation…</em>
+              </div>
+            )}
             {failed && (
               <div className="signing-show-card">
                 <span className="signing-show-kicker">{spec.kicker ?? "NEW SIGNING"}</span>

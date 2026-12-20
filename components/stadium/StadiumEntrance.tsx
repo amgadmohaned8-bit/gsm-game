@@ -229,11 +229,22 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
     close(false);
   },[pathname,close]);
   useEffect(()=>()=>{loadEpoch.current++;callback.current.cancel();core.current?.destroy();core.current=null;ready.current=false;},[]);
+  /* Off-screen the frames stop, and the kickoff gate is still holding the match behind this
+     overlay: an entrance nobody is watching ends and the match starts instead. */
+  useEffect(()=>{
+    if(!active)return;
+    const onHidden=()=>{if(document.hidden)close(true);};
+    document.addEventListener("visibilitychange",onHidden);
+    return ()=>document.removeEventListener("visibilitychange",onHidden);
+  },[active,close]);
   useEffect(()=>{
     if(!active)return;
     focus.current?.focus({preventScroll:true});
     const startAt=performance.now();
     let frame=0, previousBeat=-1, paintedAt=0;
+    /* However the scene behaves - a frame that throws, a phone that stops drawing - the entrance
+       ends and the match starts: the gate is holding the kickoff until this closes. */
+    const watchdog=window.setTimeout(()=>close(true),SEQUENCE_MS+2_500);
     const update=(now:number)=>{
       const waited=Math.min(Math.max(0,now-startAt),SEQUENCE_MS);
       /* Hold on the opening shot for at most 1.6s while the print is still arriving. */
@@ -242,12 +253,16 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
       if(next!==previousBeat){previousBeat=next;setBeat(next);}
       /* A slow camera move does not need 60 draws a second: 30 holds it smooth on a phone and
          halves the work the GPU does while the entrance runs. */
-      if(now-paintedAt>=32){paintedAt=now;core.current?.cinematicFrame(elapsed);}
+      if(now-paintedAt>=32){
+        paintedAt=now;
+        try{core.current?.cinematicFrame(elapsed);}
+        catch(e){console.error("stadium frame",e);close(true);return;}
+      }
       if(elapsed<SEQUENCE_MS)frame=requestAnimationFrame(update);
     };
     frame=requestAnimationFrame(update);
-    return ()=>cancelAnimationFrame(frame);
-  },[active]);
+    return ()=>{window.clearTimeout(watchdog);cancelAnimationFrame(frame);};
+  },[active,close]);
   function key(e:KeyboardEvent<HTMLElement>) {
     if(e.key==="Escape"){e.preventDefault();close(false);}
     if(e.key!=="Tab")return;
