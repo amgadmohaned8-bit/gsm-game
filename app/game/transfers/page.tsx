@@ -10,7 +10,7 @@ import { supabase } from "@/lib/supabase";
 import { allClubs as clubs, clubsOfLeague, leagueOfClub } from "@/lib/football/leagueClubs";
 import { getTier } from "@/lib/football/finance";
 import { marketValue, type Player, type Position } from "@/lib/football/squads";
-import { playerSeasonStats } from "@/lib/football/playerStats";
+import { playerSeasonStats, seasonStats } from "@/lib/football/playerStats";
 import { hiddenOrigin, nextRefresh, originOf, visibleMarket, visibleRegional } from "@/lib/football/market";
 import {
   MARKET,
@@ -197,6 +197,13 @@ export default function TransfersPage() {
   );
   const bidStats = useMemo(() => statsOf(bid), [statsOf, bid]);
   const offerStats = useMemo(() => statsOf(offerFor?.player ?? null), [statsOf, offerFor]);
+  /** the club on screen: each of his players with what he has done this season, worked out once for the list */
+  const clubStats = useMemo(
+    () => (ctx && squads && openClub
+      ? seasonStats((squads[openClub] ?? []).map((p) => ({ id: p.id, position: p.position })), { matches: ctx.matches, leagueKey: ctx.leagueKey, clubId: openClub })
+      : new Map()),
+    [ctx, squads, openClub],
+  );
 
   const onSale = useMemo(() => {
     if (!ctx || !squads) return { list: [] as Player[], isNew: new Set<string>(), leaving: new Set<string>() };
@@ -870,13 +877,17 @@ export default function TransfersPage() {
             <ul className="tx-list">
               {clubPlayers.map((p) => {
                 const l = listingOf.get(p.id);
+                const st = clubStats.get(p.id);
                 const last = clubPlayers.filter((x) => x.position === p.position).length - 1 < MIN_BY_POSITION[p.position];
                 return (
                   <li key={p.id} className="tx-row is-market">
                     <b className={rateCls(p)}><PlayerPhoto player={p} className="tx-face" /><i>{p.rating}</i></b>
                     <span className="tx-name">
                       <strong><Flag code={p.nationality} />{p.name}{l && <em className="tr-tag is-new">For sale</em>}</strong>
-                      <small>{p.position} · {p.age} · {p.nationality || "-"}</small>
+                      <small>
+                        {p.position} · {p.age} · {p.nationality || "-"}
+                        {st && <> · {st.played} apps · {p.position === "GK" ? `${st.cleanSheets ?? 0} clean sheets` : `${st.goals} goals`}</>}
+                      </small>
                     </span>
                     <span className="tx-price"><small>{l ? "Asking" : "Value"}</small><b>{money(l ? l.asking : marketValue(p))}</b></span>
                     <span className="tx-acts">
