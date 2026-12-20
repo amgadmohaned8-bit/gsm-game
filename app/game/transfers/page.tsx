@@ -480,9 +480,10 @@ export default function TransfersPage() {
     "serie-a": "ITA SA",
     bundesliga: "GER BL",
   };
+  /** empty for a club outside the leagues we know: a wrong badge is worse than none */
   const leagueCode = (clubId: string | null | undefined) => {
     const id = leagueOfClub(clubId);
-    return LEAGUE_CODE[id] ?? id.split("-").map((w) => w.slice(0, 3).toUpperCase()).join(" ");
+    return LEAGUE_CODE[id] ?? "";
   };
 
   const clubPlayers = openClub ? (squads[openClub] ?? []).slice().sort((a, b) => b.rating - a.rating) : [];
@@ -596,7 +597,7 @@ export default function TransfersPage() {
                             <i>{p.position}</i>
                             <span>{p.age} y</span>
                             <span>{clubName(l.seller_club)}</span>
-                            <span className="tv-lc">{leagueCode(l.seller_club)}</span>
+                            {leagueCode(l.seller_club) ? <span className="tv-lc">{leagueCode(l.seller_club)}</span> : null}
                             {seller ? <span>{seller.name}</span> : own ? <span>you</span> : null}
                           </span>
                         </span>
@@ -632,6 +633,8 @@ export default function TransfersPage() {
                 <ul className="tx-list">
                   {targets.slice(0, limit).map((p) => {
                     const club = clubs.find((c) => c.id === p.club);
+                    // a club outside our leagues comes back as a label with its competition on it
+                    const clubBits = (club ? club.name : sellerLabel(p)).split(" · ");
                     return (
                       <li key={p.id} className={`tx-row tv-row ${bandOf(p.rating)} ${selP?.id === p.id ? "is-sel" : ""}`} onClick={() => setSelId(p.id)}>
                         <b className={rateCls(p)}><PlayerFace player={p} className="tx-face" /><i>{p.rating}</i></b>
@@ -640,8 +643,8 @@ export default function TransfersPage() {
                           <span className="tv-meta">
                             <i>{p.position}</i>
                             <span>{p.age} y</span>
-                            <span>{club ? club.name : sellerLabel(p)}</span>
-                            <span className="tv-lc">{leagueCode(p.club)}</span>
+                            {clubBits.map((bit, i) => <span key={`c${i}`}>{bit}</span>)}
+                            {leagueCode(p.club) ? <span className="tv-lc">{leagueCode(p.club)}</span> : null}
                           </span>
                         </span>
                         <span className="tx-acts tv-buy">
