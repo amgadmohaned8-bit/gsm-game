@@ -197,7 +197,11 @@ export default function SpecialistsPage() {
           <div>
             <small>{club?.name ?? "Your club"}</small>
             <strong>Specialists</strong>
-            <em>{nextTie ? `Next: ${nextTie.club}${nextTie.comp ? ` · ${nextTie.comp}` : ""} - who takes what in this eleven.` : "Who takes what in this eleven."}</em>
+            <em>
+              {nextTie
+                ? `Next: ${clubs.find((c) => c.id === nextTie.club)?.name ?? nextTie.club}${nextTie.comp ? ` · ${nextTie.comp}` : ""} - who takes what in this eleven.`
+                : "Who takes what in this eleven."}
+            </em>
           </div>
         </div>
         <dl className="sp-kpis">
