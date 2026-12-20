@@ -56,6 +56,9 @@ export function useTransfers() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
+      // the server settling due sales needs nothing from the contract or the season, so it starts
+      // here and runs under everything else: it used to be one more wait in the middle of the chain
+      const settle = withTimeout(settleOnServer(supabase).catch(() => false), 900).catch(() => false);
       const {
         data: { user },
       } = await withTimeout(Promise.resolve(supabase.auth.getUser()), LOAD_TIMEOUT_MS);
@@ -67,14 +70,13 @@ export function useTransfers() {
       const leagueId = contract.selected_league || "premier-league";
       const roomId = (contract.room_id as string | null) ?? null;
 
-      // These three ask the database different questions and none needs another's answer, so
-      // they go together: the season, the injuries lifted by hand (supabase/064_availability_clears.sql,
-      // read before the first screen asks who can play), and the server settling due sales on its
-      // own time. One after another, on a phone, that was three waits before anything could draw.
+      // The season and the injuries lifted by hand (supabase/064_availability_clears.sql, read
+      // before the first screen asks who can play) ask different questions and neither needs the
+      // other's answer, so they go together. One after another, on a phone, that was two waits
+      // before anything could draw.
       const clears = withTimeout(loadPlayerClears(supabase, roomId ?? user.id), LOAD_TIMEOUT_MS)
         .then((lifted) => { if (lifted) setPlayerClears(lifted); })
         .catch(() => { /* a league with nothing lifted plays exactly as it always did */ });
-      const settle = withTimeout(settleOnServer(supabase).catch(() => false), 900).catch(() => false);
       const [season] = await Promise.all([
         withTimeout(activeSeason(supabase, user.id, leagueId), LOAD_TIMEOUT_MS),
         clears,
