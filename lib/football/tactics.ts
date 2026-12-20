@@ -345,7 +345,10 @@ export function planForSquad(squad: Player[], style: StyleId): { formation: Form
 export function tacticBonus(t: Tactic | null, eleven: Player[], formation?: FormationName): number {
   if (!t) return 0;
   const shape = formation ? formationEdge(t.style, formation) : 0;
-  if (t.style === "balanced" && !Object.values(t.opts).some(Boolean)) return shape;
+  /* A balanced set-up with no instructions is worth its shape edge and nothing else, and that edge
+     scales with the weight like every other style's does - otherwise doing nothing paid better than
+     every tactic that was actually tuned. */
+  if (t.style === "balanced" && !Object.values(t.opts).some(Boolean)) return Math.round(shape * TACTIC_WEIGHT * 10) / 10;
   const fit = fitOf(t.style, eleven).score;
   const fitPart = ((fit - 60) / 40) * 1.8;
   const coh = ((coherence(t) - 50) / 50) * 1.0;
