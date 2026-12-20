@@ -346,8 +346,22 @@ export function simulateEuroMatch(userId: string, season: string, compId: string
   return { ...base, events, pens_home: homeWins ? high : low, pens_away: homeWins ? low : high, winner };
 }
 
-async function saveMatch(client: SupabaseClient, m: EuroMatch, userId: string, playedAt: string, leg1: EuroMatch | null, sim?: SimContext, fixed?: { home: number; away: number }) {
-  const result = simulateEuroMatch(userId, m.season, m.comp_id, m.round_no, m.home_club, m.away_club, leg1, { ...simOptions(m.home_club, m.away_club, sim), ...(fixed ? { fixed } : {}) });
+async function saveMatch(
+  client: SupabaseClient,
+  m: EuroMatch,
+  userId: string,
+  playedAt: string,
+  leg1: EuroMatch | null,
+  sim?: SimContext,
+  fixed?: { home: number; away: number },
+  /** the league's injuries and bans for this round: every tie borrows them, as a cup tie does */
+  absence?: { key: string; matchday: number }
+) {
+  const result = simulateEuroMatch(userId, m.season, m.comp_id, m.round_no, m.home_club, m.away_club, leg1, {
+    ...simOptions(m.home_club, m.away_club, sim),
+    ...(absence ? { absenceKey: absence.key, absenceMatchday: absence.matchday } : {}),
+    ...(fixed ? { fixed } : {}),
+  });
   const { error } = fixed ? { error: null } : await client
     .from("euro_matches")
     .update({ home_score: result.home_score, away_score: result.away_score, pens_home: result.pens_home, pens_away: result.pens_away, winner: result.winner, status: "completed", played_at: playedAt })
@@ -362,7 +376,9 @@ async function saveMatch(client: SupabaseClient, m: EuroMatch, userId: string, p
 /** Plays every match of a round together, the manager's included. */
 export async function playEuroRound(client: SupabaseClient, all: EuroMatch[], roundNo: number, myClub: string, userId: string, sim?: SimContext,
   /** scores the server already decided and saved (match id -> score): shown here, nothing is rolled or written */
-  authority?: { scores: Map<string, { home: number; away: number }>; results?: Map<string, EuroResult>; playedAt: string }
+  authority?: { scores: Map<string, { home: number; away: number }>; results?: Map<string, EuroResult>; playedAt: string },
+  /** the league's injuries and bans, on the day this round sits after */
+  absence?: { key: string; matchday: number }
 ): Promise<PlayedEuroRound> {
   const todo = all.filter((m) => m.round_no === roundNo && m.status === "scheduled");
   const playedAt = authority?.playedAt ?? new Date().toISOString();
@@ -374,7 +390,7 @@ export async function playEuroRound(client: SupabaseClient, all: EuroMatch[], ro
       const entry = exact ? {
         match: { ...m, home_score: exact.home_score, away_score: exact.away_score, pens_home: exact.pens_home, pens_away: exact.pens_away, winner: exact.winner, status: "completed" as const, played_at: playedAt },
         result: exact,
-      } : await saveMatch(client, m, userId, playedAt, leg1, m.home_club === myClub || m.away_club === myClub ? sim : undefined, authority?.scores.get(m.id));
+      } : await saveMatch(client, m, userId, playedAt, leg1, m.home_club === myClub || m.away_club === myClub ? sim : undefined, authority?.scores.get(m.id), absence);
       if (m.home_club === myClub || m.away_club === myClub) out.mine = entry;
       else out.others.push(entry);
     })

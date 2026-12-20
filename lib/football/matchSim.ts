@@ -158,6 +158,14 @@ export type SimOptions = {
   awayXi?: LineupInfo;
   /** squads to pick the scorers from (club id -> players) */
   squads?: Squads;
+  /**
+   * Which league's injuries and bans apply here, and on which of its days. A tie played outside
+   * the league (the cup, the Super Cup, the CAF and European cups) borrows the league's list, the
+   * way the cup always has: without this the absence lookup uses the tie's own key and a matchday
+   * of 200 or more, where no league absence can ever land, so nobody is ever out.
+   */
+  absenceKey?: string;
+  absenceMatchday?: number;
 };
 
 export type LineupInfo = { formation: string; ids: string[]; /** the seven behind the eleven */ bench?: string[] };

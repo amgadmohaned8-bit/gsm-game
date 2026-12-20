@@ -255,12 +255,18 @@ async function handle(req: Request): Promise<Response> {
     leagueId,
   });
 
+  // A tie outside the league borrows the league's injuries and bans, the way the cup always has:
+  // a man out for his league is out of these too, and back in when he is available. These
+  // competitions open only once the league season is over, so the day the round sits after is the
+  // league's last one, and the list is keyed the way the league keys it (the room when there is one).
+  const tieAbsence = { key: contract.room_id ?? user.id, matchday: leagueRounds(leagueId) };
+
   const played =
     kind === "cup"
       ? await playCupRound(admin, rows, roundNo, myClub, contract.room_id ?? user.id, sim, undefined, pins)
       : kind === "euro"
-        ? await playEuroRound(admin, rows, roundNo, myClub, user.id, sim)
-        : await playContRound(admin, rows, roundNo, myClub, user.id, sim);
+        ? await playEuroRound(admin, rows, roundNo, myClub, user.id, sim, undefined, tieAbsence)
+        : await playContRound(admin, rows, roundNo, myClub, user.id, sim, undefined, tieAbsence);
 
   const entries = [...(played.mine ? [played.mine] : []), ...played.others];
   const playedMatches = entries.map((e) => e.match);
