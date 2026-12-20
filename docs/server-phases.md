@@ -56,9 +56,48 @@ as the manager.
 
 - Undo: undeploy `contract-v2`. The contracts page signs locally again (404 fallback).
 
+## 8. A signing in your own career is checked on the server (master 9ce90fa, SQL 068)
+
+`signFromClub` wrote the deal straight from the page when the manager had no room, so the only
+thing that stopped a club spending money it did not have was the page's own sum. `solo_sign` now
+checks the window, the squad, the bank and the fee against the wallet the server holds, then writes
+the deal.
+
+- Undo: `revoke execute on function public.solo_sign(text, text, numeric, text, int, numeric, int) from authenticated;`
+  The page sees the function gone and signs the old way.
+
+## 9. The server names the price (master 159423d)
+
+The page worked the price out and sent it with the deal. `sign-v2` now works it out from the game's
+rules - the seller's asking price for a club's player, the base value for the world market - and the
+money from the server's wallet, then writes the deal through `room_sign` or `solo_sign`. A price the
+manager agreed with the seller is the only number the page still sends, and the server refuses
+anything under its own price.
+
+- Undo: undeploy `sign-v2`. The page prices the signing itself again, exactly as before.
+
+## 10. The season turn on the server (SQL 067)
+
+`season-turn-v2` closes a finished season: it checks the season is really finished on its own rows,
+claims the turn with a row that can only be written once, takes the room's fixture list or writes it,
+writes the manager's 380 rows and saves the trophies. The fixtures page asks it first and keeps the
+old code as the fallback.
+
+- Undo: undeploy `season-turn-v2`. The page builds the new season itself again. `season_turns` is
+  inert without the function.
+
+## 11. The federation's ban is checked by the database (SQL 069)
+
+The president's act 07 stopped a club signing players, but only the page enforced it. The ban is now
+read from `president_actions` inside the three places a registration is written: `room_sign` (a
+signing from a computer club), `finish_deal` (a deal between two managers) and `solo_sign` (a
+manager's own career).
+
+- Undo: `create or replace function public.assert_can_register(p_club text, p_season text, p_matchday int, p_room uuid) returns void language sql as $f$ select null $f$;`
+  The checks become no-ops and every path signs exactly as it did before.
+
 ## Not done: the season turn
 
-Left out on purpose. The fixtures of a new season are already shared through `room_fixtures`
-(whoever stores first wins), so two managers cannot start with different ones; what is left is the
-trigger, and a wrong turn would break a live room for thirty-eight matchdays. It needs a full test
-season to prove, which one night does not have.
+Built and proved on 20 December: a solo career and a room with two managers both turned with the
+function, and the two managers ended up with identical fixture lists. What is left is watching it
+turn in a live room on a real night.
