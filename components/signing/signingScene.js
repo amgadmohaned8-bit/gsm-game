@@ -43,7 +43,14 @@ const boxW = () => Math.max(1, host.clientWidth || 1);
 const boxH = () => Math.max(1, host.clientHeight || 1);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const deg = THREE.MathUtils.degToRad;
-const loadGLB = (url) => new Promise((res, rej) => loader.load(url, res, undefined, rej));
+/* A request that is never answered - a phone that loses the network mid-boot - must not hold the
+   scene open for ever: it fails after a deadline, and the presentation falls back to its card. */
+const loadGLB = (url) => new Promise((res, rej) => {
+  let settled = false;
+  const done = (fn, value) => { if (settled) return; settled = true; clearTimeout(timer); fn(value); };
+  const timer = setTimeout(() => done(rej, new Error(`timed out loading ${url}`)), 20000);
+  loader.load(url, (g) => done(res, g), undefined, (e) => done(rej, e));
+});
 
 /* ------------------------------------------------------------------- hall  */
 const hall = new THREE.Group();
@@ -1406,7 +1413,17 @@ function frame(aspect, mode) {
 async function boot() {
   const wallInfo = await buildWall();
   await buildAgent();
-  const img = (url) => new Promise((res) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => res(i); i.onerror = () => res(null); i.src = url; });
+  const img = (url) => new Promise((res) => {
+    if (!url) return res(null);
+    const i = new Image();
+    i.crossOrigin = "anonymous";
+    let settled = false;
+    const done = (value) => { if (settled) return; settled = true; clearTimeout(timer); res(value); };
+    const timer = setTimeout(() => done(null), 8000);
+    i.onload = () => done(i);
+    i.onerror = () => done(null);
+    i.src = url;
+  });
   const crestImg = await img(CFG.club.crest);
   const sponsorImgs = await Promise.all(CFG.sponsors.map((s) => img(s.logo)));
 
@@ -1430,7 +1447,12 @@ async function boot() {
   const mode = w < 0.9 ? "portrait" : w < 1.4 ? "square" : w > 2.2 ? "landscape" : "desktop";
   frame(w, mode);
   renderer.setSize(boxW(), boxH(), false);
-  poseAt(TIME);
+  /* A boot that could not build the man still shows the room; it must not throw here. */
+  try {
+    poseAt(TIME);
+  } catch (e) {
+    console.warn("signing scene: nothing to pose", e);
+  }
   renderer.render(scene, camera);
 
   if (!STILL) {
@@ -1569,10 +1591,15 @@ return {
       console.warn("signing still failed", e);
       return null;
     } finally {
-      frame(a0, mode0);
-      renderer.setSize(w0, h0, false);
-      poseAt(at);
-      renderer.render(scene, camera);
+      /* restoring must never throw: a still that fails is a missing picture, not a broken scene */
+      try {
+        frame(a0, mode0);
+        renderer.setSize(w0, h0, false);
+        poseAt(at);
+        renderer.render(scene, camera);
+      } catch (e) {
+        console.warn("signing still restore", e);
+      }
     }
   },
   /* draw calls and triangles of the last frame, for the performance budget */
