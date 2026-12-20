@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { activeSeason } from "@/lib/football/season";
+import { readResults } from "@/lib/football/results";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import {
   buildFinance,
@@ -99,12 +100,13 @@ export default function FinancesPage() {
 
         const season = await activeSeason(supabase, user.id, contract.selected_league);
 
-        const { data: matchData, error: matchesError } = await supabase
-          .from("league_matches")
-          .select("home_club, away_club, home_score, away_score, status, matchday, played_at")
-          .eq("user_id", user.id)
-          .eq("league_id", contract.selected_league)
-          .eq("season", season);
+        // the same shared read as the league table: a matchday the room has played counts as played
+        // here too, so the money and the round on this screen follow the score every other screen shows
+        const { data: matchData, error: matchesError } = await readResults(supabase, {
+          userId: user.id,
+          leagueId: contract.selected_league,
+          season,
+        });
 
         if (matchesError) throw matchesError;
         const ts = await loadTransferState(supabase, user.id, contract.selected_club, season, currentMatchday(matchData ?? []), contract.selected_league, true);

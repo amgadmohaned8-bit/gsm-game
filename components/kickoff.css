@@ -35,3 +35,9 @@
 /* the banner is fixed to the bottom edge, so the page keeps room for exactly what it takes:
    the height is measured by the banner itself and left on the root as --ko-h */
 body:has(.ko-banner) main { padding-bottom: calc(var(--ko-h, 0px) + 18px); }
+/* a bottom sheet is fixed to the same edge as the banner: it ends above it, so the last row of
+   cards is never sitting under the button (the subs sheet hid its third forward row this way) */
+body:has(.ko-banner) .lu-veil { bottom: var(--ko-h, 0px); }
+/* the analyst page scrolls on its own root, which is a main already, but its last card is flush
+   with the edge: the same room, kept here so the rule lives with the banner */
+body:has(.ko-banner) .an { padding-bottom: calc(var(--ko-h, 0px) + 18px); }

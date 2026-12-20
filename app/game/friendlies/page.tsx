@@ -10,6 +10,7 @@ import { supabase } from "@/lib/supabase";
 import { allClubs as clubs, clubsOfLeague } from "@/lib/football/leagueClubs";
 import { getTier } from "@/lib/football/finance";
 import { activeSeason, seasonLabel } from "@/lib/football/season";
+import { readResults } from "@/lib/football/results";
 import { getRating, type SimulationResult } from "@/lib/football/matchSim";
 import { FRIENDLIES_PER_ROUND, loadFriendlies, sendFriendNotice, type Friendly } from "@/lib/football/friendlies";
 import { myRoom } from "@/lib/football/rooms";
@@ -86,12 +87,8 @@ export default function FriendliesPage() {
 
       const leagueId = contract.selected_league || "premier-league";
       const s = await activeSeason(supabase, user.id, leagueId);
-      const { data: rows } = await supabase
-        .from("league_matches")
-        .select("home_club, away_club, matchday, status")
-        .eq("user_id", user.id)
-        .eq("league_id", leagueId)
-        .eq("season", s);
+      // the league's own read, so the round this screen calls "next" is the round every other screen calls next
+      const { data: rows } = await readResults(supabase, { userId: user.id, leagueId, season: s });
       const list = (rows ?? []) as { home_club: string; away_club: string; matchday: number; status: string }[];
       const open = list.filter((m) => m.status === "scheduled").map((m) => m.matchday);
       // the club of the next league match is not a friendly opponent

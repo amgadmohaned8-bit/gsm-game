@@ -231,12 +231,13 @@
 .fmb-out.is-draw { background: #c9b184; color: #241a06; }
 .fmb-out.is-loss { background: var(--card-red); color: #2a0705; }
 .fmb-slot-who {
-  display: block;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   max-width: 100%;
   font: 600 9px/1.25 var(--font-text), system-ui, sans-serif;
   color: var(--chalk-3);
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .fmb-plus {

@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { loadDeductions } from "@/lib/football/bank";
 import { activeSeason } from "@/lib/football/season";
+import { readResults } from "@/lib/football/results";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { calculateStandings, type Match } from "@/lib/football/table";
 import GsmMark from "@/components/GsmMark";
@@ -74,13 +75,13 @@ export default function ManagementPage() {
 
         const season = await activeSeason(supabase, user.id, contract.selected_league);
 
-        const { data: matchData, error: matchesError } = await supabase
-          .from("league_matches")
-          .select("*")
-          .eq("user_id", user.id)
-          .eq("league_id", contract.selected_league)
-          .eq("season", season)
-          .order("matchday", { ascending: true });
+        // the room's shared score laid over his own rows: the same read the league table uses, so the
+        // position shown here and the table there can no longer disagree
+        const { data: matchData, error: matchesError } = await readResults(supabase, {
+          userId: user.id,
+          leagueId: contract.selected_league,
+          season,
+        });
 
         if (matchesError) throw matchesError;
 

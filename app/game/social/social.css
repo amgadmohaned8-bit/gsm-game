@@ -23,7 +23,7 @@
 .sc-post > header { display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
 .sc-post > header div { flex: 1; min-width: 0; display: grid; }
 .sc-post > header strong { font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
-.sc-post > header small { color: var(--chalk-3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-post > header small { color: var(--chalk-3); font-size: 12px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .sc-ava { width: 38px; height: 38px; border-radius: 50%; padding: 2px; background: var(--line-2); display: grid; place-items: center; flex: none; }
 .sc-ava.is-you, .sc-ava.is-manager { background: conic-gradient(#ffe08a, #A855F7, #ff7a45, #A855F7, #ffe08a); }
 .sc-ava img { width: 100%; height: 100%; padding: 5px; border-radius: 50%; background: #0c111d; object-fit: contain; }

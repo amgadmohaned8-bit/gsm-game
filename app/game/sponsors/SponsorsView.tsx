@@ -49,7 +49,10 @@ export default function SponsorsView({
   const active = sponsorOf(slots[activeStand]);
   const income = useMemo(() => totalIncome(slots), [slots]);
   const filled = STANDS.filter((s) => slots[s.key]).length;
-  const pending = STANDS.some((s) => slots[s.key] !== committed[s.key]);
+  // nothing committed yet is not a confirmation: before a first choice the screen used to say
+  // "Confirmed" with an empty club and 0 a win, which is a state the club has never been in
+  const committedCount = STANDS.filter((s) => committed[s.key]).length;
+  const pending = committedCount === 0 || STANDS.some((s) => slots[s.key] !== committed[s.key]);
 
   return (
     <div className="sp-stage">
