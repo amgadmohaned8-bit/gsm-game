@@ -37,7 +37,7 @@ import { preloadSigningPresentation, useSigningPresentation } from "@/components
 import { kitOf } from "@/lib/football/kits";
 import { loadSlots, sponsorOf } from "@/lib/sponsors";
 import { uploadSigningStill } from "@/lib/football/signingStills";
-import PlayerFace from "@/components/PlayerFace";
+import PlayerPhoto from "@/components/PlayerPhoto";
 import GsmMark from "@/components/GsmMark";
 import DxBar from "@/components/DxBar";
 import Icon from "@/components/Icon";
@@ -590,7 +590,7 @@ export default function TransfersPage() {
                     const seller = humans.get(l.seller_club);
                     return (
                       <li key={l.id} className={`tx-row is-market tv-row ${bandOf(p.rating)} ${selP?.id === p.id ? "is-sel" : ""}`} onClick={() => setSelId(p.id)}>
-                        <b className={rateCls(p)}><PlayerFace player={p} className="tx-face" /><i>{p.rating}</i></b>
+                        <b className={rateCls(p)}><PlayerPhoto player={p} className="tx-face" /><i>{p.rating}</i></b>
                         <span className="tx-name">
                           <strong><Flag code={p.nationality} />{p.name}<em className="tr-tag is-new">For sale</em></strong>
                           <span className="tv-meta">
@@ -637,7 +637,7 @@ export default function TransfersPage() {
                     const clubBits = (club ? club.name : sellerLabel(p)).split(" · ");
                     return (
                       <li key={p.id} className={`tx-row tv-row ${bandOf(p.rating)} ${selP?.id === p.id ? "is-sel" : ""}`} onClick={() => setSelId(p.id)}>
-                        <b className={rateCls(p)}><PlayerFace player={p} className="tx-face" /><i>{p.rating}</i></b>
+                        <b className={rateCls(p)}><PlayerPhoto player={p} className="tx-face" /><i>{p.rating}</i></b>
                         <span className="tx-name">
                           <strong><Flag code={p.nationality} />{p.name}{onSale.isNew.has(p.id) && <em className="tr-tag is-new">New</em>}{onSale.leaving.has(p.id) && <em className="tr-tag is-leaving">Leaving soon</em>}</strong>
                           <span className="tv-meta">
@@ -690,7 +690,7 @@ export default function TransfersPage() {
                     const quick = Math.round(marketValue(p) * QUICK * 10) / 10;
                     return (
                       <li key={p.id} className={`tx-row is-sell tv-row ${bandOf(p.rating)}`}>
-                        <b className={rateCls(p)}><PlayerFace player={p} className="tx-face" /><i>{p.rating}</i></b>
+                        <b className={rateCls(p)}><PlayerPhoto player={p} className="tx-face" /><i>{p.rating}</i></b>
                         <span className="tx-name">
                           <strong><Flag code={p.nationality} />{p.name}{asking !== undefined && <em className="tr-tag is-leaving">Listed</em>}</strong>
                           <span className="tv-meta">
@@ -722,7 +722,7 @@ export default function TransfersPage() {
             {selP && (
               <aside className="tx-panel" aria-label="Selected player">
                 <div className="tx-pp">
-                  <PlayerFace player={selP} className="tx-pface" />
+                  <PlayerPhoto player={selP} className="tx-pface" />
                   <div>
                     <strong>{selP.name}</strong>
                     <small>{clubName(selP.club)}, age {selP.age}</small>
@@ -868,7 +868,7 @@ export default function TransfersPage() {
                 const last = clubPlayers.filter((x) => x.position === p.position).length - 1 < MIN_BY_POSITION[p.position];
                 return (
                   <li key={p.id} className="tx-row is-market">
-                    <b className={rateCls(p)}><PlayerFace player={p} className="tx-face" /><i>{p.rating}</i></b>
+                    <b className={rateCls(p)}><PlayerPhoto player={p} className="tx-face" /><i>{p.rating}</i></b>
                     <span className="tx-name">
                       <strong><Flag code={p.nationality} />{p.name}{l && <em className="tr-tag is-new">For sale</em>}</strong>
                       <small>{p.position} · {p.age} · {p.nationality || "-"}</small>
