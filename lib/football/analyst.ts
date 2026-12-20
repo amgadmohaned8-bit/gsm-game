@@ -10,7 +10,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { bestEleven, formations, type FormationName, type Player, type Position } from "@/lib/football/squads";
 import { STYLES, aiStyle, formationEdge, matchup, styleOf, tacticBonus, fitOf, type StyleId, type Tactic } from "@/lib/football/tactics";
-import { getRating } from "@/lib/football/matchSim";
+import { clubStrength } from "@/lib/football/strength";
 
 /** millions */
 export const ANALYST_FEE = 5;
@@ -125,5 +125,5 @@ export function analyze(args: { myClub: string; opponent: string; mySquad: Playe
   tips.push(`They play ${style.name.toLowerCase()}: ${style.desc.toLowerCase()}`);
 
   const threats = [...theirEleven].sort((a, b) => b.rating - a.rating).slice(0, 3);
-  return { theirStyle, theirPlan, theirRating: getRating(opponent), myRating: Math.round(avg(planEleven)), lines, threats, weakest, strongest, plan, current, tips };
+  return { theirStyle, theirPlan, theirRating: clubStrength(opponent, theirEleven), myRating: clubStrength(args.myClub, planEleven), lines, threats, weakest, strongest, plan, current, tips };
 }

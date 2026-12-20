@@ -18,6 +18,7 @@ import { loadFitness, tired } from "@/lib/football/fitness";
 import { cardShape, readTactic, tacticBonus, type CardShape, type StyleId, type Tactic } from "@/lib/football/tactics";
 import { loadTransferState, type Squads } from "@/lib/football/transfers";
 import { squadsAt } from "@/lib/football/stats";
+import { getRating } from "@/lib/football/matchSim";
 
 export type SimContext = {
   /** rating points added to a club for its matches, by club id */
@@ -45,8 +46,16 @@ export type SimContext = {
   xi?: { formation: string; ids: string[]; bench?: string[] };
 };
 
-export const MAX_BONUS = 20;
-const SCALE = 6;
+/* The club's static rating is the average of its starting eleven, mapped onto the rating scale:
+   across the six leagues the game ships, a starting squad's average rating and its club rating
+   follow one line of about 1.1 rating points per squad point (Egypt 1.10, La Liga 1.09, Serie A
+   0.99, Africa 0.87, the European list 0.95). A squad that is two points better than the one the
+   club started with is therefore two points stronger, not twelve: six was five times too steep,
+   and the twenty-point ceiling was there only to stop that error running away. With the slope
+   right the ceiling has no reason to bite: his squad keeps counting as he improves it. The
+   bound below is a sanity limit, not a design limit. */
+export const MAX_BONUS = 40;
+const SCALE = 1.1;
 
 export type DayCtx = { key: string; season: string; matchday: number; /** fitness of the players, 45-100 */ fit?: Record<string, number>; /** friendly: injuries, bans and cards do not apply */ noAbsence?: boolean };
 
@@ -227,6 +236,16 @@ export function bonusFor(eleven: Player[], clubId: string, fit?: Record<string, 
   return Math.max(-MAX_BONUS, Math.min(MAX_BONUS, Math.round(raw * 10) / 10));
 }
 
+/**
+ * A club's strength as one number: its static rating plus what its squad adds to it. This is the
+ * number that plays, and it is the number every screen shows, so a screen can never disagree with
+ * the match. Omit the eleven for a club the manager does not pick: its best eleven is used.
+ */
+export function clubStrength(clubId: string, eleven?: Player[]): number {
+  const xi = eleven && eleven.length ? eleven : bestEleven(squadOf(clubId), "4-3-3");
+  return Math.round((getRating(clubId) + bonusFor(xi, clubId)) * 10) / 10;
+}
+
 /** A call that never answers must not freeze the match centre. */
 export function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -268,6 +287,19 @@ export async function loadSim(
       squads = { ...(squads ?? {}), [opts.clubId]: base };
       xi = { formation: lu.formation, ids: lu.starters.map((p) => p.id), bench: lu.bench.map((p) => p.id) };
     } else bonus[opts.clubId] = 0;
+  }
+
+  /* The whole league plays at the strength of the squad it has today, not the one it shipped with:
+     the same rule the manager's club always had, so a club that sold its best players is weaker for
+     it and the number on a screen is the number in the match. A club whose squad is untouched keeps
+     exactly the rating it had. */
+  for (const [club, list] of Object.entries(squads ?? {})) {
+    if (club === opts.clubId || !list?.length) continue;
+    try {
+      bonus[club] = bonusFor(bestEleven(list, "4-3-3"), club);
+    } catch {
+      bonus[club] = 0;
+    }
   }
 
   if (opts.roomId) {
