@@ -6,7 +6,7 @@ import path from "node:path";
 
 const root = process.cwd();
 const out = path.join(root, "supabase/functions/_shared/src");
-const entries = ["lib/football/matchday.ts", "lib/football/strength.ts", "lib/football/cup.ts", "lib/football/europe.ts", "lib/football/continental.ts", "lib/football/cafShared.ts", "lib/football/leagueGate.ts", "lib/football/leaguesCatalog.ts", "lib/football/halftime.ts", "lib/football/friendlies.ts", "lib/football/development.ts", "lib/football/leagueClubs.ts", "lib/football/squads.ts", "lib/football/availability.ts", "lib/football/discipline.ts", "lib/football/transfers.ts", "lib/football/prefsMerge.ts", "lib/football/fifa.ts"];
+const entries = ["lib/football/matchday.ts", "lib/football/strength.ts", "lib/football/cup.ts", "lib/football/europe.ts", "lib/football/continental.ts", "lib/football/cafShared.ts", "lib/football/leagueGate.ts", "lib/football/leaguesCatalog.ts", "lib/football/halftime.ts", "lib/football/friendlies.ts", "lib/football/development.ts", "lib/football/leagueClubs.ts", "lib/football/squads.ts", "lib/football/availability.ts", "lib/football/discipline.ts", "lib/football/transfers.ts", "lib/football/prefsMerge.ts", "lib/football/fifa.ts", "lib/football/awards.ts", "lib/football/prizes.ts", "lib/football/bank.ts"];
 const seen = new Set();
 const missing = new Set();
 
@@ -43,6 +43,10 @@ for (const file of seen) {
     if (!r.startsWith(".")) r = "./" + r;
     return `${pre}${q}${r.replace(/\.tsx?$/, ".ts")}${q}`;
   });
+  // Deno wants the extension on a relative import; the app code leaves it off
+  src = src.replace(/(from\s+|import\(\s*)(["'])(\.[^"']*)\2/g, (all, pre, q, spec) =>
+    /\.[cm]?[jt]sx?$/.test(spec) ? all : `${pre}${q}${spec}.ts${q}`
+  );
   write(rel, "// @ts-nocheck\n" + src);
 }
 write("lib/supabase.ts", "// the server has no browser client\nexport const supabase = null as never;\n");

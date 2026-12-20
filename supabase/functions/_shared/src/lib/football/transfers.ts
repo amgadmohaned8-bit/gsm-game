@@ -521,8 +521,11 @@ export async function loadTransferState(
   const renewals: Renewal[] = (renewalRows ?? []) as Renewal[];
   // the performance analyst is paid for every match report this club ordered
   const analystFees = (analystRows ?? []).reduce((sum: number, r: { fee: number }) => sum + Number(r.fee), 0);
-  // the prize money of each finished season
-  const awardMoney = mineOnly((awardRows ?? []) as { prize: number; league_id?: string | null }[]).reduce((sum, r) => sum + Number(r.prize), 0);
+  // the prize money of each finished season is counted once, from "season_prizes" (the table the
+  // season turn writes). The same money also sits on the awards row, in millions, and adding both
+  // paid every finish twice.
+  const awardMoney = 0;
+  void awardRows;
   const renewalFees = renewals.filter((r) => r.club_id === myClub).reduce((sum, r) => sum + Number(r.fee), 0) + analystFees;
   const league = leagueId || leagueOfClub(myClub);
   // the other managers of a shared league: their clubs do not trade by themselves, and their deals count

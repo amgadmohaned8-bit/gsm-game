@@ -86,6 +86,23 @@ old code as the fallback.
 - Undo: undeploy `season-turn-v2`. The page builds the new season itself again. `season_turns` is
   inert without the function.
 
+## 10b. The turn banks the prize money and the awards (season-turn-v2 v3)
+
+The prize money and the season awards used to be written only when the awards screen was opened,
+so a manager who pressed "start the new season" first lost that season's money for good. The turn
+now works out the finish, the prizes (league places, cup, CAF, Super Cup) and the awards itself, in
+the same request, before it returns. The awards screen still reads them and still fills any season
+that has none.
+
+The same money also sat on the awards row in millions and was added to the club's balance a second
+time; the balance now counts it once, from `season_prizes`.
+
+The turn also moves the room's own season forward, so a member joining later is put into the season
+the room is playing rather than the one it was created in.
+
+- Undo: deploy `season-turn-v2` from the commit before this one. The old build writes no prizes and
+  leaves the room's season where it was; the awards screen pays as it did before.
+
 ## 11. The federation's ban is checked by the database (SQL 069)
 
 The president's act 07 stopped a club signing players, but only the page enforced it. The ban is now

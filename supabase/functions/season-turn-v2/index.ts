@@ -17,6 +17,9 @@ import { nextSeason } from "../_shared/src/lib/football/season.ts";
 import { buildSeasonFixtures } from "../_shared/src/lib/football/schedule.ts";
 import { calculateStandings } from "../_shared/src/lib/football/table.ts";
 import { getTier } from "../_shared/src/lib/football/finance.ts";
+import { buildAwards, prizeFor } from "../_shared/src/lib/football/awards.ts";
+import { seasonPrizes, knockoutWinner, superCupPlaces } from "../_shared/src/lib/football/prizes.ts";
+import { loadDeductions } from "../_shared/src/lib/football/bank.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -64,7 +67,7 @@ Deno.serve(async (req) => {
     // this season's league fixtures, his rows only
     const { data: all } = await admin
       .from("league_matches")
-      .select("matchday, home_club, away_club, status, home_score, away_score, kickoff_at")
+      .select("*")
       .eq("user_id", user.id)
       .eq("league_id", league)
       .eq("season", season);
@@ -169,9 +172,72 @@ Deno.serve(async (req) => {
         if (error) throw error;
       }
 
-      // the trophies of the season just closed, read from its own matches
-      const table = calculateStandings(matches as never, league);
+      // the room's own season moves with the manager who turned, so a member joining later is put
+      // into the season the room is actually playing, not the one it was created in
+      if (roomId) {
+        const { error: roomError } = await admin.from("rooms").update({ season: next }).eq("id", roomId).lt("season", next);
+        if (roomError) throw roomError;
+      }
+
+      // the finish of the season, the prizes and the awards: written here, in the same request, so a
+      // manager who never opens the awards screen still banks the money and keeps the awards
+      const cut = await loadDeductions(admin, user.id, league, season);
+      const table = calculateStandings(matches as never, league, { [club]: cut });
       const position = table.findIndex((row: any) => row.clubId === club) + 1;
+
+      const [dealRows, trainingRows, renewalRows] = await Promise.all([
+        admin.from("transfers").select("*").eq("user_id", user.id),
+        admin.from("training_sessions").select("season, matchday, player_id, gain, created_at, league_id").eq("user_id", user.id),
+        admin.from("contract_renewals").select("club_id, player_id, season, end_year, wage, fee").eq("user_id", user.id).order("created_at", { ascending: true }),
+      ]);
+      const awards = buildAwards({
+        matches: matches as never,
+        table,
+        deals: (dealRows.data ?? []) as never,
+        training: (trainingRows.data ?? []) as never,
+        renewals: (renewalRows.data ?? []) as never,
+        leagueKey: league,
+        myClub: club,
+        season,
+      });
+      const { error: awardsError } = await admin.from("season_awards").insert({
+        user_id: user.id,
+        league_id: league,
+        club_id: club,
+        season,
+        position,
+        prize: prizeFor(position, league),
+        awards,
+      });
+      // 23505: the awards screen already saved this season, and its row is the one that counts
+      if (awardsError && awardsError.code !== "23505") throw awardsError;
+
+      const superCup = await superCupPlaces(admin, user.id, season, roomId);
+      const prizes = seasonPrizes({
+        season,
+        table: table.map((row: any) => ({ clubId: row.clubId })),
+        cupWinner: await knockoutWinner(admin, "cup_matches", user.id, season),
+        cafWinner: await knockoutWinner(admin, "continental_matches", user.id, season, ["caf-champions-league"]),
+        superCupWinner: superCup.winner,
+        superCupRunnerUp: superCup.runnerUp,
+        superCupThird: superCup.third,
+      });
+      if (prizes.lines.length) {
+        const { error: prizeError } = await admin.from("season_prizes").upsert(
+          prizes.lines.map((line: any) => ({
+            user_id: user.id,
+            season,
+            league_id: league,
+            club_id: line.clubId,
+            competition: line.competition,
+            position: line.position ?? null,
+            amount: line.amount,
+          })),
+          { onConflict: "user_id,season,league_id,club_id,competition", ignoreDuplicates: true }
+        );
+        if (prizeError) throw prizeError;
+      }
+
       const objective = objectiveFor(club);
       const medals = [
         position === 1 && { kind: "league" },
@@ -191,6 +257,8 @@ Deno.serve(async (req) => {
         shared,
         room: !!roomId,
         position,
+        prize: prizes.lines.filter((l: any) => l.clubId === club).reduce((sum: number, l: any) => sum + Number(l.amount), 0),
+        awardsSaved: !awardsError,
         objectiveMet: position > 0 && position <= objective.position,
         trophies: medals.map((m) => m.kind),
       });
