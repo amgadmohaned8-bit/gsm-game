@@ -41,3 +41,8 @@ body:has(.ko-banner) .lu-veil { bottom: var(--ko-h, 0px); }
 /* the analyst page scrolls on its own root, which is a main already, but its last card is flush
    with the edge: the same room, kept here so the rule lives with the banner */
 body:has(.ko-banner) .an { padding-bottom: calc(var(--ko-h, 0px) + 18px); }
+/* the bars that sit on the bottom edge (the social tab bar, the sponsors confirm bar) are not
+   sheets: they keep their own background right down to the edge and lift only their content, so
+   the labels and the confirm button read above the banner instead of under it */
+body:has(.ko-banner) .sc-tabs { padding-bottom: calc(var(--ko-h, 0px) + 8px + env(safe-area-inset-bottom, 0px)); }
+body:has(.ko-banner) .sp-confirm { padding-bottom: calc(var(--ko-h, 0px) + 10px + env(safe-area-inset-bottom, 0px)); }
