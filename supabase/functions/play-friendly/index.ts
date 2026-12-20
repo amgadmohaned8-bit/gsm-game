@@ -141,6 +141,9 @@ async function handle(req: Request): Promise<Response> {
     awayBonus: (awayClub === myClub ? (sim.bonus[myClub] ?? 0) + shine + (myStyle ? matchup(myStyle, oppStyle) : 0) : oppBonus + (friendStyle && myStyle ? matchup(oppStyle, myStyle) : 0)),
     ...(myStyle ? { homeStyle: homeClub === myClub ? myStyle : oppStyle, awayStyle: awayClub === myClub ? myStyle : oppStyle } : {}),
     ...(sim.penalty ? (homeClub === myClub ? { homePen: sim.penalty } : { awayPen: sim.penalty }) : {}),
+    // the free-kick and corner takers, the same two the league and the cup pass to the engine
+    ...(sim.freeKick ? (homeClub === myClub ? { homeFK: sim.freeKick } : { awayFK: sim.freeKick }) : {}),
+    ...(sim.corner ? (homeClub === myClub ? { homeCO: sim.corner } : { awayCO: sim.corner }) : {}),
     ...(sim.xi ? (homeClub === myClub ? { homeXi: sim.xi } : { awayXi: sim.xi }) : {}),
     ...(oppXi ? (homeClub === myClub ? { awayXi: oppXi } : { homeXi: oppXi }) : {}),
     squads: sim.squads,
