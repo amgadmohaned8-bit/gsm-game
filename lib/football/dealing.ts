@@ -74,6 +74,20 @@ export async function signFromClub(client: SupabaseClient, c: DealCtx, player: P
   const banned = clubRegistrationBan(c.clubId, c.season, c.matchday);
   if (banned) throw new Error(banned);
   if (!c.roomId) {
+    // a career with no shared league: the database checks the money (supabase/068_solo_signing_balance.sql),
+    // the same rules the shared league uses, and writes the deal itself
+    const { error } = await client.rpc("solo_sign", {
+      p_player: player.id,
+      p_from_club: player.club,
+      p_fee: fee,
+      p_season: c.season,
+      p_matchday: c.matchday ?? 0,
+      p_balance: c.spendM,
+      p_squad: c.squadSize,
+    });
+    if (!error) return;
+    // not installed yet: sign the way the page always did, so an app update cannot stop a signing
+    if (!/does not exist|could not find the function|schema cache/i.test(error.message)) throw new Error(dealError(error));
     await recordDeal(client, { league_id: c.leagueId, user_id: c.userId, season: c.season, player_id: player.id, from_club: player.club, to_club: c.clubId, fee, kind: "buy", matchday: c.matchday ?? 0 });
     return;
   }
