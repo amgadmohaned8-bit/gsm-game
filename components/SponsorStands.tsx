@@ -678,7 +678,7 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
       // the stand the camera has been sent to. A resize (the stage settling, a scrollbar coming
       // or going) used to drop the camera back to the wide shot a moment after the chips sent it
       // to a stand, which is why the chips looked like they only changed the card.
-      let held: { eye: THREE.Vector3; look: THREE.Vector3 } | null = null;
+      let held: { eye: import("three").Vector3; look: import("three").Vector3 } | null = null;
 
       // a wide band looks at the whole bowl from a corner, high enough that the
       // far side and the rake both read; a phone keeps the closer approved view
