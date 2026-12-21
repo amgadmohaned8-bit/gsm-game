@@ -5,7 +5,7 @@
 // Secrets used (Supabase gives them to every function itself): SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { playMatchday } from "../_shared/src/lib/football/matchday.ts";
-import { clubPlan, loadSim, type ClubPlan } from "../_shared/src/lib/football/strength.ts";
+import { clubPlan, loadSim, strengthBonus, type ClubPlan } from "../_shared/src/lib/football/strength.ts";
 import { loadRoomDiscipline } from "../_shared/src/lib/football/discipline.ts";
 import { loadPlayerClears, setPlayerClears } from "../_shared/src/lib/football/availabilityClears.ts";
 import { mergeSavedPrefs, type PrefRow } from "../_shared/src/lib/football/prefsMerge.ts";
@@ -148,6 +148,14 @@ async function handle(req: Request): Promise<Response> {
       const squad = sim.squads?.[m.club_id] ?? [];
       if (!squad.length) continue;
       plans[m.club_id] = clubPlan(m.user_id, m.club_id, squad, {
+        key: contract.room_id ?? user.id,
+        season,
+        matchday,
+      });
+      /* his own points, worked out from the plan he has saved now: the number stored with his seat
+         is as old as his last visit, and a manager who has not opened the game today still plays
+         with the tactic he set */
+      sim.bonus[m.club_id] = strengthBonus(m.user_id, m.club_id, squad, {
         key: contract.room_id ?? user.id,
         season,
         matchday,
