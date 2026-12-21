@@ -19,7 +19,7 @@ import {
   type StyleId,
   type Tactic,
 } from "@/lib/football/tactics";
-import { currentLineup, matchEffect } from "@/lib/football/strength";
+import { currentLineup, matchEffect, teamStrength } from "@/lib/football/strength";
 import { squadOf } from "@/lib/football/squads";
 import { planFor } from "@/lib/football/analyst";
 import { resolveNextMatch } from "@/lib/football/nextMatch";
@@ -104,6 +104,8 @@ export default function TacticsPage() {
   // the headline is the whole match effect, the same figure the lineups page shows: this XI plus this tactic
   const effect = matchEffect(ctx.userId, ctx.clubId, eleven, formation, undefined, tactic);
   const bonus = effect.total;
+  // the strength is the one number every screen shows, read from the same place the lineups page reads it
+  const strength = teamStrength(ctx.userId, ctx.clubId, squad);
   const shape = formation ? formationEdge(tactic.style, formation) : 0;
   const theirStyle = opponent ? aiStyle(opponent) : null;
   const theirPlan = opponent ? planFor(squadOf(opponent), aiStyle(opponent)) : null;
@@ -233,7 +235,7 @@ export default function TacticsPage() {
             <section className="tk-card tk-effect" aria-label="Match effect">
               <small>Match effect</small>
               <strong className={bonus >= 0 ? "is-up" : "is-down"}>{bonus > 0 ? "+" : ""}{bonus.toFixed(1)}</strong>
-              <em>strength: your eleven averages {effect.xi.toFixed(1)}; on top of that your tactics add {effect.tactics > 0 ? "+" : ""}{effect.tactics.toFixed(1)}</em>
+              <em>strength {strength}; on top of that your tactics add {effect.tactics > 0 ? "+" : ""}{effect.tactics.toFixed(1)}{effect.captain ? ` and the armband +${effect.captain.toFixed(1)}` : ""}</em>
               <dl className="tk-meters">
                 <div><dt>Suits your players</dt><dd><span><i style={{ width: `${fit.score}%` }} /></span>{fit.score}</dd></div>
                 <div><dt>Plan is coherent</dt><dd><span><i style={{ width: `${coh}%` }} /></span>{coh}</dd></div>

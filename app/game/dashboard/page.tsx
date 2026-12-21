@@ -23,7 +23,8 @@ import { evaluateBoard } from "@/lib/football/board";
 import { presidentName } from "@/lib/football/president";
 import { calculateStandings } from "@/lib/football/table";
 import { clubMoney, loadRoomPoints } from "@/lib/football/fifa";
-import { teamRating, type Player } from "@/lib/football/squads";
+import { type Player } from "@/lib/football/squads";
+import { teamStrength } from "@/lib/football/strength";
 import { loadTransferState } from "@/lib/football/transfers";
 import { settleOnServer } from "@/lib/football/serverPlay";
 import { currentMatchday, useTransfers } from "@/lib/football/useTransfers";
@@ -563,7 +564,9 @@ export default function DashboardPage() {
     const id = setInterval(update, 1000);
     return () => clearInterval(id);
   }, [kickoffIso]);
-  const shownRating = useCountUp(mySquad.length ? teamRating(mySquad) : null, 900);
+  /* the one team strength every screen shows: the rating of the eleven he fields, read from the
+     same place the lineups page, the friendlies board and the tactics board read it */
+  const shownRating = useCountUp(mySquad.length && club ? teamStrength(userId, club.id, mySquad) : null, 900);
 
   const kickoffPath = nextMatch?.cup ? "/game/cup" : nextMatch?.cont ? (nextMatch.cont.comp==="egypt-super-cup"?"/game/super-cup":"/game/continental") : "/game/fixtures";
   const dashboardFixture = nextMatch && club ? entranceFixture(nextMatch.cup?"cup":nextMatch.cont?"continental":"league",{id:nextMatch.id,home_club:nextMatch.home?club.id:nextMatch.opponent,away_club:nextMatch.home?nextMatch.opponent:club.id},club.id,nextMatch.cup?`${cupTitle(manager?.selected_league)} · Round ${nextMatch.cup.round+1}`:nextMatch.cont?sharedCompName(nextMatch.cont.comp):`Matchday ${nextMatch.matchday}`):null;

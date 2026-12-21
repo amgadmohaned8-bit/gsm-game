@@ -1,7 +1,10 @@
 /* =========================================================
    League table
-   Zones follow the legend: 1-4 Champions League,
-   5-6 Europa League, bottom 3 relegation.
+   Zones follow the league's own places: the Egyptian league's
+   top two to the CAF Champions League and the next two to the
+   Confederation Cup, the European leagues' route into the
+   Champions League and the Europa League. No relegation zone:
+   no league in this game relegates anybody.
    ========================================================= */
 
 .standings-loading { min-height: 100svh; display: grid; place-content: center; justify-items: center; gap: 16px; background: var(--ink-1); color: var(--chalk-2); }
@@ -34,12 +37,12 @@
 .standings-table tbody tr { transition: background 0.2s; }
 .standings-table tbody tr:hover { background: rgba(255, 255, 255, 0.04); }
 
-/* zone bar on the left edge */
+/* zone bar on the left edge, set per row from the league's own places */
 .standings-table tbody tr td:first-child { box-shadow: inset 4px 0 0 transparent; }
-.standings-table tbody tr:nth-child(-n + 4) td:first-child { box-shadow: inset 4px 0 0 #39a879; }
-.standings-table tbody tr:nth-child(5) td:first-child,
-.standings-table tbody tr:nth-child(6) td:first-child { box-shadow: inset 4px 0 0 var(--brass); }
-.standings-table tbody tr:nth-last-child(-n + 3) td:first-child { box-shadow: inset 4px 0 0 #b94f4f; }
+.standings-table tbody tr.zone-caf-cl td:first-child,
+.standings-table tbody tr.zone-ucl td:first-child { box-shadow: inset 4px 0 0 #39a879; }
+.standings-table tbody tr.zone-caf-cc td:first-child,
+.standings-table tbody tr.zone-uel td:first-child { box-shadow: inset 4px 0 0 var(--brass); }
 
 .standings-table .position-cell { width: 76px; }
 .position-number { color: var(--chalk-2); font-family: var(--font-display); font-size: 26px; font-weight: 800; }
@@ -63,9 +66,8 @@
 .standings-legend { display: flex; flex-wrap: wrap; gap: 12px 26px; }
 .standings-legend span { display: flex; align-items: center; gap: 9px; color: var(--chalk-2); font-size: 14px; }
 .standings-legend i { width: 12px; height: 12px; }
-.legend-champions { background: #39a879; }
-.legend-europa { background: var(--brass); }
-.legend-relegation { background: #b94f4f; }
+.legend-caf-cl, .legend-ucl { background: #39a879; }
+.legend-caf-cc, .legend-uel { background: var(--brass); }
 .legend-manager { background: var(--chalk); }
 
 .standings-error { padding: 14px 16px; border-left: 3px solid var(--card-red); background: rgba(238, 106, 96, 0.1); color: #ffc2bc; }

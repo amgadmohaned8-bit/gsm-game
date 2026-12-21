@@ -73,6 +73,12 @@
 .fx-score { justify-self: end; min-width: 64px; padding: 4px 12px; background: rgba(255, 255, 255, 0.08); text-align: center; font-family: var(--font-display); font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .fx-score[data-result="win"] { background: rgba(63, 215, 154, 0.18); color: var(--pitch); }
 .fx-score[data-result="loss"] { background: rgba(238, 106, 96, 0.18); color: var(--card-red); }
+/* a tie decided on penalties says so: the score alone looked like a draw he went out on */
+.fx-pens { display: block; font-size: 10px; line-height: 1.4; font-weight: 800; letter-spacing: 0.02em; opacity: 0.85; }
+/* a played match opens its report */
+.fx-rows li.is-open { cursor: pointer; transition: background .15s; }
+.fx-rows li.is-open:hover { background: rgba(255, 255, 255, .06); }
+.fx-rows li.is-open:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
 
 /* the match */
 .fx-match { position: fixed; inset: 0; z-index: 150; overflow-y: auto; background: var(--ink-0); animation: gsm-fade-in 0.4s; }

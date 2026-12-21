@@ -691,6 +691,12 @@ export default function FixturesPage() {
   const nextHome = next ? clubOf(next.home_club) : null;
   const nextAway = next ? clubOf(next.away_club) : null;
   const played = mine.filter((m) => m.status === "completed").length;
+  /* the hour the next cup tie kicks off, when it is not the league's own hour: the cup semi-finals
+     were moved to 9 PM, and the line above the calendar has to say so instead of calling every
+     matchday a 7 PM one */
+  const nextCupAt = cupRows.filter((c) => c.status === "scheduled" && c.at !== null).sort((a, b) => (a.at ?? 0) - (b.at ?? 0))[0]?.at ?? null;
+  const leagueHour = next?.kickoff_at ? seasonKickoffHour(next.kickoff_at) : seasonHour;
+  const cupHour = nextCupAt !== null ? seasonKickoffHour(new Date(nextCupAt).toISOString()) : null;
 
   return (
     <main className="fx gx-grain">
@@ -708,8 +714,9 @@ export default function FixturesPage() {
               <span className="gx-slant">centre</span>
             </h1>
             <p>
-              Every matchday kicks off at {kickoffClockText(next?.kickoff_at ? seasonKickoffHour(next.kickoff_at) : seasonHour)} Cairo time. A match is only played when you
-              press start.
+              League matchdays kick off at {kickoffClockText(leagueHour)} Cairo time
+              {cupHour !== null && cupHour !== leagueHour ? `, and your next cup tie at ${kickoffClockText(cupHour)}` : ""}. A match is only
+              played when you press start.
             </p>
             <p className="fx-progress">
               {played} of {mine.length} played
@@ -929,7 +936,11 @@ export default function FixturesPage() {
                 : "Nothing left to play this season."}
             </p>
           ) : (
-            <ul className="fx-rows">
+            <>
+              {items.some((item) => item.league?.status === "completed") && (
+                <p className="fx-r-hint">Tap a played match to open its report: the result, the statistics and the two elevens.</p>
+              )}
+              <ul className="fx-rows">
               {items.map((item) => {
                 if (item.cup) {
                   const c = item.cup;
@@ -959,7 +970,12 @@ export default function FixturesPage() {
                         {opp?.name}
                       </span>
                       {res ? (
-                        <span className="fx-score" data-result={res}>{c.home_score}-{c.away_score}</span>
+                        <span className="fx-score" data-result={res}>
+                          {c.home_score}-{c.away_score}
+                          {c.pens_home !== null && c.pens_away !== null && (
+                            <small className="fx-pens">{c.pens_home}-{c.pens_away} pens</small>
+                          )}
+                        </span>
                       ) : (
                         c.code === "CUP" && playableCupId === c.id ? (
                           <button type="button" className="fx-state is-play" disabled={cupBusy} onClick={requestCup}>{cupBusy ? "Opening..." : "Play"}</button>
@@ -977,8 +993,23 @@ export default function FixturesPage() {
                 const opp = clubOf(isHome ? m.away_club : m.home_club);
                 const result = outcome(m, myClub);
                 const isNext = next?.id === m.id;
+                // a played match opens its report: the same statistics sheet the round view opens
+                const reportable = !!result && m.home_score !== null && m.away_score !== null;
+                const openReport = () => { if (reportable) setStatsOf(m); };
                 return (
-                  <li key={m.id} className={isNext ? "is-next" : undefined}>
+                  <li
+                    key={m.id}
+                    className={[isNext ? "is-next" : "", reportable ? "is-open" : ""].filter(Boolean).join(" ") || undefined}
+                    {...(reportable
+                      ? {
+                          role: "button",
+                          tabIndex: 0,
+                          "aria-label": `Match report: ${opp?.name ?? "opponent"} ${isHome ? m.home_score + "-" + m.away_score : m.away_score + "-" + m.home_score}, matchday ${m.matchday}`,
+                          onClick: openReport,
+                          onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openReport(); } },
+                        }
+                      : {})}
+                  >
                     <span className="fx-md">{m.matchday}</span>
                     <span className="fx-date">
                       {m.kickoff_at ? formatKickoffDay(m.kickoff_at) : "-"}
@@ -999,7 +1030,8 @@ export default function FixturesPage() {
                   </li>
                 );
               })}
-            </ul>
+              </ul>
+            </>
           )}
         </section>
       </div>

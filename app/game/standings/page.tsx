@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { loadDeductions } from "@/lib/football/bank";
 import { leagueOf } from "@/lib/football/leaguesCatalog";
+import { CAF_CUPS, EGYPT_LEAGUE } from "@/lib/football/africa";
+import { EURO_ROUTE } from "@/lib/football/europe";
 import { activeSeason, seasonLabel } from "@/lib/football/season";
 import { readResults } from "@/lib/football/results";
 import { calculateStandings, Match } from "@/lib/football/table";
@@ -141,6 +143,21 @@ export default function StandingsPage() {
     return out;
   }, [roomPts, managerClub, cut]);
   const standings = calculateStandings(matches, undefined, Object.keys(deductions).length ? deductions : undefined);
+  /* The places this league really hands out. The Egyptian league sends its top two to the CAF
+     Champions League and the next two to the Confederation Cup; the European leagues keep their
+     own route into the Champions League and the Europa League. No league in this game relegates
+     anybody, so there is no relegation zone to show. */
+  const zones = useMemo(() => {
+    if (leagueId === EGYPT_LEAGUE) {
+      return CAF_CUPS.map((cup, i) => ({ key: i === 0 ? "caf-cl" : "caf-cc", label: cup.name, places: cup.egypt }));
+    }
+    const route = EURO_ROUTE[leagueId] ?? EURO_ROUTE["premier-league"];
+    return [
+      { key: "ucl", label: "Champions League", places: route.ucl ?? [] },
+      { key: "uel", label: "Europa League", places: route.uel ?? [] },
+    ];
+  }, [leagueId]);
+  const zoneOf = (position: number) => zones.find((z) => z.places.includes(position))?.key ?? "";
   const completedMatches = matches.filter(
     (match) => match.status === "completed"
   ).length;
@@ -255,7 +272,7 @@ export default function StandingsPage() {
                   return (
                     <tr
                       key={team.clubId}
-                      className={isManagerClub ? "manager-club-row" : ""}
+                      className={[isManagerClub ? "manager-club-row" : "", zoneOf(index + 1) ? `zone-${zoneOf(index + 1)}` : ""].filter(Boolean).join(" ") || undefined}
                     >
                       <td className="position-cell">
                         <span className="position-number">{index + 1}</span>
@@ -307,9 +324,9 @@ export default function StandingsPage() {
         )}
 
         <div className="standings-legend">
-          <span><i className="legend-champions" /> Champions League</span>
-          <span><i className="legend-europa" /> Europa League</span>
-          <span><i className="legend-relegation" /> Relegation</span>
+          {zones.map((zone) => (
+            <span key={zone.key}><i className={`legend-${zone.key}`} /> {zone.label}</span>
+          ))}
           <span><i className="legend-manager" /> Your club</span>
         </div>
       </div>
