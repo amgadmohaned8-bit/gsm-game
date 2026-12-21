@@ -16,6 +16,7 @@ import {
   cupKickoff,
   firstKickoff,
   formatKickoff,
+  formatKickoffClock,
   formatKickoffDay,
   splitDuration,
   CUP_AFTER_MATCHDAYS,
@@ -175,6 +176,7 @@ export default function CupPage() {
       CUP_ROUNDS.map((round) => ({
         ...round,
         date: formatKickoffDay(cupKickoff(first, round.no, season, manager?.selected_league).toISOString()),
+        clock: formatKickoffClock(cupKickoff(first, round.no, season, manager?.selected_league).toISOString()),
         matches: rows.filter((m) => m.round_no === round.no),
       })),
     [rows, first, season, manager?.selected_league]
@@ -439,7 +441,7 @@ export default function CupPage() {
               <div className="cp-round" key={round.no}>
                 <header>
                   <strong>{round.label}</strong>
-                  <small>{round.date}</small>
+                  <small>{round.date} · {round.clock}</small>
                 </header>
 
                 {round.matches.length > 0

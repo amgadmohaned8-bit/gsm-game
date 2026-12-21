@@ -247,6 +247,19 @@ export function formatKickoff(iso: string): string {
   }).format(new Date(iso));
 }
 
+/** "9:00 PM" from a kickoff, for a line that already carries the day. */
+export function formatKickoffClock(iso: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: KICKOFF_TIME_ZONE,
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  })
+    .format(new Date(iso))
+    .toUpperCase()
+    .replace(/\s+/g, " ");
+}
+
 export function formatKickoffDay(iso: string): string {
   return new Intl.DateTimeFormat("en-GB", {
     timeZone: KICKOFF_TIME_ZONE,
