@@ -16,6 +16,9 @@ const name = (id: string) => clubs.find((c) => c.id === id)?.name ?? id;
  * A friend in the same shared league played a friendly against your club:
  * a banner tells you who and the score (and a phone alert if they are on).
  */
+/* when the last look at the notices was made, so a screen change does not look again */
+let lastCheck = 0;
+
 export default function FriendNotices() {
   const pathname = usePathname();
   const [list, setList] = useState<FriendNotice[]>([]);
@@ -24,8 +27,14 @@ export default function FriendNotices() {
     let off = false;
     async function check() {
       try {
+        /* The shell mounts this on every screen, so moving from one page to the next asked for the
+           same notices again within a second or two. A notice found a moment ago is not looked for
+           again; the thirty second poll below still picks up anything new. */
+        const now = Date.now();
+        if (now - lastCheck < 20_000) return;
         const { data: { user } } = await supabase.auth.getUser();
         if (!user || off) return;
+        lastCheck = now;
         const fresh = await unseenNotices(supabase, user.id);
         if (off || !fresh.length) return;
         void markNoticesSeen(supabase, fresh.map((n) => n.id));

@@ -16,6 +16,9 @@ import "./friendnotice.css";
 
 type PresidentNotice = { id: string; title: string; body: string; kind: string; matchday: number | null };
 
+/* when the last look at the president's notices was made, so a screen change does not look again */
+let lastCheck = 0;
+
 export default function PresidentNoticeBanner() {
   const pathname = usePathname();
   const [list, setList] = useState<PresidentNotice[]>([]);
@@ -24,8 +27,13 @@ export default function PresidentNoticeBanner() {
     let off = false;
     async function check() {
       try {
+        /* mounted by the shell on every screen: a look taken a moment ago on the last screen is
+           good enough, and the sixty second poll still catches anything new */
+        const now = Date.now();
+        if (now - lastCheck < 20_000) return;
         const { data: { user } } = await supabase.auth.getUser();
         if (!user || off) return;
+        lastCheck = now;
         const { data, error } = await supabase
           .from("president_notices")
           .select("id, title, body, kind, matchday")

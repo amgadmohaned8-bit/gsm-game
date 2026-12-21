@@ -309,8 +309,17 @@ export async function loadSim(
 
   if (opts.roomId) {
     try {
-      if (!opts.readOnly) await withTimeout(Promise.resolve(client.from("room_members").update({ strength: bonus[opts.clubId] }).eq("room_id", opts.roomId).eq("user_id", opts.userId)), 6000);
-      const { data } = await withTimeout(Promise.resolve(client.from("room_members").select("club_id, strength").eq("room_id", opts.roomId)), 6000);
+      /* The write only records our own club's number and the read skips our own row, so they can
+         go out together: one round trip instead of two on every screen that builds the simulation. */
+      const [, { data }] = await withTimeout(
+        Promise.all([
+          opts.readOnly
+            ? Promise.resolve(null)
+            : Promise.resolve(client.from("room_members").update({ strength: bonus[opts.clubId] }).eq("room_id", opts.roomId).eq("user_id", opts.userId)),
+          Promise.resolve(client.from("room_members").select("club_id, strength").eq("room_id", opts.roomId)),
+        ]),
+        6000
+      );
       for (const m of (data ?? []) as { club_id: string; strength: number | null }[]) {
         if (m.club_id !== opts.clubId) bonus[m.club_id] = Number(m.strength ?? 0);
       }
