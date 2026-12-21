@@ -13,7 +13,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { allClubs as clubs, clubsOfLeague } from "./leagueClubs.ts";
-import { sharedScores, shareScores, type SimContext } from "./strength.ts";
+import { sharedScores, shareScores, type SimContext, simOptionsFor } from "./strength.ts";
 import { simulateFixture, type MatchEvent, type SimOptions, type SimulationResult } from "./matchSim.ts";
 import { matchup, aiStyle } from "./tactics.ts";
 import { cupKickoff, CUP_AFTER_MATCHDAYS } from "./schedule.ts";
@@ -240,39 +240,12 @@ export function tieSimOptions(
   sim?: SimContext,
   fixed?: SimOptions["fixed"]
 ): SimOptions {
-  const bonus = sim?.bonus ?? {};
-  const base: SimOptions = { homeBonus: bonus[match.home_club], awayBonus: bonus[match.away_club], fixed };
-  const mine = sim?.myClub === match.home_club ? "home" : sim?.myClub === match.away_club ? "away" : null;
-  if (!mine || !sim?.myClub) return base;
-  const style = sim.style;
-  const opponent = mine === "home" ? match.away_club : match.home_club;
-  const edge = style ? matchup(style, aiStyle(opponent)) : 0;
-  const myBonus = (bonus[sim.myClub] ?? 0) + edge;
-  const xi = sim.xi;
-  const pen = sim.penalty;
-  const fk = sim.freeKick;
-  const co = sim.corner;
-  return {
-    ...base,
-    ...(sim.squads ? { squads: sim.squads } : {}),
-    ...(mine === "home"
-      ? {
-          homeBonus: myBonus,
-          ...(style ? { homeStyle: style, awayStyle: aiStyle(match.away_club) } : {}),
-          ...(xi ? { homeXi: xi } : {}),
-          ...(pen ? { homePen: pen } : {}),
-          ...(fk ? { homeFK: fk } : {}),
-          ...(co ? { homeCO: co } : {}),
-        }
-      : {
-          awayBonus: myBonus,
-          ...(style ? { awayStyle: style, homeStyle: aiStyle(match.home_club) } : {}),
-          ...(xi ? { awayXi: xi } : {}),
-          ...(pen ? { awayPen: pen } : {}),
-          ...(fk ? { awayFK: fk } : {}),
-          ...(co ? { awayCO: co } : {}),
-        }),
-  };
+  const involved = !!sim?.myClub && (sim.myClub === match.home_club || sim.myClub === match.away_club);
+  const options = simOptionsFor(match.home_club, match.away_club, sim, fixed);
+  /* a tie the manager is not in keeps the squads the engine always used for it: the day's squads
+     are his own view, and passing them here would move results nobody asked to move */
+  if (!involved) delete (options as Record<string, unknown>).squads;
+  return options;
 }
 
 export type CupPin = { home: number; away: number; pens_home: number | null; pens_away: number | null; winner: string };

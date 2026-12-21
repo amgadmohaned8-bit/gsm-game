@@ -25,7 +25,7 @@ import { UCL_CLUBS, UEL_CLUBS } from "./europeClubs.ts";
 import { clubs as premierClubs } from "./clubs.ts";
 import { simulateFixture, type SimOptions, type SimulationResult } from "./matchSim.ts";
 import { matchup, aiStyle } from "./tactics.ts";
-import type { SimContext } from "./strength.ts";
+import { simOptionsFor, type SimContext } from "./strength.ts";
 import { nextSeason } from "./season.ts";
 import { calculateStandings, type Match } from "./table.ts";
 
@@ -288,36 +288,11 @@ const nameOf = (id: string) => allClubs.find((c) => c.id === id)?.name ?? id;
 /** The manager's own club in a cup match: its squad strength, its signings and its style count, like in the league. */
 export function simOptions(home: string, away: string, sim?: SimContext): SimOptions {
   if (!sim?.myClub) return {};
-  const mine = sim.myClub === home ? "home" : sim.myClub === away ? "away" : null;
+  const mine = sim.myClub === home || sim.myClub === away;
   if (!mine) return {};
-  const style = sim.style;
-  const edge = style ? matchup(style, aiStyle(mine === "home" ? away : home)) : 0;
-  const bonus = (sim.bonus[sim.myClub] ?? 0) + edge;
-  // his own eleven and formation, exactly as a league match fields them; the other side stays the computer's
-  const xi = sim.xi;
-  const pen = sim.penalty;
-  const fk = sim.freeKick;
-  const co = sim.corner;
-  return {
-    ...(sim.squads ? { squads: sim.squads } : {}),
-    ...(mine === "home"
-      ? {
-          homeBonus: bonus,
-          ...(style ? { homeStyle: style, awayStyle: aiStyle(away) } : {}),
-          ...(xi ? { homeXi: xi } : {}),
-          ...(pen ? { homePen: pen } : {}),
-          ...(fk ? { homeFK: fk } : {}),
-          ...(co ? { homeCO: co } : {}),
-        }
-      : {
-          awayBonus: bonus,
-          ...(style ? { awayStyle: style, homeStyle: aiStyle(home) } : {}),
-          ...(xi ? { awayXi: xi } : {}),
-          ...(pen ? { awayPen: pen } : {}),
-          ...(fk ? { awayFK: fk } : {}),
-          ...(co ? { awayCO: co } : {}),
-        }),
-  };
+  /* both managers' plans when the other club has one: his eleven, his style, his cards, and the
+     style match-up between the two sides - the same way a league match is played */
+  return simOptionsFor(home, away, sim);
 }
 
 export function simulateEuroMatch(userId: string, season: string, compId: string, roundNo: number, home: string, away: string, leg1?: EuroMatch | null, options: SimOptions = {}): EuroResult {

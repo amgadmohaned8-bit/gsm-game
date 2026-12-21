@@ -4,11 +4,11 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { simulateFixture } from "../_shared/src/lib/football/matchSim.ts";
 import { FRIENDLIES_PER_ROUND } from "../_shared/src/lib/football/friendlies.ts";
-import { currentLineup, loadSim, strengthBonus } from "../_shared/src/lib/football/strength.ts";
+import { currentLineup, loadSim, savedExtras, strengthBonus } from "../_shared/src/lib/football/strength.ts";
 import { loadRoomDiscipline } from "../_shared/src/lib/football/discipline.ts";
 import { loadPlayerClears, setPlayerClears } from "../_shared/src/lib/football/availabilityClears.ts";
 import { mergeSavedPrefs, type PrefRow } from "../_shared/src/lib/football/prefsMerge.ts";
-import { aiStyle, matchup, readTactic } from "../_shared/src/lib/football/tactics.ts";
+import { aiStyle, cardShape, matchup, readTactic } from "../_shared/src/lib/football/tactics.ts";
 import { sessionGain } from "../_shared/src/lib/football/development.ts";
 import { squadOf } from "../_shared/src/lib/football/squads.ts";
 import { clubsOfLeague } from "../_shared/src/lib/football/leagueClubs.ts";
@@ -108,21 +108,47 @@ async function handle(req: Request): Promise<Response> {
   let oppStyle = aiStyle(opponent);
   let friendStyle = false;
   let oppXi: { formation: string; ids: string[] } | undefined;
-  const oppUser = typeof body.opp_user === "string" ? body.opp_user : "";
-  if (oppUser) {
+  let oppCards: ReturnType<typeof cardShape> | undefined;
+  let oppPen: string | undefined;
+  let oppFK: string | undefined;
+  let oppCO: string | undefined;
+  /* who runs that club: the page sends it, and when it does not, the seat in the room answers. A
+     friendly against a manager's club is played with that manager's plan either way. */
+  let oppUser = typeof body.opp_user === "string" ? body.opp_user : "";
+  {
     const { data: mine } = await admin.from("manager_contracts").select("room_id").eq("user_id", user.id).maybeSingle();
-    const { data: mem } = mine?.room_id ? await admin.from("room_members").select("club_id").eq("room_id", mine.room_id).eq("user_id", oppUser).maybeSingle() : { data: null };
-    if (mem?.club_id === opponent) {
-      const { data: fp } = await admin.from("manager_prefs").select("k, v").eq("user_id", oppUser);
-      for (const r of fp ?? []) store.set(r.k, r.v);
-      try {
-        const fsim = await loadSim(admin, { userId: oppUser, clubId: opponent, roomId: null, season, matchday: slot, leagueId, friendly: true });
-        if (fsim.squads?.[opponent]) sim.squads = { ...(sim.squads ?? {}), [opponent]: fsim.squads[opponent] };
-        oppBonus = fsim.bonus[opponent] ?? oppBonus;
-        oppXi = fsim.xi;
-        const st = readTactic(oppUser, opponent)?.style;
-        if (st) { oppStyle = st; friendStyle = true; }
-      } catch { /* the friend's club plays at its normal strength */ }
+    if (mine?.room_id) {
+      if (!oppUser) {
+        const { data: seat } = await admin
+          .from("room_members")
+          .select("user_id")
+          .eq("room_id", mine.room_id)
+          .eq("club_id", opponent)
+          .maybeSingle();
+        if (seat?.user_id) oppUser = String(seat.user_id);
+      }
+      const { data: mem } = oppUser
+        ? await admin.from("room_members").select("club_id").eq("room_id", mine.room_id).eq("user_id", oppUser).maybeSingle()
+        : { data: null };
+      if (mem?.club_id === opponent) {
+        const { data: fp } = await admin.from("manager_prefs").select("k, v").eq("user_id", oppUser);
+        for (const r of fp ?? []) store.set(r.k, r.v);
+        try {
+          const fsim = await loadSim(admin, { userId: oppUser, clubId: opponent, roomId: null, season, matchday: slot, leagueId, friendly: true });
+          if (fsim.squads?.[opponent]) sim.squads = { ...(sim.squads ?? {}), [opponent]: fsim.squads[opponent] };
+          oppBonus = fsim.bonus[opponent] ?? oppBonus;
+          oppXi = fsim.xi;
+          const tactic = readTactic(oppUser, opponent);
+          const st = tactic?.style;
+          if (st) { oppStyle = st; friendStyle = true; }
+          // his card settings and his jobs, the same ones his own screens play with
+          oppCards = cardShape(tactic);
+          const jobs = savedExtras(oppUser, opponent);
+          oppPen = jobs.penalty;
+          oppFK = jobs.freeKick;
+          oppCO = jobs.corner;
+        } catch { /* the friend's club plays at its normal strength */ }
+      }
     }
   }
   const myStyle = sim.style;
@@ -131,15 +157,31 @@ async function handle(req: Request): Promise<Response> {
   const homeClub = home ? myClub : opponent;
   const awayClub = home ? opponent : myClub;
   const count = done.length;
+  /* each side plays the style its own manager set, and the match-up is between the two of them:
+     the friend's style no longer depends on the manager having saved one of his own */
+  const styleOf = (club: string) => (club === myClub ? myStyle : friendStyle ? oppStyle : aiStyle(club));
+  const human = (club: string) => club === myClub || (friendStyle && club === opponent);
+  const points = (club: string) => {
+    const own = (club === myClub ? (sim.bonus[myClub] ?? 0) : oppBonus) + (club === myClub ? shine : 0);
+    const st = styleOf(club);
+    const other = styleOf(club === homeClub ? awayClub : homeClub);
+    return own + (human(club) && st ? matchup(st, other) : 0);
+  };
   const result = simulateFixture({
     leagueKey: `friendly|${user.id}`,
     season,
     matchday: 100 + slot + count * 1000,
     homeClub,
     awayClub,
-    homeBonus: (homeClub === myClub ? (sim.bonus[myClub] ?? 0) + shine + (myStyle ? matchup(myStyle, oppStyle) : 0) : oppBonus + (friendStyle && myStyle ? matchup(oppStyle, myStyle) : 0)),
-    awayBonus: (awayClub === myClub ? (sim.bonus[myClub] ?? 0) + shine + (myStyle ? matchup(myStyle, oppStyle) : 0) : oppBonus + (friendStyle && myStyle ? matchup(oppStyle, myStyle) : 0)),
-    ...(myStyle ? { homeStyle: homeClub === myClub ? myStyle : oppStyle, awayStyle: awayClub === myClub ? myStyle : oppStyle } : {}),
+    homeBonus: points(homeClub),
+    awayBonus: points(awayClub),
+    ...(myStyle || friendStyle ? { homeStyle: styleOf(homeClub), awayStyle: styleOf(awayClub) } : {}),
+    /* the friend's card settings count in his match, like the manager's own do */
+    ...(friendStyle && oppCards ? (homeClub === myClub ? { awayCards: oppCards } : { homeCards: oppCards }) : {}),
+    ...(sim.cards ? (homeClub === myClub ? { homeCards: sim.cards } : { awayCards: sim.cards }) : {}),
+    ...(oppPen ? (homeClub === myClub ? { awayPen: oppPen } : { homePen: oppPen }) : {}),
+    ...(oppFK ? (homeClub === myClub ? { awayFK: oppFK } : { homeFK: oppFK }) : {}),
+    ...(oppCO ? (homeClub === myClub ? { awayCO: oppCO } : { homeCO: oppCO }) : {}),
     ...(sim.penalty ? (homeClub === myClub ? { homePen: sim.penalty } : { awayPen: sim.penalty }) : {}),
     // the free-kick and corner takers, the same two the league and the cup pass to the engine
     ...(sim.freeKick ? (homeClub === myClub ? { homeFK: sim.freeKick } : { awayFK: sim.freeKick }) : {}),

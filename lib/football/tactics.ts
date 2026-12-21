@@ -309,7 +309,9 @@ export function cardShape(t: Tactic | null): CardShape {
     df: { up: { s: 1.01, c: 1.045 }, back: { s: 0.985, c: 0.955 }, hold: { s: 1, c: 1 } },
   };
   for (const k of ["fw", "mf", "df"] as const) {
-    const m = CALL[k][lines[k]];
+    // a saved copy with a call the game does not know leaves that line where it was, rather than
+    // taking the round down for everyone in the room
+    const m = CALL[k][lines[k]] ?? { s: 1, c: 1 };
     out.scores *= m.s;
     out.concedes *= m.c;
   }

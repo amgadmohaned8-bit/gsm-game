@@ -6,7 +6,7 @@ import { playCupRound, fetchCup, type CupPin } from "../_shared/src/lib/football
 import { playEuroRound, fetchEuro } from "../_shared/src/lib/football/europe.ts";
 import { playContRound, fetchCont } from "../_shared/src/lib/football/continental.ts";
 import { leagueRounds } from "../_shared/src/lib/football/leagueGate.ts";
-import { loadSim } from "../_shared/src/lib/football/strength.ts";
+import { clubPlan, loadSim, strengthBonus, type ClubPlan } from "../_shared/src/lib/football/strength.ts";
 import { loadRoomDiscipline } from "../_shared/src/lib/football/discipline.ts";
 import { loadPlayerClears, setPlayerClears } from "../_shared/src/lib/football/availabilityClears.ts";
 import { mergeSavedPrefs, type PrefRow } from "../_shared/src/lib/football/prefsMerge.ts";
@@ -237,6 +237,29 @@ async function handle(req: Request): Promise<Response> {
   }
   }
 
+  /* Every manager in this room plays his own eleven and his own tactic in a tie too, not a
+     computer's idea of his club. Their saved copies go into the same per-request store under
+     their own keys, which is where the engine looks for a manager's lineup, tactic and jobs. */
+  let roomMates: { user_id: string; club_id: string }[] = [];
+  if (contract.room_id) {
+    try {
+      const { data: members } = await admin
+        .from("room_members")
+        .select("user_id, club_id")
+        .eq("room_id", contract.room_id);
+      roomMates = ((members ?? []) as { user_id: string; club_id: string }[]).filter((m) => m.user_id !== user.id && m.club_id);
+      const ids = roomMates.map((m) => m.user_id);
+      if (ids.length) {
+        const { data: theirPrefs } = await admin.from("manager_prefs").select("user_id, k, v").in("user_id", ids);
+        for (const r of (theirPrefs ?? []) as { user_id: string; k: string; v: string }[]) {
+          if (r.k.includes(`:${r.user_id}:`)) store.set(r.k, r.v);
+        }
+      }
+    } catch (e) {
+      console.error("room plans could not be read:", e);
+    }
+  }
+
   // A ban belongs to the manager whose player was sent off, not to whoever triggers the round:
   // read every member's card log before the match is simulated, and refuse to play without it.
   if (!(await loadRoomDiscipline(admin, contract.room_id ?? null))) {
@@ -254,6 +277,19 @@ async function handle(req: Request): Promise<Response> {
     matchday: null,
     leagueId,
   });
+  /* what each of those managers would actually field, built the same way his own side is built */
+  if (roomMates.length) {
+    const plans: Record<string, ClubPlan> = {};
+    const day = { key: contract.room_id ?? user.id, season, matchday: leagueRounds(leagueId) };
+    for (const m of roomMates) {
+      const squad = sim.squads?.[m.club_id] ?? [];
+      if (!squad.length) continue;
+      plans[m.club_id] = clubPlan(m.user_id, m.club_id, squad, day);
+      // his points come from the plan he has saved now, not from his last visit
+      sim.bonus[m.club_id] = strengthBonus(m.user_id, m.club_id, squad, day);
+    }
+    sim.plans = plans;
+  }
 
   // A tie outside the league borrows the league's injuries and bans, the way the cup always has:
   // a man out for his league is out of these too, and back in when he is available. These
