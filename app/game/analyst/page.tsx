@@ -8,7 +8,7 @@ import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { readTactic, saveTactic, styleOf } from "@/lib/football/tactics";
 import { currentLineup } from "@/lib/football/strength";
 import { useTransfers } from "@/lib/football/useTransfers";
-import { nextScheduledRow } from "@/lib/football/matchCache";
+import { resolveNextMatch } from "@/lib/football/nextMatch";
 import { ANALYST_FEE, analyze, hireAnalyst, loadHires, type Hire } from "@/lib/football/analyst";
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
@@ -22,42 +22,32 @@ export default function AnalystPage() {
   const [hiring, setHiring] = useState(false);
   const [hireError, setHireError] = useState("");
   const [opponent, setOpponent] = useState<string | null>(null);
-  /** which match the opponent belongs to: the league matchday, or 200 / 300 + the round of a continental cup */
+  /** which match the opponent belongs to: the league matchday, or a cup round in its own band
+      (100 / 200 / 300 + the round, lib/football/nextMatch.ts) so a report can never be taken
+      for another competition's match */
   const [slot, setSlot] = useState<number | null>(null);
+  /** the competition the opponent is in: null for the league, "Egypt Cup · Semi-finals" for a tie */
+  const [comp, setComp] = useState<string | null>(null);
   const [looked, setLooked] = useState(false);
   const [applied, setApplied] = useState(false);
 
   const uid = ctx?.userId;
   const clubId = ctx?.clubId;
   const leagueId = ctx?.leagueId;
-  const season = ctx?.season;
 
   useEffect(() => {
     if (!uid || !clubId) return;
     let cancelled = false;
     (async () => {
       try {
-        // the same read the dashboard and the kickoff banner make: this season, this league, this club,
-        // soonest first, so the analyst and the banner can never name a different match
-        const { data } = await nextScheduledRow(supabase, uid, leagueId ?? "premier-league", season ?? "", clubId);
-        const next = (data ?? [])[0] as { home_club: string; away_club: string; matchday: number } | undefined;
-        if (next) {
-          if (cancelled) return;
-          setOpponent(next.home_club === clubId ? next.away_club : next.home_club);
-          setSlot(next.matchday);
-          return;
-        }
-        // a cup career (Africa or Europe): the next tie of the competition
-        for (const [table, base] of [["continental_matches", 200], ["euro_matches", 300]] as const) {
-          const { data: ties } = await supabase.from(table).select("home_club, away_club, round_no").eq("user_id", uid).eq("status", "scheduled").order("round_no", { ascending: true }).limit(40);
-          const tie = (ties ?? []).find((m) => m.home_club === clubId || m.away_club === clubId);
-          if (tie) {
-            if (cancelled) return;
-            setOpponent(tie.home_club === clubId ? tie.away_club : tie.home_club);
-            setSlot(base + tie.round_no);
-            return;
-          }
-        }
+        // the next match, whichever competition it is in: the same answer the tactics, lineup
+        // and dashboard screens give, so the analyst can never study a different match than
+        // the one that is about to be played (league, the cup, a continental tie, a super cup)
+        const best = await resolveNextMatch(supabase, { userId: uid, clubId, leagueId: leagueId ?? null });
+        if (!best || cancelled) return;
+        setOpponent(best.club);
+        setSlot(best.slot);
+        setComp(best.comp);
       } catch {
         /* scouting is optional */
       } finally {
@@ -67,7 +57,7 @@ export default function AnalystPage() {
     return () => {
       cancelled = true;
     };
-  }, [uid, clubId, leagueId, season]);
+  }, [uid, clubId, leagueId]);
 
   useEffect(() => {
     if (uid) void loadHires(supabase, uid).then(setHires);
@@ -144,7 +134,7 @@ export default function AnalystPage() {
             <section className="an-card an-next">
               <img src={oppClub.logo} alt="" />
               <div>
-                <small>Next opponent</small>
+                <small>{comp ?? "Next opponent"}</small>
                 <strong>{oppClub.name}</strong>
               </div>
             </section>
@@ -152,7 +142,7 @@ export default function AnalystPage() {
             {!hired ? (
               <section className="an-card">
                 <strong>Report on {oppClub.name}</strong>
-                <p>How they play, where they are weak, and the style and shape that suit your eleven best. One match, {ANALYST_FEE}M.</p>
+                <p>How they play, where they are weak, and the style and shape that suit your eleven best. {comp ? "This tie" : "One match"}, {ANALYST_FEE}M.</p>
                 <button type="button" className="an-btn" onClick={hire} disabled={hiring || ctx.spendM < ANALYST_FEE}>
                   {hiring ? "Hiring..." : ctx.spendM < ANALYST_FEE ? `Not enough money (${ANALYST_FEE}M)` : `Hire for ${ANALYST_FEE}M`}
                 </button>

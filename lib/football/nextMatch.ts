@@ -9,6 +9,7 @@
  * which is why it is computed in one place.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { CAF_CUPS } from "@/lib/football/africa";
 import { CUP_ROUNDS } from "@/lib/football/cup";
 import { CUP_AFTER_MATCHDAYS } from "@/lib/football/schedule";
 import { cupTitle } from "@/lib/football/competitionNames";
@@ -16,8 +17,23 @@ import { scheduledLeagueRows } from "@/lib/football/matchCache";
 
 /** `matchday` is the day the engine counts absences against for that match, not the league's
     matchday: a cup round counts them at its own place in the season, exactly as the cup engine
-    does when it plays the tie, so a screen and the match can never disagree about who is out. */
-export type NextMatch = { club: string; comp: string | null; when: number; matchday: number };
+    does when it plays the tie, so a screen and the match can never disagree about who is out.
+    `slot` names the match itself, for a screen that keeps one record per match (the analyst's
+    report): the league matchday, or a round in a band of its own so a cup round and a league
+    matchday can never be the same number. */
+export type NextMatch = { club: string; comp: string | null; when: number; matchday: number; slot: number };
+
+/** Where each competition's rounds start, so a round number is never mistaken for a league matchday. */
+export const SLOT_BASE = { cup: 100, continental: 200, europe: 300 } as const;
+
+/** the continental competitions as their own screens name them (africa.ts, continental.ts) */
+const CONT_NAME: Record<string, string> = {
+  ...Object.fromEntries(CAF_CUPS.map((c) => [c.id, c.name])),
+  "egypt-super-cup": "Egyptian Super Cup",
+  "caf-super-cup": "CAF Super Cup",
+};
+/** the two European competitions (europe.ts EURO_COMPS): named here so this file stays light */
+const EURO_NAME: Record<string, string> = { ucl: "Champions League", uel: "Europa League" };
 
 type Cand = NextMatch;
 
@@ -47,6 +63,7 @@ export async function resolveNextMatch(
       when: Date.parse(next.kickoff_at ?? "") || Number.POSITIVE_INFINITY,
       comp: null,
       matchday: Number(next.matchday ?? 1),
+      slot: Number(next.matchday ?? 1),
     });
   }
 
@@ -68,6 +85,7 @@ export async function resolveNextMatch(
       comp: `${cupTitle(opts.leagueId)} · ${CUP_ROUNDS[tie.round_no]?.label ?? "Cup"}`,
       // the cup engine counts absences at the round's own day (lib/football/cup.ts)
       matchday: CUP_AFTER_MATCHDAYS[tie.round_no] ?? 1,
+      slot: SLOT_BASE.cup + Number(tie.round_no ?? 0),
     });
   }
 
@@ -80,17 +98,19 @@ export async function resolveNextMatch(
       .or(mine)
       .order("round_no", { ascending: true })
       .limit(40);
-    const row = ((ties ?? []) as { home_club: string; away_club: string; round_no?: number }[]).find(
+    const row = ((ties ?? []) as { home_club: string; away_club: string; round_no?: number; comp_id?: string }[]).find(
       (m) => m.home_club === clubId || m.away_club === clubId
     );
     if (row) {
       const round = Number(row.round_no ?? 0);
+      const compId = String(row.comp_id ?? "");
       cands.push({
         club: row.home_club === clubId ? row.away_club : row.home_club,
         when: Number.POSITIVE_INFINITY,
-        comp: table === "euro_matches" ? "European tie" : "Continental tie",
+        comp: table === "euro_matches" ? EURO_NAME[compId] ?? "European tie" : CONT_NAME[compId] ?? "Continental tie",
         // continental plays 200 + round, europe 300 + round, with no absence day of its own
-        matchday: table === "euro_matches" ? 300 + round : 200 + round,
+        matchday: table === "euro_matches" ? SLOT_BASE.europe + round : SLOT_BASE.continental + round,
+        slot: table === "euro_matches" ? SLOT_BASE.europe + round : SLOT_BASE.continental + round,
       });
     }
   }
