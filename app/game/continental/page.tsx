@@ -268,9 +268,9 @@ export default function ContinentalPage() {
             </h1>
             <p>
               {egyptSuper
-                ? "The top four of your league at the end of the season: first against fourth, second against third, then the final. Level after 90 minutes goes to a shoot-out."
+                ? "The top four of your league at the end of the season: first against fourth, second against third, then the final. Level after 90 minutes plays thirty minutes of extra time, and a shoot-out only if it is still level."
                 : superCup
-                ? "One match: the Champions League winner against the Confederation Cup winner. Level after 90 minutes goes to a shoot-out."
+                ? "One match: the Champions League winner against the Confederation Cup winner. Level after 90 minutes plays thirty minutes of extra time, and a shoot-out only if it is still level."
                 : "16 clubs in four groups of four, home and away. The top two of each group go through to the quarter-finals, then the semi-finals and the final."}
               {superCup || egyptSuper ? "" : standalone ? " Your own career: play every round when you are ready." : " It runs alongside your Egyptian league season: the CAF rounds open once your league season is over."}
             </p>

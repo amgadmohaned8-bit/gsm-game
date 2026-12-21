@@ -337,7 +337,7 @@ export default function CupPage() {
             <h1 className="sc-title">Egypt Cup</h1>
             <p className="sc-sub">
               Eight clubs fight through a qualifying round, then 16 clubs play knockout football.
-              One match a round, penalties if it is level, and a cup day between league weeks.
+              One match a round, thirty minutes of extra time if it is level and penalties only after that, and a cup day between league weeks.
             </p>
             {!next && (
               <p className="sc-lock" role="status">
