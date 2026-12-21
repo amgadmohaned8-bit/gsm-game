@@ -62,7 +62,7 @@ export default function MyTeamsPage() {
   const [totals, setTotals] = useState({ played: 0, w: 0 });
   const [season, setSeason] = useState<Season | null>(null);
   /** the board's objectives for this club: the same report the board screen shows */
-  const [board, setBoard] = useState<{ done: number; total: number } | null>(null);
+  const [board, setBoard] = useState<{ met: number; total: number; risk: boolean } | null>(null);
 
   useEffect(() => {
     let off = false;
@@ -109,7 +109,14 @@ export default function MyTeamsPage() {
           const thisSeason = mine.filter((m) => m.season === actSeason);
           const start = await boardStart(supabase, user.id, contract.club_appointed_at);
           const report = evaluateBoard(thisSeason as never[], actClub, start);
-          if (!off) setBoard({ done: report.objectives.filter((o) => o.status === "done").length, total: report.objectives.length });
+          // what the board itself counts: an objective it calls done or on track is one he is meeting
+          if (!off) {
+            setBoard({
+              met: report.objectives.filter((o) => o.status === "done" || o.status === "on-track").length,
+              total: report.objectives.length,
+              risk: report.objectives.some((o) => o.status === "at-risk" || o.status === "failed"),
+            });
+          }
         } catch {
           /* the tile keeps its dash */
         }
@@ -246,7 +253,7 @@ export default function MyTeamsPage() {
       <section className="mtm-stage">
         <div className="mtm-layout">
           <div className="mtm-left">
-            <article className="mtm-hero" aria-label="Profile">
+            <article className="mtm-hero" aria-label="Profile" aria-busy={loading}>
               <div className="mtm-hero-top">
                 <div className="mtm-tools">
                   <button type="button" onClick={() => router.push("/game/settings")} aria-label="Settings"><Icon name="sliders" size={16} strokeWidth={2} /></button>
@@ -255,16 +262,16 @@ export default function MyTeamsPage() {
                 {mark && <img className="mtm-mark" src={mark.logo} alt="" />}
               </div>
               <div className="mtm-me">
-                <span className="mtm-avatar">{manager?.avatar ? <img src={manager.avatar} alt="" /> : <b>{(manager?.manager_name ?? "M").slice(0, 1).toUpperCase()}</b>}</span>
-                <h1>{manager?.manager_name || "Manager"}</h1>
+                <span className="mtm-avatar">{loading ? <span className="mtm-sk mtm-sk-avatar" /> : manager?.avatar ? <img src={manager.avatar} alt="" /> : <b>{(manager?.manager_name ?? "M").slice(0, 1).toUpperCase()}</b>}</span>
+                <h1>{loading ? <span className="mtm-sk mtm-sk-name" /> : manager?.manager_name || "Manager"}</h1>
               </div>
               <div className="mtm-rank">
-                <span className="mtm-shield"><b>{me?.level ?? "–"}</b></span>
+                <span className="mtm-shield">{loading ? <span className="mtm-sk mtm-sk-dot" /> : <b>{me?.level ?? "–"}</b>}</span>
                 <span className="mtm-xp">
                   <small>{me ? coachTitle(me.level) : "Coach"}</small>
                   <i><b style={{ width: `${me?.pct ?? 0}%` }} /></i>
                 </span>
-                <span className="mtm-played"><b>{totals.played}</b><small>matches</small></span>
+                <span className="mtm-played"><b>{loading ? <span className="mtm-sk mtm-sk-num" /> : totals.played}</b><small>matches</small></span>
               </div>
             </article>
 
@@ -284,14 +291,19 @@ export default function MyTeamsPage() {
             <div className="mtm-mid">
               <button type="button" className="mtm-mission" onClick={() => router.push("/game/board")}>
                 <small className="mtm-k">Objectives</small>
-                <strong className="mtm-big">{board ? `${board.done} / ${board.total}` : "–"}</strong>
-                <i className="mtm-bar"><b style={{ width: `${board && board.total ? Math.round((board.done / board.total) * 100) : 0}%` }} /></i>
-                <small className="mtm-sub">the board&rsquo;s targets</small>
+                <strong className="mtm-big">{loading ? <span className="mtm-sk mtm-sk-num" /> : board ? `${board.met} / ${board.total}` : "–"}</strong>
+                <i className="mtm-bar"><b style={{ width: `${board && board.total ? Math.round((board.met / board.total) * 100) : 0}%` }} /></i>
+                <small className="mtm-sub">{loading ? "the board's targets" : board?.risk ? "the board is worried" : "on track at the board"}</small>
               </button>
               <button type="button" className="mtm-news" onClick={() => router.push("/game/fixtures")}>
                 <img className="mtm-news-bg" src="/images/stadium-night.jpg" alt="" />
                 <small className="mtm-k"><i className="mtm-dot" />News</small>
-                {season?.last ? (
+                {loading ? (
+                  <>
+                    <span className="mtm-sk mtm-sk-head" />
+                    <span className="mtm-sk mtm-sk-sub" />
+                  </>
+                ) : season?.last ? (
                   <>
                     <strong className="mtm-headline">{season.last.home} {season.last.hs}&ndash;{season.last.as} {season.last.away}</strong>
                     <small className="mtm-sub">{season.last.md ? `matchday ${season.last.md}` : "last match"} &middot; your result</small>
@@ -308,22 +320,22 @@ export default function MyTeamsPage() {
             <div className="mtm-stats">
               <button type="button" className="mtm-stat" onClick={() => router.push("/game/achievements")}>
                 <small>Achievements</small>
-                <strong>{me ? `${me.done}/${me.total}` : "–"}</strong>
+                <strong>{loading ? <span className="mtm-sk mtm-sk-num" /> : me ? `${me.done}/${me.total}` : "–"}</strong>
                 <span className="mtm-obj"><Icon name="star" size={22} strokeWidth={1.4} /></span>
               </button>
               <button type="button" className="mtm-stat" onClick={() => router.push("/game/manager#mgr-history")}>
                 <small>Win rate</small>
-                <strong>{totals.played ? `${winRate}%` : "–"}</strong>
+                <strong>{loading ? <span className="mtm-sk mtm-sk-num" /> : totals.played ? `${winRate}%` : "–"}</strong>
                 <span className="mtm-obj"><Icon name="ball" size={22} strokeWidth={1.4} /></span>
               </button>
               <button type="button" className="mtm-stat" onClick={() => router.push("/game/standings")}>
                 <small>Ranking</small>
-                <strong>{season?.pos ? ord(season.pos) : "–"}</strong>
+                <strong>{loading ? <span className="mtm-sk mtm-sk-num" /> : season?.pos ? ord(season.pos) : "–"}</strong>
                 <span className="mtm-obj"><Icon name="table" size={22} strokeWidth={1.4} /></span>
               </button>
               <button type="button" className="mtm-stat" onClick={() => router.push("/game/trophies")}>
                 <small>Trophies</small>
-                <strong>{me ? me.trophies : "–"}</strong>
+                <strong>{loading ? <span className="mtm-sk mtm-sk-num" /> : me ? me.trophies : "–"}</strong>
                 <span className="mtm-obj"><Icon name="flag" size={22} strokeWidth={1.4} /></span>
               </button>
             </div>

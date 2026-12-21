@@ -119,12 +119,15 @@ export default function Leaders({
   const stats = useMemo(() => computeStats({ matches, deals: [], leagueKey, training: [] }), [matches, leagueKey]); // the same list for every manager: no personal deals, training or renewals
 
   const rows: Row[] = useMemo(() => {
+    // "1 assists" reads wrong, and the served list arrives worded; both go through the same counter
+    const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+    const tidy = (text: string) => text.replace(/^1 (assists?|goals?|players?)$/, (_, w: string) => `1 ${w.replace(/s$/, "")}`);
     const served = remote?.[tab];
-    if (served?.length) return served.map((r) => ({ key: r.id, name: r.name, club: r.club, value: r.value, extra: r.extra, position: r.position }));
+    if (served?.length) return served.map((r) => ({ key: r.id, name: r.name, club: r.club, value: r.value, extra: tidy(r.extra), position: r.position }));
     const fromPlayers = (list: PlayerStat[], value: (p: PlayerStat) => number, extra: (p: PlayerStat) => string): Row[] =>
       list.slice(0, 15).map((p) => ({ key: p.id, name: p.name, club: mine.has(p.id) ? myClub : p.club, value: value(p), extra: extra(p), position: p.position }));
-    if (tab === "scorers") return fromPlayers(stats.scorers, (p) => p.goals, (p) => `${p.assists} assists`);
-    if (tab === "assists") return fromPlayers(stats.assisters, (p) => p.assists, (p) => `${p.goals} goals`);
+    if (tab === "scorers") return fromPlayers(stats.scorers, (p) => p.goals, (p) => count(p.assists, "assist"));
+    if (tab === "assists") return fromPlayers(stats.assisters, (p) => p.assists, (p) => count(p.goals, "goal"));
     if (tab === "best") return fromPlayers(stats.best.filter((p) => p.total > 0), (p) => p.total, (p) => `${p.goals}G · ${p.assists}A`);
     if (tab === "value") {
       const season = matches[0]?.season;

@@ -4,16 +4,17 @@ import Flag from "@/components/Flag";
 import Icon from "@/components/Icon";
 import PlayerPhoto from "@/components/PlayerPhoto";
 import { allClubs } from "@/lib/football/leagueClubs";
+import { formatMoney } from "@/lib/football/finance";
 import { playerSeasonStats, type StatsSource } from "@/lib/football/playerStats";
-import type { Player } from "@/lib/football/squads";
+import { marketValue, type Player } from "@/lib/football/squads";
 import { useEffect, useMemo, useRef } from "react";
 import "./transfers.css";
 import "./player-stats.css";
 
 /**
  * A player's statistics panel: his picture, his overall, and what he has done this season.
- * Opened from any screen that lists a player. Everything shown is read from what the game records;
- * the statistics it does not record are named at the bottom instead of being shown as a zero.
+ * Opened from any screen that lists a player: his record this season, what he is worth, and what can
+ * be done with him. The statistics it does not keep are left out rather than explained away.
  */
 export default function PlayerStatsPanel({
   player,
@@ -84,6 +85,7 @@ export default function PlayerStatsPanel({
     facts.push({ label: "Goals", value: String(stats.goals) });
     facts.push({ label: "Assists", value: String(stats.assists) });
   }
+  facts.push({ label: "Market value", value: formatMoney(marketValue(player) * 1_000_000) });
   facts.push({ label: "Yellow cards", value: String(stats.yellow) });
   facts.push({ label: "Red cards", value: String(stats.red) });
 
@@ -144,10 +146,6 @@ export default function PlayerStatsPanel({
         {hasPlayed && stats.rating === null && (
           <p className="ps-note">Only the eleven that start are given a match rating, so he has none yet.</p>
         )}
-
-        <p className="ps-foot">
-          Minutes played, shots, passes and tackles are not recorded by the game yet. A keeper&apos;s saves are recorded for the team, not for him.
-        </p>
       </div>
     </div>
   );

@@ -9,6 +9,7 @@ import type { Player, Position } from "@/lib/football/squads";
 import GameMenu from "@/components/GameMenu";
 import Icon from "@/components/Icon";
 import PlayerFace from "@/components/PlayerFace";
+import { photoOf } from "@/lib/football/playerPhotos";
 import "./training.css";
 
 type Filter = "ALL" | "YOUNG";
@@ -177,7 +178,7 @@ export default function TrainingBoard({ squad, training, season, matchday, level
                   <span className="tcg-run">
                     <span className="tcg-face" style={{ "--p": share } as CSSProperties}>
                       <span className="tcg-photo">
-                        <b className="tcg-ini" aria-hidden="true">{initialsOf(p.name)}</b>
+                        {!photoOf(p) && <b className="tcg-ini" aria-hidden="true">{initialsOf(p.name)}</b>}
                         <PlayerFace player={p} />
                       </span>
                       <b className="tcg-rate">{p.rating}</b>
@@ -248,7 +249,7 @@ export default function TrainingBoard({ squad, training, season, matchday, level
                     <button type="button" className={`tcg-row ph-${ph}`} onClick={() => pick(p)} disabled={busy || atCap}>
                       <span className="tcg-rate-col">{p.rating}</span>
                       <span className="tcg-av">
-                        <b className="tcg-ini" aria-hidden="true">{initialsOf(p.name)}</b>
+                        {!photoOf(p) && <b className="tcg-ini" aria-hidden="true">{initialsOf(p.name)}</b>}
                         <PlayerFace player={p} />
                       </span>
                       <span className="tcg-who">

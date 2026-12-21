@@ -353,3 +353,21 @@
   .mtm-big { font-size: 14px; }
   .mtm-slot.is-active { padding-top: 20px; }
 }
+
+/* ---- a real loading state ------------------------------------------------
+   The card used to paint its empty self first (Manager, a dash, 0 matches) and fill in a
+   few seconds later. It now shows its own shape, shimmering, until the numbers land. */
+.mtm-sk {
+  display: inline-block; border-radius: 6px;
+  background: linear-gradient(90deg, rgba(255,255,255,.07), rgba(255,255,255,.17), rgba(255,255,255,.07));
+  background-size: 200% 100%;
+  animation: mtm-sk 1.15s linear infinite;
+}
+.mtm-sk-name { width: clamp(52px, 24vw, 110px); height: clamp(10px, 3vw, 15px); vertical-align: middle; }
+.mtm-sk-num { width: clamp(16px, 6vw, 28px); height: clamp(9px, 2.6vw, 13px); vertical-align: middle; }
+.mtm-sk-dot { width: clamp(11px, 3.4vw, 16px); height: clamp(11px, 3.4vw, 16px); border-radius: 50%; }
+.mtm-sk-avatar { width: 100%; height: 100%; border-radius: 50%; }
+.mtm-sk-head { width: 74%; height: clamp(9px, 2.8vw, 12px); }
+.mtm-sk-sub { width: 46%; height: clamp(7px, 2.2vw, 9px); }
+@keyframes mtm-sk { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .mtm-sk { animation: none; } }

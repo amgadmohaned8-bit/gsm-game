@@ -131,3 +131,29 @@
   .ld-pod { padding-inline: 4px; } .ld-pod strong { font-size: 13px; } .ld-pod img { width: 40px; height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) { .ld, .ld-pod, .ld-pod img, .ld-list li, .ld-who i b, .ld-pod.is-1::after { animation: none; } }
+
+/* ---------- a phone keeps every column ----------
+   The table used to keep a 720px floor and scroll sideways, so on a 390 phone only Pos and
+   Club were on screen and nothing said the rest were there. It now fits: the numbers get a
+   fixed narrow column each, the club name takes what is left and clips with an ellipsis. */
+@media (max-width: 700px) {
+  .standings-table-wrap { overflow-x: visible; }
+  .standings-table { min-width: 0; width: 100%; }
+  .standings-table th { height: 34px; font-size: 9px; letter-spacing: 0; }
+  .standings-table td { height: 44px; font-size: 11px; }
+  .standings-table th, .standings-table td { padding: 0 2px; }
+  .standings-table th:not(.club-cell):not(.position-cell) { width: 24px; }
+  .standings-table .position-cell { width: 24px; }
+  .standings-table .club-cell { min-width: 0; }
+  .standing-club { gap: 6px; min-width: 0; }
+  .standing-club img { width: 18px; height: 18px; flex: none; }
+  .standing-club strong, .standing-club .club-link { display: block; min-width: 0; max-width: 100%; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .your-club-tag { display: none; }
+  .position-number { font-size: 13px; }
+  .standings-table td.points-cell { font-size: 14px !important; }
+}
+
+/* the tab bar wraps on a desktop instead of cutting the last tab */
+@media (min-width: 900px) {
+  .st-tabs { flex-wrap: wrap; width: 100%; overflow-x: visible; }
+}

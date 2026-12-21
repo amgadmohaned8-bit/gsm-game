@@ -107,10 +107,10 @@ Deno.serve(async (req) => {
     const all = [...players.values()];
     const scorers: Row[] = all.filter((p) => p.goals > 0)
       .sort((a, b) => b.goals - a.goals || b.assists - a.assists || byName(a, b)).slice(0, 15)
-      .map((p) => ({ id: p.id, name: p.name, club: p.club, position: p.position, value: p.goals, extra: `${p.assists} assists` }));
+      .map((p) => ({ id: p.id, name: p.name, club: p.club, position: p.position, value: p.goals, extra: `${p.assists} assist${p.assists === 1 ? "" : "s"}` }));
     const assists: Row[] = all.filter((p) => p.assists > 0)
       .sort((a, b) => b.assists - a.assists || b.goals - a.goals || byName(a, b)).slice(0, 15)
-      .map((p) => ({ id: p.id, name: p.name, club: p.club, position: p.position, value: p.assists, extra: `${p.goals} goals` }));
+      .map((p) => ({ id: p.id, name: p.name, club: p.club, position: p.position, value: p.assists, extra: `${p.goals} goal${p.goals === 1 ? "" : "s"}` }));
     const best: Row[] = all.filter((p) => p.goals + p.assists > 0)
       .sort((a, b) => b.goals + b.assists - (a.goals + a.assists) || b.goals - a.goals || byName(a, b)).slice(0, 15)
       .map((p) => ({ id: p.id, name: p.name, club: p.club, position: p.position, value: p.goals + p.assists, extra: `${p.goals}G · ${p.assists}A` }));

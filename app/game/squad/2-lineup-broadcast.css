@@ -1012,3 +1012,8 @@
   .lu .lu-pitch .fc-yc { width: 10px; height: 13px; font-size: 6.5px; }
   .lu .lu-pitch .fc-out { font-size: 5.5px; padding: 1px 3px; }
 }
+
+/* the formation chip keeps 3-4-3 on one line whatever the header does around it */
+.lu .lu-formwrap { flex: 0 0 auto; }
+.lu .lu-formwrap .lu-btn { flex: none; }
+.lu .lu-formwrap .lu-btn span { white-space: nowrap; }

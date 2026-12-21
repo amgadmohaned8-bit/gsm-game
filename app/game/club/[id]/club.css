@@ -129,3 +129,13 @@
   .cl-act { justify-content: flex-end; }
   .cl-sell { flex-direction: row; align-items: baseline; gap: 6px; padding: 5px 9px; }
 }
+
+/* ---------- a phone: the sell button keeps its price on one line ----------
+   The second line of a row gave the action the last sixth of the width, so "SELL" and the fee
+   wrapped and were clipped. The action now takes its own width and the five numbers share
+   what is left. */
+@media (max-width: 899px) {
+  .cl-head, .cl-row { grid-template-columns: repeat(5, minmax(0, 1fr)) auto; }
+  .cl-sell { flex-direction: row; align-items: baseline; gap: 5px; padding: 5px 7px; white-space: nowrap; }
+  .cl-sell small { white-space: nowrap; }
+}

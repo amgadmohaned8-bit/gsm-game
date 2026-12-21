@@ -826,10 +826,19 @@ export default function TransfersPage() {
               (() => {
                 const mineOffers = offers.filter((o) => o.buyer_id === ctx.userId || o.seller_id === ctx.userId);
                 const turn = (o: ManagerOffer) => (o.status === "open" && o.seller_id === ctx.userId) || (o.status === "countered" && o.buyer_id === ctx.userId);
+                // one line per deal: a deal that ended is shown once, by its outcome (done before withdrawn),
+                // so the same negotiation cannot appear twice in the history
+                const ended = mineOffers.filter((o) => o.status !== "open" && o.status !== "countered");
+                const rank = (o: ManagerOffer) => (o.status === "accepted" ? 0 : o.status === "rejected" ? 1 : 2);
+                const oncePerDeal = new Map<string, ManagerOffer>();
+                for (const o of [...ended].sort((a, b) => rank(a) - rank(b))) {
+                  const key = `${o.player_id}|${o.buyer_club}|${o.seller_club}`;
+                  if (!oncePerDeal.has(key)) oncePerDeal.set(key, o);
+                }
                 const groups: [string, string, ManagerOffer[]][] = [
                   ["Waiting for your answer", "Accept, refuse or send a counter offer.", mineOffers.filter(turn)],
                   ["Waiting for the other manager", "You will be told as soon as he answers.", mineOffers.filter((o) => (o.status === "open" || o.status === "countered") && !turn(o))],
-                  ["Finished", "Deals done and offers that ended.", mineOffers.filter((o) => o.status !== "open" && o.status !== "countered").slice(0, 20)],
+                  ["Finished", "Deals done and offers that ended.", [...oncePerDeal.values()].slice(0, 20)],
                 ];
                 return (
                   <>

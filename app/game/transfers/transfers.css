@@ -249,7 +249,7 @@
 .tx-rate { position: relative; overflow: hidden; }
 .tx-rate .tx-face { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
 .tx-rate i { position: relative; font-style: normal; }
-.tx-rate:has(.tx-face) i { position: absolute; left: 0; bottom: 0; padding: 0 4px; font-size: 12px; line-height: 16px; background: rgba(4, 6, 10, 0.82); }
+.tx-rate:has(.tx-face) i { position: absolute; left: 3px; right: 3px; bottom: 3px; padding: 0 3px; border-radius: 5px; text-align: center; font-size: 11px; line-height: 15px; background: rgba(4, 6, 10, 0.82); }
 
 /* a clear message when the window is shut, and a message that stays in view */
 .tx-closed { margin: 0; padding: 12px 14px; border-left: 3px solid var(--card-red); background: rgba(255, 90, 80, 0.08); color: var(--chalk-2); font-size: 14px; line-height: 1.5; }
