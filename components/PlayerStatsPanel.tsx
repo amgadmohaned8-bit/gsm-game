@@ -107,8 +107,11 @@ export default function PlayerStatsPanel({
             <p className="ps-meta">{player.age} years{player.nationality ? ` · ${player.nationality}` : ""}</p>
             <p className="ps-club">{club?.logo && <img src={club.logo} alt="" />}{subtitle ?? club?.name ?? player.club}</p>
           </div>
-          <p className="ps-ovr"><small>Overall</small><b className={player.rating >= 85 ? "is-elite" : player.rating >= 78 ? "is-high" : ""}>{player.rating}</b></p>
-          <p className={`ps-pot${roomToGrow(player) <= 0 ? " is-full" : ""}`} title="The ceiling training can take him to"><small>Potential</small><b>{potentialOf(player)}</b></p>
+          {/* overall and potential are one column, so the ceiling always sits under the rating */}
+          <div className="ps-ratings">
+            <p className="ps-ovr"><small>Overall</small><b className={player.rating >= 85 ? "is-elite" : player.rating >= 78 ? "is-high" : ""}>{player.rating}</b></p>
+            <p className={`ps-pot${roomToGrow(player) <= 0 ? " is-full" : ""}`} title="The ceiling training can take him to"><small>Potential</small><b>{potentialOf(player)}</b></p>
+          </div>
         </header>
 
         <p className="ps-season">{stats.season ? `${stats.season} season` : "This season"}</p>
