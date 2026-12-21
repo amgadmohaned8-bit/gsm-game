@@ -158,26 +158,37 @@ export default function TransfersPage() {
   /* A signing made where the picture could not be taken - a phone that could not draw the scene,
      a page closed before it finished - leaves a post in the feed without its frame. This fills in
      the ones missing for his own signings of this round and the one before, from the same render
-     that makes the new ones: one pass a visit, and nothing at all when every picture is there. */
+     that makes the new ones: one pass a visit, nothing at all when every picture is there, and a
+     signing that failed once is left alone for a day rather than retried on every visit. */
   const filled = useRef(false);
   useEffect(() => {
     if (!ctx || !squads || !log.length || filled.current) return;
     filled.current = true;
     const md = ctx.matchday ?? 0;
     void (async () => {
+      const TRIES = "gsm-still-tries";
+      let tried: Record<string, number> = {};
+      try { tried = JSON.parse(localStorage.getItem(TRIES) || "{}") as Record<string, number>; } catch { tried = {}; }
       try {
         const have = await loadSigningStills(supabase, [{ userId: ctx.userId, season: String(ctx.season) }]);
         const missing = log
           .filter((d) => d.to_club === ctx.clubId && d.season === String(ctx.season) && d.matchday <= md && d.matchday >= md - 1)
-          .filter((d) => !have.has(stillKey(ctx.userId, d.season, d.matchday, d.player_id)))
+          .filter((d) => {
+            const key = stillKey(ctx.userId, d.season, d.matchday, d.player_id);
+            if (have.has(key)) return false;
+            const when = tried[key];
+            return !when || Date.now() - when > 86_400_000;
+          })
           .slice(0, 6);
         for (const deal of missing) {
           const player = findPlayer(squads, deal.player_id);
           if (!player) continue;
+          tried[stillKey(ctx.userId, deal.season, deal.matchday, deal.player_id)] = Date.now();
           const spec = await signingSpecFor(player, deal.matchday);
           if (spec) queueSigningStill(spec);
         }
       } catch { /* the feed keeps the club's colours */ }
+      try { localStorage.setItem(TRIES, JSON.stringify(tried)); } catch { /* private mode */ }
     })();
   }, [ctx, squads, log]);
 
