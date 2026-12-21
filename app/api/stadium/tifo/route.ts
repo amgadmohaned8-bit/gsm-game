@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import sharp from "sharp";
 import { allClubs, clubsOfLeague, hasClubs } from "@/lib/football/leagueClubs";
 import { isStadiumSection, isTifoStyle, MAX_TIFO_UPLOAD, type StadiumClub, type StadiumSection, type TifoImage, type TifoStyle, type StadiumTifos } from "@/lib/stadiumTifo";
+import { ART_BUCKETS, artSignature, artUrl, isArtPath } from "@/lib/stadiumArt";
 
 // Node is the default runtime for a route handler; declaring it clashes with cacheComponents.
 const BUCKET = "stadium-tifos";
@@ -73,8 +74,10 @@ async function imageBody(request: Request): Promise<Buffer> {
 }
 
 async function sign(db: SupabaseClient, row: Row): Promise<TifoImage> {
-  const signed = await db.storage.from(BUCKET).createSignedUrl(row.object_path, 600);
-  return { section: row.section, version: row.version, imageUrl: signed.data?.signedUrl ?? null, updatedAt: row.updated_at, style: row.style === "cutout" ? "cutout" : "cloth" };
+  /* The address is the same on every request and never points at different bytes, so the phone
+     keeps the picture instead of downloading it again on each visit. */
+  void db;
+  return { section: row.section, version: row.version, imageUrl: artUrl(ART_BUCKETS.tifos, row.object_path), updatedAt: row.updated_at, style: row.style === "cutout" ? "cutout" : "cloth" };
 }
 const COMPETITIVE_TABLES = { league: "league_matches", cup: "cup_matches", euro: "euro_matches", continental: "continental_matches", shared: "caf_ties" } as const;
 async function matchArtwork(request: Request, db: SupabaseClient, scope: Scope) {
@@ -93,6 +96,13 @@ async function matchArtwork(request: Request, db: SupabaseClient, scope: Scope) 
   if(row.home_club!==scope.club.id && row.away_club!==scope.club.id) throw new Issue(403,"You do not manage a club in that fixture.");
   const opponent=row.home_club===scope.club.id ? row.away_club : row.home_club;
   let roomOpponent=kind==="shared";
+  /* A cup tie in a room is two managers' clubs, exactly like a league match: the opponent's
+     stand carries his own artwork instead of the house board. */
+  if (scope.room && kind==="cup") {
+    const {data:member,error:memberError}=await db.from("room_members").select("club_id").eq("room_id",scope.room).eq("club_id",opponent).maybeSingle();
+    if(memberError)throw new Issue(503,"Couldn't check the opponent's stand.");
+    roomOpponent=!!member?.club_id;
+  }
   if (scope.room && kind==="league" && row.matchday!==undefined) {
     const {data:roomFixture}=await db.from("room_fixtures").select("home_club").eq("room_id",scope.room).eq("season",row.season).eq("matchday",row.matchday).eq("home_club",row.home_club).eq("away_club",row.away_club).maybeSingle();
     roomOpponent=!!roomFixture;
@@ -158,7 +168,7 @@ async function run(request: Request, action: "read" | "set" | "remove" | "style"
       const bytes = await imageBody(request);
       path = `${scope.user}/${randomUUID()}.webp`;
       hash = createHash("sha256").update(bytes).digest("hex");
-      const uploaded = await db.storage.from(BUCKET).upload(path, bytes, { contentType: "image/webp", cacheControl: "600", upsert: false });
+      const uploaded = await db.storage.from(BUCKET).upload(path, bytes, { contentType: "image/webp", cacheControl: "31536000", upsert: false });
       if (uploaded.error) throw new Issue(503, "Couldn't save the image. The last tifo hasn't changed.");
     }
     const { data, error } = await db.rpc("stadium_tifo_change", { p_user: scope.user, p_league: scope.league, p_club: scope.club.id, p_room: scope.room, p_section: section, p_version: version, p_path: path, p_hash: hash });
@@ -180,7 +190,31 @@ async function run(request: Request, action: "read" | "set" | "remove" | "style"
     return json({ error: "Stadium Display couldn't finish that request. Try again." }, 503);
   }
 }
-export const GET = (request: Request) => run(request, "read");
+/* The picture itself. The address carries a signature, so it needs no bearer token - which is
+   what lets the browser and the 3D scene keep it for good instead of fetching it every time. */
+async function artwork(request: Request): Promise<Response> {
+  const miss = (status: number) => new Response(null, { status, headers: { "Cache-Control": "no-store" } });
+  const params = new URL(request.url).searchParams;
+  const path = params.get("image") ?? "";
+  const bucket = params.get("b") === "r" ? ART_BUCKETS.round : ART_BUCKETS.tifos;
+  if (!isArtPath(path) || params.get("s") !== artSignature(bucket, path)) return miss(404);
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const key = (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)?.trim();
+  if (!url || !key) return miss(503);
+  const db = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } });
+  const { data, error } = await db.storage.from(bucket).download(path);
+  if (error || !data) return miss(404);
+  return new Response(await data.arrayBuffer(), { status: 200, headers: {
+    "Content-Type": "image/webp",
+    // One upload owns this path for good, so this exact address can never serve other bytes.
+    "Cache-Control": "private, max-age=31536000, immutable",
+    "X-Content-Type-Options": "nosniff",
+  } });
+}
+
+export const GET = (request: Request) =>
+  new URL(request.url).searchParams.has("image") ? artwork(request) : run(request, "read");
 export const PUT = (request: Request) => run(request, "set");
 export const DELETE = (request: Request) => run(request, "remove");
 export const PATCH = (request: Request) => run(request, "style");
+
