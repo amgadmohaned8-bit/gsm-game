@@ -54,8 +54,7 @@ async function handle(req: Request): Promise<Response> {
   const body = await req.json().catch(() => ({}));
   const season = String(body.season ?? "");
   const opponent = String(body.opponent ?? "");
-  const slot = Number(body.slot);
-  if (!season || !opponent || !Number.isInteger(slot) || slot < 1) return reply(400, { error: "Bad request." });
+  if (!season || !opponent) return reply(400, { error: "Bad request." });
 
   const { data: contract } = await asUser.from("manager_contracts").select("selected_club, selected_league, room_id").eq("user_id", user.id).maybeSingle();
   if (!contract?.selected_club) return reply(403, { error: "No club." });
@@ -68,6 +67,26 @@ async function handle(req: Request): Promise<Response> {
   const list = (rows ?? []) as { home_club: string; away_club: string; matchday: number; status: string; kickoff_at?: string | null }[];
   const known = new Set([...list.flatMap((m) => [m.home_club, m.away_club]), ...clubsOfLeague(leagueId).map((c) => c.id)]);
   if (!known.has(opponent)) return reply(400, { error: "That club is not in your league." });
+
+  /* The round a friendly counts against has to be the round his own screens call "next", or the two
+     disagree and every friendly he asks for is refused. The screens read the league through
+     `readResults` (lib/football/results.ts): the room's shared score is laid over the manager's own
+     row, so a matchday the room has already played is behind him even while his own row still says
+     scheduled - which is the state of a manager who has not opened the game for a day. The server
+     counted those days as still to come, so the page said "before matchday 25" and this function
+     said 23, and the friendly was refused as "not open" (Ghazl El Mahalla and Al Ahly, Dec 21).
+     Read the room's results here too, and count the same round the page counts. */
+  const { data: shared } = contract.room_id
+    ? await admin.from("room_results").select("matchday, home_club, away_club, home_score, away_score").eq("room_id", contract.room_id).eq("season", season)
+    : { data: null };
+  const playedByRoom = new Set(
+    ((shared ?? []) as { matchday: number; home_club: string; away_club: string; home_score: number | null; away_score: number | null }[])
+      .filter((r) => r.home_score !== null && r.away_score !== null)
+      .map((r) => `${r.matchday}|${r.home_club}|${r.away_club}`)
+  );
+  if (playedByRoom.size) {
+    for (const m of list) if (m.status === "scheduled" && playedByRoom.has(`${m.matchday}|${m.home_club}|${m.away_club}`)) m.status = "completed";
+  }
   const open = list.filter((m) => m.status === "scheduled").map((m) => m.matchday);
   const leagueSlot = open.length ? Math.min(...open) : list.length === 0 ? 1 : null;
 
@@ -99,9 +118,14 @@ async function handle(req: Request): Promise<Response> {
       if (!leagueWhen || (tieWhen && tieWhen <= leagueWhen)) openSlot = friendlySlot(leagueSlot, Number(tie.round_no));
     }
   }
-  if (openSlot === null || openSlot !== slot) return reply(409, { error: "This round is not open for friendlies." });
+  /* The server's own count is the one that counts. A page a build behind, or one that worked the round
+     out a step differently, still plays: the round it played is sent back with the result so the page
+     can show it. Nothing the caller sends can move the round, so this cannot be used to play more than
+     five in a round. */
+  if (openSlot === null) return reply(409, { error: "The season is over. Friendlies come back with the new one." });
+  const round = openSlot;
 
-  const { data: played } = await admin.from("friendlies").select("home_club, away_club").eq("user_id", user.id).eq("season", season).eq("after_matchday", slot).eq("league_id", leagueId);
+  const { data: played } = await admin.from("friendlies").select("home_club, away_club").eq("user_id", user.id).eq("season", season).eq("after_matchday", round).eq("league_id", leagueId);
   const done = (played ?? []) as { home_club: string; away_club: string }[];
   if (done.length >= FRIENDLIES_PER_ROUND) return reply(409, { error: "No more friendlies this round." });
   if (done.some((f) => f.home_club === opponent || f.away_club === opponent)) return reply(409, { error: "You already played this club this round." });
@@ -130,7 +154,7 @@ async function handle(req: Request): Promise<Response> {
   // A register that cannot be read leaves the injury standing rather than clearing everyone.
   setPlayerClears((await loadPlayerClears(admin, contract.room_id ?? user.id)) ?? []);
 
-  const sim = await loadSim(asUser, { userId: user.id, clubId: myClub, roomId: null, season, matchday: friendlyDay(slot), leagueId, friendly: true });
+  const sim = await loadSim(asUser, { userId: user.id, clubId: myClub, roomId: null, season, matchday: friendlyDay(round), leagueId, friendly: true });
 
   // a friend's club plays as the friend set it up: his squad (with his sales), his lineup and his tactic
   let oppBonus = sim.bonus[opponent] ?? 0;
@@ -163,7 +187,7 @@ async function handle(req: Request): Promise<Response> {
         const { data: fp } = await admin.from("manager_prefs").select("k, v").eq("user_id", oppUser);
         for (const r of fp ?? []) store.set(r.k, r.v);
         try {
-          const fsim = await loadSim(admin, { userId: oppUser, clubId: opponent, roomId: null, season, matchday: slot, leagueId, friendly: true });
+          const fsim = await loadSim(admin, { userId: oppUser, clubId: opponent, roomId: null, season, matchday: friendlyDay(round), leagueId, friendly: true });
           if (fsim.squads?.[opponent]) sim.squads = { ...(sim.squads ?? {}), [opponent]: fsim.squads[opponent] };
           oppBonus = fsim.bonus[opponent] ?? oppBonus;
           oppXi = fsim.xi;
@@ -199,7 +223,7 @@ async function handle(req: Request): Promise<Response> {
   const result = simulateFixture({
     leagueKey: `friendly|${user.id}`,
     season,
-    matchday: 100 + slot + count * 1000,
+    matchday: 100 + round + count * 1000,
     homeClub,
     awayClub,
     homeBonus: points(homeClub),
@@ -222,7 +246,7 @@ async function handle(req: Request): Promise<Response> {
 
   const oppManager = typeof body.opp_manager === "string" ? body.opp_manager.slice(0, 40) : null;
   const row = {
-    user_id: user.id, season, after_matchday: slot, home_club: homeClub, away_club: awayClub,
+    user_id: user.id, season, after_matchday: round, home_club: homeClub, away_club: awayClub,
     home_score: result.home_score, away_score: result.away_score, income: 0, league_id: leagueId, opp_manager: oppManager,
   };
   let { error: ins } = await admin.from("friendlies").insert({ ...row, events: result.events });
@@ -230,7 +254,7 @@ async function handle(req: Request): Promise<Response> {
   if (ins) ({ error: ins } = await admin.from("friendlies").insert(row));
   if (ins) return reply(500, { error: "Could not save the friendly." });
 
-  return reply(200, { home: homeClub, away: awayClub, result });
+  return reply(200, { home: homeClub, away: awayClub, result, slot: round });
 }
 
 Deno.serve((req) => {

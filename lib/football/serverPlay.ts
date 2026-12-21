@@ -114,8 +114,11 @@ export function ownPrefs(userId: string): Record<string, string> {
 }
 
 /** A friendly played by the server ("play-friendly"). */
-export async function friendlyOnServer(client: SupabaseClient, season: string, slot: number, opponent: string, oppManager: string | null, oppUser: string | null = null, prefs: Record<string, string> = {}): Promise<{ home: string; away: string; result: SimulationResult }> {
-  return (await invokeAny(client, ["play-friendly"], { season, slot, opponent, opp_manager: oppManager, opp_user: oppUser, prefs })) as { home: string; away: string; result: SimulationResult };
+/** The friendly, played on the server. The round comes back with it: the server works out which round
+    a friendly counts against (the same one the screens call next), and a page a build behind adopts it
+    instead of showing an open slot for a friendly that was played. */
+export async function friendlyOnServer(client: SupabaseClient, season: string, slot: number, opponent: string, oppManager: string | null, oppUser: string | null = null, prefs: Record<string, string> = {}): Promise<{ home: string; away: string; result: SimulationResult; slot?: number }> {
+  return (await invokeAny(client, ["play-friendly"], { season, slot, opponent, opp_manager: oppManager, opp_user: oppUser, prefs })) as { home: string; away: string; result: SimulationResult; slot?: number };
 }
 
 /** The half-time changes decided by the server ("play-halftime"), once per match. */

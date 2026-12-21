@@ -65,6 +65,8 @@ export default function FriendliesPage() {
   /** the rating and the shape he fields, from his live squad and his eleven (0 until it is read) */
   const [myStrength, setMyStrength] = useState(0);
   const [myXi, setMyXi] = useState("");
+  /** the round the server played the last friendly in, when it differs from the one this page worked out */
+  const [playedRound, setPlayedRound] = useState<number | null>(null);
   /** clubs run by a friend in the same shared league: club id -> the friend */
   const [friends, setFriends] = useState<Record<string, { user_id: string; name: string }>>({});
 
@@ -144,8 +146,9 @@ export default function FriendliesPage() {
 
   /* The match the five belong to: a cup tie counts as 100 + its round (the band the analyst's
      report uses), so the five played before the cup and the five played before the league round
-     that follows it are two different sets. */
-  const slot = friendlySlot(leagueSlot, cupNext?.roundNo);
+     that follows it are two different sets. The server works the round out too and sends back the one
+     it played, which wins: a page a build behind then still shows the slot it filled. */
+  const slot = playedRound ?? friendlySlot(leagueSlot, cupNext?.roundNo);
   const inRound = slot === null ? [] : history.filter((f) => f.after_matchday === slot);
   const count = inRound.length;
   const used = slot !== null && count >= FRIENDLIES_PER_ROUND;
@@ -185,6 +188,8 @@ export default function FriendliesPage() {
         // the friend is told he was played
         void sendFriendNotice(supabase, { to: pal.user_id, from: userId, fromName: myName, season, home: homeClub, away: awayClub, hs: result.home_score, as: result.away_score });
       }
+      // the server names the round it played: the page counts its five in that round, not in its own guess
+      if (typeof served.slot === "number" && served.slot !== slot) setPlayedRound(served.slot);
       setPlayed({ home: homeClub, away: awayClub, result, income });
     } catch (err) {
       console.error("Friendly error:", err);
