@@ -49,6 +49,11 @@
 .ps-ovr b { font: 900 34px/1 var(--font-display); color: var(--chalk); font-variant-numeric: tabular-nums; }
 .ps-ovr b.is-high { color: var(--brass-hi); }
 .ps-ovr b.is-elite { color: var(--brass-hi); text-shadow: 0 0 18px rgba(247, 219, 150, 0.45); }
+/* the ceiling training can take him to: the same little plate, quieter than the overall */
+.ps-pot { display: grid; justify-items: center; gap: 1px; margin: 0; padding: 4px 8px; border: 1px solid rgba(227, 178, 88, 0.18); border-radius: 6px; background: rgba(8, 12, 21, 0.9); }
+.ps-pot small { font: 800 8px/1 var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--chalk-3); }
+.ps-pot b { font: 900 18px/1 var(--font-display); color: var(--chalk-2); font-variant-numeric: tabular-nums; }
+.ps-pot.is-full b { color: var(--pitch); }
 
 /* ---------- the season ---------- */
 .ps-season { display: flex; align-items: center; gap: 10px; margin: 11px 0 7px; color: var(--brass); font: 800 10.5px/1 var(--font-display); letter-spacing: 0.22em; text-transform: uppercase; }

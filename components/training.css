@@ -475,6 +475,18 @@
 .tcg-pos.is-fw { border-color: rgba(221, 143, 107, 0.45); color: #dd8f6b; }
 .tcg-row.ph-rising .tcg-phase { border-color: rgba(63, 215, 154, 0.45); color: var(--pitch); }
 .tcg-row.ph-declining .tcg-phase { border-color: rgba(238, 106, 96, 0.45); color: var(--card-red); }
+.tcg-pot {
+  padding: 1px 5px;
+  border: 1px solid rgba(227, 178, 88, 0.28);
+  border-radius: 3px;
+  font: 800 7.5px/1.5 var(--font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-style: normal;
+  color: var(--brass-hi);
+  font-variant-numeric: tabular-nums;
+}
+.tcg-pot.is-full { border-color: rgba(63, 215, 154, 0.45); color: var(--pitch); }
 .tcg-who .tcg-prog { margin-top: 2px; width: 100%; height: 4px; }
 .tcg-end { font: 900 13px/1 var(--font-display); color: var(--brass-hi); white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
 .tcg-none { padding: 24px; text-align: center; color: var(--chalk-3); font-size: 12px; }

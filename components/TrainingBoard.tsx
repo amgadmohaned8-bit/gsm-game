@@ -5,6 +5,7 @@ import type { CSSProperties } from "react";
 import { finishesAt, gainsAt, MAX_RATING, phase, progressOf, seasonCap, sessionGain, SLOTS, TRAIN_HOURS, TRAIN_MS } from "@/lib/football/development";
 import type { TrainingRow } from "@/lib/football/development";
 import { capBoost, trainingBoost } from "@/lib/football/badges";
+import { potentialOf, roomToGrow } from "@/lib/football/development";
 import type { Player, Position } from "@/lib/football/squads";
 import GameMenu from "@/components/GameMenu";
 import Icon from "@/components/Icon";
@@ -119,8 +120,11 @@ export default function TrainingBoard({ squad, training, season, matchday, level
     if (matchday === null || busy || trainingIds.has(p.id) || p.rating >= MAX_RATING) return;
     const why = stationProblem();
     if (why) { setSel(null); onProblem(why); return; }
+    /* he stops where his own ceiling is, not at 99: the last session gives him only what is left */
+    const room = roomToGrow(p);
+    if (room <= 0) { setSel(null); onProblem(`${p.name} has reached his potential (${potentialOf(p)}).`); return; }
     const spent = seasonGain[p.id] ?? 0;
-    const gain = Math.max(0, Math.min(sessionGain(p.age) * boost, cap(p.age) - spent));
+    const gain = Math.max(0, Math.min(sessionGain(p.age) * boost, cap(p.age) - spent, room));
     setSel(null);
     onTrain(p, Math.round(gain * 100) / 100);
   }
@@ -238,9 +242,11 @@ export default function TrainingBoard({ squad, training, season, matchday, level
             <ul className="tcg-list">
               {rows.map((p) => {
                 const spent = seasonGain[p.id] ?? 0;
-                const atCap = p.rating >= MAX_RATING || spent >= cap(p.age) - 0.005;
+                const pot = potentialOf(p);
+                const room = roomToGrow(p);
+                const atCap = p.rating >= MAX_RATING || spent >= cap(p.age) - 0.005 || room <= 0;
                 const prog = progressOf(finished[p.id] ?? 0);
-                const add = atCap ? 0 : Math.max(0, Math.min(sessionGain(p.age) * boost, cap(p.age) - spent));
+                const add = atCap ? 0 : Math.max(0, Math.min(sessionGain(p.age) * boost, cap(p.age) - spent, room));
                 const done = Math.min(1 - prog, add);
                 const full = prog + add >= 0.995;
                 const ph = phase(p.age);
@@ -254,7 +260,7 @@ export default function TrainingBoard({ squad, training, season, matchday, level
                       </span>
                       <span className="tcg-who">
                         <strong>{p.name}</strong>
-                        <small><i className={`tcg-pos is-${p.position.toLowerCase()}`}>{p.position}</i><i className="tcg-phase">{ph === "rising" ? "Rising" : ph === "prime" ? "Prime" : "Declining"}</i>{p.age} years old</small>
+                        <small><i className={`tcg-pos is-${p.position.toLowerCase()}`}>{p.position}</i><i className="tcg-phase">{ph === "rising" ? "Rising" : ph === "prime" ? "Prime" : "Declining"}</i>{p.age} years old<i className={`tcg-pot${room <= 0 ? " is-full" : ""}`}>POT {pot}</i></small>
                         <span className="tcg-prog" aria-hidden="true">
                           <em className="is-done" style={{ width: `${prog * 100}%` }} />
                           <em className="is-wait" style={{ width: `${done * 100}%` }} />

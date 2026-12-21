@@ -17,7 +17,7 @@ import { clubStrength } from "@/lib/football/squads";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { allClubs } from "@/lib/football/leagueClubs";
 import { CAF_CUPS, EGYPT_LEAGUE, type CafCup } from "@/lib/football/africa";
-import { simulateFixture, type SimOptions, type SimulationResult } from "@/lib/football/matchSim";
+import { simulateFixture, simulateWithExtraTime, type SimOptions, type SimulationResult } from "@/lib/football/matchSim";
 import { matchup, aiStyle } from "@/lib/football/tactics";
 import type { SimContext } from "@/lib/football/strength";
 import { simOptionsFor } from "@/lib/football/tieOptions";
@@ -210,15 +210,23 @@ function shootersOf(home: string, away: string, options: SimOptions): { home: Sh
 }
 
 export function simulateContMatch(userId: string, season: string, compId: string, roundNo: number, home: string, away: string, options: SimOptions = {}): ContResult {
-  const base = simulateFixture({ leagueKey: `${userId}:${compId}`, season, matchday: 200 + roundNo, homeClub: home, awayClub: away, ...options });
+  const key = { leagueKey: `${userId}:${compId}`, season, matchday: 200 + roundNo, homeClub: home, awayClub: away, ...options };
   // the Egyptian Super Cup's two rounds are numbered 0 and 1, so the group test has to skip it
-  if (isGroupRound(roundNo) && compId !== EGYPT_SUPER_ID) return { ...base, pens_home: null, pens_away: null, winner: base.home_score === base.away_score ? null : base.home_score > base.away_score ? home : away };
+  if (isGroupRound(roundNo) && compId !== EGYPT_SUPER_ID) {
+    const group = simulateFixture(key);
+    return { ...group, pens_home: null, pens_away: null, winner: group.home_score === group.away_score ? null : group.home_score > group.away_score ? home : away };
+  }
+
+  /* Every knockout match here - the CAF cups, the CAF Super Cup and the Egyptian Super Cup - plays
+     thirty minutes of extra time when the ninety leaves it level, and goes to a shoot-out only if it
+     is still level after them. */
+  const base = simulateWithExtraTime(key);
 
   if (base.home_score !== base.away_score) {
     return { ...base, pens_home: null, pens_away: null, winner: base.home_score > base.away_score ? home : away };
   }
 
-  // level after 90 minutes: a shoot-out, taken by the players who are on the pitch
+  // still level after 120 minutes: a shoot-out, taken by the players who are on the pitch
   const random = rng(`${userId}|${season}|${compId}|${roundNo}|${home}|${away}|pens`);
   const shooters = shootersOf(home, away, options);
   const events = [...base.events];
@@ -230,8 +238,9 @@ export function simulateContMatch(userId: string, season: string, compId: string
     pens_home = out.pensHome;
     pens_away = out.pensAway;
     winner = out.homeWins ? home : away;
-    for (const k of out.kicks) events.push({ minute: 90, type: "kick" as const, team: k.side, player: k.taker, scored: k.scored, text: k.text });
-    events.push({ minute: 90, type: "whistle" as const, text: out.finalText });
+    const line = base.extraTime ? out.finalText.replace("Level after 90 minutes.", "Level after extra time.") : out.finalText;
+    for (const k of out.kicks) events.push({ minute: base.extraTime ? 120 : 90, type: "kick" as const, team: k.side, player: k.taker, scored: k.scored, text: k.text });
+    events.push({ minute: base.extraTime ? 120 : 90, type: "whistle" as const, text: line });
   } else {
     // no squads to take them from: the tie is decided without names rather than not at all
     const homeWins = random() < 0.5;
@@ -240,7 +249,7 @@ export function simulateContMatch(userId: string, season: string, compId: string
     pens_home = homeWins ? high : low;
     pens_away = homeWins ? low : high;
     winner = homeWins ? home : away;
-    events.push({ minute: 90, type: "whistle" as const, text: `Level after 90 minutes. ${nameOf(winner)} win ${high}-${low} on penalties.` });
+    events.push({ minute: base.extraTime ? 120 : 90, type: "whistle" as const, text: `${base.extraTime ? "Level after extra time." : "Level after 90 minutes."} ${nameOf(winner)} win ${high}-${low} on penalties.` });
   }
   return { ...base, events, pens_home, pens_away, winner };
 }

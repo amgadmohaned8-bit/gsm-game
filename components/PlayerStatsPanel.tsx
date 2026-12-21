@@ -7,6 +7,7 @@ import { allClubs } from "@/lib/football/leagueClubs";
 import { formatMoney } from "@/lib/football/finance";
 import { playerSeasonStats, type StatsSource } from "@/lib/football/playerStats";
 import { marketValue, type Player } from "@/lib/football/squads";
+import { potentialOf, roomToGrow } from "@/lib/football/development";
 import { useEffect, useMemo, useRef } from "react";
 import "./transfers.css";
 import "./player-stats.css";
@@ -107,6 +108,7 @@ export default function PlayerStatsPanel({
             <p className="ps-club">{club?.logo && <img src={club.logo} alt="" />}{subtitle ?? club?.name ?? player.club}</p>
           </div>
           <p className="ps-ovr"><small>Overall</small><b className={player.rating >= 85 ? "is-elite" : player.rating >= 78 ? "is-high" : ""}>{player.rating}</b></p>
+          <p className={`ps-pot${roomToGrow(player) <= 0 ? " is-full" : ""}`} title="The ceiling training can take him to"><small>Potential</small><b>{potentialOf(player)}</b></p>
         </header>
 
         <p className="ps-season">{stats.season ? `${stats.season} season` : "This season"}</p>

@@ -74,11 +74,40 @@ export function sessionGain(age: number) {
 }
 
 /**
- * There is no limit per season any more: a player keeps improving up to 99.
+ * There is no limit per season any more: a player keeps improving up to his own ceiling.
  * What he can take depends on his age, through sessionGain (the young gain a lot per session, the old almost nothing).
  */
 export function seasonCap(_age: number) {
   return 1000;
+}
+
+/**
+ * The ceiling a player can reach.
+ *
+ * Worked out from his id the way every other seeded value in the game is, so it is the same for
+ * every manager of a shared league and nothing has to be stored or migrated. Most players are a
+ * few points from where the data puts them, some have ten or more to find, and a small number are
+ * genuine gems. A man near the end of his career has less of it left than a boy.
+ *
+ * The ceiling is measured from the rating the data gives him, not from the rating he has today, so
+ * training can never push it up with him. It never sits below a rating he already holds: it stops
+ * training, it does not take a point away from anybody.
+ */
+export function potentialOf(p: Player): number {
+  const base = p.baseRating ?? p.rating;
+  const u = unit(`${p.id}|potential`);
+  const head =
+    u < 0.55 ? 2 + Math.round((u / 0.55) * 2) // 2-4, most players
+      : u < 0.86 ? 5 + Math.round(((u - 0.55) / 0.31) * 4) // 5-9
+        : u < 0.96 ? 10 + Math.round(((u - 0.86) / 0.1) * 4) // 10-14
+          : 15 + Math.round(((u - 0.96) / 0.04) * 7); // 15-22, the gems
+  const room = p.age <= 20 ? 1 : p.age <= 23 ? 0.85 : p.age <= 26 ? 0.65 : p.age <= 29 ? 0.45 : 0.25;
+  return Math.max(base, Math.min(MAX_RATING, base + Math.round(head * room)));
+}
+
+/** How many points of training he still has room for, from the rating he has now. */
+export function roomToGrow(p: Player): number {
+  return Math.max(0, potentialOf(p) - p.rating);
 }
 
 /** How far a player is towards his next rating point (0 to 1), from his training total. */
@@ -118,8 +147,11 @@ export function evolve(p: Player, season: string, gain = 0): Player {
     const noise = (unit(`${p.id}|${FIRST_YEAR + y}|dev`) - 0.5) * 2; // -1 .. 1
     rating += Math.round(yearly(age) + noise * 1.1);
   }
+  /* Training stops at his ceiling. Ageing does not: a point he has already earned by getting older
+     is his, so the ceiling can only hold back what training would add, never take a point away. */
+  const aged = rating;
+  const ceiling = Math.max(aged, potentialOf({ ...p, age: p.age + years }));
   // a point is added only when the training adds up to a whole one (the green bar fills)
-  rating = Math.max(45, Math.min(MAX_RATING, Math.floor(rating + gain + 1e-6)));
-  if (rating === p.rating && years === 0) return p;
-  return { ...p, age: p.age + years, rating };
+  rating = Math.max(45, Math.min(MAX_RATING, Math.min(ceiling, Math.floor(aged + gain + 1e-6))));
+  return { ...p, age: p.age + years, rating, baseRating: p.baseRating ?? p.rating };
 }
