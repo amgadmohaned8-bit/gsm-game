@@ -16,6 +16,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { allClubs, clubsOfLeague, hasClubs } from "@/lib/football/leagueClubs";
 import { activeSeason } from "@/lib/football/season";
 import { SECTIONS, type StadiumClub, type StadiumSection, type TifoStyle } from "@/lib/stadiumTifo";
+import { ART_BUCKETS, artUrl } from "@/lib/stadiumArt";
 
 export const ROUND_BUCKET = "round-tifos";
 /** 3:2, the ratio of a photo in the feed, at 3x the width of the slot it fills */
@@ -44,10 +45,14 @@ export type RoundClub = {
   colors: [string, string];
   /** the club's uploaded tifos, signed, by stand */
   tifos: Partial<Record<StadiumSection, RoundTifoArt>>;
-  /** the stored picture of this club's stand for this round */
+  /** the picture the feed shows for this club's stand this round */
   capture: { section: StadiumSection; url: string } | null;
-  /** whether the club had a tifo up on the stand that was captured */
+  /** whether that picture shows a tifo */
   hasTifo: boolean;
+  /** whether the picture was taken inside the stadium and stored (not the uploaded artwork) */
+  stored: boolean;
+  /** the tifo version the stored picture was taken with, or null when there is none */
+  storedVersion: string | null;
   /** what the client still has to render and send, or null when nothing is missing */
   need: { section: StadiumSection; tifo: RoundTifoArt | null } | null;
 };
@@ -131,7 +136,7 @@ export async function roundScope(request: Request): Promise<{ db: SupabaseClient
   return { db, scope: { user, league, season, club: asClub(selected), room, clubs: clubs.length ? clubs : [asClub(selected)] } };
 }
 
-/** The tifos a club has put up, signed for ten minutes like the display's own. */
+/** The tifos a club has put up, at their stable, cacheable addresses. */
 async function signedTifos(db: SupabaseClient, scope: RoundScope, clubIds: string[]) {
   let query = db.from("stadium_tifos").select("*").eq("league_id", scope.league).in("club_id", clubIds);
   query = scope.room ? query.eq("room_id", scope.room) : query.is("room_id", null).eq("owner_user_id", scope.user);
@@ -139,9 +144,8 @@ async function signedTifos(db: SupabaseClient, scope: RoundScope, clubIds: strin
   if (error) throw new Issue(503, "Couldn't read the room's tifos.");
   const byClub = new Map<string, Partial<Record<StadiumSection, RoundTifoArt>>>();
   await Promise.all(((data ?? []) as { club_id: string; section: StadiumSection; version: string; object_path: string; style?: string | null }[]).map(async (row) => {
-    const signed = await db.storage.from("stadium-tifos").createSignedUrl(row.object_path, 600);
     const list = byClub.get(row.club_id) ?? {};
-    list[row.section] = { version: row.version, imageUrl: signed.data?.signedUrl ?? null, style: row.style === "cutout" ? "cutout" : "cloth" };
+    list[row.section] = { version: row.version, imageUrl: artUrl(ART_BUCKETS.tifos, row.object_path), style: row.style === "cutout" ? "cutout" : "cloth" };
     byClub.set(row.club_id, list);
   }));
   return byClub;
@@ -199,7 +203,7 @@ export async function readRound(db: SupabaseClient, scope: RoundScope, matchday:
       query = scope.room ? query.eq("room_id", scope.room) : query.is("room_id", null).eq("owner_user_id", scope.user);
       const { data, error } = await query;
       if (error) throw new Issue(503, "Couldn't read the round's pictures.");
-      return (data ?? []) as { club_id: string; section: StadiumSection; object_path: string; has_tifo: boolean }[];
+      return (data ?? []) as { club_id: string; section: StadiumSection; object_path: string; has_tifo: boolean; tifo_version: string | null }[];
     })(),
   ]);
 
@@ -207,20 +211,31 @@ export async function readRound(db: SupabaseClient, scope: RoundScope, matchday:
     const art = tifos.get(club.id) ?? {};
     const section = captureSection(art);
     const row = stored.find((item) => item.club_id === club.id && item.section === section);
-    const capture = row
-      ? { section, url: (await db.storage.from(ROUND_BUCKET).createSignedUrl(row.object_path, 600)).data?.signedUrl ?? "" }
-      : null;
+    const version = art[section]?.version ?? null;
     const hasArt = !!art[section];
+    /* A stored picture shows the tifo that was up when it was taken. When the club has put a new
+       one up since - or never had a picture taken - the feed shows the club's own artwork rather
+       than a bare terrace, and the picture is taken again. */
+    const current = !!row && (!version || row.tifo_version === version);
+    const capture = current && row
+      ? { section, url: artUrl(ART_BUCKETS.round, row.object_path), hasTifo: row.has_tifo }
+      : hasArt && art[section]?.imageUrl
+        ? { section, url: art[section]!.imageUrl!, hasTifo: true }
+        : row
+          ? { section, url: artUrl(ART_BUCKETS.round, row.object_path), hasTifo: row.has_tifo }
+          : null;
     return {
       id: club.id,
       name: club.name,
       logo: club.logo,
       colors: club.colors,
       tifos: art,
-      capture: capture?.url ? capture : null,
-      hasTifo: row ? row.has_tifo : hasArt,
-      // a picture is only worth making once the round is over, and only when one is missing
-      need: complete && !capture ? { section, tifo: hasArt ? art[section]! : null } : null,
+      capture: capture ? { section: capture.section, url: capture.url } : null,
+      hasTifo: capture?.hasTifo ?? false,
+      stored: !!row,
+      storedVersion: row?.tifo_version ?? null,
+      // a picture is only worth making once the round is over, and only while it is missing or stale
+      need: complete && !current ? { section, tifo: hasArt ? art[section]! : null } : null,
     };
   }));
 
@@ -232,3 +247,4 @@ export const capturePath = (user: string) => `${user}/${randomUUID()}.webp`;
 export const scopeKey = (scope: RoundScope) =>
   createHash("sha256").update(JSON.stringify([scope.user, scope.league, scope.room])).digest("hex");
 export { SECTIONS };
+
