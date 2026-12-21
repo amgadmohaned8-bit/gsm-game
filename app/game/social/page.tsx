@@ -520,7 +520,8 @@ export default function SocialPage() {
     const ro = new ResizeObserver(() => syncStoryNav());
     ro.observe(el);
     return () => ro.disconnect();
-  }, [syncStoryNav]);
+    // the rail is empty on the first pass: it has to be measured again once the accounts are in it
+  }, [syncStoryNav, feed, soc.stories.length]);
   const nudgeStories = (dir: number) => {
     const el = stories.current;
     if (!el) return;
