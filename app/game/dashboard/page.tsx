@@ -732,6 +732,8 @@ export default function DashboardPage() {
           <button type="button" onClick={() => { setMenuOpen(false); void handleLogout(); }}><Icon name="logout" size={26} /><span>Sign out</span></button>
         </nav>
       </aside>
+    {/* the heading names the competition the press is about: a cup or continental tie is not a
+        league matchday, and the league number it used to carry was a zero for those */}
     {pressOpen && club && manager && nextMatch && (
         <PressConference
           myClub={club.id}
@@ -739,8 +741,6 @@ export default function DashboardPage() {
           cup={!!nextMatch.cup}
           home={nextMatch.home}
           seed={`${userId}|${season}|league|${nextMatch.matchday}`}
-          /* the card names the competition the press is about: a cup or continental tie is
-             not a league matchday, and the league number it carried was a zero for those */
           label={nextMatch.cup ? `${cupTitle(manager.selected_league)} · Round ${nextMatch.cup.round + 1}` : nextMatch.cont ? sharedCompName(nextMatch.cont.comp) : `Matchday ${nextMatch.matchday}`}
           onDone={async (quotes: Quote[]) => {
             setPressOpen(false);
