@@ -568,7 +568,9 @@ export function buildFeed(input: FeedInput): Feed {
       order: 2,
     });
 
-    /* his own signings, from his own account: the announcement post, once per player */
+    /* A signing is announced by ora.transfer, never by the club that made it: the club's own
+       account says nothing about what it signs, and the official transfer account carries the
+       picture, the fee and the shirt number. One post per signing of his own club. */
     for (const t of moves) {
       if (t.to_club !== club) continue;
       const uid = buyerOf.get(t.to_club);
@@ -582,11 +584,13 @@ export function buildFeed(input: FeedInput): Feed {
       const shirt = still?.number ? `, and takes the No. ${still.number} shirt` : "";
       transferPosts.push({
         id: sid,
-        account: `m:${userId}`,
-        name,
-        handle: name.toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.|\.$/g, "") || "manager",
-        logo: logoOf(club),
-        role: "you",
+        account: "o:ora",
+        name: "ora.transfer",
+        handle: "ora.transfer",
+        logo: "/ultras/ora.webp",
+        avatarFit: "contain",
+        role: "ultras",
+        kicker: `Matchday ${md} · ${nameOf(t.to_club)}`,
         tag: "New signing",
         matchday: md,
         caption: `Done. ${playerName(t.player_id)} joins ${nameOf(t.to_club)}${who}${shirt}.`,
