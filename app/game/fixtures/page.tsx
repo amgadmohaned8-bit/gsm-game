@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { boardStart } from "@/lib/football/careers";
 import { loadDeductions } from "@/lib/football/bank";
+import { getContractRow } from "@/lib/football/contractCache";
 import { loadRoomPoints } from "@/lib/football/fifa";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { myRoom, seasonRows } from "@/lib/football/rooms";
@@ -138,11 +139,9 @@ export default function FixturesPage() {
           return;
         }
 
-        const { data: contract, error: contractError } = await supabase
-          .from("manager_contracts")
-          .select("manager_name, selected_club, selected_league, room_id, club_appointed_at")
-          .eq("user_id", user.id)
-          .maybeSingle();
+        /* the shell has already asked for this row on this screen, so the shared copy answers
+           without another round trip; it carries every column the fixtures page reads */
+        const { data: contract, error: contractError } = await getContractRow(supabase, user.id);
 
         if (contractError) throw contractError;
 
@@ -158,12 +157,16 @@ export default function FixturesPage() {
         }
 
         const current = await activeSeason(supabase, user.id, contract.selected_league);
-        let rows = await fetchMatches(user.id, contract.selected_league, current);
-
-        setCut(await loadDeductions(supabase, user.id, contract.selected_league, current, false));
-        setRoomPts(
-          contract.room_id ? await loadRoomPoints(supabase, contract.room_id, current) : {}
-        );
+        /* the fixtures, the point deductions and the room's points are three separate reads and
+           none of them needs another's answer: one wave instead of three waits in a row */
+        const [rowsNow, cutNow, roomPtsNow] = await Promise.all([
+          fetchMatches(user.id, contract.selected_league, current),
+          loadDeductions(supabase, user.id, contract.selected_league, current, false),
+          contract.room_id ? loadRoomPoints(supabase, contract.room_id, current) : Promise.resolve({}),
+        ]);
+        let rows = rowsNow;
+        setCut(cutNow);
+        setRoomPts(roomPtsNow);
 
         // first visit: build the whole season with its dates
         if (rows.length === 0) {
