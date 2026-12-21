@@ -673,6 +673,14 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
 
       const look = new THREE.Vector3(...BASE_LOOK);
 
+      // The stand the camera has been sent to, and whether a travel is still on its way.
+      // A resize (the stage settling, a scrollbar coming or going) used to drop the camera
+      // back to the wide shot a moment after a chip sent it to a stand, so the chips looked
+      // like they only changed the card. These are plain locals on purpose: React state here
+      // re-ran this whole scene and took the travel animation down with it.
+      let held: { eye: THREE.Vector3; look: THREE.Vector3 } | null = null;
+      let travelling = false;
+
       // a wide band looks at the whole bowl from a corner, high enough that the
       // far side and the rake both read; a phone keeps the closer approved view
       let wide = 0;
@@ -699,7 +707,14 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
         wide = Math.max(0, Math.min(1, (camera.aspect - 1.0) / 0.9));
-        applyWide();
+        // a stand the camera was sent to keeps its view across a resize; a travel in
+        // flight keeps the frame it has just drawn instead of snapping home mid-move
+        if (held) {
+          camera.position.copy(held.eye);
+          camera.lookAt(held.look);
+        } else if (!travelling) {
+          applyWide();
+        }
         camera.updateProjectionMatrix();
         renderer.render(sceneWrap, camera);
       };
@@ -713,6 +728,7 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
         paint: (stand: Stand, progress: number, key: string) => paint(stand, key, progress),
         seats: (dealt: Slots) => colourSeats(dealt),
         begin: (stand: Stand) => {
+          travelling = true;
           fromEye.set(camera.position.x, camera.position.y, camera.position.z);
           fromLook.set(look.x, look.y, look.z);
           toEye.set(stand.eye[0], stand.eye[1], stand.eye[2]);
@@ -724,9 +740,15 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
           look.set(fromLook.x + (toLook.x - fromLook.x) * e, fromLook.y + (toLook.y - fromLook.y) * e, fromLook.z + (toLook.z - fromLook.z) * e);
           camera.position.copy(eye);
           camera.lookAt(look);
+          if (t >= 1) {
+            travelling = false;
+            held = { eye: eye.clone(), look: look.clone() };
+          }
           renderer.render(sceneWrap, camera);
         },
         home: () => {
+          held = null;
+          travelling = false;
           camera.position.set(...BASE_EYE);
           camera.lookAt(...BASE_LOOK);
           renderer.render(sceneWrap, camera);
@@ -774,44 +796,74 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // A pick: travel to that stand, sweep the mark along the rows, then come home.
+  // A chip or a pick: travel the camera to that stand, sweep the mark along the rows on a
+  // pick, and settle on the stand.
   useEffect(() => {
-    const ctx = ctxRef.current;
-    if (!ctx || !anim) return;
+    if (!anim) return;
     const stand = STANDS.find((s) => s.key === anim.stand);
     if (!stand) return;
     const key = slots[anim.stand];
     const pick = (anim.mode ?? "pick") === "pick";
-    ctx.seats(slots);
-    ctx.begin(stand);
-    const start = performance.now();
+    let dead = false;
     let frame = 0;
-    let painted = -1;
-    const step = (now: number) => {
-      const t = now - start;
-      if (t < TRAVEL_MS) {
-        ctx.travel(stand, t / TRAVEL_MS);
-        if (pick && painted < 0) {
-          ctx.paint(stand, 0, key ?? "");
-          painted = 0;
+    let wait = 0;
+
+    const play = (ctx: NonNullable<typeof ctxRef.current>) => {
+      ctx.seats(slots);
+      ctx.begin(stand);
+      // the travel is measured from the first frame it actually draws, not from the press:
+      // a press that landed while the page was busy used to spend its whole budget before
+      // it drew a single frame, and the camera never left the wide shot
+      let start = -1;
+      let painted = -1;
+      const step = () => {
+        if (dead) return;
+        const now = performance.now();
+        if (start < 0) start = now;
+        const t = now - start;
+        if (t < TRAVEL_MS) {
+          ctx.travel(stand, t / TRAVEL_MS);
+          if (pick && painted < 0) {
+            ctx.paint(stand, 0, key ?? "");
+            painted = 0;
+          }
+        } else if (pick && t < TRAVEL_MS + SWEEP_MS) {
+          ctx.travel(stand, 1);
+          const p = (t - TRAVEL_MS) / SWEEP_MS;
+          // repaint only when the sweep has moved enough: the camera keeps its frame rate
+          if (p - painted > 0.04) {
+            ctx.paint(stand, 1 - Math.pow(1 - p, 2), key ?? "");
+            painted = p;
+          }
+        } else if (pick && t < TRAVEL_MS + SWEEP_MS + HOLD_MS) {
+          ctx.travel(stand, 1);
+        } else {
+          // a late frame (a phone catching up, a tab waking) still lands the camera on the
+          // stand instead of leaving it somewhere between the wide shot and the stand
+          ctx.travel(stand, 1);
+          if (pick && painted < 1) ctx.paint(stand, 1, key ?? "");
+          return;
         }
-      } else if (pick && t < TRAVEL_MS + SWEEP_MS) {
-        ctx.travel(stand, 1);
-        const p = (t - TRAVEL_MS) / SWEEP_MS;
-        // repaint only when the sweep has moved enough: the camera keeps its frame rate
-        if (p - painted > 0.04) {
-          ctx.paint(stand, 1 - Math.pow(1 - p, 2), key ?? "");
-          painted = p;
-        }
-      } else if (pick && t < TRAVEL_MS + SWEEP_MS + HOLD_MS) {
-        ctx.travel(stand, 1);
-      } else {
-        return;
-      }
+        frame = requestAnimationFrame(step);
+      };
       frame = requestAnimationFrame(step);
     };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
+
+    // a chip pressed before the model had arrived used to be swallowed: the effect ran once,
+    // found no scene, and never came back. This waits for the scene instead.
+    const ready = () => {
+      if (dead) return;
+      const ctx = ctxRef.current;
+      if (ctx) play(ctx);
+      else wait = window.setTimeout(ready, 120);
+    };
+    ready();
+
+    return () => {
+      dead = true;
+      cancelAnimationFrame(frame);
+      clearTimeout(wait);
+    };
   }, [anim, slots]);
 
   // any change that is not a pick (a cleared deal, a slot switch) lands at once
