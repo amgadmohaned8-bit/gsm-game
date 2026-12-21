@@ -678,7 +678,7 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
       // back to the wide shot a moment after a chip sent it to a stand, so the chips looked
       // like they only changed the card. These are plain locals on purpose: React state here
       // re-ran this whole scene and took the travel animation down with it.
-      let held: { eye: THREE.Vector3; look: THREE.Vector3 } | null = null;
+      let held: { eye: import("three").Vector3; look: import("three").Vector3 } | null = null;
       let travelling = false;
 
       // a wide band looks at the whole bowl from a corner, high enough that the
