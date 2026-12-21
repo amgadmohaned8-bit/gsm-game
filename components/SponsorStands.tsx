@@ -839,9 +839,11 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
           ctx.travel(stand, 1);
         } else {
           // a late frame (a phone catching up, a tab waking) still lands the camera on the
-          // stand instead of leaving it somewhere between the wide shot and the stand
-          ctx.travel(stand, 1);
+          // stand instead of leaving it somewhere between the wide shot and the stand. The
+          // mark goes down before the last render: a texture painted after it waits for a
+          // frame that never comes, which left the stand blank.
           if (pick && painted < 1) ctx.paint(stand, 1, key ?? "");
+          ctx.travel(stand, 1);
           return;
         }
         frame = requestAnimationFrame(step);
