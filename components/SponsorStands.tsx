@@ -7,7 +7,7 @@
 // that mask is drawn into the stand's rake as white, cut into seat-sized cells.
 // A pick travels the camera to that stand and sweeps the mark along the rows.
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { getStadium, wantedVariant } from "@/lib/stadium";
 import { STADIUM_ASSETS } from "@/lib/stadiumAssets";
@@ -182,6 +182,9 @@ function maskFrom(img: HTMLImageElement): Mask {
 export default function SponsorStands({ slots, anim, onReady, className }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const ready = useRef(false);
+  // a chip pressed while the model was still arriving used to be swallowed: the travel effect
+  // ran once, found no scene, and never came back. This lets it run again the moment there is one.
+  const [mounted, setMounted] = useState(false);
   const ctxRef = useRef<{
     paint: (stand: Stand, progress: number, name: string) => void;
     seats: (dealt: Slots) => void;
@@ -672,6 +675,10 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
       }
 
       const look = new THREE.Vector3(...BASE_LOOK);
+      // the stand the camera has been sent to. A resize (the stage settling, a scrollbar coming
+      // or going) used to drop the camera back to the wide shot a moment after the chips sent it
+      // to a stand, which is why the chips looked like they only changed the card.
+      let held: { eye: THREE.Vector3; look: THREE.Vector3 } | null = null;
 
       // a wide band looks at the whole bowl from a corner, high enough that the
       // far side and the rake both read; a phone keeps the closer approved view
@@ -699,7 +706,12 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
         wide = Math.max(0, Math.min(1, (camera.aspect - 1.0) / 0.9));
-        applyWide();
+        if (held) {
+          camera.position.copy(held.eye);
+          camera.lookAt(held.look);
+        } else {
+          applyWide();
+        }
         camera.updateProjectionMatrix();
         renderer.render(sceneWrap, camera);
       };
@@ -724,9 +736,11 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
           look.set(fromLook.x + (toLook.x - fromLook.x) * e, fromLook.y + (toLook.y - fromLook.y) * e, fromLook.z + (toLook.z - fromLook.z) * e);
           camera.position.copy(eye);
           camera.lookAt(look);
+          held = { eye: eye.clone(), look: look.clone() };
           renderer.render(sceneWrap, camera);
         },
         home: () => {
+          held = null;
           camera.position.set(...BASE_EYE);
           camera.lookAt(...BASE_LOOK);
           renderer.render(sceneWrap, camera);
@@ -758,6 +772,7 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
       const ro = new ResizeObserver(() => fit());
       ro.observe(el);
       ready.current = true;
+      setMounted(true);
       onReady?.();
       ctxRef.current = api as never;
       cleanup = () => {
@@ -812,7 +827,7 @@ export default function SponsorStands({ slots, anim, onReady, className }: Props
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [anim, slots]);
+  }, [anim, slots, mounted]);
 
   // any change that is not a pick (a cleared deal, a slot switch) lands at once
   useEffect(() => {

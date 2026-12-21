@@ -3,7 +3,7 @@
 // The Sponsors screen: the stadium full width and unobstructed at the top, then
 // everything else down the page - nothing floats over the view.
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import SponsorStands from "@/components/SponsorStands";
 import Icon from "@/components/Icon";
 import {
@@ -45,6 +45,20 @@ export default function SponsorsView({
   onBack,
 }: Props) {
   const [stadiumReady, setStadiumReady] = useState(false);
+  const band = useRef<HTMLDivElement>(null);
+  /* "Loading the stadium" is only true until the stadium is there. The scene says so itself,
+     but a resize can leave the word up while the bowl is already drawn, so the band is watched
+     too: the first canvas in it means the screen is live. */
+  useEffect(() => {
+    const el = band.current;
+    if (!el) return;
+    const look = () => { if (el.querySelector("canvas")) setStadiumReady(true); };
+    look();
+    if (typeof MutationObserver === "undefined") return;
+    const mo = new MutationObserver(look);
+    mo.observe(el, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, []);
   const activeStand = STANDS[activeSlot]?.key ?? "main";
   const active = sponsorOf(slots[activeStand]);
   const income = useMemo(() => totalIncome(slots), [slots]);
@@ -56,7 +70,7 @@ export default function SponsorsView({
 
   return (
     <div className="sp-stage">
-      <div className="sp-band">
+      <div className="sp-band" ref={band}>
         <SponsorStands slots={slots} anim={anim} onReady={() => setStadiumReady(true)} />
         <div className={"sp-placeholder" + (stadiumReady ? " gone" : "")} aria-hidden={stadiumReady}>
           <span className="sp-pitch" />

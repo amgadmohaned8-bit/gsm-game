@@ -1,0 +1,43 @@
+/* The two legal pages: plain reading, on the game's own navy and gold. */
+
+.lg-page {
+  min-height: 100dvh;
+  background:
+    radial-gradient(90% 60% at 50% 0%, rgba(28, 44, 70, 0.55), transparent 70%),
+    var(--ink-0, #04060a);
+  color: var(--chalk, #f2ede0);
+  padding: 28px 18px 64px;
+}
+
+.lg-wrap { width: min(760px, 100%); margin: 0 auto; }
+
+.lg-back {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--brass-hi, #f7db96); text-decoration: none;
+  border: 1px solid var(--brass-lo, #a47a2c); padding: 8px 14px; border-radius: 99px;
+}
+.lg-back:hover { border-color: var(--brass, #e3b258); color: var(--brass, #e3b258); }
+
+.lg-head { margin: 26px 0 8px; }
+.lg-kicker { font-size: 12px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--brass, #e3b258); }
+.lg-head h1 {
+  margin: 6px 0 0; font-family: var(--font-display, "Big Shoulders Display", sans-serif);
+  font-size: clamp(34px, 6vw, 52px); line-height: 1; text-transform: uppercase; letter-spacing: 0.01em;
+}
+.lg-stamp { margin: 10px 0 0; color: var(--chalk-3, #8a93a3); font-size: 13px; }
+
+.lg-body { margin-top: 26px; display: grid; gap: 22px; }
+.lg-body section { border-top: 1px solid rgba(201, 161, 92, 0.22); padding-top: 18px; }
+.lg-body h2 {
+  margin: 0 0 8px; font-size: 15px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--brass-hi, #f7db96);
+}
+.lg-body p, .lg-body li { margin: 0 0 8px; font-size: 15.5px; line-height: 1.65; color: #dfe3ea; }
+.lg-body ul { margin: 0 0 8px; padding-inline-start: 20px; }
+.lg-body li { margin-bottom: 6px; }
+.lg-body b { color: var(--chalk, #f2ede0); }
+.lg-body a { color: var(--brass-hi, #f7db96); }
+
+.lg-foot { margin-top: 34px; padding-top: 16px; border-top: 1px solid rgba(201, 161, 92, 0.22); color: var(--chalk-3, #8a93a3); font-size: 13px; }
+.lg-foot a { color: var(--brass-hi, #f7db96); }

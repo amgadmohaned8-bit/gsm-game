@@ -387,6 +387,7 @@
 
 .sp-placeholder.gone {
   opacity: 0;
+  visibility: hidden;
 }
 
 .sp-pitch {

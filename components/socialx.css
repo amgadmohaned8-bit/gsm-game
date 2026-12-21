@@ -74,7 +74,7 @@
 .sx-bellbox p { margin: 0; color: var(--chalk-3); font-size: 14px; }
 .sx-bellbox ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-height: 40svh; overflow-y: auto; }
 .sx-bellbox li { font-size: 14px; line-height: 1.45; }
-.sx-bellbox small { margin-left: 8px; color: var(--chalk-3); }
+.sx-bellbox small { margin-inline-start: 8px; color: var(--chalk-3); white-space: nowrap; }
 .sx-mine { position: relative; }
 .sx-mine-btn { background: none; border: 0; padding: 0; cursor: pointer; color: inherit; }
 .sx-mine-btn.is-seen .sc-ring { background: var(--line-2); }
@@ -87,9 +87,9 @@
 .sx-clear { display: block; width: 100%; padding: 10px 14px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--brass-hi); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; text-align: left; }
 .sx-del { border: 0; background: none; color: var(--chalk-3); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .sx-del:hover { color: var(--card-red); }
-.sx-reply, .sx-meta button { margin-left: 10px; border: 0; background: none; color: var(--chalk-3); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; padding: 0; }
+.sx-reply, .sx-meta button { margin-inline-start: 10px; border: 0; background: none; color: var(--chalk-3); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; padding: 0; }
 .sx-reply:hover, .sx-meta button:hover { color: var(--brass-hi); }
-.sx-meta { display: inline-flex; gap: 0; margin-left: 8px; color: var(--chalk-3); font-size: 12px; }
+.sx-meta { display: inline-flex; gap: 0; margin-inline-start: 10px; color: var(--chalk-3); font-size: 12px; white-space: nowrap; }
 .sx-thread { list-style: none; }
 .sx-thread > ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .sx-rep { margin-left: 22px; padding-left: 10px; border-left: 2px solid var(--line-2); }
@@ -98,3 +98,23 @@
 .sx-target button { margin-left: 8px; border: 0; background: none; color: var(--brass-hi); font: inherit; font-weight: 700; cursor: pointer; }
 .sx-err { color: var(--card-red); font-size: 12px !important; }
 .sx-toast { position: fixed; z-index: 100; left: 50%; bottom: 96px; translate: -50% 0; max-width: calc(100% - 32px); padding: 12px 20px; background: var(--brass); color: var(--brass-ink); font-size: 14px; font-weight: 800; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5); animation: sx-rise 0.3s var(--ease-out) both; }
+
+/* A post with no picture is words, not a flag: a quiet card in the game's own navy, so a
+   caption reads as a caption instead of a photo that failed to arrive. */
+.sx-art.is-plain {
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(35, 54, 84, 0.55), transparent 62%),
+    linear-gradient(180deg, #0e1729, #080d17 72%);
+}
+.sx-quiet {
+  width: 100%; height: 100%; display: grid; place-items: center;
+  padding: 30px 26px; box-sizing: border-box;
+}
+.sx-quiet p {
+  margin: 0; max-width: 92%; text-align: center; color: var(--chalk);
+  font-family: var(--font-text), "Noto Sans Arabic", Tahoma, sans-serif;
+  font-weight: 700; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-wrap;
+}
+.sx-quiet p.is-lg { font-size: 26px; }
+.sx-quiet p.is-md { font-size: 20px; }
+.sx-quiet p.is-sm { font-size: 16px; }

@@ -502,6 +502,30 @@ export default function SocialPage() {
   const [toast, setToast] = useState("");
   /* the round's missing pictures are rendered once per visit, not once per refresh */
   const captured = useRef(false);
+  /* the stories rail runs past the column: the chevrons say so and move it */
+  const stories = useRef<HTMLDivElement>(null);
+  const [storyNav, setStoryNav] = useState({ back: false, on: false });
+  const syncStoryNav = useCallback(() => {
+    const el = stories.current;
+    if (!el) return;
+    setStoryNav({
+      back: el.scrollLeft > 4,
+      on: el.scrollLeft + el.clientWidth < el.scrollWidth - 4,
+    });
+  }, []);
+  useEffect(() => {
+    syncStoryNav();
+    const el = stories.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => syncStoryNav());
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [syncStoryNav]);
+  const nudgeStories = (dir: number) => {
+    const el = stories.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * Math.max(140, el.clientWidth * 0.6), behavior: "smooth" });
+  };
 
   const refresh = useCallback(async () => {
     const { data } = await supabase.auth.getUser();
@@ -708,7 +732,13 @@ export default function SocialPage() {
 
         {feed && (
           <>
-            <div className="sc-stories" role="list" aria-label="Stories">
+            <div className="sc-storywrap">
+              {storyNav.back && (
+                <button type="button" className="sc-storynav is-prev" aria-label="Earlier accounts" onClick={() => nudgeStories(-1)}>
+                  <Icon name="chevron-left" size={15} />
+                </button>
+              )}
+            <div className="sc-stories" role="list" aria-label="Stories" ref={stories} onScroll={syncStoryNav}>
               <div role="listitem" className="sc-story sx-mine">
                 <button type="button" className={`sx-mine-btn ${myStories.length && !myStories.every((p) => seenStories.includes(p.id)) ? "" : "is-seen"}`} onClick={() => (myStories.length ? watch(myStories, true) : setCompose("story"))} aria-label={myStories.length ? "View your story" : "Add to your story"}>
                   <span className="sc-ring"><span><img src={logoOf(meClub)} alt="" /></span></span>
@@ -737,6 +767,12 @@ export default function SocialPage() {
                   </button>
                 );
               })}
+            </div>
+              {storyNav.on && (
+                <button type="button" className="sc-storynav is-next" aria-label="More accounts" onClick={() => nudgeStories(1)}>
+                  <Icon name="chevron-right" size={15} />
+                </button>
+              )}
             </div>
 
             <div className="sx-bar">

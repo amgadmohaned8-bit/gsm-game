@@ -736,10 +736,12 @@ export default function DashboardPage() {
         <PressConference
           myClub={club.id}
           oppClub={nextMatch.opponent}
-          cup={false}
+          cup={!!nextMatch.cup}
           home={nextMatch.home}
           seed={`${userId}|${season}|league|${nextMatch.matchday}`}
-          label={`Matchday ${nextMatch.matchday}`}
+          /* the card names the competition the press is about: a cup or continental tie is
+             not a league matchday, and the league number it carried was a zero for those */
+          label={nextMatch.cup ? `${cupTitle(manager.selected_league)} · Round ${nextMatch.cup.round + 1}` : nextMatch.cont ? sharedCompName(nextMatch.cont.comp) : `Matchday ${nextMatch.matchday}`}
           onDone={async (quotes: Quote[]) => {
             setPressOpen(false);
             if (!quotes.length) return;

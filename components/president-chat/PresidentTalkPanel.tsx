@@ -8,11 +8,12 @@ import {
   openingLines,
   presidentChips,
   presidentMood,
+  presidentReply,
   presidentReplyAsync,
   saveChat,
   type PresMsg,
 } from "@/lib/football/presidentTalk";
-import { MOOD_AR, type PresFacts } from "@/lib/football/presidentLines";
+import { MOOD_AR, type PresFacts, type PresReply } from "@/lib/football/presidentLines";
 import "./president-talk.css";
 
 type Props = { facts: PresFacts; userId: string; clubId: string; onClose: () => void };
@@ -52,8 +53,15 @@ export default function PresidentTalkPanel({ facts, userId, clubId, onClose }: P
   const say = useCallback(
     (lines: string[], then: string[]) => {
       const mine = ++run.current;
-      setTyping(true);
       setChips([]);
+      /* nothing to say is not "still typing": the dots used to run for ever because the last
+         line that would have stopped them was never scheduled */
+      if (!lines.length) {
+        setTyping(false);
+        setChips(then);
+        return;
+      }
+      setTyping(true);
       let wait = 260;
       lines.forEach((line, i) => {
         wait += Math.min(1250, 320 + line.length * 14);
@@ -131,7 +139,13 @@ export default function PresidentTalkPanel({ facts, userId, clubId, onClose }: P
     setDraft("");
     setTyping(true);
     setChips([]);
-    const reply = await presidentReplyAsync(said, mine, turn, history);
+    let reply: PresReply;
+    try {
+      reply = await presidentReplyAsync(said, mine, turn, history);
+    } catch {
+      // the route or the network let go: he still answers, from the save
+      reply = presidentReply(said, mine, turn);
+    }
     if (closed.current) return;
     setMood(reply.mood);
     say(reply.lines, presidentChips(mine, reply.intent));

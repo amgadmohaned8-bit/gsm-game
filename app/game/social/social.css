@@ -214,3 +214,36 @@
 .sc-rest-card li span { grid-column: 1; grid-row: 2; font-size: 11.5px; color: var(--chalk-3); }
 .sc-rest-card li em { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-style: normal; font-family: var(--font-display); font-size: 19px; color: var(--zed-hi, #3fd8a8); }
 .sc-fallback-crest { position: absolute; left: 50%; top: 34%; translate: -50% -50%; width: 34%; max-width: 150px; opacity: 0.9; filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.6)); }
+
+/* ---------- the stories rail says it runs on ----------
+   Five accounts fit the column; the sixth sat half under the edge with nothing to say it
+   could be reached. The rail keeps its fade and gets a chevron at each end, shown only
+   when there is somewhere to go. */
+.sc-storywrap { position: relative; }
+.sc-storynav {
+  position: absolute; top: 30px; z-index: 4; width: 26px; height: 26px; padding: 0;
+  display: grid; place-items: center; border-radius: 50%; cursor: pointer;
+  background: #0b1018; border: 1px solid var(--brass-lo); color: var(--brass-hi);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+}
+.sc-storynav.is-prev { left: 2px; }
+.sc-storynav.is-next { right: 2px; }
+.sc-storynav:hover { border-color: var(--brass); color: var(--brass); }
+
+/* ---------- desktop: the bar takes a row of its own ----------
+   The stage on a desktop is a wide window, so the feed keeps its 480 column but the tab bar
+   used to float over it: a caption, a comment field or the bottom of a photo sat behind the
+   bar, and the page's own scroll ended under it. Here the column and the bar share the
+   height instead, so the last line of the feed clears the bar wherever it is scrolled to. */
+@media (min-width: 761px) {
+  html .gsm-teal > main.sc {
+    display: flex; flex-direction: column; padding-bottom: 0;
+    overflow: hidden !important;
+  }
+  html .gsm-teal > main.sc > .sc-col {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  }
+  html .gsm-teal > main.sc > .sc-tabs {
+    position: static; translate: none; flex: 0 0 auto; width: min(480px, 100%); margin-inline: auto;
+  }
+}

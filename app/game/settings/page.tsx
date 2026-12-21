@@ -301,7 +301,25 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        <section className="st-card st-danger gx-cut" style={{ "--i": 5 } as React.CSSProperties}>
+        <section className="st-card gx-cut" style={{ "--i": 5 } as React.CSSProperties}>
+          <h2>Terms and privacy</h2>
+          <div className="st-row">
+            <span>
+              <strong>Terms of Use</strong>
+              <small>The rules of the game: your account, playing together, and what you can expect from it.</small>
+            </span>
+            <button type="button" className="st-btn is-ghost" onClick={() => router.push("/terms")}>Read</button>
+          </div>
+          <div className="st-row">
+            <span>
+              <strong>Privacy Policy</strong>
+              <small>What the game stores about you, where it is kept, and who can see it.</small>
+            </span>
+            <button type="button" className="st-btn is-ghost" onClick={() => router.push("/privacy")}>Read</button>
+          </div>
+        </section>
+
+        <section className="st-card st-danger gx-cut" style={{ "--i": 6 } as React.CSSProperties}>
           <h2>Danger zone</h2>
           <div className="st-row">
             <span>
