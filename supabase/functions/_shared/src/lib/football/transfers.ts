@@ -446,16 +446,34 @@ export async function loadTransferState(
   // each team a manager runs is its own save: only this team's deals, listings and training count
   const mineOnly = <T extends { league_id?: string | null }>(rows: T[] | null | undefined): T[] =>
     (rows ?? []).filter((r) => !leagueId || inCareer(r.league_id, leagueId));
-  const [{ data: dealRows0 }, { data: listingRows0 }] = await Promise.all([
+  /* The room and the bank need nothing the other reads return either, so they go out in the same
+     wave: the state is one round of requests now instead of four in a row, which was most of the
+     wait on a cold open of any screen that values a squad. */
+  const roomIdReady = knownRoomId !== undefined
+    ? Promise.resolve(knownRoomId)
+    : getContractRow(client, userId)
+        .then((r) => ((r.data?.room_id as string | null) ?? null))
+        .catch(() => null);
+  const roomBatch = roomIdReady
+    .then((rid) => {
+      if (!rid) return null;
+      // the three room reads are independent of each other
+      return Promise.all([
+        client.from("room_members").select("club_id, user_id").eq("room_id", rid),
+        client.from("room_player_owner").select("player_id, club_id").eq("room_id", rid),
+        client.rpc("room_member_deals"),
+      ]).then(([mem, ro, fd]) => ({ mem: mem.data, ro: ro.data, fd: fd.data }));
+    })
+    .catch(() => null);
+  const bankBatch = (async () => {
+    try { return await loadBank(client, userId, leagueId || leagueOfClub(myClub), season); } catch { return null; }
+  })();
+
+  const [{ data: dealRows0 }, { data: listingRows0 }, room, bankRead, friendlyRows, trainingRows, renewalRows, analystRows, awardRows] = await Promise.all([
     client.from("transfers").select("*").eq("user_id", userId),
     client.from("transfer_listings").select("*").eq("user_id", userId).eq("status", "open"),
-  ]);
-  const dealRows = mineOnly(dealRows0 as Deal[] | null);
-  const listingRows = mineOnly(listingRows0 as Listing[] | null);
-
-  // these four read different tables and none of them needs another's answer: one round of
-  // requests instead of five in a row, which is most of the wait on a cold open
-  const [friendlyRows, trainingRows, renewalRows, analystRows, awardRows] = await Promise.all([
+    roomBatch,
+    bankBatch,
     (async () => { try { return await loadFriendlies(client, userId, undefined, { leagueId }); } catch { return []; } })(),
     // his own log is read the same way: one response carries at most a thousand rows, and a
     // manager who has trained for long enough passes that, which would quietly drop the oldest
@@ -482,6 +500,8 @@ export async function loadTransferState(
     (async () => { try { return (await client.from("analyst_reports").select("fee").eq("user_id", userId).eq("club_id", myClub)).data; } catch { return null; } })(),
     (async () => { try { return (await client.from("season_awards").select("prize, league_id").eq("user_id", userId).eq("club_id", myClub)).data; } catch { return null; } })(),
   ]);
+  const dealRows = mineOnly(dealRows0 as Deal[] | null);
+  const listingRows = mineOnly(listingRows0 as Listing[] | null);
   const friendlyMoney = (friendlyRows ?? [])
     .filter((f) => f.home_club === myClub || f.away_club === myClub)
     .reduce((sum, f) => sum + Number(f.income), 0);
@@ -533,24 +553,12 @@ export async function loadTransferState(
   let friendDeals: Deal[] = [];
   /** who owns a player in a shared league, as the server records it (it decides every sale) */
   let owners: { player_id: string; club_id: string }[] = [];
-  try {
-    const rid = knownRoomId !== undefined
-      ? knownRoomId
-      : ((await getContractRow(client, userId)).data?.room_id as string | null) ?? null;
-    if (rid) {
-      // the three room reads are independent of each other
-      const [{ data: mem }, { data: ro }, { data: fd }] = await Promise.all([
-        client.from("room_members").select("club_id, user_id").eq("room_id", rid),
-        client.from("room_player_owner").select("player_id, club_id").eq("room_id", rid),
-        client.rpc("room_member_deals"),
-      ]);
-      human = (mem ?? []).filter((m: { user_id: string }) => m.user_id !== userId).map((m: { club_id: string }) => m.club_id);
-      owners = (ro ?? []) as { player_id: string; club_id: string }[];
-      friendDeals = ((fd ?? []) as Deal[]).filter((d) => !leagueId || inCareer(d.league_id, leagueId)).map((d) => ({ ...d, fee: Number(d.fee), created_at: String(d.created_at) }));
-    }
-  } catch {
-    /* playing alone, or supabase/020 has not been run */
+  if (room) {
+    human = (room.mem ?? []).filter((m: { user_id: string }) => m.user_id !== userId).map((m: { club_id: string }) => m.club_id);
+    owners = (room.ro ?? []) as { player_id: string; club_id: string }[];
+    friendDeals = ((room.fd ?? []) as Deal[]).filter((d) => !leagueId || inCareer(d.league_id, leagueId)).map((d) => ({ ...d, fee: Number(d.fee), created_at: String(d.created_at) }));
   }
+  /* playing alone, or supabase/020 has not been run: the room read came back empty above */
   const others = aiDealsAt(aiDeals(userId, league, myClub, season, human), season, matchday);
   const view = (list: Deal[]) => {
     const out = applyDeals(list, { season, training: leagueTraining, matchday: matchday ?? 99, own: { club: myClub, renewals }, ai: others, others: friendDeals });
@@ -575,7 +583,7 @@ export async function loadTransferState(
 
   // the bank: late stages come due with the game calendar, and a club in crisis has to sell
   const day = gameDay(season, matchday);
-  let bank = await loadBank(client, userId, league, season);
+  let bank = bankRead ?? (await loadBank(client, userId, league, season));
   if (bank.ready && syncTheBank && matchday !== null) {
     try {
       // fines stamped with a day that has not come yet were a mistake: take them back

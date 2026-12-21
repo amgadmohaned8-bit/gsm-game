@@ -37,20 +37,60 @@ export function canKickOff(match: StoredMatch, now = nowMs()) {
   return !match.kickoff_at || new Date(match.kickoff_at).getTime() <= now;
 }
 
-/** the engine call for one fixture, with the manager's own tactic and strength applied */
+/**
+ * The engine call for one fixture.
+ *
+ * Every manager in the room plays with his own saved plan: the eleven he picked, the style and the
+ * cards he set up, the jobs he handed out. A club with no manager is a computer club and plays the
+ * way its style says, exactly as before. Only a human's side folds in the style match-up, because
+ * a computer club's plan already carries its own.
+ */
 function runner(leagueKey: string, sim?: SimContext) {
   const bonus = sim?.bonus ?? {};
-  const withMatchup = (_m: StoredMatch, club: string, opp: string, base: number | undefined) =>
-    sim?.myClub === club && sim.style && base !== undefined ? base + matchup(sim.style, aiStyle(opp)) : base;
-  const styles = (m: StoredMatch) =>
-    sim?.style && sim.myClub && (m.home_club === sim.myClub || m.away_club === sim.myClub)
-      ? {
-          homeStyle: m.home_club === sim.myClub ? sim.style : aiStyle(m.home_club),
-          awayStyle: m.away_club === sim.myClub ? sim.style : aiStyle(m.away_club),
-          ...(sim.cards && m.home_club === sim.myClub ? { homeCards: sim.cards } : {}),
-          ...(sim.cards && m.away_club === sim.myClub ? { awayCards: sim.cards } : {}),
-        }
-      : {};
+  const planOf = (club: string) => sim?.plans?.[club];
+  const human = (club: string) => !!planOf(club) || sim?.myClub === club;
+  const styleOf = (club: string) => planOf(club)?.style ?? (sim?.myClub === club ? sim?.style : undefined);
+  const cardsOf = (club: string) => planOf(club)?.cards ?? (sim?.myClub === club ? sim?.cards : undefined);
+  const xiOf = (club: string) => planOf(club)?.xi ?? (sim?.myClub === club ? sim?.xi : undefined);
+  const jobOf = (club: string, key: "penalty" | "captain" | "freeKick" | "corner") =>
+    planOf(club)?.[key] ?? (sim?.myClub === club ? sim?.[key] : undefined);
+
+  /** the club's own points, with the style match-up folded in when the club is a manager's */
+  const withMatchup = (_m: StoredMatch, club: string, opp: string, base: number | undefined) => {
+    if (base === undefined) return base;
+    const mine = styleOf(club);
+    if (!human(club) || !mine) return base;
+    return base + matchup(mine, styleOf(opp) ?? aiStyle(opp));
+  };
+  const styles = (m: StoredMatch) => {
+    const out: Record<string, unknown> = {};
+    if (human(m.home_club)) {
+      const st = styleOf(m.home_club);
+      const cd = cardsOf(m.home_club);
+      if (st) out.homeStyle = st;
+      if (cd) out.homeCards = cd;
+    }
+    if (human(m.away_club)) {
+      const st = styleOf(m.away_club);
+      const cd = cardsOf(m.away_club);
+      if (st) out.awayStyle = st;
+      if (cd) out.awayCards = cd;
+    }
+    return out;
+  };
+  const side = (match: StoredMatch, club: string, prefix: "home" | "away") => {
+    const out: Record<string, unknown> = {};
+    const xi = xiOf(club);
+    if (xi) out[`${prefix}Xi`] = xi;
+    const pen = jobOf(club, "penalty");
+    if (pen) out[`${prefix}Pen`] = pen;
+    const fk = jobOf(club, "freeKick");
+    if (fk) out[`${prefix}FK`] = fk;
+    const co = jobOf(club, "corner");
+    if (co) out[`${prefix}CO`] = co;
+    void match;
+    return out;
+  };
   return (match: StoredMatch, fixed?: { home: number; away: number; events?: MatchEvent[] }) => {
     const r = simulateFixture({
       leagueKey,
@@ -61,14 +101,8 @@ function runner(leagueKey: string, sim?: SimContext) {
       homeBonus: withMatchup(match, match.home_club, match.away_club, bonus[match.home_club]),
       awayBonus: withMatchup(match, match.away_club, match.home_club, bonus[match.away_club]),
       ...styles(match),
-      ...(sim?.penalty && sim.myClub === match.home_club ? { homePen: sim.penalty } : {}),
-      ...(sim?.penalty && sim.myClub === match.away_club ? { awayPen: sim.penalty } : {}),
-      ...(sim?.freeKick && sim.myClub === match.home_club ? { homeFK: sim.freeKick } : {}),
-      ...(sim?.freeKick && sim.myClub === match.away_club ? { awayFK: sim.freeKick } : {}),
-      ...(sim?.corner && sim.myClub === match.home_club ? { homeCO: sim.corner } : {}),
-      ...(sim?.corner && sim.myClub === match.away_club ? { awayCO: sim.corner } : {}),
-      ...(sim?.xi && sim.myClub === match.home_club ? { homeXi: sim.xi } : {}),
-      ...(sim?.xi && sim.myClub === match.away_club ? { awayXi: sim.xi } : {}),
+      ...side(match, match.home_club, "home"),
+      ...side(match, match.away_club, "away"),
       fixed: fixed ? { home: fixed.home, away: fixed.away } : undefined,
       squads: sim?.squads,
     });

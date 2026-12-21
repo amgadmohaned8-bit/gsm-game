@@ -5,7 +5,7 @@
 // Secrets used (Supabase gives them to every function itself): SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { playMatchday } from "../_shared/src/lib/football/matchday.ts";
-import { loadSim } from "../_shared/src/lib/football/strength.ts";
+import { clubPlan, loadSim, type ClubPlan } from "../_shared/src/lib/football/strength.ts";
 import { loadRoomDiscipline } from "../_shared/src/lib/football/discipline.ts";
 import { loadPlayerClears, setPlayerClears } from "../_shared/src/lib/football/availabilityClears.ts";
 import { mergeSavedPrefs, type PrefRow } from "../_shared/src/lib/football/prefsMerge.ts";
@@ -106,6 +106,31 @@ async function handle(req: Request): Promise<Response> {
       .upsert(merged.writeBack.map((r) => ({ user_id: user.id, k: r.k, v: r.v, ts: r.ts })), { onConflict: "user_id,k" });
   }
 
+  /* The other managers in this room play their own eleven and their own tactic, not a computer's
+     idea of their club. Their saved copies are seeded into the same per-request store under their
+     own keys, which is where the engine looks for a manager's lineup, tactic and jobs. */
+  let roomMates: { user_id: string; club_id: string }[] = [];
+  if (contract.room_id) {
+    try {
+      const { data: members } = await admin
+        .from("room_members")
+        .select("user_id, club_id")
+        .eq("room_id", contract.room_id);
+      roomMates = ((members ?? []) as { user_id: string; club_id: string }[]).filter((m) => m.user_id !== user.id && m.club_id);
+      const ids = roomMates.map((m) => m.user_id);
+      if (ids.length) {
+        const { data: theirPrefs } = await admin.from("manager_prefs").select("user_id, k, v").in("user_id", ids);
+        for (const r of (theirPrefs ?? []) as { user_id: string; k: string; v: string }[]) {
+          // only the keys that belong to that manager: nothing unnamespaced can leak between them
+          if (r.k.includes(`:${r.user_id}:`)) store.set(r.k, r.v);
+        }
+      }
+    } catch (e) {
+      // a room we cannot read leaves the other clubs as computer clubs, exactly as before
+      console.error("room plans could not be read:", e);
+    }
+  }
+
   // A ban belongs to the manager whose player was sent off, not to whoever triggers the round:
   // read every member's card log before the match is simulated, and refuse to play without it.
   if (!(await loadRoomDiscipline(admin, contract.room_id ?? null))) {
@@ -116,6 +141,20 @@ async function handle(req: Request): Promise<Response> {
   setPlayerClears((await loadPlayerClears(admin, contract.room_id ?? user.id)) ?? []);
 
   const sim = await loadSim(asUser, { userId: user.id, clubId: myClub, roomId: contract.room_id ?? null, season, matchday, leagueId: contract.selected_league });
+  /* what each of those managers would actually field, built the same way his own side is built */
+  if (roomMates.length) {
+    const plans: Record<string, ClubPlan> = {};
+    for (const m of roomMates) {
+      const squad = sim.squads?.[m.club_id] ?? [];
+      if (!squad.length) continue;
+      plans[m.club_id] = clubPlan(m.user_id, m.club_id, squad, {
+        key: contract.room_id ?? user.id,
+        season,
+        matchday,
+      });
+    }
+    sim.plans = plans;
+  }
   // the server's own picture of the match: no browser value reaches the score
   const played = await playMatchday(admin, matches, matchday, myClub, contract.room_id ?? user.id, sim);
 

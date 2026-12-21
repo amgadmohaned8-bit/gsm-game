@@ -44,6 +44,21 @@ export type SimContext = {
   corner?: string;
   /** the formation and eleven the manager fields */
   xi?: { formation: string; ids: string[]; bench?: string[] };
+  /** every manager in the room with a club: what that club actually plays, by club id. A club with
+      no entry here is a computer club and plays the way its style says. */
+  plans?: Record<string, ClubPlan>;
+};
+
+/** One manager's saved plan for the club he runs: the eleven he picked, how he set it up, and the
+    jobs he gave out. It is the same set of facts the match uses for the manager who pressed START. */
+export type ClubPlan = {
+  style?: StyleId;
+  cards?: CardShape;
+  xi?: { formation: string; ids: string[]; bench?: string[] };
+  penalty?: string;
+  captain?: string;
+  freeKick?: string;
+  corner?: string;
 };
 
 /* The club's static rating is the average of its starting eleven, mapped onto the rating scale:
@@ -72,6 +87,26 @@ export function savedExtras(userId: string, clubId: string): { captain?: string;
       corner: id(saved?.corner) ?? id(saved?.co),
     };
   } catch { return {}; }
+}
+
+/**
+ * What another manager in the room would field and how he would play, read from the saved copies
+ * the same way his own screen reads them. Used so a room fixture is played with both managers'
+ * plans, not one manager's plan and a computer's idea of the other side.
+ */
+export function clubPlan(userId: string, clubId: string, squad: Player[], day?: DayCtx): ClubPlan {
+  const tactic = readTactic(userId, clubId);
+  const lu = currentLineup(userId, clubId, squad, day);
+  const jobs = savedExtras(userId, clubId);
+  return {
+    style: tactic?.style,
+    cards: cardShape(tactic),
+    xi: { formation: lu.formation, ids: lu.starters.map((p) => p.id), bench: lu.bench.map((p) => p.id) },
+    penalty: jobs.penalty,
+    captain: jobs.captain,
+    freeKick: jobs.freeKick,
+    corner: jobs.corner,
+  };
 }
 
 /** Half a point of strength while the captain is on the pitch: the armband is worth something, and little enough that it never decides a league. */
