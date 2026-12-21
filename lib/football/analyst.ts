@@ -9,7 +9,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { bestEleven, formations, type FormationName, type Player, type Position } from "@/lib/football/squads";
-import { STYLES, aiStyle, formationEdge, matchup, planForSquad, styleOf, tacticBonus, fitOf, type StyleId, type Tactic } from "@/lib/football/tactics";
+import { STYLES, aiStyle, formationEdge, matchup, planForSquad, styleOf, tacticBonus, tacticFor, fitOf, type StyleId, type Tactic } from "@/lib/football/tactics";
 import { clubStrength } from "@/lib/football/strength";
 
 /** millions */
