@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { clubStrength } from "./squads.ts";
 /**
  * The UEFA Champions League and the UEFA Europa League.
  *
@@ -22,7 +23,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { allClubs } from "./leagueClubs.ts";
 import { UCL_CLUBS, UEL_CLUBS } from "./europeClubs.ts";
 import { clubs as premierClubs } from "./clubs.ts";
-import { getRating, simulateFixture, type SimOptions, type SimulationResult } from "./matchSim.ts";
+import { simulateFixture, type SimOptions, type SimulationResult } from "./matchSim.ts";
 import { matchup, aiStyle } from "./tactics.ts";
 import type { SimContext } from "./strength.ts";
 import { nextSeason } from "./season.ts";
@@ -58,7 +59,7 @@ export function compForPositionIn(position: number, leagueId: string): EuroComp 
 
 /** A stand-alone European career: the English places go to the best rated Premier League clubs (the top 4, or the next 2 for the Europa League). */
 export function defaultEnglish(compId: string): string[] {
-  const sorted = premierClubs.map((c) => c.id).sort((a, b) => getRating(b) - getRating(a) || a.localeCompare(b));
+  const sorted = premierClubs.map((c) => c.id).sort((a, b) => clubStrength(b) - clubStrength(a) || a.localeCompare(b));
   return compId === "ucl" ? sorted.slice(0, 4) : sorted.slice(4, 6);
 }
 
@@ -166,7 +167,7 @@ function rng(text: string) {
 export function entrantsOf(compId: string, english: string[]): string[] {
   const comp = euroComp(compId);
   const ids = [...new Set([...english, ...(comp?.foreign ?? [])])];
-  return ids.sort((a, b) => getRating(b) - getRating(a) || a.localeCompare(b));
+  return ids.sort((a, b) => clubStrength(b) - clubStrength(a) || a.localeCompare(b));
 }
 
 /**
@@ -238,7 +239,7 @@ export function leagueTable(rows: EuroMatch[], entrants: string[]): EuroRow[] {
   }
   return [...table.values()]
     .map((r) => ({ ...r, gd: r.gf - r.ga }))
-    .sort((x, y) => y.points - x.points || y.gd - x.gd || y.gf - x.gf || y.won - x.won || getRating(y.clubId) - getRating(x.clubId) || x.clubId.localeCompare(y.clubId));
+    .sort((x, y) => y.points - x.points || y.gd - x.gd || y.gf - x.gf || y.won - x.won || clubStrength(y.clubId) - clubStrength(x.clubId) || x.clubId.localeCompare(y.clubId));
 }
 
 const SEED_ORDER = [1, 8, 4, 5, 2, 7, 3, 6]; // round of 16: where each top-8 seed sits in the bracket

@@ -658,6 +658,23 @@ export function bestEleven(players: Player[], formation: FormationName): Player[
   return out;
 }
 
+/** Below this an eleven is not a football team: the floor that keeps thin or broken squad data from
+    turning a club into a walkover. Every squad the game ships averages well above it. */
+export const STRENGTH_FLOOR = 55;
+
+/**
+ * The strength a club plays at: the average rating of the eleven it fields. This is the one number
+ * that decides a match and the one number every screen shows, so the two can never disagree. Pass
+ * the eleven that will play when the manager picked one; otherwise the club's best eleven is used.
+ * A club with no squad at all falls back to the floor rather than to a number nobody can see.
+ */
+export function clubStrength(clubId: string, players?: Player[], formation: FormationName = "4-3-3"): number {
+  const xi = bestEleven(players && players.length ? players : squadOf(clubId), formation);
+  if (!xi.length) return STRENGTH_FLOOR;
+  const avg = xi.reduce((sum, p) => sum + p.rating, 0) / xi.length;
+  return Math.max(STRENGTH_FLOOR, Math.round(avg * 10) / 10);
+}
+
 export function teamRating(players: Player[], formation: FormationName = "4-3-3") {
   const eleven = bestEleven(players, formation);
   if (eleven.length === 0) return 0;

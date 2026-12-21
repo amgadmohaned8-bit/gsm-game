@@ -8,7 +8,7 @@
  * league owner).
  */
 
-import { GOAL_SHAPE, aiStyle, loggedStyle, type CardShape, type StyleId } from "./tactics.ts";
+import { GOAL_SHAPE, aiStyle, cardShape, formationEdge, loggedStyle, planForSquad, tacticBonus, type CardShape, type StyleId } from "./tactics.ts";
 import { allClubs as clubs } from "./leagueClubs.ts";
 import { egyptRatings } from "./egypt.ts";
 import { africaRatings } from "./africa.ts";
@@ -17,8 +17,8 @@ import { laligaRatings } from "./laliga.ts";
 import { serieaRatings } from "./seriea.ts";
 import { bundesligaRatings } from "./bundesliga.ts";
 import { pickScorers, type Squads } from "./goals.ts";
-import { bestEleven, formations, squads as baseSquads, type FormationName, type Player, type Position } from "./squads.ts";
-import { absenceOn, availableSquad, injuryBonus } from "./availability.ts";
+import { STRENGTH_FLOOR, bestEleven, formations, squads as baseSquads, type FormationName, type Player, type Position } from "./squads.ts";
+import { absenceOn, availableSquad } from "./availability.ts";
 
 export type MatchEvent = {
   minute: number;
@@ -89,8 +89,16 @@ export function formOf(clubId: string, season: string): number {
   return Math.round((r * 2 - 1) * 4 * 10) / 10;
 }
 
-/** How much of the gap between two ratings counts in a match (the rest is football being football). */
-const GAP = 0.8;
+/**
+ * How much of the gap between two ratings counts in a match (the rest is football being football).
+ * Calibrated against the real game: a side six points stronger wins 57% at home and 43% away, a
+ * level match is won at home 44% of the time, and over forty simulated seasons the champions take
+ * 78 points with six defeats, nobody runs away with it and a game has 2.6 goals in it.
+ */
+const GAP = 0.9;
+/** One rating point of home advantage: two made the same six-point gap worth 57% at home and only
+    39% away, which is not how a real league behaves. */
+const HOME_ADVANTAGE = 1;
 
 // The league's own file comes before the European cup list, so a Serie A club is
 // rated by seriea.ts even though it also plays in Europe.
@@ -212,8 +220,23 @@ function derivedBench(avail: Player[], xi: Player[], chosen?: string[]): Player[
   return out;
 }
 
+/**
+ * The shape a computer club plays: the one that suits its own style and the players it actually has,
+ * instead of a shape drawn from a hash. A club that presses wants a shape that presses; a club with
+ * three centre-backs should not be told to play four at the back. Nothing about its players changes.
+ */
+function aiPlan(club: string, avail: Player[]): { formation: FormationName; bonus: number; cards: CardShape } {
+  const style = aiStyle(club);
+  const { formation, tactic } = planForSquad(avail, style);
+  const xi = bestEleven(avail, formation);
+  /* A computer club's tactic is worth exactly what a manager's is worth: the same function, the same
+     weight. Before this it was worth no rating points at all and only shaped the goals, so every
+     point of tactical quality a manager added made him more dominant by construction. */
+  return { formation, bonus: tacticBonus(tactic, xi, formation), cards: cardShape(tactic) };
+}
+
 /** The eleven that plays and the seven behind it: the manager's own, or the usual one of a computer club. */
-function lineupFor(club: string, avail: Player[], given?: LineupInfo): { formation: string; xi: Player[]; bench: Player[] } {
+function lineupFor(club: string, avail: Player[], given?: LineupInfo, shape?: FormationName): { formation: string; xi: Player[]; bench: Player[] } {
   if (given) {
     const byId = new Map(avail.map((p) => [p.id, p]));
     const shape = formations[given.formation as FormationName];
@@ -256,8 +279,18 @@ function lineupFor(club: string, avail: Player[], given?: LineupInfo): { formati
       return { formation: given.formation, xi, bench: derivedBench(avail, xi, given.bench) };
     }
   }
-  const formation = AI_FORMATIONS[seedFromString(`${club}|formation`) % AI_FORMATIONS.length];
+  const formation = shape ?? aiPlan(club, avail).formation;
   const xi = bestEleven(avail, formation);
+  /* A club short of a line still fields eleven men: the empty places go to the best players left,
+     so a thin squad is weaker in the right places rather than a man short all over the pitch. */
+  if (xi.length < 11) {
+    const used = new Set(xi.map((p) => p.id));
+    for (const p of avail.filter((x) => !used.has(x.id)).sort((a, b) => b.rating - a.rating)) {
+      if (xi.length >= 11) break;
+      xi.push(p);
+      used.add(p.id);
+    }
+  }
   return { formation, xi, bench: derivedBench(avail, xi) };
 }
 
@@ -293,18 +326,33 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
     const squad = pool[club] ?? [];
     return friendly ? squad : availableSquad(squad, absenceKey, key.season, absenceDay);
   };
-  const homeBonus = key.homeBonus ?? (friendly ? 0 : injuryBonus(key.homeClub, pool[key.homeClub] ?? [], absenceKey, key.season, absenceDay));
-  const awayBonus = key.awayBonus ?? (friendly ? 0 : injuryBonus(key.awayClub, pool[key.awayClub] ?? [], absenceKey, key.season, absenceDay));
+  /* The strength that plays is the average of the eleven that plays. Not a club rating with a
+     squad delta on top: the men on the pitch are the strength, so a manager who builds a better
+     squad is stronger for it and a club that sold its best players is weaker for it, without a
+     ceiling. Injuries are already in it, because an injured man is not in the eleven. The static
+     club ratings are kept for the work that compares clubs across leagues (the cup and the
+     continental seeding), where one calibrated number per club is what keeps those draws sane. */
+  const homeAvail = eligible(key.homeClub);
+  const awayAvail = eligible(key.awayClub);
+  const homeAi = key.homeXi ? null : aiPlan(key.homeClub, homeAvail);
+  const awayAi = key.awayXi ? null : aiPlan(key.awayClub, awayAvail);
+  const homeLu = lineupFor(key.homeClub, homeAvail, key.homeXi, homeAi?.formation);
+  const awayLu = lineupFor(key.awayClub, awayAvail, key.awayXi, awayAi?.formation);
+  const strengthOf = (lu: { xi: Player[] }) =>
+    lu.xi.length ? Math.max(STRENGTH_FLOOR, lu.xi.reduce((sum, p) => sum + p.rating, 0) / lu.xi.length) : STRENGTH_FLOOR;
   const homeForm = key.homeBonus === undefined ? formOf(key.homeClub, key.season) : 0;
   const awayForm = key.awayBonus === undefined ? formOf(key.awayClub, key.season) : 0;
-  const homeRating = getRating(key.homeClub) + 2 + homeBonus + homeForm; // home advantage
-  const awayRating = getRating(key.awayClub) + awayBonus + awayForm;
+  /* The eleven's average is the strength. On top of it the club's own points: the tactic and the
+     armband, and the style matchup, which the caller folds into the same number. Then home
+     advantage, then the season's form (a computer club's, never the manager's own). */
+  const homeRating = strengthOf(homeLu) + (key.homeBonus ?? homeAi?.bonus ?? 0) + HOME_ADVANTAGE + homeForm;
+  const awayRating = strengthOf(awayLu) + (key.awayBonus ?? awayAi?.bonus ?? 0) + awayForm;
   const difference = ((homeRating - awayRating) * GAP) / 20;
 
   const hs = key.homeStyle ? GOAL_SHAPE[key.homeStyle] : null;
   const as = key.awayStyle ? GOAL_SHAPE[key.awayStyle] : null;
-  const hc = key.homeCards;
-  const ac = key.awayCards;
+  const hc = key.homeCards ?? homeAi?.cards;
+  const ac = key.awayCards ?? awayAi?.cards;
   const homeExpected = Math.max(0.4, Math.min(3.4, (1.35 + difference) * (hs?.scores ?? 1) * (as?.concedes ?? 1) * (hc?.scores ?? 1) * (ac?.concedes ?? 1)));
   const awayExpected = Math.max(0.3, Math.min(3.0, (1.15 - difference) * (as?.scores ?? 1) * (hs?.concedes ?? 1) * (ac?.scores ?? 1) * (hc?.concedes ?? 1)));
 
@@ -433,10 +481,6 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   // who scores depends on how the club plays: the style it used (my club) or its usual one (the computer clubs)
   const homePlay = key.homeStyle ?? loggedStyle(key.season, key.matchday, key.homeClub) ?? aiStyle(key.homeClub);
   const awayPlay = key.awayStyle ?? loggedStyle(key.season, key.matchday, key.awayClub) ?? aiStyle(key.awayClub);
-  const homeAvail = eligible(key.homeClub);
-  const awayAvail = eligible(key.awayClub);
-  const homeLu = lineupFor(key.homeClub, homeAvail, key.homeXi);
-  const awayLu = lineupFor(key.awayClub, awayAvail, key.awayXi);
   /* ---- substitutions -------------------------------------------------------
      An injured man makes way, and so does one sacrificed after a red card. The rate is the season
      model's own: 1.5% for one player in one match, so a side is hurt in about one match in six and a

@@ -44,8 +44,9 @@ shared tree matches `lib/` exactly, and commit that if it changed.
 
 ## The exact sequence (as used on 2026-12-21)
 
-`supabase/functions/_shared/src` is generated and gitignored: do not commit it. `scripts/build-edge.mjs`
-regenerates it from `lib/` (rewriting the `@/` imports), `scripts/deploy-edge.mjs` uploads it.
+`supabase/functions/_shared/src` is checked in and generated: `scripts/build-edge.mjs` regenerates it
+from `lib/` (rewriting the `@/` imports). Commit it with the same change, so the repo copy, the
+uploaded copy and `lib/` are the same code; `scripts/deploy-edge.mjs` uploads whatever is on disk.
 
 ```sh
 cd <repo>                                  # needs node_modules for esbuild

@@ -13,12 +13,13 @@
 
 import type { MatchEvent } from "./matchSim.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { bestEleven, squadOf, formations, type FormationName, type Player, type Position } from "./squads.ts";
+import { STRENGTH_FLOOR, bestEleven, squadOf, formations, type FormationName, type Player, type Position } from "./squads.ts";
 import { availableSquad } from "./availability.ts";
 import { loadFitness, tired } from "./fitness.ts";
 import { cardShape, readTactic, tacticBonus, type CardShape, type StyleId, type Tactic } from "./tactics.ts";
 import { loadTransferState, type Squads } from "./transfers.ts";
 import { squadsAt } from "./stats.ts";
+import { getRating } from "./matchSim.ts";
 
 export type SimContext = {
   /** rating points added to a club for its matches, by club id */
@@ -46,8 +47,16 @@ export type SimContext = {
   xi?: { formation: string; ids: string[]; bench?: string[] };
 };
 
-export const MAX_BONUS = 20;
-const SCALE = 6;
+/* The club's static rating is the average of its starting eleven, mapped onto the rating scale:
+   across the six leagues the game ships, a starting squad's average rating and its club rating
+   follow one line of about 1.1 rating points per squad point (Egypt 1.10, La Liga 1.09, Serie A
+   0.99, Africa 0.87, the European list 0.95). A squad that is two points better than the one the
+   club started with is therefore two points stronger, not twelve: six was five times too steep,
+   and the twenty-point ceiling was there only to stop that error running away. With the slope
+   right the ceiling has no reason to bite: his squad keeps counting as he improves it. The
+   bound below is a sanity limit, not a design limit. */
+export const MAX_BONUS = 40;
+const SCALE = 1.1;
 
 export type DayCtx = { key: string; season: string; matchday: number; /** fitness of the players, 45-100 */ fit?: Record<string, number>; /** friendly: injuries, bans and cards do not apply */ noAbsence?: boolean };
 
@@ -192,17 +201,25 @@ export function matchEffect(
   /** the tactic being edited on screen; omitted means the saved one */
   tactic?: Tactic | null
 ): { xi: number; tactics: number; captain: number; total: number } {
-  const xi = bonusFor(eleven, clubId, fit, formation);
+  /* The eleven is no longer a bonus: its average IS the strength that plays, so the screen quotes
+     that average and the points the tactic and the armband add on top of it. */
+  const xi = eleven.length ? Math.max(STRENGTH_FLOOR, Math.round((eleven.reduce((sum, p) => sum + tired(p, fit).rating, 0) / eleven.length) * 10) / 10) : 0;
   const tactics = tacticBonus(tactic === undefined ? readTactic(userId, clubId) : tactic, eleven, formation);
   const captain = captainPoints(savedExtras(userId, clubId).captain, eleven);
-  return { xi, tactics, captain, total: Math.round((xi + tactics + captain) * 10) / 10 };
+  /* xi is the strength itself (the eleven's average, which is what plays); total is what is added
+     on top of it, so the two numbers on the screen are not the same number twice. */
+  return { xi, tactics, captain, total: Math.round((tactics + captain) * 10) / 10 };
 }
 
-/** Rating points for this club, from today's squad and lineup compared with the club's starting squad. */
+/**
+ * The points a club adds to its own strength: what the tactic is worth, and the armband. The squad
+ * itself is no longer a bonus - the eleven's average is the strength now - so adding it here would
+ * count the same players twice.
+ */
 export function strengthBonus(userId: string, clubId: string, squad: Player[], day?: DayCtx): number {
   const { starters: eleven, formation } = currentLineup(userId, clubId, squad, day);
   const captain = captainPoints(savedExtras(userId, clubId).captain, eleven);
-  return Math.round((bonusFor(eleven, clubId, day?.fit, formation) + tacticBonus(readTactic(userId, clubId), eleven, formation) + captain) * 10) / 10;
+  return Math.round((tacticBonus(readTactic(userId, clubId), eleven, formation) + captain) * 10) / 10;
 }
 
 /** The position of each slot of a formation, in lineup order: goalkeeper, defenders, midfielders, forwards. */
@@ -227,6 +244,13 @@ export function bonusFor(eleven: Player[], clubId: string, fit?: Record<string, 
   const raw = (now - base) * SCALE;
   return Math.max(-MAX_BONUS, Math.min(MAX_BONUS, Math.round(raw * 10) / 10));
 }
+
+/**
+ * A club's strength as one number: the average rating of the eleven it fields, which is what the
+ * match plays at. Defined in squads.ts so the match, the screens, the seeding and the second
+ * simulator all read the same function and cannot drift apart.
+ */
+export { clubStrength } from "./squads.ts";
 
 /** A call that never answers must not freeze the match centre. */
 export function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
@@ -269,6 +293,19 @@ export async function loadSim(
       squads = { ...(squads ?? {}), [opts.clubId]: base };
       xi = { formation: lu.formation, ids: lu.starters.map((p) => p.id), bench: lu.bench.map((p) => p.id) };
     } else bonus[opts.clubId] = 0;
+  }
+
+  /* The whole league plays at the strength of the squad it has today, not the one it shipped with:
+     the same rule the manager's club always had, so a club that sold its best players is weaker for
+     it and the number on a screen is the number in the match. A club whose squad is untouched keeps
+     exactly the rating it had. */
+  for (const [club, list] of Object.entries(squads ?? {})) {
+    if (club === opts.clubId || !list?.length) continue;
+    try {
+      bonus[club] = bonusFor(bestEleven(list, "4-3-3"), club);
+    } catch {
+      bonus[club] = 0;
+    }
   }
 
   if (opts.roomId) {

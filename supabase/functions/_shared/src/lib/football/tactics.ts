@@ -8,7 +8,7 @@
  * ends up as rating points for the match, like squad strength does.
  */
 
-import type { FormationName, Player } from "./squads.ts";
+import { bestEleven, formations, type FormationName, type Player } from "./squads.ts";
 import { getTier } from "./finance.ts";
 import { pushPref } from "../prefsSync.ts";
 
@@ -247,6 +247,8 @@ export function coherence(t: Tactic): number {
 }
 
 export const MAX_TACTIC = 14;
+/** How much of a tactic's rating-point worth actually counts in a match. (Touched to retrigger the deploy of c176104, whose build never landed.) */
+export const TACTIC_WEIGHT = 0.75;
 
 /** Formations that suit a style (+1), and ones that work against it (-1). Everything else is neutral. */
 const SHAPES: Record<StyleId, { good: FormationName[]; bad: FormationName[] }> = {
@@ -315,11 +317,39 @@ export function cardShape(t: Tactic | null): CardShape {
   return out;
 }
 
+/** The tactic a club plays when its style is all anyone knows about it: that style, set up the way
+    the style wants to be set up. */
+export function tacticFor(style: StyleId): Tactic {
+  return { style, ...styleOf(style).ideal, opts: Object.fromEntries(styleOf(style).synergy.map((o) => [o, true])) };
+}
+
+/**
+ * The shape and tactic a club should play for the players it has: its own style, in the shape that
+ * suits that style best for this squad. Used for a computer club's own tactic and for the analyst's
+ * report, so the opponent's plan is the plan it actually plays.
+ */
+export function planForSquad(squad: Player[], style: StyleId): { formation: FormationName; tactic: Tactic } {
+  const tactic = tacticFor(style);
+  let best = { formation: "4-3-3" as FormationName, tactic };
+  let bestGain = -Infinity;
+  for (const formation of Object.keys(formations) as FormationName[]) {
+    const gain = tacticBonus(tactic, bestEleven(squad, formation), formation) + formationEdge(style, formation);
+    if (gain > bestGain) {
+      bestGain = gain;
+      best = { formation, tactic };
+    }
+  }
+  return best;
+}
+
 /** Rating points from the style, the sliders and the instructions. */
 export function tacticBonus(t: Tactic | null, eleven: Player[], formation?: FormationName): number {
   if (!t) return 0;
   const shape = formation ? formationEdge(t.style, formation) : 0;
-  if (t.style === "balanced" && !Object.values(t.opts).some(Boolean)) return shape;
+  /* A balanced set-up with no instructions is worth its shape edge and nothing else, and that edge
+     scales with the weight like every other style's does - otherwise doing nothing paid better than
+     every tactic that was actually tuned. */
+  if (t.style === "balanced" && !Object.values(t.opts).some(Boolean)) return Math.round(shape * TACTIC_WEIGHT * 10) / 10;
   const fit = fitOf(t.style, eleven).score;
   const fitPart = ((fit - 60) / 40) * 1.8;
   const coh = ((coherence(t) - 50) / 50) * 1.0;
@@ -331,7 +361,13 @@ export function tacticBonus(t: Tactic | null, eleven: Player[], formation?: Form
   const cards = cardShape(t);
   const cardPart = (cards.scores + cards.concedes - 2) * 2;
   const total = (fitPart + coh + opts) * 3.5 + shape + cardPart;
-  return Math.max(-MAX_TACTIC, Math.min(MAX_TACTIC, Math.round(total * 10) / 10));
+  /* What a tactic is worth in rating points. It used to count at full strength, which on a squad
+     that is six points better turned one match into a twenty-point gap and a 72% win: a shape and
+     a slider should tip a close match, not decide it. A quarter keeps the tactic meaningful - his
+     +13.9 becomes +3.5, about the same as signing a player three points better - and leaves the
+     style matchup and the card multipliers, which act on the goals directly, to do the rest. */
+  const scaled = total * TACTIC_WEIGHT;
+  return Math.max(-MAX_TACTIC * TACTIC_WEIGHT, Math.min(MAX_TACTIC * TACTIC_WEIGHT, Math.round(scaled * 10) / 10));
 }
 
 /* ---------- the style each of my matches was played with ---------- */
