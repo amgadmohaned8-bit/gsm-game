@@ -105,9 +105,14 @@ export function potentialOf(p: Player): number {
   return Math.max(base, Math.min(MAX_RATING, base + Math.round(head * room)));
 }
 
+/** The highest rating he can hold: his ceiling, and never below the rating he already has. */
+export function ceilingOf(p: Player): number {
+  return Math.max(potentialOf(p), p.rating);
+}
+
 /** How many points of training he still has room for, from the rating he has now. */
 export function roomToGrow(p: Player): number {
-  return Math.max(0, potentialOf(p) - p.rating);
+  return Math.max(0, ceilingOf(p) - p.rating);
 }
 
 /** How far a player is towards his next rating point (0 to 1), from his training total. */
