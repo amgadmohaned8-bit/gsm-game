@@ -129,24 +129,6 @@ function createRng(seed: number) {
   };
 }
 
-/**
- * Goals of one side. They follow a Poisson curve whose mean is the expected
- * goals, so a stronger side really scores more and concedes less. (The old
- * table only used the expectation for the chance of a blank.)
- */
-function goalsFrom(expected: number, roll: number): number {
-  const mean = Math.max(0.25, Math.min(expected, 3.8));
-  let p = Math.exp(-mean);
-  let cum = p;
-  let k = 0;
-  while (roll > cum && k < 7) {
-    k += 1;
-    p *= mean / k;
-    cum += p;
-  }
-  return k;
-}
-
 /** A penalty is a duel with the keeper: a 90 puts most of them away, a 62 gives him a real chance. */
 function penaltyChance(rating: number): number {
   return Math.max(0.55, Math.min(0.92, 0.5 + (rating - 62) * 0.014));
@@ -355,16 +337,9 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   const homeExpected = Math.max(0.4, Math.min(3.4, (1.35 + difference) * (hs?.scores ?? 1) * (as?.concedes ?? 1) * (hc?.scores ?? 1) * (ac?.concedes ?? 1)));
   const awayExpected = Math.max(0.3, Math.min(3.0, (1.15 - difference) * (as?.scores ?? 1) * (hs?.concedes ?? 1) * (ac?.scores ?? 1) * (hc?.concedes ?? 1)));
 
-  const rolledHome = goalsFrom(homeExpected, rng());
-  const rolledAway = goalsFrom(awayExpected, rng());
-
   const homeName = clubs.find((c) => c.id === key.homeClub)?.name ?? key.homeClub;
   const awayName = clubs.find((c) => c.id === key.awayClub)?.name ?? key.awayClub;
 
-  /* Fouls, cards and penalties. They come from their own random stream, so the
-     same fixture always gives the same incidents. A red card and a converted
-     penalty change the score; yellow cards and plain fouls are incidents only. */
-  const er = createRng(seedFromString([key.leagueKey, key.season, key.matchday, key.homeClub, key.awayClub, "incidents"].join("|")));
   const sides = ["home", "away"] as const;
   type Side = (typeof sides)[number];
   const other = (s: Side): Side => (s === "home" ? "away" : "home");
@@ -372,6 +347,7 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   const outfield = (s: Side) => eligible(s === "home" ? key.homeClub : key.awayClub).filter((p) => p.position !== "GK");
   // defenders and midfielders pick up more cards than forwards
   const CARD_W = { DF: 1.35, MF: 1.2, FW: 0.75, GK: 0 } as const;
+  const er = createRng(seedFromString([key.leagueKey, key.season, key.matchday, key.homeClub, key.awayClub, "incidents"].join("|")));
   const someone = (s: Side, roll = er()) => {
     const l = outfield(s);
     if (!l.length) return undefined;
@@ -380,16 +356,113 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
     for (const p of l) { at -= CARD_W[p.position]; if (at < 0) return p; }
     return l[l.length - 1];
   };
+
+  /* ---- the match is played as attacks ---------------------------------------
+     The score is not drawn from a curve any more. Every side gets the attacks its strength, its own
+     plan and the plan against it deserve, and an attack ends in a shot that goes in, a shot the
+     keeper saves, a shot that misses, a corner, an offside, or nothing at all. The goals are the
+     shots that went in, and every number on the statistics screen is counted from these same events,
+     so what the screen says is what happened on the pitch.
+
+     The expected goals are still the ones the league was calibrated with: the same strength gap, the
+     same style multipliers and the same three cards. They no longer become a score on their own; they
+     decide how many shots a side gets and how good those shots are. */
+  const ev = createRng(seedFromString([key.leagueKey, key.season, key.matchday, key.homeClub, key.awayClub, "attacks"].join("|")));
+  type Shot = { minute: number; side: Side; onTarget: boolean; goal: boolean };
+  const shots: Shot[] = [];
+  /** Shots a side gets: more when it expects more goals, and never so few that the goals it expects could not be scored. */
+  const shotCount = (xg: number) => Math.max(4, Math.min(26, Math.round(Math.max(11 * Math.pow(xg / 1.35, 0.55), xg / (0.24 * 0.62)))));
+  /** The share of its shots a side puts on target. */
+  const onTargetRate = (xg: number) => Math.max(0.22, Math.min(0.46, 0.31 + 0.06 * (xg / 1.35 - 1)));
+  const rate: Record<Side, { ot: number; pGoal: number }> = { home: { ot: 0.31, pGoal: 0.1 }, away: { ot: 0.31, pGoal: 0.1 } };
+  const plan = (s: Side, xg: number) => {
+    const n = shotCount(xg);
+    const ot = onTargetRate(xg);
+    // the finishing that turns those shots into exactly the goals this side expects
+    const pGoal = Math.max(0.04, Math.min(0.62, xg / (n * ot)));
+    rate[s] = { ot, pGoal };
+    for (let i = 0; i < n; i++) {
+      const minute = 2 + Math.floor(ev() * 87);
+      const onTarget = ev() < ot;
+      const scored = ev() < pGoal;
+      shots.push({ minute, side: s, onTarget, goal: onTarget && scored });
+    }
+  };
+  plan("home", homeExpected);
+  plan("away", awayExpected);
+
+  /* Fouls and cards. Every foul is an event of its own, so the fouls column on the screen is what the
+     referee actually gave, not a number worked out afterwards. A friendly has no cards: nobody is
+     booked or sent off. */
   const incidents: MatchEvent[] = [];
-  // who the referee books follows how hard each side tackles
   const hFouls = key.homeCards?.fouls ?? 1;
   const aFouls = key.awayCards?.fouls ?? 1;
-  const homeShare = hFouls / (hFouls + aFouls);
-  const bookedSide = (roll: number): Side => (roll < homeShare ? "home" : "away");
-  const adjust = { home: 0, away: 0 };
-  const penalty = { home: false, away: false };
-  /** the set-piece goal each side owes its specialist, written onto one of its goals further down */
-  const setPieceGoal: { home?: { player: Player; job: "fk" | "co" }; away?: { player: Player; job: "fk" | "co" } } = {};
+  const reds: { side: Side; minute: number }[] = [];
+  for (const s of sides) {
+    const n = Math.round((10 + er() * 5) * (s === "home" ? hFouls : aFouls));
+    for (let i = 0; i < n; i++) {
+      const minute = 1 + Math.floor(er() * 89);
+      const p = someone(s);
+      const roll = er();
+      const card = !friendly && roll < 0.004 ? ("red" as const) : !friendly && roll < 0.06 ? ("yellow" as const) : undefined;
+      incidents.push({
+        minute,
+        type: "foul",
+        team: other(s),
+        card,
+        player: p?.name,
+        playerId: p?.id,
+        text:
+          card === "red"
+            ? `Red card! ${p?.name ?? "A player"} (${nameOfSide(s)}) is sent off.`
+            : card === "yellow"
+              ? `Yellow card for ${p?.name ?? "a player"} (${nameOfSide(s)}).`
+              : `Foul by ${nameOfSide(s)}.`,
+      });
+      if (card === "red") reds.push({ side: s, minute });
+    }
+  }
+
+  /* Ten men: the side that lost a man loses the best chance it had left, and the other side gets one more. */
+  for (const red of reds) {
+    const late = shots.filter((x) => x.side === red.side && x.minute > red.minute);
+    const best = late.find((x) => x.goal) ?? late[late.length - 1];
+    if (best) {
+      best.goal = false;
+      best.onTarget = true;
+    }
+    const extra = other(red.side);
+    const onTarget = ev() < rate[extra].ot;
+    shots.push({ minute: 10 + Math.floor(ev() * 80), side: extra, onTarget, goal: onTarget && ev() < rate[extra].pGoal });
+  }
+
+  /* A score another manager already saved is the score this match has: the attacks stay the same, and
+     the goals are moved onto them (or taken off them) until the count is exactly right. */
+  const target = key.fixed;
+  if (target) {
+    for (const s of sides) {
+      const want = Math.max(0, Math.min(9, s === "home" ? target.home : target.away));
+      const mine = shots.filter((x) => x.side === s);
+      let have = mine.filter((x) => x.goal).length;
+      for (const sh of mine.filter((x) => x.goal).sort((a, b) => b.minute - a.minute)) {
+        if (have <= want) break;
+        sh.goal = false;
+        sh.onTarget = true;
+        have -= 1;
+      }
+      for (const sh of mine.filter((x) => !x.goal).sort((a, b) => Number(b.onTarget) - Number(a.onTarget) || a.minute - b.minute)) {
+        if (have >= want) break;
+        sh.goal = true;
+        sh.onTarget = true;
+        have += 1;
+      }
+      while (have < want) {
+        shots.push({ minute: 5 + Math.floor(ev() * 85), side: s, onTarget: true, goal: true });
+        have += 1;
+      }
+    }
+  }
+
   /** the man the manager gave the job to, but only while he can actually play: on the pitch, and not banned or hurt */
   const specialist = (s: Side, homeId?: string, awayId?: string): Player | undefined => {
     const id = s === "home" ? homeId : awayId;
@@ -402,77 +475,31 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
     if (xi?.ids?.length && !xi.ids.includes(id)) return undefined;
     return eligible(club).some((x) => x.id === id) ? man : undefined;
   };
-  /** room for one more goal on that side, so the specialist's goal never eats the penalty's own goal */
-  const hasRoom = (s: Side) => (s === "home" ? rolledHome : rolledAway) + adjust[s] >= 2;
 
-  // a friendly has no cards: nobody is booked or sent off
+  /** the set-piece goal each side owes its specialist, written onto one of its goals further down */
+  const setPieceGoal: { home?: { player: Player; job: "fk" | "co" }; away?: { player: Player; job: "fk" | "co" } } = {};
+  const penalty = { home: false, away: false };
   for (const s of sides) {
-    if (!friendly && er() < 0.04 * (s === "home" ? hFouls : aFouls)) {
-      const minute = 20 + Math.floor(er() * 65);
-      const p = someone(s);
-      incidents.push({ minute, type: "foul", team: other(s), card: "red", player: p?.name, playerId: p?.id, text: `Red card! ${p?.name ?? "A player"} (${nameOfSide(s)}) is sent off.` });
-      const left = (90 - minute) / 90;
-      if (er() < 0.5 * left) adjust[other(s)] += 1;
-      if (er() < 0.35 * left) adjust[s] -= 1;
-    }
-  }
-  const yellows = friendly ? 0 : Math.floor(er() * 4 * ((hFouls + aFouls) / 2));
-  for (let i = 0; i < yellows; i++) {
-    const s: Side = bookedSide(er());
-    const p = someone(s);
-    incidents.push({ minute: 8 + Math.floor(er() * 80), type: "foul", team: other(s), card: "yellow", player: p?.name, playerId: p?.id, text: `Yellow card for ${p?.name ?? "a player"} (${nameOfSide(s)}).` });
-  }
-  // a match has more bookings than that: a few more from a stream of their own
-  const yr = createRng(seedFromString([key.leagueKey, key.season, key.matchday, key.homeClub, key.awayClub, "yellows"].join("|")));
-  const more = friendly ? 0 : Math.floor(yr() * 3 * ((hFouls + aFouls) / 2));
-  for (let i = 0; i < more; i++) {
-    const s: Side = bookedSide(yr());
-    const p = someone(s, yr());
-    incidents.push({ minute: 8 + Math.floor(yr() * 80), type: "foul", team: other(s), card: "yellow", player: p?.name, playerId: p?.id, text: `Yellow card for ${p?.name ?? "a player"} (${nameOfSide(s)}).` });
-  }
-  for (let i = 0; i < 2; i++) {
-    const s: Side = er() < 0.5 ? "home" : "away";
-    const roll = er();
-    const minute = 6 + Math.floor(roll * 82);
     const fk = specialist(s, key.homeFK, key.awayFK);
-    if (!fk) {
-      incidents.push({ minute, type: "foul", team: other(s), text: `Foul on ${nameOfSide(other(s))}. Free kick.` });
-      continue;
-    }
-    // the same roll picks the minute and decides the shot, so the rest of the match keeps its draws
-    const shot = roll * 82 - Math.floor(roll * 82);
-    if (shot < freeKickChance(fk.rating) && !setPieceGoal[s] && hasRoom(s)) {
-      adjust[s] += 1;
-      setPieceGoal[s] = { player: fk, job: "fk" };
-    } else {
-      incidents.push({ minute, type: "chance", team: s, text: `${fk.name} stands over a free kick for ${nameOfSide(s)}: over the wall, and the keeper pushes it round the post.` });
-    }
-  }
-  /* Corners: the corner taker's delivery is a chance of its own. It comes from the extra-bookings
-     stream, which nothing else reads, so a side with no corner taker plays exactly as before. */
-  for (const s of sides) {
+    if (fk) incidents.push({ minute: 6 + Math.floor(er() * 82), type: "chance", team: s, text: `${fk.name} stands over a free kick for ${nameOfSide(s)}: over the wall, and the keeper pushes it round the post.` });
     const co = specialist(s, key.homeCO, key.awayCO);
-    if (!co) continue;
-    const roll = yr();
-    if (roll < cornerChance(co.rating) && !setPieceGoal[s] && hasRoom(s)) {
-      adjust[s] += 1;
-      setPieceGoal[s] = { player: co, job: "co" };
-    } else {
-      incidents.push({ minute: 10 + Math.floor(yr() * 74), type: "chance", team: s, text: `Corner from ${co.name} for ${nameOfSide(s)}; the header is cleared off the line.` });
-    }
+    if (co) incidents.push({ minute: 10 + Math.floor(er() * 74), type: "corner", team: s, text: `Corner from ${co.name} for ${nameOfSide(s)}; the header is cleared off the line.` });
   }
+  // a penalty: his finishing decides it, and a side with no goal to show for it misses
   if (er() < 0.13) {
     const s: Side = er() < 0.5 ? "home" : "away";
     const minute = 5 + Math.floor(er() * 84);
-    // his finishing decides it: the man he picked, or the referee's default of three in four
     const taker = specialist(s, key.homePen, key.awayPen);
     const chance = taker ? penaltyChance(taker.rating) : 0.78;
-    if (er() < chance) { penalty[s] = true; adjust[s] += 1; }
+    const goals = shots.filter((x) => x.side === s && x.goal);
+    if (goals.length && er() < chance) penalty[s] = true;
     else incidents.push({ minute, type: "pen_miss", team: s, saved: er() < 0.6, text: `${nameOfSide(s)} miss a penalty.` });
   }
 
-  const homeGoals = key.fixed ? key.fixed.home : Math.max(0, Math.min(6, rolledHome + adjust.home));
-  const awayGoals = key.fixed ? key.fixed.away : Math.max(0, Math.min(6, rolledAway + adjust.away));
+  const homeGoalShots = shots.filter((x) => x.side === "home" && x.goal).sort((a, b) => a.minute - b.minute);
+  const awayGoalShots = shots.filter((x) => x.side === "away" && x.goal).sort((a, b) => a.minute - b.minute);
+  const homeGoals = homeGoalShots.length;
+  const awayGoals = awayGoalShots.length;
 
   const events: MatchEvent[] = [];
 
@@ -542,8 +569,8 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   const homeWho = pickScorers([...homeLu.xi, ...cameOn.home], homeGoals, `${seedKey}|h`, homeLu.xi, homePlay);
   const awayWho = pickScorers([...awayLu.xi, ...cameOn.away], awayGoals, `${seedKey}|a`, awayLu.xi, awayPlay);
 
-  const goalEvent = (team: "home" | "away", name: string, who: ReturnType<typeof pickScorers>[number] | undefined): MatchEvent => ({
-    minute: 5 + Math.floor(rng() * 85),
+  const goalEvent = (team: "home" | "away", name: string, who: ReturnType<typeof pickScorers>[number] | undefined, minute: number): MatchEvent => ({
+    minute,
     text: who ? `GOAL! ${who.scorer.name} (${name})${who.assist ? `, assist ${who.assist.name}` : ""}` : `GOAL! ${name} score!`,
     type: "goal",
     team,
@@ -553,8 +580,8 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
     assistId: who?.assist?.id,
   });
 
-  for (let i = 0; i < homeGoals; i++) events.push(goalEvent("home", homeName, homeWho[i]));
-  for (let i = 0; i < awayGoals; i++) events.push(goalEvent("away", awayName, awayWho[i]));
+  for (let i = 0; i < homeGoals; i++) events.push(goalEvent("home", homeName, homeWho[i], homeGoalShots[i].minute));
+  for (let i = 0; i < awayGoals; i++) events.push(goalEvent("away", awayName, awayWho[i], awayGoalShots[i].minute));
 
   // a converted penalty is the first goal of that side, from the spot
   for (const s of sides) {
@@ -588,38 +615,87 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   }
   events.push(...incidents);
 
-  /* ---- the rest of the match ------------------------------------------------
-     A match is mostly possession, passing, corners, offsides and the odd knock.
-     The real chances come every so often, not every minute. None of this touches
-     the score: the goals above are already counted. */
-  const notes: { type: MatchEvent["type"]; text: string }[] = [
-    { type: "possession", text: `${homeName} keep the ball, probing from the back.` },
-    { type: "possession", text: `${awayName} settle into a spell of possession.` },
-    { type: "pass", text: `${homeName} switch play from left to right.` },
-    { type: "pass", text: `${awayName} work it patiently down the right.` },
-    { type: "corner", text: `${homeName} win a corner; it is cleared at the near post.` },
-    { type: "corner", text: `Corner to ${awayName}. The keeper punches clear.` },
-    { type: "offside", text: `${homeName}'s striker goes too early. Offside.` },
-    { type: "offside", text: `${awayName} break, and the flag goes up.` },
-    { type: "injury", text: `A knock for ${homeName}; he is up and carrying on.` },
-    { type: "possession", text: `A quiet spell. ${awayName} keep it in midfield.` },
-    { type: "pass", text: `${homeName} go long, and it is headed clear.` },
-    { type: "corner", text: `${awayName} win another corner.` },
-    { type: "possession", text: `${homeName} slow it down, keeping the ball.` },
-    { type: "pass", text: `A long spell of passing from ${awayName}.` },
-    { type: "corner", text: `${homeName} force a corner off the full-back.` },
-    { type: "offside", text: `${awayName} are caught offside again.` },
-    { type: "possession", text: `${homeName} push forward in numbers.` },
-    { type: "pass", text: `${awayName} switch it to the far side.` },
-  ];
-  for (let i = 0; i < notes.length; i++) {
-    const minute = 4 + Math.round((i * 82) / notes.length) + Math.floor(rng() * 5);
-    events.push({ minute: Math.min(89, minute), text: notes[i].text, type: notes[i].type });
+  /* ---- the rest of the attacks ---------------------------------------------
+     Every shot that did not go in is an event of its own, with the man who took it, and so are the
+     corners, the offsides and the spells of possession. These are the numbers the statistics screen
+     counts, so a side that had the ball and did nothing with it now shows exactly that. */
+  const SHOOT_W = { GK: 0, DF: 0.5, MF: 2.4, FW: 4.6 } as const;
+  const shooterOf = (s: Side): Player | undefined => {
+    const list = (s === "home" ? homeLu : awayLu).xi.filter((p) => p.position !== "GK");
+    if (!list.length) return undefined;
+    const total = list.reduce((n, p) => n + SHOOT_W[p.position], 0);
+    let at = ev() * total;
+    for (const p of list) { at -= SHOOT_W[p.position]; if (at < 0) return p; }
+    return list[list.length - 1];
+  };
+  const shotEvents: MatchEvent[] = [];
+  for (const sh of shots) {
+    if (sh.goal) continue;
+    const who = shooterOf(sh.side);
+    const name = nameOfSide(sh.side);
+    shotEvents.push(
+      sh.onTarget
+        ? {
+            minute: sh.minute,
+            type: "save",
+            team: sh.side,
+            player: who?.name,
+            playerId: who?.id,
+            text: `${who ? `${who.name} (${name}) forces a save` : `A shot from ${name} is kept out`}: the keeper gets a hand to it.`,
+          }
+        : {
+            minute: sh.minute,
+            type: "chance",
+            team: sh.side,
+            player: who?.name,
+            playerId: who?.id,
+            text: `${who ? `${who.name} shoots` : "A shot goes"} wide for ${name}.`,
+          }
+    );
   }
-  // the real chances: a handful in ninety minutes
-  events.push({ minute: 8 + Math.floor(rng() * 26), text: `${homeName} create a dangerous chance.`, type: "chance", team: "home" });
-  events.push({ minute: 38 + Math.floor(rng() * 24), text: `${awayName} try a shot from distance.`, type: "save", team: "away" });
-  events.push({ minute: 66 + Math.floor(rng() * 20), text: `A big save from the goalkeeper.`, type: rng() > 0.5 ? "chance" : "save", team: rng() > 0.5 ? "home" : "away" });
+
+  /* possession: the share of the ball the ratings and the two styles give each side, shown as the
+     spells each side actually had it. A side that sits deep sees less of it, and the screen says so. */
+  const attackEvents: MatchEvent[] = [];
+  const SPELLS = 20;
+  const possBias = (st?: StyleId) =>
+    st === "possession" ? 0.07 : st === "press" ? 0.03 : st === "counter" ? -0.05 : st === "bus" ? -0.08 : st === "longball" ? -0.03 : 0;
+  const control = Math.max(0.33, Math.min(0.67, 0.5 + (homeRating - awayRating) * 0.009 + possBias(homePlay) - possBias(awayPlay)));
+  const homeSpells = Math.max(1, Math.min(SPELLS - 1, Math.round(SPELLS * control)));
+  const SPELL_TEXT = [
+    (n: string) => `${n} keep the ball, probing from the back.`,
+    (n: string) => `${n} settle into a spell of possession.`,
+    (n: string) => `${n} switch play from left to right.`,
+    (n: string) => `${n} work it patiently down the right.`,
+    (n: string) => `${n} slow it down, keeping the ball.`,
+    (n: string) => `${n} push forward in numbers.`,
+  ];
+  for (const [s, n] of [["home", homeSpells], ["away", SPELLS - homeSpells]] as const) {
+    for (let i = 0; i < n; i++) {
+      attackEvents.push({
+        minute: 2 + Math.floor(ev() * 88),
+        type: ev() < 0.5 ? "possession" : "pass",
+        team: s,
+        text: SPELL_TEXT[i % SPELL_TEXT.length](nameOfSide(s)),
+      });
+    }
+    // corners come off the pressure a side builds: the more it shoots, the more it forces
+    const corners = Math.round(shots.filter((x) => x.side === s).length * 0.42 + ev() * 1.4);
+    const co = specialist(s, key.homeCO, key.awayCO);
+    for (let i = 0; i < corners; i++) {
+      attackEvents.push({
+        minute: 3 + Math.floor(ev() * 86),
+        type: "corner",
+        team: s,
+        text: co ? `Corner from ${co.name} for ${nameOfSide(s)}; it is cleared at the near post.` : `Corner to ${nameOfSide(s)}. The keeper punches clear.`,
+      });
+    }
+    const offsides = Math.round(1 + ev() * 3);
+    for (let i = 0; i < offsides; i++) {
+      attackEvents.push({ minute: 3 + Math.floor(ev() * 86), type: "offside", team: s, text: `${nameOfSide(s)} break, and the flag goes up.` });
+    }
+  }
+  events.push(...shotEvents, ...attackEvents);
 
   // now and then the VAR takes a goal away (offside, a foul in the build-up). It never touches the score:
   // the goal was never counted. Its own random stream, so the scores of every fixture stay what they were.

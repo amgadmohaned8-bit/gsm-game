@@ -339,7 +339,8 @@ export function Match({
       else if (e.type === "sub" && e.team) list.push({ minute: e.minute, kind: "sub", team: e.team, player: e.player, pid: e.playerId, out: e.out, outPid: e.outId });
       else if ((e.type === "chance" || e.type === "save") && extras < 4) {
         extras++;
-        list.push({ minute: e.minute, kind: e.type, team: pick(["home", "away"] as const, `${seedBase}|${idx}`) });
+        // the engine says which side had the chance; an older match did not, so it is a guess there
+        list.push({ minute: e.minute, kind: e.type, team: e.team ?? pick(["home", "away"] as const, `${seedBase}|${idx}`) });
       }
     });
     list.push({ minute: 45, kind: "half", team: "home" });
