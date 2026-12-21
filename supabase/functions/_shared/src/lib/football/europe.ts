@@ -23,7 +23,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { allClubs } from "./leagueClubs.ts";
 import { UCL_CLUBS, UEL_CLUBS } from "./europeClubs.ts";
 import { clubs as premierClubs } from "./clubs.ts";
-import { simulateFixture, type SimOptions, type SimulationResult } from "./matchSim.ts";
+import { playExtraTime, simulateFixture, type SimOptions, type SimulationResult } from "./matchSim.ts";
 import { matchup, aiStyle } from "./tactics.ts";
 import type { SimContext } from "./strength.ts";
 import { simOptionsFor } from "./tieOptions.ts";
@@ -39,14 +39,17 @@ export const EURO_COMPS: EuroComp[] = [
 
 /**
  * A league's own route into Europe. England sends its top four to the Champions League and
- * fifth and sixth to the Europa League. Germany sends its top four and only the fifth to the
- * Europa League, because there is no German cup in the game to hand out the other place.
+ * fifth and sixth to the Europa League. Germany does the same now that its cup (the DFB-Pokal)
+ * is played: the cup's place is the sixth, and it falls back to the league position.
  * Each league's qualifiers build that manager's own competition instance: he manages one club
  * in one league, so a German field is a German field.
  */
 export const EURO_ROUTE: Record<string, Record<string, number[]>> = {
   "premier-league": { ucl: [1, 2, 3, 4], uel: [5, 6] },
-  bundesliga: { ucl: [1, 2, 3, 4], uel: [5] },
+  /* Germany sends its top four to the Champions League and fifth and sixth to the Europa League,
+     the same as England: the sixth place is the DFB-Pokal's, and it falls back to the league
+     position the way England's does when the cup winner has already qualified. */
+  bundesliga: { ucl: [1, 2, 3, 4], uel: [5, 6] },
 };
 
 /** Which European competition a finishing position in this league opens, if any. */
@@ -297,22 +300,33 @@ export function simOptions(home: string, away: string, sim?: SimContext): SimOpt
 }
 
 export function simulateEuroMatch(userId: string, season: string, compId: string, roundNo: number, home: string, away: string, leg1?: EuroMatch | null, options: SimOptions = {}): EuroResult {
-  const base = simulateFixture({ leagueKey: `${userId}:${compId}`, season, matchday: 300 + roundNo, homeClub: home, awayClub: away, ...options });
+  const key = { leagueKey: `${userId}:${compId}`, season, matchday: 300 + roundNo, homeClub: home, awayClub: away, ...options };
+  let base: SimulationResult & { extraTime?: boolean } = simulateFixture(key);
   const none = { pens_home: null, pens_away: null };
   if (isLeagueRound(roundNo)) return { ...base, ...none, winner: null };
   if (isFirstLeg(roundNo)) return { ...base, ...none, winner: null };
 
-  let level = base.home_score === base.away_score;
-  let winner: string | null = base.home_score > base.away_score ? home : away;
-  let note = "";
+  /* Extra time before any shoot-out. A two-legged tie plays its thirty minutes in the second leg,
+     when the tie is level on aggregate; the one-match final plays them when the match is level.
+     A tie that was decided over the 180 minutes or inside the ninety is left exactly as it was. */
+  let level: boolean;
+  let winner: string | null;
+  let note: string;
   if (isSecondLeg(roundNo)) {
-    const h = base.home_score + (leg1?.away_score ?? 0);
-    const a = base.away_score + (leg1?.home_score ?? 0);
+    const agg = (r: SimulationResult) => [r.home_score + (leg1?.away_score ?? 0), r.away_score + (leg1?.home_score ?? 0)] as const;
+    let [h, a] = agg(base);
+    if (h === a) {
+      base = playExtraTime(base, key);
+      [h, a] = agg(base);
+    }
     level = h === a;
     winner = h > a ? home : away;
     note = `Level on aggregate (${h}-${a}).`;
   } else {
-    note = "Level after 90 minutes.";
+    if (base.home_score === base.away_score) base = playExtraTime(base, key);
+    level = base.home_score === base.away_score;
+    winner = base.home_score > base.away_score ? home : away;
+    note = base.extraTime ? "Level after extra time." : "Level after 90 minutes.";
   }
   if (!level) return { ...base, ...none, winner };
 
@@ -322,8 +336,11 @@ export function simulateEuroMatch(userId: string, season: string, compId: string
   const low = Math.max(1, high - 1 - Math.floor(random() * 2));
   winner = homeWins ? home : away;
   const events = [...base.events];
-  const whistle = events.findIndex((e) => e.type === "whistle" && e.minute >= 90);
-  const shootout = { minute: 90, text: `${note} ${nameOf(winner)} win ${high}-${low} on penalties.`, type: "whistle" as const };
+  // after the last whistle of the match, which is the one at 120 when extra time was played
+  let whistle = -1;
+  for (let i = events.length - 1; i >= 0; i--) if (events[i].type === "whistle" && events[i].minute >= 90) { whistle = i; break; }
+  const minute = base.extraTime ? 120 : 90;
+  const shootout = { minute, text: `${note} ${nameOf(winner)} win ${high}-${low} on penalties.`, type: "whistle" as const };
   if (whistle >= 0) events.splice(whistle, 0, shootout);
   else events.push(shootout);
   return { ...base, events, pens_home: homeWins ? high : low, pens_away: homeWins ? low : high, winner };

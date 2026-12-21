@@ -64,19 +64,31 @@ export function phase(age: number): "rising" | "prime" | "declining" {
   return age <= 23 ? "rising" : age <= 29 ? "prime" : "declining";
 }
 
-/** Rating gained by one training session. */
-export function sessionGain(age: number) {
-  if (age <= 19) return 1;
-  if (age <= 21) return 0.75;
-  if (age <= 24) return 0.4;
-  if (age <= 28) return 0.2;
-  if (age <= 31) return 0.1;
-  return 0.05;
+/**
+ * Rating gained by one training session.
+ *
+ * Two things decide it. The higher he already is, the less a session can add: a session is worth
+ * its full amount while he is 50 or under, and falls in a straight line to almost nothing at 99.
+ * And the older he is, the less he takes from a session: a 19-year-old gains several times what a
+ * 33-year-old does.
+ *
+ * There is no ceiling and no stop: any player can reach 99. It just takes a young one several
+ * seasons of training, and an older one far longer than he has left.
+ */
+export function sessionGain(age: number, rating: number) {
+  const head = MAX_RATING - rating;
+  if (head <= 0) return 0;
+  const room = Math.min(1, head / 49); // full sessions until he is 50, then a little less each point
+  const rate =
+    age <= 19 ? 0.22 : age <= 21 ? 0.19 : age <= 23 ? 0.16 : age <= 25 ? 0.13
+      : age <= 27 ? 0.1 : age <= 29 ? 0.08 : age <= 31 ? 0.06 : age <= 33 ? 0.04 : 0.03;
+  // a session always leaves a trace: the last points take a hundred sessions, not forever
+  return Math.max(0.01, Math.round(rate * room * 100) / 100);
 }
 
 /**
- * There is no limit per season any more: a player keeps improving up to 99.
- * What he can take depends on his age, through sessionGain (the young gain a lot per session, the old almost nothing).
+ * There is no limit per season: a player keeps improving towards 99 for as long as he is trained.
+ * What he can take depends on his rating and his age, through sessionGain.
  */
 export function seasonCap(_age: number) {
   return 1000;

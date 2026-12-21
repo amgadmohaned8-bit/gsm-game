@@ -290,12 +290,23 @@ export type FixtureKey = SimOptions & {
    */
   absenceKey?: string;
   absenceMatchday?: number;
+  /**
+   * Play only the thirty minutes after ninety: extra time, for a tie that is still level.
+   * Same engine, same elevens, its own seed. A fixture without this flag is played exactly as
+   * it always was, so no result that has already been played moves.
+   */
+  extraTime?: boolean;
 };
 
 export function simulateFixture(key: FixtureKey): SimulationResult {
+  const ET = key.extraTime === true;
+  // the extra period gets its own random stream: the ninety keeps the one it always had
+  const tag = ET ? ["et"] : [];
+  /** a minute of the match, moved into 91-120 when this is the extra period */
+  const at = (m: number) => (ET ? 91 + Math.min(29, Math.floor(((m < 1 ? 1 : m) - 1) * 30) / 89) : m);
   const rng = createRng(
     seedFromString(
-      [key.leagueKey, key.season, key.matchday, key.homeClub, key.awayClub].join("|")
+      [key.leagueKey, key.season, key.matchday, key.homeClub, key.awayClub, ...tag].join("|")
     )
   );
 
@@ -335,8 +346,12 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   const as = key.awayStyle ? GOAL_SHAPE[key.awayStyle] : null;
   const hc = key.homeCards ?? homeAi?.cards;
   const ac = key.awayCards ?? awayAi?.cards;
-  const homeExpected = Math.max(0.4, Math.min(3.4, (1.35 + difference) * (hs?.scores ?? 1) * (as?.concedes ?? 1) * (hc?.scores ?? 1) * (ac?.concedes ?? 1)));
-  const awayExpected = Math.max(0.3, Math.min(3.0, (1.15 - difference) * (as?.scores ?? 1) * (hs?.concedes ?? 1) * (ac?.scores ?? 1) * (hc?.concedes ?? 1)));
+  /* Thirty minutes is a third of a match, so each side expects a third of the goals it would expect
+     over ninety. The same strength gap, the same style multipliers and the same cards as the first
+     ninety: only the length of the period is different. */
+  const span = ET ? 30 / 90 : 1;
+  const homeExpected = Math.max(0.4, Math.min(3.4, (1.35 + difference) * (hs?.scores ?? 1) * (as?.concedes ?? 1) * (hc?.scores ?? 1) * (ac?.concedes ?? 1))) * span;
+  const awayExpected = Math.max(0.3, Math.min(3.0, (1.15 - difference) * (as?.scores ?? 1) * (hs?.concedes ?? 1) * (ac?.scores ?? 1) * (hc?.concedes ?? 1))) * span;
 
   const homeName = clubs.find((c) => c.id === key.homeClub)?.name ?? key.homeClub;
   const awayName = clubs.find((c) => c.id === key.awayClub)?.name ?? key.awayClub;
@@ -348,7 +363,7 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   const outfield = (s: Side) => eligible(s === "home" ? key.homeClub : key.awayClub).filter((p) => p.position !== "GK");
   // defenders and midfielders pick up more cards than forwards
   const CARD_W = { DF: 1.35, MF: 1.2, FW: 0.75, GK: 0 } as const;
-  const er = createRng(seedFromString([key.leagueKey, key.season, key.matchday, key.homeClub, key.awayClub, "incidents"].join("|")));
+  const er = createRng(seedFromString([key.leagueKey, key.season, key.matchday, key.homeClub, key.awayClub, "incidents", ...tag].join("|")));
   const someone = (s: Side, roll = er()) => {
     const l = outfield(s);
     if (!l.length) return undefined;
@@ -368,7 +383,7 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
      The expected goals are still the ones the league was calibrated with: the same strength gap, the
      same style multipliers and the same three cards. They no longer become a score on their own; they
      decide how many shots a side gets and how good those shots are. */
-  const ev = createRng(seedFromString([key.leagueKey, key.season, key.matchday, key.homeClub, key.awayClub, "attacks"].join("|")));
+  const ev = createRng(seedFromString([key.leagueKey, key.season, key.matchday, key.homeClub, key.awayClub, "attacks", ...tag].join("|")));
   type Shot = { minute: number; side: Side; onTarget: boolean; goal: boolean };
   const shots: Shot[] = [];
   /** Shots a side gets: more when it expects more goals, and never so few that the goals it expects could not be scored. */
@@ -383,7 +398,7 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
     const pGoal = Math.max(0.04, Math.min(0.62, xg / (n * ot)));
     rate[s] = { ot, pGoal };
     for (let i = 0; i < n; i++) {
-      const minute = 2 + Math.floor(ev() * 87);
+      const minute = at(2 + Math.floor(ev() * 87));
       const onTarget = ev() < ot;
       const scored = ev() < pGoal;
       shots.push({ minute, side: s, onTarget, goal: onTarget && scored });
@@ -399,7 +414,7 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   const hFouls = key.homeCards?.fouls ?? 1;
   const aFouls = key.awayCards?.fouls ?? 1;
   const reds: { side: Side; minute: number }[] = [];
-  for (const s of sides) {
+  for (const s of ET ? [] : sides) {
     const n = Math.round((10 + er() * 5) * (s === "home" ? hFouls : aFouls));
     for (let i = 0; i < n; i++) {
       const minute = 1 + Math.floor(er() * 89);
@@ -480,14 +495,14 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   /** the set-piece goal each side owes its specialist, written onto one of its goals further down */
   const setPieceGoal: { home?: { player: Player; job: "fk" | "co" }; away?: { player: Player; job: "fk" | "co" } } = {};
   const penalty = { home: false, away: false };
-  for (const s of sides) {
+  for (const s of ET ? [] : sides) {
     const fk = specialist(s, key.homeFK, key.awayFK);
     if (fk) incidents.push({ minute: 6 + Math.floor(er() * 82), type: "chance", team: s, text: `${fk.name} stands over a free kick for ${nameOfSide(s)}: over the wall, and the keeper pushes it round the post.` });
     const co = specialist(s, key.homeCO, key.awayCO);
     if (co) incidents.push({ minute: 10 + Math.floor(er() * 74), type: "corner", team: s, text: `Corner from ${co.name} for ${nameOfSide(s)}; the header is cleared off the line.` });
   }
   // a penalty: his finishing decides it, and a side with no goal to show for it misses
-  if (er() < 0.13) {
+  if (!ET && er() < 0.13) {
     const s: Side = er() < 0.5 ? "home" : "away";
     const minute = 5 + Math.floor(er() * 84);
     const taker = specialist(s, key.homePen, key.awayPen);
@@ -504,7 +519,7 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
 
   const events: MatchEvent[] = [];
 
-  const seedKey = [key.leagueKey, key.season, key.matchday, key.homeClub, key.awayClub].join("|");
+  const seedKey = [key.leagueKey, key.season, key.matchday, key.homeClub, key.awayClub, ...tag].join("|");
   // who scores depends on how the club plays: the style it used (my club) or its usual one (the computer clubs)
   const homePlay = key.homeStyle ?? loggedStyle(key.season, key.matchday, key.homeClub) ?? aiStyle(key.homeClub);
   const awayPlay = key.awayStyle ?? loggedStyle(key.season, key.matchday, key.awayClub) ?? aiStyle(key.awayClub);
@@ -527,7 +542,7 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
       .sort((a, b) => a.rating - b.rating)[0];
     if (weakest) forced.push({ minute: inc.minute, side, out: weakest, why: "red" });
   }
-  for (const side of friendly ? [] : (["home", "away"] as const)) {
+  for (const side of friendly || ET ? [] : (["home", "away"] as const)) {
     const lu = side === "home" ? homeLu : awayLu;
     for (const p of lu.xi) {
       if (rng() >= IN_MATCH_INJURY) continue;
@@ -663,6 +678,8 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
     st === "possession" ? 0.07 : st === "press" ? 0.03 : st === "counter" ? -0.05 : st === "bus" ? -0.08 : st === "longball" ? -0.03 : 0;
   const control = Math.max(0.33, Math.min(0.67, 0.5 + (homeRating - awayRating) * 0.009 + possBias(homePlay) - possBias(awayPlay)));
   const homeSpells = Math.max(1, Math.min(SPELLS - 1, Math.round(SPELLS * control)));
+  // the spells, the corners and the offsides belong to the ninety: extra time is its attacks only
+  const spellSides: ["home" | "away", number][] = ET ? [] : [["home", homeSpells], ["away", SPELLS - homeSpells]];
   const SPELL_TEXT = [
     (n: string) => `${n} keep the ball, probing from the back.`,
     (n: string) => `${n} settle into a spell of possession.`,
@@ -671,7 +688,7 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
     (n: string) => `${n} slow it down, keeping the ball.`,
     (n: string) => `${n} push forward in numbers.`,
   ];
-  for (const [s, n] of [["home", homeSpells], ["away", SPELLS - homeSpells]] as const) {
+  for (const [s, n] of spellSides) {
     for (let i = 0; i < n; i++) {
       attackEvents.push({
         minute: 2 + Math.floor(ev() * 88),
@@ -700,8 +717,8 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
 
   // now and then the VAR takes a goal away (offside, a foul in the build-up). It never touches the score:
   // the goal was never counted. Its own random stream, so the scores of every fixture stay what they were.
-  const vr = createRng(seedFromString([key.leagueKey, key.season, key.matchday, key.homeClub, key.awayClub, "var"].join("|")));
-  if (vr() < 0.14) {
+  const vr = createRng(seedFromString([key.leagueKey, key.season, key.matchday, key.homeClub, key.awayClub, "var", ...tag].join("|")));
+  if (!ET && vr() < 0.14) {
     const s: Side = vr() < 0.5 ? "home" : "away";
     const attackers = (friendly ? (s === "home" ? homeLu.xi : awayLu.xi) : eligible(s === "home" ? key.homeClub : key.awayClub)).filter((p) => p.position === "FW" || p.position === "MF");
     const who = attackers.length ? attackers[Math.floor(vr() * attackers.length)] : undefined;
@@ -712,8 +729,8 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   events.sort((a, b) => a.minute - b.minute);
 
   events.push({
-    minute: 90,
-    text: "Full time. The referee ends the match.",
+    minute: ET ? 120 : 90,
+    text: ET ? "End of extra time. The referee ends the thirty minutes." : "Full time. The referee ends the match.",
     type: "whistle",
     lineups: {
       home: { formation: homeLu.formation, bench: homeLu.bench.map((p) => p.id), ids: homeLu.xi.map((p) => p.id), players: homeLu.xi.map((p) => ({ id: p.id, name: p.name, position: p.position, rating: p.rating })) },
@@ -722,4 +739,45 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   });
 
   return { home_score: homeGoals, away_score: awayGoals, events };
+}
+
+/* ---------- extra time ---------- */
+
+/**
+ * The thirty minutes after ninety, played on top of a match that has already been played.
+ *
+ * The same engine, the same elevens that finished the ninety, its own seed, and a third of the
+ * goals: two periods of fifteen added to the score and to the event list. What it returns carries
+ * `extraTime: true`, so a caller can tell the difference when it writes the result down.
+ */
+export function playExtraTime(base: SimulationResult, key: FixtureKey): SimulationResult & { extraTime: true } {
+  const lineups = base.events.find((e) => e.lineups)?.lineups;
+  const extra = simulateFixture({
+    ...key,
+    extraTime: true,
+    fixed: undefined,
+    homeXi: lineups ? { formation: lineups.home.formation, ids: lineups.home.ids, bench: lineups.home.bench } : key.homeXi,
+    awayXi: lineups ? { formation: lineups.away.formation, ids: lineups.away.ids, bench: lineups.away.bench } : key.awayXi,
+  });
+  // the ninety did not end the match: it ended the ninety
+  const ninety = base.events.map((e) =>
+    e.type === "whistle" && e.minute >= 90 ? { ...e, text: "End of ninety minutes. Level, so extra time." } : e
+  );
+  return {
+    ...base,
+    home_score: base.home_score + extra.home_score,
+    away_score: base.away_score + extra.away_score,
+    events: [...ninety, ...extra.events],
+    extraTime: true,
+  };
+}
+
+/**
+ * A knockout match's 120 minutes: the ninety as it always is, then the thirty only when the ninety
+ * left it level. A match that was decided in ninety is returned untouched, exactly as before.
+ */
+export function simulateWithExtraTime(key: FixtureKey): SimulationResult & { extraTime?: boolean } {
+  const base = simulateFixture(key);
+  if (base.home_score !== base.away_score) return base;
+  return playExtraTime(base, key);
 }

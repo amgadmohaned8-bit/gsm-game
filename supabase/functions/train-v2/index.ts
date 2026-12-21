@@ -9,6 +9,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { loadTransferState } from "../_shared/src/lib/football/transfers.ts";
 import { sessionGain } from "../_shared/src/lib/football/development.ts";
+import { levelOf, trainingBoost, xpOf } from "../_shared/src/lib/football/badges.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -49,7 +50,17 @@ Deno.serve(async (req) => {
     const state = await loadTransferState(asUser, user.id, club, season, matchday, leagueId || (contract?.selected_league as string) || "premier-league", true, false);
     const player = (state.squads[club] ?? []).find((p) => p.id === playerId);
     if (!player) return reply(403, { error: "He is not your player." });
-    const gain = sessionGain(player.age);
+
+    /* The coach level the achievements screen promises him. "Training works X% better" is worth
+       +2% a level, so the session the server writes has to carry it: the page used to add it and
+       the server threw it away, and what he gained was never what the screen said. */
+    const { data: badges } = await asUser.from("achievements_unlocked").select("id").eq("user_id", user.id);
+    const level = levelOf(xpOf(((badges ?? []) as { id: string }[]).map((r) => r.id)));
+    const boost = trainingBoost(level);
+
+    /* No ceiling and no stop. What a session gives is set by the rating he has now and by his age:
+       a little less for every point he climbs, and less again as he gets older. 99 is open to him. */
+    const gain = Math.round(sessionGain(player.age, player.rating) * boost * 100) / 100;
 
     // written as the manager, so the database's own guard still sets the clock and caps the gain
     const { error } = await asUser.from("training_sessions").insert({

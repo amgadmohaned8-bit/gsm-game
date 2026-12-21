@@ -13,7 +13,7 @@
 
 import type { MatchEvent } from "./matchSim.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { STRENGTH_FLOOR, bestEleven, squadOf, formations, type FormationName, type Player, type Position } from "./squads.ts";
+import { STRENGTH_FLOOR, bestEleven, squadOf, teamRating, formations, type FormationName, type Player, type Position } from "./squads.ts";
 import { availableSquad } from "./availability.ts";
 import { loadFitness, tired } from "./fitness.ts";
 import { cardShape, readTactic, tacticBonus, type CardShape, type StyleId, type Tactic } from "./tactics.ts";
@@ -244,6 +244,18 @@ export function matchEffect(
   /* xi is the strength itself (the eleven's average, which is what plays); total is what is added
      on top of it, so the two numbers on the screen are not the same number twice. */
   return { xi, tactics, captain, total: Math.round((tactics + captain) * 10) / 10 };
+}
+
+/**
+ * The one number every screen shows as team strength: the rating of the eleven the manager fields,
+ * on the same scale as the lineups page. The dashboard, the lineups page, the friendlies board and
+ * the tactics board all read it from here, so one squad cannot show four different numbers again.
+ * A screen that is editing an eleven it has not saved yet passes that eleven to teamRating()
+ * directly: the same function, on the eleven in front of the manager.
+ */
+export function teamStrength(userId: string, clubId: string, squad: Player[], day?: DayCtx): number {
+  const { starters, formation } = currentLineup(userId, clubId, squad, day);
+  return teamRating(starters.length ? starters : squad, formation);
 }
 
 /**

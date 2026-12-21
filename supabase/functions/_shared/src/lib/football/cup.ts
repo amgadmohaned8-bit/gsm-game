@@ -15,12 +15,21 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { allClubs as clubs, clubsOfLeague } from "./leagueClubs.ts";
 import { sharedScores, shareScores, type SimContext } from "./strength.ts";
 import { simOptionsFor } from "./tieOptions.ts";
-import { simulateFixture, type MatchEvent, type SimOptions, type SimulationResult } from "./matchSim.ts";
+import { simulateFixture, simulateWithExtraTime, type MatchEvent, type SimOptions, type SimulationResult } from "./matchSim.ts";
 import { matchup, aiStyle } from "./tactics.ts";
 import { cupKickoff, CUP_AFTER_MATCHDAYS } from "./schedule.ts";
 import { runShootout, shootingOrder, type Shooter } from "./shootout.ts";
 
 import { nowMs } from "../serverTime.ts";
+/**
+ * How many ties the qualifying round has: the clubs that do not fit into the sixteen of the
+ * round of 16. Twenty clubs give four ties and twelve clubs straight through; eighteen (Germany)
+ * give two ties and fourteen straight through. A league of sixteen or fewer needs none.
+ */
+export function qualifyingTies(leagueId = "premier-league") {
+  return Math.max(0, clubsOfLeague(leagueId).length - 16);
+}
+
 export const CUP_ROUNDS = [
   { no: 0, label: "Qualifying round", ties: 4 },
   { no: 1, label: "Round of 16", ties: 8 },
@@ -94,9 +103,10 @@ export function drawCup(userId: string, season: string, leagueId = "premier-leag
     [ids[i], ids[j]] = [ids[j], ids[i]];
   }
 
+  const q = qualifyingTies(leagueId);
   return {
-    qualifiers: [0, 1, 2, 3].map((k) => [ids[2 * k], ids[2 * k + 1]] as [string, string]),
-    direct: ids.slice(8),
+    qualifiers: Array.from({ length: q }, (_, k) => [ids[2 * k], ids[2 * k + 1]] as [string, string]),
+    direct: ids.slice(2 * q),
   };
 }
 
@@ -133,16 +143,20 @@ export function pairingsFor(
   if (roundNo === 0) return draw.qualifiers;
 
   const prev = [...previous].sort((a, b) => a.slot - b.slot);
-  const expected = CUP_ROUNDS[roundNo - 1].ties;
+  const expected = roundNo - 1 === 0 ? draw.qualifiers.length : CUP_ROUNDS[roundNo - 1].ties;
   if (prev.length !== expected || prev.some((m) => m.status !== "completed" || !m.winner)) {
     return null;
   }
 
   if (roundNo === 1) {
+    /* The men who came through the qualifying round meet the clubs that came in direct, one each,
+       and the rest of the direct clubs are paired with each other. Sixteen clubs either way, so
+       the round of 16 has eight ties whatever size the league is. */
     const through = [...prev.map((m) => m.winner!)].sort((a, b) => rank(a) - rank(b));
     const ties: [string, string][] = [];
-    for (let k = 0; k < 4; k++) ties.push([draw.direct[k], through[k]]);
-    for (let k = 0; k < 4; k++) ties.push([draw.direct[4 + 2 * k], draw.direct[5 + 2 * k]]);
+    for (let k = 0; k < through.length; k++) ties.push([draw.direct[k], through[k]]);
+    const rest = draw.direct.slice(through.length);
+    for (let k = 0; k + 1 < rest.length; k += 2) ties.push([rest[k], rest[k + 1]]);
     return ties;
   }
 
@@ -182,7 +196,7 @@ export function simulateTie(
   away: string,
   options: SimOptions = {}
 ): CupResult {
-  const base = simulateFixture({
+  const base = simulateWithExtraTime({
     ...options,
     leagueKey: `${userId}:cup`,
     season,
@@ -195,6 +209,7 @@ export function simulateTie(
     awayClub: away,
   });
 
+  // a tie that is level after the thirty minutes of extra time goes to a shoot-out
   if (base.home_score !== base.away_score) {
     return {
       ...base,
@@ -204,7 +219,7 @@ export function simulateTie(
     };
   }
 
-  // level after 90 minutes: a shoot-out, taken by the players who are on the pitch
+  // still level after 120 minutes: a shoot-out, taken by the players who are on the pitch
   const random = rng(`${userId}|${season}|${roundNo}|${home}|${away}|pens`);
   const shooters = shootersOf(home, away, options);
   const events = [...base.events];
@@ -216,8 +231,9 @@ export function simulateTie(
     pens_home = out.pensHome;
     pens_away = out.pensAway;
     winner = out.homeWins ? home : away;
-    for (const k of out.kicks) events.push({ minute: 90, type: "kick" as const, team: k.side, player: k.taker, scored: k.scored, text: k.text });
-    events.push({ minute: 90, type: "whistle" as const, text: out.finalText });
+    const line = base.extraTime ? out.finalText.replace("Level after 90 minutes.", "Level after extra time.") : out.finalText;
+    for (const k of out.kicks) events.push({ minute: base.extraTime ? 120 : 90, type: "kick" as const, team: k.side, player: k.taker, scored: k.scored, text: k.text });
+    events.push({ minute: base.extraTime ? 120 : 90, type: "whistle" as const, text: line });
   } else {
     const homeWins = random() < 0.5;
     const high = 3 + Math.floor(random() * 3);
@@ -225,7 +241,7 @@ export function simulateTie(
     pens_home = homeWins ? high : low;
     pens_away = homeWins ? low : high;
     winner = homeWins ? home : away;
-    events.push({ minute: 90, type: "whistle" as const, text: `Level after 90 minutes. ${nameOf(winner)} win ${high}-${low} on penalties.` });
+    events.push({ minute: base.extraTime ? 120 : 90, type: "whistle" as const, text: `${base.extraTime ? "Level after extra time." : "Level after 90 minutes."} ${nameOf(winner)} win ${high}-${low} on penalties.` });
   }
 
   return { ...base, events, pens_home, pens_away, winner };
