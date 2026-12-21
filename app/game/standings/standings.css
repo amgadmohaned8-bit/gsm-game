@@ -137,7 +137,9 @@
    Club were on screen and nothing said the rest were there. It now fits: the numbers get a
    fixed narrow column each, the club name takes what is left and clips with an ellipsis. */
 @media (max-width: 700px) {
-  .standings-table-wrap { overflow-x: visible; }
+  /* the card's cut corner was slicing the P of Pos: the table starts clear of it */
+  .st-table { --cut: 10px; }
+  .standings-table-wrap { overflow-x: visible; padding: 6px 0 0 7px; }
   .standings-table { min-width: 0; width: 100%; }
   .standings-table th { height: 34px; font-size: 9px; letter-spacing: 0; }
   .standings-table td { height: 44px; font-size: 11px; }
