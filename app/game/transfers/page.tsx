@@ -34,10 +34,11 @@ import {
   acceptOffer as dbAccept, answerOffer, buyNow, dealError, listPlayer, loadListings, loadLog, makeOffer, sellToComputer, signFromClubPriced, withdrawListing,
   type DealCtx, type LogRow, type ManagerListing,
 } from "@/lib/football/dealing";
-import { preloadSigningPresentation, useSigningPresentation } from "@/components/signing/SigningPresentation";
+import { preloadSigningPresentation, useSigningPresentation, type SigningSpec } from "@/components/signing/SigningPresentation";
+import { queueSigningStill } from "@/components/signing/stillWorkshop";
 import { kitOf } from "@/lib/football/kits";
 import { loadSlots, sponsorOf } from "@/lib/sponsors";
-import { uploadSigningStill } from "@/lib/football/signingStills";
+import { loadSigningStills, stillKey, uploadSigningStill } from "@/lib/football/signingStills";
 import PlayerPhoto from "@/components/PlayerPhoto";
 import GsmMark from "@/components/GsmMark";
 import DxBar from "@/components/DxBar";
@@ -154,6 +155,32 @@ export default function TransfersPage() {
 
   const squads = ctx?.state.squads;
   const mine = useMemo(() => (ctx && squads ? (squads[ctx.clubId] ?? []) : []), [ctx, squads]);
+  /* A signing made where the picture could not be taken - a phone that could not draw the scene,
+     a page closed before it finished - leaves a post in the feed without its frame. This fills in
+     the ones missing for his own signings of this round and the one before, from the same render
+     that makes the new ones: one pass a visit, and nothing at all when every picture is there. */
+  const filled = useRef(false);
+  useEffect(() => {
+    if (!ctx || !squads || !log.length || filled.current) return;
+    filled.current = true;
+    const md = ctx.matchday ?? 0;
+    void (async () => {
+      try {
+        const have = await loadSigningStills(supabase, [{ userId: ctx.userId, season: String(ctx.season) }]);
+        const missing = log
+          .filter((d) => d.to_club === ctx.clubId && d.season === String(ctx.season) && d.matchday <= md && d.matchday >= md - 1)
+          .filter((d) => !have.has(stillKey(ctx.userId, d.season, d.matchday, d.player_id)))
+          .slice(0, 6);
+        for (const deal of missing) {
+          const player = findPlayer(squads, deal.player_id);
+          if (!player) continue;
+          const spec = await signingSpecFor(player, deal.matchday);
+          if (spec) queueSigningStill(spec);
+        }
+      } catch { /* the feed keeps the club's colours */ }
+    })();
+  }, [ctx, squads, log]);
+
   const window = windowStatus(ctx?.matchday ?? null);
   const leagueId = ctx ? leagueOfClub(ctx.clubId) : "";
   // Egypt: its clubs trade between themselves, and the market is African and Arab players only
@@ -294,37 +321,47 @@ export default function TransfersPage() {
     }
   }
 
+  /** What one signing's presentation and its picture are made of: his name and number, the
+      club's colours and crest, the sponsor marks on the stands. */
+  async function signingSpecFor(player: Player, matchday = ctx?.matchday ?? 0): Promise<SigningSpec | null> {
+    if (!ctx) return null;
+    const club = clubs.find((c) => c.id === ctx.clubId);
+    const slots = await loadSlots(supabase, ctx.userId, ctx.clubId, String(ctx.season));
+    const marks = Object.values(slots)
+      .map((key) => sponsorOf(key))
+      .filter((s): s is NonNullable<typeof s> => !!s)
+      .slice(0, 2)
+      .map((s) => ({ name: s.name, logo: s.logo }));
+    /* the squad he is joining, with him in it once - the catch-up below runs after he is already
+       in it, and counting him twice would skip a shirt number */
+    const number = shirtNumbers([...mine.filter((p) => p.id !== player.id), player]).get(player.id) ?? 10;
+    return {
+      name: player.name.toUpperCase(),
+      number,
+      clubId: ctx.clubId,
+      clubName: club?.name ?? "",
+      colors: kitOf(ctx.clubId) as [string, string],
+      crest: club?.logo ?? "",
+      sponsors: marks,
+      /* the frame of the hold goes into the feed, so the signing is news for the whole room */
+      onStill: (blob) => {
+        void uploadSigningStill(supabase, {
+          userId: ctx.userId,
+          season: String(ctx.season),
+          matchday,
+          playerId: player.id,
+          number,
+        }, blob);
+      },
+    };
+  }
+
   /** After the money moves: the new signing walks in holding his own shirt. It never blocks the
       deal - a phone that cannot run the scene still completes the signing. */
   async function presentSigningFor(player: Player) {
     try {
-      const club = clubs.find((c) => c.id === ctx!.clubId);
-      const slots = await loadSlots(supabase, ctx!.userId, ctx!.clubId, String(ctx!.season));
-      const marks = Object.values(slots)
-        .map((key) => sponsorOf(key))
-        .filter((s): s is NonNullable<typeof s> => !!s)
-        .slice(0, 2)
-        .map((s) => ({ name: s.name, logo: s.logo }));
-      const number = shirtNumbers([...mine, player]).get(player.id) ?? 10;
-      present({
-        name: player.name.toUpperCase(),
-        number,
-        clubId: ctx!.clubId,
-        clubName: club?.name ?? "",
-        colors: kitOf(ctx!.clubId) as [string, string],
-        crest: club?.logo ?? "",
-        sponsors: marks,
-        /* the frame of the hold goes into the feed, so the signing is news for the whole room */
-        onStill: (blob) => {
-          void uploadSigningStill(supabase, {
-            userId: ctx!.userId,
-            season: String(ctx!.season),
-            matchday: ctx!.matchday ?? 0,
-            playerId: player.id,
-            number,
-          }, blob);
-        },
-      });
+      const spec = await signingSpecFor(player);
+      if (spec) present(spec);
     } catch { /* the signing stands even if its presentation cannot play */ }
   }
 

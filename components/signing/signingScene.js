@@ -1619,6 +1619,10 @@ return {
       });
     } catch (e) { console.warn(e); }
     renderer.dispose();
+    /* The stills draw in a scene of their own, one after another, so the context is handed back
+       the moment the picture is taken instead of waiting for the garbage collector: a busy round
+       must not run a phone out of contexts. */
+    try { renderer.forceContextLoss(); } catch (e) { console.warn(e); }
     if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
   },
 };

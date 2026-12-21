@@ -13,6 +13,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { usePathname } from "next/navigation";
 import { readSettings } from "@/lib/settings";
 import { playClip } from "@/lib/sound";
+import { presentationEnded, presentationStarted, queueSigningStill } from "./stillWorkshop";
 import "./signingPresentation.css";
 
 export type SigningSpec = {
@@ -31,7 +32,6 @@ export type SigningSpec = {
 type Scene = {
   ready: Promise<boolean>;
   renderAt: (t: number) => void;
-  grab: (width?: number, height?: number, at?: number) => Promise<Blob | null>;
   stats: () => { calls: number; triangles: number };
   destroy: () => void;
 };
@@ -47,8 +47,6 @@ const SOUND = "/signing/signing-sound.m4a";
 const SOUND_KEY = "gsm-signing-sound";
 /** How long the scene has to put its first frame up before the card takes over. */
 const READY_DEADLINE = 10_000;
-/** The picture for the feed never holds the walk-in up. */
-const STILL_DEADLINE = 1_200;
 /** The overlay never outlives this, whatever the scene does. */
 const HARD_STOP = DURATION + 5_000;
 /** A card that took over from the scene closes itself, so nothing is left on the page. */
@@ -76,6 +74,7 @@ export function SigningPresentationProvider({ children }: { children: ReactNode 
   const oldPath = useRef(pathname);
 
   const close = useCallback(() => {
+    presentationEnded();
     cancelAnimationFrame(frame.current);
     clip.current?.stop();
     clip.current = null;
@@ -125,6 +124,13 @@ export function SigningPresentationProvider({ children }: { children: ReactNode 
       /* no storage: sound stays on */
     }
   }, []);
+
+  /* The picture for the feed is asked for here, the moment the signing is, and drawn by the
+     workshop in a scene of its own: the next signing, a skip, or a scene that never became ready
+     no longer takes the picture with it. */
+  useEffect(() => {
+    if (spec?.onStill) queueSigningStill(spec);
+  }, [spec]);
 
   /* The scene is imported only when a signing actually happens: a manager who never signs never
      pays for the engine, the models or the room. However the scene behaves, the presentation
@@ -201,29 +207,8 @@ export function SigningPresentationProvider({ children }: { children: ReactNode 
             else close();
           };
           setPlaying(true);
+          presentationStarted();
           frame.current = requestAnimationFrame(tick);
-          /* The picture for the feed is the hold, drawn at a fixed size, so it is the same on his
-             phone and on a desktop. It is taken once the presentation is already drawing - never
-             in front of it - so a slow still costs the walk-in nothing, and a still that cannot be
-             taken costs only the picture. */
-          if (spec.onStill) {
-            const still = spec.onStill;
-            window.setTimeout(() => {
-              if (cancelled) return;
-              void Promise.race([
-                scene.grab().catch(() => null),
-                new Promise<null>((resolve) => window.setTimeout(() => resolve(null), STILL_DEADLINE)),
-              ]).then((blob) => {
-                if (blob && !cancelled) {
-                  try {
-                    still(blob);
-                  } catch {
-                    /* the signing stands without its picture */
-                  }
-                }
-              });
-            }, 400);
-          }
         })
         .catch((e) => {
           console.error("signing scene", e);

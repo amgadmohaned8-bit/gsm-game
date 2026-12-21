@@ -181,6 +181,7 @@
 .sc-hint { font-size: 9px; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: #7f93a6; }
 .sc-crests { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 10px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: #cfe0d8; }
 .sc-crests img { width: 15px; height: 15px; object-fit: contain; }
+.sc-crests .sc-crest-tag { width: 15px; height: 15px; flex: none; color: #9db3c2; }
 .sc-crests em { font-style: normal; color: #7f93a6; }
 
 @supports (font-size: 1cqw) {
@@ -196,6 +197,7 @@
   .sc-hint { font-size: 2.3cqw; }
   .sc-crests { font-size: 2.6cqw; gap: 2cqw; }
   .sc-crests img { width: 3.8cqw; height: 3.8cqw; }
+  .sc-crests .sc-crest-tag { width: 3.8cqw; height: 3.8cqw; }
   .sc-card-top .sc-ora { height: 4.1cqw; }
   .sc-card-top b { font-size: 3.2cqw; }
   .sc-card-top small { font-size: 2.2cqw; }

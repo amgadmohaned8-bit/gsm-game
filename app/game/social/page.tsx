@@ -117,6 +117,13 @@ const Heart = ({ on }: { on: boolean }) => (
 );
 const Bubble = () => (<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" {...svg}><path d="M20.500 12a8.500 8.500 0 0 1-12.300 7.600L3.500 20.500l1-4.400A8.500 8.500 0 1 1 20.500 12z" /></svg>);
 const Send = () => (<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" {...svg}><path d="M21 3 10 14M21 3l-6.500 18-4-7-7-4z" /></svg>);
+/** the world market has no crest: it gets the tag that stands for a price, at the size of one */
+const Tag = () => (
+  <svg className="sc-crest-tag" viewBox="0 0 24 24" aria-hidden="true" {...svg}>
+    <path d="M3.5 12.2 12 3.7h8.3v8.3l-8.5 8.5z" />
+    <circle cx="16.6" cy="7.4" r="1.35" fill="currentColor" stroke="none" />
+  </svg>
+);
 const Mark = ({ on }: { on: boolean }) => (<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" {...svg} fill={on ? "currentColor" : "none"}><path d="M6 3.500h12v17l-6-4.500-6 4.500z" /></svg>);
 
 function SlideView({ s }: { s: Slide }) {
@@ -179,7 +186,8 @@ function SlideView({ s }: { s: Slide }) {
             <span className="sc-badge"><span>fee</span><b>{s.fee}</b></span>
             <i className="sc-rule" aria-hidden="true" />
             <div className="sc-crests">
-              <img src={s.from.logo} alt="" /><span>{s.from.name}</span>
+              {s.from.id === "market" ? <Tag /> : <img src={s.from.logo} alt="" />}
+              <span>{s.from.name}</span>
               <em>&rarr;</em>
               <img src={s.to.logo} alt="" /><span>{s.to.name}</span>
             </div>

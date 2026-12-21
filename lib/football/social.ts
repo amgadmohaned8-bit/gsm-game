@@ -80,6 +80,10 @@ function hash(text: string) {
 }
 const pick = <T,>(list: T[], seed: string, n = 0) => list[hash(seed + n) % list.length];
 const nameOf = (id: string) => clubs.find((c) => c.id === id)?.name ?? id;
+/** The world market is not a club: it is the id room_transfers writes on a market signing
+    (MARKET in lib/football/transfers). It reads as a place, and it has no crest to show. */
+const MARKET_CLUB = "market";
+const MARKET_FACE: ClubFace = { id: MARKET_CLUB, name: "Market", logo: "" };
 const logoOf = (id: string) => clubs.find((c) => c.id === id)?.logo ?? "";
 const rating = (id: string) => teamRating(squadOf(id));
 
@@ -493,7 +497,8 @@ export function buildFeed(input: FeedInput): Feed {
      drawn from the room's transfer log, so a round nobody traded in has no post at all, and a
      signing made before the pictures existed still reads, on the club's colours. */
   const log = roundTransfers ?? [];
-  const faceOf = (clubId: string): ClubFace => ({ id: clubId, name: nameOf(clubId), logo: logoOf(clubId) });
+  const faceOf = (clubId: string): ClubFace =>
+    clubId === MARKET_CLUB ? MARKET_FACE : { id: clubId, name: nameOf(clubId), logo: logoOf(clubId) };
   const buyerOf = new Map(members.map((m) => [m.club_id, m.user_id]));
   const byRound = new Map<string, LogRow[]>();
   for (const t of log) {
