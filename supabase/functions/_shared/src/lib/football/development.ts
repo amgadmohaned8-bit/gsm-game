@@ -67,23 +67,19 @@ export function phase(age: number): "rising" | "prime" | "declining" {
 /**
  * Rating gained by one training session.
  *
- * Two things decide it. The higher he already is, the less a session can add: a session is worth
- * its full amount while he is 50 or under, and falls in a straight line to almost nothing at 99.
- * And the older he is, the less he takes from a session: a 19-year-old gains several times what a
- * 33-year-old does.
- *
- * There is no ceiling and no stop: any player can reach 99. It just takes a young one several
- * seasons of training, and an older one far longer than he has left.
+ * The original age-only rates are scaled by 0.74. Rating does not reduce the gain; the coach
+ * boost is applied by the training board and train-v2. A player at 99 cannot gain more.
  */
 export function sessionGain(age: number, rating: number) {
-  const head = MAX_RATING - rating;
-  if (head <= 0) return 0;
-  const room = Math.min(1, head / 49); // full sessions until he is 50, then a little less each point
+  if (rating >= MAX_RATING) return 0;
   const rate =
-    age <= 19 ? 0.22 : age <= 21 ? 0.19 : age <= 23 ? 0.16 : age <= 25 ? 0.13
-      : age <= 27 ? 0.1 : age <= 29 ? 0.08 : age <= 31 ? 0.06 : age <= 33 ? 0.04 : 0.03;
-  // a session always leaves a trace: the last points take a hundred sessions, not forever
-  return Math.max(0.01, Math.round(rate * room * 100) / 100);
+    age <= 19 ? 1
+      : age <= 21 ? 0.75
+        : age <= 24 ? 0.4
+          : age <= 28 ? 0.2
+            : age <= 31 ? 0.1
+              : 0.05;
+  return rate * 0.74;
 }
 
 /**
