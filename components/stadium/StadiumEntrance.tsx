@@ -73,9 +73,20 @@ function awayArt(api:Renderer,plan:Prepared) {
 /* Set while the entrance waits for the print: the beats do not start until it is up, so his
    tifo is in his goal end from the first frame instead of turning up halfway through. */
 let artPending=false;
+/* The print is fetched the moment the artwork arrives, in parallel with the stadium model, so
+   it is already decoded when the scene is ready to hang it. */
+const warmedArt=new Set<string>();
+function warmArt(url:string|null|undefined){
+  if(!url||warmedArt.has(url)||typeof Image==="undefined")return;
+  warmedArt.add(url);
+  const image=new Image();image.decoding="async";image.src=url;
+}
 function paint(api:Renderer,plan:Prepared) {
   if(plan.art) artPending=false;
-  api.update({colors:plan.spec.mine.colors,awayColors:plan.spec.other.colors,focus:null,tifos:plan.art?.mine??EMPTY,awayTifos:awayArt(api,plan)});
+  const mine=plan.art?.mine??EMPTY;
+  const away=awayArt(api,plan);
+  for(const section of SECTIONS){warmArt(mine[section]?.imageUrl);warmArt(away[section]?.imageUrl);}
+  api.update({colors:plan.spec.mine.colors,awayColors:plan.spec.other.colors,focus:null,tifos:mine,awayTifos:away});
 }
 
 export function StadiumEntranceProvider({children}:{children:ReactNode}) {
@@ -365,3 +376,4 @@ export function useStadiumKickoff(spec:EntranceFixture|null,enabled:boolean,also
   },[enabled,prepare,extraKeys]);
   return (original:()=>void,picked:EntranceFixture|null=spec)=> start?start(picked,original):original();
 }
+

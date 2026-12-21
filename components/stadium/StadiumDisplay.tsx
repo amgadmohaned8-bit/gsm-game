@@ -11,7 +11,28 @@ const API = "/api/stadium/tifo";
 const DEFAULT_COLORS:[string,string] = ["#178958", "#e7f7f4"];
 class FetchIssue extends Error { constructor(message:string,public status:number) { super(message); } }
 
-async function call<T>(method: string, options: { path?: string; scope?: string; file?: File; signal?: AbortSignal } = {}):Promise<T> {
+/* A phone hands over a camera-sized file. Sending 3-4 MB up a mobile connection is what made
+   adding a tifo feel slow; the server keeps the picture at 1024x768 anyway, so it is shrunk
+   here first and only a couple of hundred kilobytes leave the phone. */
+const MAX_EDGE = 1024;
+async function forUpload(image: File): Promise<Blob> {
+  try {
+    const bitmap = await createImageBitmap(image);
+    const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width; canvas.height = height;
+    const context = canvas.getContext("2d");
+    if (!context) { bitmap.close(); return image; }
+    context.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.9));
+    return blob && blob.size > 0 && blob.size < image.size ? blob : image;
+  } catch { return image; }
+}
+
+async function call<T>(method: string, options: { path?: string; scope?: string; file?: Blob; signal?: AbortSignal } = {}):Promise<T> {
   const { data } = await supabase.auth.getSession();
   if (!data.session) throw new FetchIssue("Sign in and choose a club to manage your tifos.",401);
   const headers: Record<string,string> = { Authorization:`Bearer ${data.session.access_token}` };
@@ -115,7 +136,8 @@ export default function StadiumDisplay() {
     const query=new URLSearchParams({section});
     if(selected)query.set("version",selected.version);
     try {
-      const {tifo}=await call<{tifo:TifoImage|null}>(image?"PUT":"DELETE",{path:`?${query}`,scope:manifest.scopeKey,file:image});
+      const body = image ? await forUpload(image) : undefined;
+      const {tifo}=await call<{tifo:TifoImage|null}>(image?"PUT":"DELETE",{path:`?${query}`,scope:manifest.scopeKey,file:body});
       setManifest((last)=>{
         if(!last || last.scopeKey!==manifest.scopeKey)return last;
         const tifos={...last.tifos};
@@ -191,3 +213,4 @@ export default function StadiumDisplay() {
     </section>
   </main>;
 }
+
