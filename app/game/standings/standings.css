@@ -142,12 +142,14 @@
   .standings-table th { height: 34px; font-size: 9px; letter-spacing: 0; }
   .standings-table td { height: 44px; font-size: 11px; }
   .standings-table th, .standings-table td { padding: 0 2px; }
-  .standings-table th:not(.club-cell):not(.position-cell) { width: 24px; }
-  .standings-table .position-cell { width: 24px; }
+  .standings-table th:not(.club-cell):not(.position-cell) { width: 21px; }
+  .standings-table .position-cell { width: 22px; }
+  .standings-table th.club-cell { padding-left: 4px; }
+  .standings-table th.position-cell { font-size: 8px; }
   .standings-table .club-cell { min-width: 0; }
   .standing-club { gap: 6px; min-width: 0; }
   .standing-club img { width: 18px; height: 18px; flex: none; }
-  .standing-club strong, .standing-club .club-link { display: block; min-width: 0; max-width: 100%; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .standing-club strong, .standing-club .club-link { display: block; min-width: 0; max-width: 100%; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .your-club-tag { display: none; }
   .position-number { font-size: 13px; }
   .standings-table td.points-cell { font-size: 14px !important; }
