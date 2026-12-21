@@ -41,3 +41,27 @@ shared tree matches `lib/` exactly, and commit that if it changed.
   `sb_publishable_...`) and a body it will refuse. A `401 {"error":"Sign in first."}` is the
   function's own line: the module loaded, its imports resolved and the handler ran. A broken
   bundle answers with a boot error instead.
+
+## The exact sequence (as used on 2026-12-21)
+
+`supabase/functions/_shared/src` is generated and gitignored: do not commit it. `scripts/build-edge.mjs`
+regenerates it from `lib/` (rewriting the `@/` imports), `scripts/deploy-edge.mjs` uploads it.
+
+```sh
+cd <repo>                                  # needs node_modules for esbuild
+node scripts/build-edge.mjs                # regenerate the shared tree from lib/football
+
+export SUPABASE_ACCESS_TOKEN=<management token>   # sbp_... from the vault entry
+node scripts/deploy-edge.mjs \
+  play-friendly play-matchday play-matchday-v2 play-round \
+  play-halftime season-turn-v2 play-caf
+```
+
+That list is every function that carries the match engine; add a slug here when a new one imports
+`_shared/src/lib/football`. Each deploy prints its new version and status, and the caller is the
+only one who needs to hold the token, so run it where the token file is readable.
+
+Verify after deploying (all in this file, above): `version` bumped and `ACTIVE`, then download
+`/body` and grep the bytes for a string only the new engine has, e.g. `TACTIC_WEIGHT`,
+`STRENGTH_FLOOR`, `HOME_ADVANTAGE`, `planForSquad`. The browser copy in `lib/football` is the
+source of truth; a change there is not live anywhere until this sequence runs.
