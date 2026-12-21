@@ -10,7 +10,7 @@ import { getTier } from "@/lib/football/finance";
 import { activeSeason, seasonLabel } from "@/lib/football/season";
 import { readResults } from "@/lib/football/results";
 import { type SimulationResult } from "@/lib/football/matchSim";
-import { FRIENDLIES_PER_ROUND, loadFriendlies, pendingCupTie, sendFriendNotice, type Friendly, type PendingTie } from "@/lib/football/friendlies";
+import { FRIENDLIES_PER_ROUND, FRIENDLY_SLOT_BASE, friendlySlot, loadFriendlies, pendingCupTie, sendFriendNotice, type Friendly, type PendingTie } from "@/lib/football/friendlies";
 import { myRoom } from "@/lib/football/rooms";
 import { friendlyOnServer, ownPrefs } from "@/lib/football/serverPlay";
 import { currentLineup, withTimeout } from "@/lib/football/strength";
@@ -49,8 +49,9 @@ export default function FriendliesPage() {
   const [userId, setUserId] = useState("");
   const [myClub, setMyClub] = useState("");
   const [season, setSeason] = useState("");
-  const [slot, setSlot] = useState<number | null>(null);
-  /** the cup tie that is the next match: the friendlies wait until it is played */
+  /** the next league matchday: the slot of a friendly played when no cup tie comes first */
+  const [leagueSlot, setLeagueSlot] = useState<number | null>(null);
+  /** the cup tie that is the next match: the five friendlies are played before it, in its own slot */
   const [cupNext, setCupNext] = useState<PendingTie | null>(null);
   const [opponents, setOpponents] = useState<string[]>([]);
   const [history, setHistory] = useState<Friendly[]>([]);
@@ -113,9 +114,9 @@ export default function FriendliesPage() {
       setUserId(user.id);
       setMyClub(contract.selected_club);
       setSeason(s);
-      setSlot(open.length ? Math.min(...open) : list.length === 0 ? 1 : null);
+      setLeagueSlot(open.length ? Math.min(...open) : list.length === 0 ? 1 : null);
       // a cup tie that comes before that league match is the next match he plays: the five
-      // friendlies belong to it, not to the league round behind it
+      // friendlies belong to it, counted in its own band, not to the league round behind it
       setCupNext(
         await pendingCupTie(supabase, {
           userId: user.id,
@@ -141,6 +142,10 @@ export default function FriendliesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
+  /* The match the five belong to: a cup tie counts as 100 + its round (the band the analyst's
+     report uses), so the five played before the cup and the five played before the league round
+     that follows it are two different sets. */
+  const slot = friendlySlot(leagueSlot, cupNext?.roundNo);
   const inRound = slot === null ? [] : history.filter((f) => f.after_matchday === slot);
   const count = inRound.length;
   const used = slot !== null && count >= FRIENDLIES_PER_ROUND;
@@ -157,14 +162,12 @@ export default function FriendliesPage() {
      belong to official matches only, so the tap goes straight to the match. */
   const requestFriendly=(target:string)=>{
     if(slot===null||!target||used||busy)return;
-    if(cupNext){setError(`Your next match is the ${cupNext.label}. Play it before the friendlies.`);return;}
     if(!ctx || !exactSavedEleven(userId,myClub,ctx.state.squads[myClub]??[])){setError("Save a starting eleven in Lineups before playing.");router.push("/game/squad");return;}
     void play(target);
   };
 
   async function play(target: string) {
     if (slot === null || !target || used || busy) return;
-    if (cupNext) { setError(`Your next match is the ${cupNext.label}. Play it before the friendlies.`); return; }
     setBusy(true);
     setError("");
     try {
@@ -263,13 +266,13 @@ export default function FriendliesPage() {
     };
   });
 
-  const closed = cupNext
-    ? `Your next match is the ${cupNext.label}. Friendlies open after you play it.`
-    : slot === null
-      ? "The season is over. Friendlies come back with the new one."
-      : used
-        ? `All ${FRIENDLIES_PER_ROUND} played this round. More open after matchday ${slot + 1}.`
-        : null;
+  const closed = slot === null
+    ? "The season is over. Friendlies come back with the new one."
+    : used
+      ? cupNext
+        ? `All ${FRIENDLIES_PER_ROUND} played before the ${cupNext.label}. More open before your next match.`
+        : `All ${FRIENDLIES_PER_ROUND} played this round. More open after matchday ${slot + 1}.`
+      : null;
 
   return (
     <>
@@ -281,7 +284,7 @@ export default function FriendliesPage() {
         seasonText={season ? seasonLabel(season) : undefined}
         /* the round is keyed by the matchday that has not been played yet: the friendlies are
            played before that one, not before the one after it */
-        beforeMatchday={cupNext || slot === null ? null : slot}
+        beforeMatchday={cupNext || slot === null || slot >= FRIENDLY_SLOT_BASE.cup ? null : slot}
         beforeLabel={cupNext?.label ?? null}
         slots={slots}
         played={count}

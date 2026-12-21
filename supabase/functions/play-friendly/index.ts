@@ -3,7 +3,7 @@
 // Before deploying run:  node scripts/build-edge.mjs
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { simulateFixture } from "../_shared/src/lib/football/matchSim.ts";
-import { FRIENDLIES_PER_ROUND } from "../_shared/src/lib/football/friendlies.ts";
+import { FRIENDLIES_PER_ROUND, friendlyDay, friendlySlot } from "../_shared/src/lib/football/friendlies.ts";
 import { currentLineup, loadSim, savedExtras, strengthBonus } from "../_shared/src/lib/football/strength.ts";
 import { loadRoomDiscipline } from "../_shared/src/lib/football/discipline.ts";
 import { loadPlayerClears, setPlayerClears } from "../_shared/src/lib/football/availabilityClears.ts";
@@ -69,12 +69,15 @@ async function handle(req: Request): Promise<Response> {
   const known = new Set([...list.flatMap((m) => [m.home_club, m.away_club]), ...clubsOfLeague(leagueId).map((c) => c.id)]);
   if (!known.has(opponent)) return reply(400, { error: "That club is not in your league." });
   const open = list.filter((m) => m.status === "scheduled").map((m) => m.matchday);
-  const openSlot = open.length ? Math.min(...open) : list.length === 0 ? 1 : null;
-  if (openSlot === null || openSlot !== slot) return reply(409, { error: "This round is not open for friendlies." });
+  const leagueSlot = open.length ? Math.min(...open) : list.length === 0 ? 1 : null;
 
-  /* A cup tie that comes before the next league match is the next match he plays, so the five
-     friendlies belong to it: they wait until it is played. Without this the count was read from the
-     league calendar alone and a manager could spend all five while a cup tie sat unplayed. */
+  /* The five friendlies belong to the next match he plays. A cup tie that comes before the next
+     league match is that match, and it counts in a band of its own (100 + the round, the band the
+     analyst's report uses), so the five played before the cup and the five played before the league
+     round behind it are two different sets - and they can be played before the tie instead of being
+     stopped until the cup is done. The count used to be read from the league calendar alone, so a
+     manager could spend his five and never notice the cup tie sitting there. */
+  let openSlot = leagueSlot;
   {
     const { data: ties } = await admin
       .from("cup_matches")
@@ -83,19 +86,20 @@ async function handle(req: Request): Promise<Response> {
       .eq("status", "scheduled")
       .or(`home_club.eq.${myClub},away_club.eq.${myClub}`)
       .order("kickoff_at", { ascending: true })
-      .limit(1);
-    const tie = ((ties ?? []) as { round_no: number; kickoff_at?: string | null }[])[0];
+      .limit(5);
+    const tie = ((ties ?? []) as { round_no: number; kickoff_at?: string | null }[]).find(
+      (r) => Number.isInteger(Number(r.round_no)) && Number(r.round_no) >= 0
+    );
     if (tie) {
       const nextLeague = list
         .filter((m) => m.status === "scheduled" && (m.home_club === myClub || m.away_club === myClub))
         .sort((a, b) => a.matchday - b.matchday)[0];
       const leagueWhen = nextLeague?.kickoff_at ? Date.parse(nextLeague.kickoff_at) || 0 : 0;
       const tieWhen = Date.parse(tie.kickoff_at ?? "") || 0;
-      if (!leagueWhen || (tieWhen && tieWhen <= leagueWhen)) {
-        return reply(409, { error: "Your cup tie is your next match. Play it before the friendlies." });
-      }
+      if (!leagueWhen || (tieWhen && tieWhen <= leagueWhen)) openSlot = friendlySlot(leagueSlot, Number(tie.round_no));
     }
   }
+  if (openSlot === null || openSlot !== slot) return reply(409, { error: "This round is not open for friendlies." });
 
   const { data: played } = await admin.from("friendlies").select("home_club, away_club").eq("user_id", user.id).eq("season", season).eq("after_matchday", slot).eq("league_id", leagueId);
   const done = (played ?? []) as { home_club: string; away_club: string }[];
@@ -126,7 +130,7 @@ async function handle(req: Request): Promise<Response> {
   // A register that cannot be read leaves the injury standing rather than clearing everyone.
   setPlayerClears((await loadPlayerClears(admin, contract.room_id ?? user.id)) ?? []);
 
-  const sim = await loadSim(asUser, { userId: user.id, clubId: myClub, roomId: null, season, matchday: slot, leagueId, friendly: true });
+  const sim = await loadSim(asUser, { userId: user.id, clubId: myClub, roomId: null, season, matchday: friendlyDay(slot), leagueId, friendly: true });
 
   // a friend's club plays as the friend set it up: his squad (with his sales), his lineup and his tactic
   let oppBonus = sim.bonus[opponent] ?? 0;

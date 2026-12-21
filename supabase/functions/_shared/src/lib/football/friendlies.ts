@@ -6,6 +6,7 @@ export const FRIENDLIES_PER_ROUND = 5;
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getTier } from "./finance.ts";
+import { CUP_AFTER_MATCHDAYS } from "./schedule.ts";
 
 export const friendlyIncome = (opponent: string) => {
   const t = getTier(opponent);
@@ -106,17 +107,32 @@ export async function markNoticesSeen(client: SupabaseClient, ids: string[]) {
 }
 
 /**
- * The cup tie standing between the manager and his next league match, when there is one.
+ * The cup tie that is the next match the manager plays, when there is one.
  *
  * The five friendlies belong to the match he plays next, and a cup tie is a match he plays: while
- * one is waiting it IS the next match, so the friendlies wait with it. The count used to be read
- * from the league calendar alone, so a manager could spend his five and never notice the cup tie
- * sitting there - and a whole round of the cup could go by unplayed.
+ * one is waiting it IS the next match, so the five are played before it, in a slot of their own
+ * (FRIENDLY_SLOT_BASE) so a cup's five can never be spent as a league round's five. The count used
+ * to be read from the league calendar alone, so a manager could spend his five and never notice
+ * the cup tie sitting there - and a whole round of the cup could go by unplayed.
  *
  * The labels repeat the cup's own (`lib/football/cup.ts`) on purpose: this file is copied into the
  * edge functions, and importing the cup would drag the whole engine in with it.
  */
 const CUP_LABELS = ["Qualifying round", "Round of 16", "Quarter-finals", "Semi-finals", "Final"];
+
+/** Where a cup tie's friendlies start: 100 + the round, the same band `SLOT_BASE.cup` gives the
+    analyst's report (`lib/football/nextMatch.ts`), so a cup round and a league matchday can never
+    be the same number and one round's five are never counted as the other's. */
+export const FRIENDLY_SLOT_BASE = { cup: 100 } as const;
+
+/** The slot a friendly counts against: the league matchday, or 100 + the cup round. */
+export const friendlySlot = (leagueMatchday: number | null, cupRoundNo?: number | null): number | null =>
+  cupRoundNo === null || cupRoundNo === undefined ? leagueMatchday : FRIENDLY_SLOT_BASE.cup + cupRoundNo;
+
+/** The day the engine counts fitness and absences against for that slot: a cup round counts at its
+    own place in the season, exactly as the cup engine does when it plays the tie. */
+export const friendlyDay = (slot: number): number =>
+  slot >= FRIENDLY_SLOT_BASE.cup ? CUP_AFTER_MATCHDAYS[slot - FRIENDLY_SLOT_BASE.cup] ?? 1 : slot;
 
 export type PendingTie = { label: string; roundNo: number; when: number };
 
