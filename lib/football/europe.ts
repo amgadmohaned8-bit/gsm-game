@@ -24,7 +24,8 @@ import { UCL_CLUBS, UEL_CLUBS } from "@/lib/football/europeClubs";
 import { clubs as premierClubs } from "@/lib/football/clubs";
 import { simulateFixture, type SimOptions, type SimulationResult } from "@/lib/football/matchSim";
 import { matchup, aiStyle } from "@/lib/football/tactics";
-import { simOptionsFor, type SimContext } from "@/lib/football/strength";
+import type { SimContext } from "@/lib/football/strength";
+import { simOptionsFor } from "@/lib/football/tieOptions";
 import { nextSeason } from "@/lib/football/season";
 import { calculateStandings, type Match } from "@/lib/football/table";
 

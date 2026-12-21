@@ -12,7 +12,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { allClubs as clubs, clubsOfLeague } from "@/lib/football/leagueClubs";
-import { sharedScores, shareScores, type SimContext, simOptionsFor } from "@/lib/football/strength";
+import { sharedScores, shareScores, type SimContext } from "@/lib/football/strength";
+import { simOptionsFor } from "@/lib/football/tieOptions";
 import { simulateFixture, type MatchEvent, type SimOptions, type SimulationResult } from "@/lib/football/matchSim";
 import { matchup, aiStyle } from "@/lib/football/tactics";
 import { cupKickoff, CUP_AFTER_MATCHDAYS } from "@/lib/football/schedule";
