@@ -100,9 +100,27 @@ export default function Leaders({
 
   // a player I bought belongs to my club in my list, whatever club he scored for before
   const mine = useMemo(() => new Set(mySquad.map((p) => p.id)), [mySquad]);
+
+  /* The five lists are built on the server for the whole room and rendered as they arrive: one
+     answer for every manager, with a fixed order and only players at the club that holds them.
+     The computation below stays as the fallback for a page that cannot reach it. */
+  const [remote, setRemote] = useState<Record<LeaderTab, { id: string; name: string; club: string; value: number; extra: string; position?: string }[]> | null>(null);
+  useEffect(() => {
+    let off = false;
+    (async () => {
+      try {
+        const { data, error } = await supabase.functions.invoke("room-leaders", { body: { season: season ?? matches[0]?.season } });
+        if (error || !data?.lists) return;
+        if (!off) setRemote(data.lists as never);
+      } catch { /* the browser's own computation stands in */ }
+    })();
+    return () => { off = true; };
+  }, [season, matches, leagueKey, roomId]);
   const stats = useMemo(() => computeStats({ matches, deals: [], leagueKey, training: [] }), [matches, leagueKey]); // the same list for every manager: no personal deals, training or renewals
 
   const rows: Row[] = useMemo(() => {
+    const served = remote?.[tab];
+    if (served?.length) return served.map((r) => ({ key: r.id, name: r.name, club: r.club, value: r.value, extra: r.extra, position: r.position }));
     const fromPlayers = (list: PlayerStat[], value: (p: PlayerStat) => number, extra: (p: PlayerStat) => string): Row[] =>
       list.slice(0, 15).map((p) => ({ key: p.id, name: p.name, club: mine.has(p.id) ? myClub : p.club, value: value(p), extra: extra(p), position: p.position }));
     if (tab === "scorers") return fromPlayers(stats.scorers, (p) => p.goals, (p) => `${p.assists} assists`);
@@ -123,7 +141,7 @@ export default function Leaders({
         .sort((a, b) => b.value - a.value);
     }
     return stats.teams.slice(0, 20).map((t) => ({ key: t.club, name: clubOf(t.club)?.name ?? t.club, club: t.club, value: t.goals, extra: `${t.per.toFixed(2)} per match` }));
-  }, [stats, tab, matches, myClub, published, myValue, mySquad, mine]);
+  }, [stats, tab, matches, myClub, published, myValue, mySquad, mine, remote]);
 
   const meta = TITLES[tab];
   const max = Math.max(1, ...rows.map((r) => r.value));

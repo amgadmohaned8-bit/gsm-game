@@ -1,0 +1,146 @@
+// @ts-nocheck  (runs on Supabase with Deno, not in the Next.js build)
+// The five league lists, worked out once for a whole room, so every manager renders the same answer.
+// Before deploying run:  node scripts/build-edge.mjs
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import { clubsOfLeague } from "../_shared/src/lib/football/leagueClubs.ts";
+import { marketValue, squadOf } from "../_shared/src/lib/football/squads.ts";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Content-Type": "application/json",
+};
+const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: cors });
+
+type Row = { id: string; name: string; club: string; position: string; value: number; extra: string };
+type Team = { club: string; goals: number; played: number; per: number };
+
+/** a fixed order that does not depend on the device: then name by character code, then id */
+const byName = (a: { name: string; id: string }, b: { name: string; id: string }) =>
+  a.name < b.name ? -1 : a.name > b.name ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  try {
+    const url = Deno.env.get("SUPABASE_URL")!;
+    const auth = req.headers.get("Authorization") ?? "";
+    const asUser = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
+    const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+    const { data: u } = await asUser.auth.getUser();
+    const user = u?.user;
+    if (!user) return reply(401, { error: "Sign in first." });
+
+    const body = await req.json().catch(() => ({}));
+    const { data: contract } = await asUser
+      .from("manager_contracts")
+      .select("selected_club, selected_league, room_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    const roomId = String(body.room_id ?? contract?.room_id ?? "");
+    const leagueId = String(body.league_id ?? contract?.selected_league ?? "egyptian-premier-league");
+    const season = String(body.season ?? "");
+    if (!season) return reply(400, { error: "Bad request." });
+
+    let results: { matchday: number; home_club: string; away_club: string; home_score: number; away_score: number; events: unknown }[] = [];
+    if (roomId) {
+      const { data } = await admin
+        .from("room_results")
+        .select("matchday, home_club, away_club, home_score, away_score, events")
+        .eq("room_id", roomId)
+        .eq("season", season)
+        .order("matchday", { ascending: true });
+      results = (data ?? []) as typeof results;
+    }
+    if (!results.length) {
+      const { data } = await admin
+        .from("league_matches")
+        .select("matchday, home_club, away_club, home_score, away_score, events")
+        .eq("user_id", user.id)
+        .eq("league_id", leagueId)
+        .eq("season", season)
+        .eq("status", "completed")
+        .order("matchday", { ascending: true });
+      results = ((data ?? []) as typeof results).filter((m) => m.home_score !== null && m.away_score !== null);
+    }
+
+    const owners = new Map<string, string>();
+    if (roomId) {
+      const { data } = await admin.from("room_player_owner").select("player_id, club_id").eq("room_id", roomId);
+      for (const r of (data ?? []) as { player_id: string; club_id: string }[]) owners.set(String(r.player_id), String(r.club_id));
+    }
+    const inLeague = new Set(clubsOfLeague(leagueId).map((c) => c.id));
+    const clubOf = (id: string, fallback: string) => {
+      const owned = owners.get(id);
+      if (owned) return owned;
+      for (const club of inLeague) if (squadOf(club).some((p) => p.id === id)) return club;
+      return fallback;
+    };
+
+    const players = new Map<string, { id: string; name: string; club: string; position: string; goals: number; assists: number }>();
+    const teams = new Map<string, Team>();
+    for (const m of results) {
+      for (const [club, gf] of [[m.home_club, m.home_score], [m.away_club, m.away_score]] as const) {
+        const t = teams.get(club) ?? { club, goals: 0, played: 0, per: 0 };
+        t.goals += Number(gf ?? 0);
+        t.played += 1;
+        teams.set(club, t);
+      }
+      const events = Array.isArray(m.events) ? (m.events as { type?: string; team?: string; playerId?: string; player?: string; assistId?: string; assist?: string }[]) : [];
+      for (const e of events) {
+        if (e?.type !== "goal" || !e.playerId) continue;
+        const club = e.team === "home" ? m.home_club : m.away_club;
+        const credit = (id: string, name: string, key: "goals" | "assists") => {
+          const where = clubOf(id, club);
+          if (!inLeague.has(where)) return;
+          const p = players.get(id) ?? { id, name, club: where, position: "", goals: 0, assists: 0 };
+          p[key] += 1;
+          p.club = where;
+          if (name) p.name = name;
+          players.set(id, p);
+        };
+        credit(e.playerId, e.player ?? "", "goals");
+        if (e.assistId) credit(e.assistId, e.assist ?? "", "assists");
+      }
+    }
+
+    const all = [...players.values()];
+    const scorers: Row[] = all.filter((p) => p.goals > 0)
+      .sort((a, b) => b.goals - a.goals || b.assists - a.assists || byName(a, b)).slice(0, 15)
+      .map((p) => ({ id: p.id, name: p.name, club: p.club, position: p.position, value: p.goals, extra: `${p.assists} assists` }));
+    const assists: Row[] = all.filter((p) => p.assists > 0)
+      .sort((a, b) => b.assists - a.assists || b.goals - a.goals || byName(a, b)).slice(0, 15)
+      .map((p) => ({ id: p.id, name: p.name, club: p.club, position: p.position, value: p.assists, extra: `${p.goals} goals` }));
+    const best: Row[] = all.filter((p) => p.goals + p.assists > 0)
+      .sort((a, b) => b.goals + b.assists - (a.goals + a.assists) || b.goals - a.goals || byName(a, b)).slice(0, 15)
+      .map((p) => ({ id: p.id, name: p.name, club: p.club, position: p.position, value: p.goals + p.assists, extra: `${p.goals}G · ${p.assists}A` }));
+
+    const table: Team[] = [...teams.values()].map((t) => ({ ...t, per: t.played ? t.goals / t.played : 0 }));
+    const attack: Row[] = table
+      .sort((a, b) => b.goals - a.goals || (a.club < b.club ? -1 : a.club > b.club ? 1 : 0)).slice(0, 20)
+      .map((t) => ({ id: t.club, name: t.club, club: t.club, position: "", value: t.goals, extra: `${t.per.toFixed(2)} per match` }));
+
+    const published = new Map<string, { value: number; players: number }>();
+    if (roomId) {
+      const [{ data: values }, { data: members }] = await Promise.all([
+        admin.from("room_squad_values").select("club_id, players, value").eq("room_id", roomId),
+        admin.from("room_members").select("club_id").eq("room_id", roomId),
+      ]);
+      const seats = new Set(((members ?? []) as { club_id: string }[]).map((m) => m.club_id));
+      for (const r of (values ?? []) as { club_id: string; players: number; value: number }[]) {
+        if (seats.has(r.club_id)) published.set(String(r.club_id), { value: Number(r.value), players: Number(r.players) });
+      }
+    }
+    const valueRows: Row[] = [...inLeague].map((club) => {
+      const pub = published.get(club);
+      if (pub) return { id: club, name: club, club, position: "", value: Math.round(pub.value), extra: `${pub.players} players` };
+      const list = squadOf(club);
+      return { id: club, name: club, club, position: "", value: Math.round(list.reduce((n, p) => n + marketValue(p), 0)), extra: `${list.length} players` };
+    }).sort((a, b) => b.value - a.value || (a.club < b.club ? -1 : a.club > b.club ? 1 : 0));
+
+    return reply(200, { room_id: roomId || null, league_id: leagueId, season, matches: results.length, lists: { scorers, assists, best, teams: attack, value: valueRows } });
+  } catch (e) {
+    console.error("room-leaders failed:", e);
+    return reply(500, { error: "The lists could not be built." });
+  }
+});

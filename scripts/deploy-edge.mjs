@@ -49,7 +49,8 @@ for (const slug of slugs) {
   }
   fs.cpSync(shared, path.join(work, "_shared"), { recursive: true });
 
-  const current = await call(`${api}/functions/${slug}`);
+  // a function that does not exist yet has no current version: the deploy below creates it
+  const current = await call(`${api}/functions/${slug}`).catch(() => ({ verify_jwt: true }));
   const form = new FormData();
   form.append(
     "metadata",
