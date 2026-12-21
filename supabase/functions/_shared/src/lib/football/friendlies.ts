@@ -104,3 +104,51 @@ export async function markNoticesSeen(client: SupabaseClient, ids: string[]) {
     /* shown again next time */
   }
 }
+
+/**
+ * The cup tie standing between the manager and his next league match, when there is one.
+ *
+ * The five friendlies belong to the match he plays next, and a cup tie is a match he plays: while
+ * one is waiting it IS the next match, so the friendlies wait with it. The count used to be read
+ * from the league calendar alone, so a manager could spend his five and never notice the cup tie
+ * sitting there - and a whole round of the cup could go by unplayed.
+ *
+ * The labels repeat the cup's own (`lib/football/cup.ts`) on purpose: this file is copied into the
+ * edge functions, and importing the cup would drag the whole engine in with it.
+ */
+const CUP_LABELS = ["Qualifying round", "Round of 16", "Quarter-finals", "Semi-finals", "Final"];
+
+export type PendingTie = { label: string; roundNo: number; when: number };
+
+export async function pendingCupTie(
+  client: SupabaseClient,
+  opts: {
+    userId: string;
+    clubId: string;
+    /** when the next league match kicks off: a tie after it is not the next match */
+    nextLeagueWhen?: number | null;
+  }
+): Promise<PendingTie | null> {
+  if (!opts.clubId) return null;
+  try {
+    const { data } = await client
+      .from("cup_matches")
+      .select("round_no, kickoff_at")
+      .eq("user_id", opts.userId)
+      .eq("status", "scheduled")
+      .or(`home_club.eq.${opts.clubId},away_club.eq.${opts.clubId}`)
+      .order("kickoff_at", { ascending: true })
+      .limit(5);
+    const rows = (data ?? []) as { round_no: number; kickoff_at?: string | null }[];
+    const tie = rows.find((r) => Number.isInteger(Number(r.round_no)) && Number(r.round_no) >= 0);
+    if (!tie) return null;
+    const when = Date.parse(tie.kickoff_at ?? "") || 0;
+    // the league match comes first: the tie is not the next match and the friendlies are his
+    if (opts.nextLeagueWhen && when && when > opts.nextLeagueWhen) return null;
+    const roundNo = Number(tie.round_no);
+    return { label: CUP_LABELS[roundNo] ?? "Cup tie", roundNo, when };
+  } catch {
+    // no cup table, or a read that fails: the friendlies stay as they were
+    return null;
+  }
+}

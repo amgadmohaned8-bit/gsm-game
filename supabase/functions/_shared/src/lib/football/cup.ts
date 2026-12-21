@@ -13,7 +13,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { allClubs as clubs, clubsOfLeague } from "./leagueClubs.ts";
-import { sharedScores, shareScores, type SimContext, simOptionsFor } from "./strength.ts";
+import { sharedScores, shareScores, type SimContext } from "./strength.ts";
+import { simOptionsFor } from "./tieOptions.ts";
 import { simulateFixture, type MatchEvent, type SimOptions, type SimulationResult } from "./matchSim.ts";
 import { matchup, aiStyle } from "./tactics.ts";
 import { cupKickoff, CUP_AFTER_MATCHDAYS } from "./schedule.ts";

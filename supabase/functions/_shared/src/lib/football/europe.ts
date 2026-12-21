@@ -25,7 +25,8 @@ import { UCL_CLUBS, UEL_CLUBS } from "./europeClubs.ts";
 import { clubs as premierClubs } from "./clubs.ts";
 import { simulateFixture, type SimOptions, type SimulationResult } from "./matchSim.ts";
 import { matchup, aiStyle } from "./tactics.ts";
-import { simOptionsFor, type SimContext } from "./strength.ts";
+import type { SimContext } from "./strength.ts";
+import { simOptionsFor } from "./tieOptions.ts";
 import { nextSeason } from "./season.ts";
 import { calculateStandings, type Match } from "./table.ts";
 
