@@ -39,6 +39,8 @@ type Props = {
   seasonText?: string;
   /** the round these friendlies belong to: they are played before this matchday */
   beforeMatchday: number | null;
+  /** the match they wait for when it is not a league matchday (a cup tie): shown instead */
+  beforeLabel?: string | null;
   slots: Slot[];
   played: number;
   total: number;
@@ -60,7 +62,7 @@ const outcomeWord = { win: "Win", draw: "Draw", loss: "Loss" } as const;
  * to your squad on the rail under them, and one tap to put a club on a slot.
  */
 export default function FriendliesBoard({
-  clubName, crest, squadRating, seasonText, beforeMatchday, slots, played, total, opponents,
+  clubName, crest, squadRating, seasonText, beforeMatchday, beforeLabel, slots, played, total, opponents,
   busy, error, closed, onBack, onPlay, onStats,
 }: Props) {
   const [picking, setPicking] = useState(false);
@@ -86,7 +88,7 @@ export default function FriendliesBoard({
         </button>
         <div className="fmb-id">
           <span className="fmb-kicker">
-            Friendly night{beforeMatchday !== null ? ` · before matchday ${beforeMatchday}` : ""}
+            Friendly night{beforeLabel ? ` · before the ${beforeLabel}` : beforeMatchday !== null ? ` · before matchday ${beforeMatchday}` : ""}
           </span>
           <h1 className="fmb-title">Friendlies</h1>
         </div>

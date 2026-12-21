@@ -281,7 +281,8 @@ export default function FriendliesPage() {
         seasonText={season ? seasonLabel(season) : undefined}
         /* the round is keyed by the matchday that has not been played yet: the friendlies are
            played before that one, not before the one after it */
-        beforeMatchday={slot === null ? null : slot}
+        beforeMatchday={cupNext || slot === null ? null : slot}
+        beforeLabel={cupNext?.label ?? null}
         slots={slots}
         played={count}
         total={FRIENDLIES_PER_ROUND}
