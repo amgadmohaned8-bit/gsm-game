@@ -109,9 +109,31 @@ export function matchdayKickoff(first: Date, matchday: number): Date {
   return atDayOffset(first, matchday - 1 + cupDaysBefore);
 }
 
+/**
+ * Rounds the game moved off the season's own hour by hand. A move is the night it was
+ * moved to, not an offset, and it sits here so the page and the server read the same
+ * minute: the cup screen, the fixtures card, the round's stored row and the server's
+ * own kickoff check all take their hour from cupKickoff.
+ */
+export const CUP_KICKOFF_MOVES: { season: string; leagueId: string; roundNo: number; at: string }[] = [
+  // the Egypt Cup semi-finals were moved to 9 PM on 22 Dec 2026, for the whole room
+  { season: "2026-2027", leagueId: "egyptian-premier-league", roundNo: 3, at: "2026-12-22T21:00:00+02:00" },
+];
+
 /** Kickoff of cup round 0-4 (qualifying ... final), given matchday 1. */
-export function cupKickoff(first: Date, roundNo: number): Date {
-  return atDayOffset(first, 7 * (roundNo + 1) - 1);
+export function cupKickoff(
+  first: Date,
+  roundNo: number,
+  season?: string | null,
+  leagueId?: string | null
+): Date {
+  const move =
+    season && leagueId
+      ? CUP_KICKOFF_MOVES.find(
+          (m) => m.season === season && m.leagueId === leagueId && m.roundNo === roundNo
+        )
+      : undefined;
+  return move ? new Date(move.at) : atDayOffset(first, 7 * (roundNo + 1) - 1);
 }
 
 /**

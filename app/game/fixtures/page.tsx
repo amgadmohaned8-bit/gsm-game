@@ -357,7 +357,12 @@ export default function FixturesPage() {
       .filter((c) => c.status === "scheduled" && typeof c.round === "number")
       .sort((a, b) => (a.round ?? 0) - (b.round ?? 0))[0];
     if (!row) return null;
-    const at = cupKickoff(new Date(firstKick), row.round ?? 0).getTime();
+    const at = cupKickoff(
+      new Date(firstKick),
+      row.round ?? 0,
+      row.code === "CUP" ? season : null,
+      row.code === "CUP" ? manager?.selected_league : null
+    ).getTime();
     const leagueAt = next?.kickoff_at ? Date.parse(next.kickoff_at) : Number.POSITIVE_INFINITY;
     if (!(at < leagueAt)) return null;
     const home = row.home_club === myClub;

@@ -174,10 +174,10 @@ export default function CupPage() {
     () =>
       CUP_ROUNDS.map((round) => ({
         ...round,
-        date: formatKickoffDay(cupKickoff(first, round.no).toISOString()),
+        date: formatKickoffDay(cupKickoff(first, round.no, season, manager?.selected_league).toISOString()),
         matches: rows.filter((m) => m.round_no === round.no),
       })),
-    [rows, first]
+    [rows, first, season, manager?.selected_league]
   );
 
   const shownRound = useMemo(() => {

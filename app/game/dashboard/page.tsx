@@ -401,7 +401,7 @@ export default function DashboardPage() {
             // the cup keeps the league's hour, and the stored row can lag behind a corrected
             // calendar, so the card takes the hour the engine computes for that round
             const firstKick = (matchData ?? []).find((m) => m.matchday === 1)?.kickoff_at;
-            const tieKick = firstKick ? cupKickoff(new Date(firstKick), tie.round_no).toISOString() : tie.kickoff_at;
+            const tieKick = firstKick ? cupKickoff(new Date(firstKick), tie.round_no, season, data.selected_league || "premier-league").toISOString() : tie.kickoff_at;
             const tieWhen = Date.parse(tieKick);
             const leagueWhen = nextFixture?.kickoff ? Date.parse(nextFixture.kickoff) : Number.POSITIVE_INFINITY;
             if (!nextFixture || (Number.isFinite(tieWhen) && tieWhen < leagueWhen)) {

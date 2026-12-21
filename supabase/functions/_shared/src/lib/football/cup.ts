@@ -468,7 +468,7 @@ async function createRound(
   first: Date,
   leagueId: string
 ) {
-  const kickoff = cupKickoff(first, roundNo).toISOString();
+  const kickoff = cupKickoff(first, roundNo, season, leagueId).toISOString();
   const rows = ties.map(([home, away], slot) => ({
     user_id: userId,
     league_id: leagueId,
@@ -492,10 +492,10 @@ async function createRound(
  * the calendar was set that way (or by an older build) are moved onto it here,
  * so a manager never sees the cup at a different time from the league.
  */
-async function alignKickoffs(client: SupabaseClient, rows: CupMatch[], first: Date): Promise<CupMatch[]> {
+async function alignKickoffs(client: SupabaseClient, rows: CupMatch[], first: Date, leagueId: string): Promise<CupMatch[]> {
   const out: CupMatch[] = [];
   for (const match of rows) {
-    const want = cupKickoff(first, match.round_no).toISOString();
+    const want = cupKickoff(first, match.round_no, match.season, match.league_id ?? leagueId).toISOString();
     if (match.status !== "scheduled" || match.kickoff_at === want) {
       out.push(match);
       continue;
@@ -538,7 +538,7 @@ export async function settleCup(
   sim?: SimContext,
   leagueId = "premier-league"
 ): Promise<CupMatch[]> {
-  let rows = await alignKickoffs(client, await fetchCup(client, userId, season, leagueId), first);
+  let rows = await alignKickoffs(client, await fetchCup(client, userId, season, leagueId), first, leagueId);
 
   for (let guard = 0; guard < 12; guard++) {
     let changed = false;
