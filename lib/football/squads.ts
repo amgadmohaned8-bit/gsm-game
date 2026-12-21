@@ -31,8 +31,6 @@ export type Player = {
   nationality: string;
   age: number;
   rating: number;
-  /** the rating the data gives him, before ageing and training: his potential is measured from it */
-  baseRating?: number;
 };
 
 const raw: Record<string, string> = {
