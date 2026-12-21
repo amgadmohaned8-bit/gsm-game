@@ -54,7 +54,6 @@ import { saveLineup } from "@/lib/football/fitness";
 import { teamRating } from "@/lib/football/squads";
 import { squadOf, type Player } from "@/lib/football/squads";
 import MatchStats from "@/components/MatchStats";
-import { simulateFixture } from "@/lib/football/matchSim";
 import MatchOverlay from "@/components/MatchOverlay";
 import "./fixtures.css";
 
@@ -1007,7 +1006,12 @@ export default function FixturesPage() {
           homeScore={statsOf.home_score}
           awayScore={statsOf.away_score}
           label={`Matchday ${statsOf.matchday}`}
-          events={statsOf.events?.length ? statsOf.events : simulateFixture({ leagueKey: manager?.room_id ?? userId, season: statsOf.season, matchday: statsOf.matchday, homeClub: statsOf.home_club, awayClub: statsOf.away_club, fixed: { home: statsOf.home_score, away: statsOf.away_score } }).events}
+          /* The events of this match were not saved (a match another manager of the room played: its
+             score arrives from the room with no events), and the screen used to re-simulate it here
+             with the squads the game shipped on day one. That drew an eleven the club no longer has -
+             Al Ahly with players who had left and without the men it signed since. The score and the
+             numbers are still shown; the two elevens are left out rather than made up. */
+          events={statsOf.events ?? []}
           onClose={() => setStatsOf(null)}
         />
       )}

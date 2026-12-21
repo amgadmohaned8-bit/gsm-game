@@ -10,7 +10,7 @@ import { getTier } from "@/lib/football/finance";
 import { activeSeason, seasonLabel } from "@/lib/football/season";
 import { readResults } from "@/lib/football/results";
 import { type SimulationResult } from "@/lib/football/matchSim";
-import { FRIENDLIES_PER_ROUND, loadFriendlies, sendFriendNotice, type Friendly } from "@/lib/football/friendlies";
+import { FRIENDLIES_PER_ROUND, loadFriendlies, pendingCupTie, sendFriendNotice, type Friendly, type PendingTie } from "@/lib/football/friendlies";
 import { myRoom } from "@/lib/football/rooms";
 import { friendlyOnServer, ownPrefs } from "@/lib/football/serverPlay";
 import { currentLineup, withTimeout } from "@/lib/football/strength";
@@ -50,6 +50,8 @@ export default function FriendliesPage() {
   const [myClub, setMyClub] = useState("");
   const [season, setSeason] = useState("");
   const [slot, setSlot] = useState<number | null>(null);
+  /** the cup tie that is the next match: the friendlies wait until it is played */
+  const [cupNext, setCupNext] = useState<PendingTie | null>(null);
   const [opponents, setOpponents] = useState<string[]>([]);
   const [history, setHistory] = useState<Friendly[]>([]);
   const [busy, setBusy] = useState(false);
@@ -87,7 +89,7 @@ export default function FriendliesPage() {
       const s = await activeSeason(supabase, user.id, leagueId);
       // the league's own read, so the round this screen calls "next" is the round every other screen calls next
       const { data: rows } = await readResults(supabase, { userId: user.id, leagueId, season: s });
-      const list = (rows ?? []) as { home_club: string; away_club: string; matchday: number; status: string }[];
+      const list = (rows ?? []) as { home_club: string; away_club: string; matchday: number; status: string; kickoff_at?: string | null }[];
       const open = list.filter((m) => m.status === "scheduled").map((m) => m.matchday);
       // the club of the next league match is not a friendly opponent
       const nextDay = open.length ? Math.min(...open) : null;
@@ -112,6 +114,15 @@ export default function FriendliesPage() {
       setMyClub(contract.selected_club);
       setSeason(s);
       setSlot(open.length ? Math.min(...open) : list.length === 0 ? 1 : null);
+      // a cup tie that comes before that league match is the next match he plays: the five
+      // friendlies belong to it, not to the league round behind it
+      setCupNext(
+        await pendingCupTie(supabase, {
+          userId: user.id,
+          clubId: contract.selected_club,
+          nextLeagueWhen: nextMatch?.kickoff_at ? Date.parse(nextMatch.kickoff_at) || null : null,
+        })
+      );
       setOpponents(ids.length ? ids : fallback);
       await refresh(user.id, s, leagueId, contract.selected_club);
     })()
@@ -146,12 +157,14 @@ export default function FriendliesPage() {
      belong to official matches only, so the tap goes straight to the match. */
   const requestFriendly=(target:string)=>{
     if(slot===null||!target||used||busy)return;
+    if(cupNext){setError(`Your next match is the ${cupNext.label}. Play it before the friendlies.`);return;}
     if(!ctx || !exactSavedEleven(userId,myClub,ctx.state.squads[myClub]??[])){setError("Save a starting eleven in Lineups before playing.");router.push("/game/squad");return;}
     void play(target);
   };
 
   async function play(target: string) {
     if (slot === null || !target || used || busy) return;
+    if (cupNext) { setError(`Your next match is the ${cupNext.label}. Play it before the friendlies.`); return; }
     setBusy(true);
     setError("");
     try {
@@ -250,11 +263,13 @@ export default function FriendliesPage() {
     };
   });
 
-  const closed = slot === null
-    ? "The season is over. Friendlies come back with the new one."
-    : used
-      ? `All ${FRIENDLIES_PER_ROUND} played this round. More open after matchday ${slot + 1}.`
-      : null;
+  const closed = cupNext
+    ? `Your next match is the ${cupNext.label}. Friendlies open after you play it.`
+    : slot === null
+      ? "The season is over. Friendlies come back with the new one."
+      : used
+        ? `All ${FRIENDLIES_PER_ROUND} played this round. More open after matchday ${slot + 1}.`
+        : null;
 
   return (
     <>

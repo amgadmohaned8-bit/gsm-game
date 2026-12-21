@@ -89,6 +89,11 @@ export default function MatchStats({ homeClub, awayClub, homeScore, awayScore, e
           </div>
         )}
 
+        {/* the two elevens are only shown when the match saved them: a match played by another
+            manager of the room arrives as a score with no events, and a made-up eleven is worse
+            than none - it named players the club no longer has. */}
+        {!rated && <p className="ms-best">The two elevens were not saved for this match, so there are no player ratings.</p>}
+
         <button type="button" ref={close} className="ms-close" onClick={onClose}>Close</button>
       </section>
     </div>

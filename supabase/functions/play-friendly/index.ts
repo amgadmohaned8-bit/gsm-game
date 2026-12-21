@@ -64,13 +64,38 @@ async function handle(req: Request): Promise<Response> {
   if (opponent === myClub) return reply(400, { error: "Pick another club." });
 
   // the opponent is a club of this league, and the round is the one open now
-  const { data: rows } = await admin.from("league_matches").select("home_club, away_club, matchday, status").eq("user_id", user.id).eq("league_id", leagueId).eq("season", season);
-  const list = (rows ?? []) as { home_club: string; away_club: string; matchday: number; status: string }[];
+  const { data: rows } = await admin.from("league_matches").select("home_club, away_club, matchday, status, kickoff_at").eq("user_id", user.id).eq("league_id", leagueId).eq("season", season);
+  const list = (rows ?? []) as { home_club: string; away_club: string; matchday: number; status: string; kickoff_at?: string | null }[];
   const known = new Set([...list.flatMap((m) => [m.home_club, m.away_club]), ...clubsOfLeague(leagueId).map((c) => c.id)]);
   if (!known.has(opponent)) return reply(400, { error: "That club is not in your league." });
   const open = list.filter((m) => m.status === "scheduled").map((m) => m.matchday);
   const openSlot = open.length ? Math.min(...open) : list.length === 0 ? 1 : null;
   if (openSlot === null || openSlot !== slot) return reply(409, { error: "This round is not open for friendlies." });
+
+  /* A cup tie that comes before the next league match is the next match he plays, so the five
+     friendlies belong to it: they wait until it is played. Without this the count was read from the
+     league calendar alone and a manager could spend all five while a cup tie sat unplayed. */
+  {
+    const { data: ties } = await admin
+      .from("cup_matches")
+      .select("round_no, kickoff_at")
+      .eq("user_id", user.id)
+      .eq("status", "scheduled")
+      .or(`home_club.eq.${myClub},away_club.eq.${myClub}`)
+      .order("kickoff_at", { ascending: true })
+      .limit(1);
+    const tie = ((ties ?? []) as { round_no: number; kickoff_at?: string | null }[])[0];
+    if (tie) {
+      const nextLeague = list
+        .filter((m) => m.status === "scheduled" && (m.home_club === myClub || m.away_club === myClub))
+        .sort((a, b) => a.matchday - b.matchday)[0];
+      const leagueWhen = nextLeague?.kickoff_at ? Date.parse(nextLeague.kickoff_at) || 0 : 0;
+      const tieWhen = Date.parse(tie.kickoff_at ?? "") || 0;
+      if (!leagueWhen || (tieWhen && tieWhen <= leagueWhen)) {
+        return reply(409, { error: "Your cup tie is your next match. Play it before the friendlies." });
+      }
+    }
+  }
 
   const { data: played } = await admin.from("friendlies").select("home_club, away_club").eq("user_id", user.id).eq("season", season).eq("after_matchday", slot).eq("league_id", leagueId);
   const done = (played ?? []) as { home_club: string; away_club: string }[];

@@ -33,6 +33,8 @@ type RoomResult = {
   home_score: number | null;
   away_score: number | null;
   created_at: string | null;
+  /** the room's account of the match: the goals and the two elevens that played */
+  events?: unknown[] | null;
 };
 
 const key = (season: string, matchday: number, home: string, away: string) => `${season}|${matchday}|${home}|${away}`;
@@ -70,17 +72,25 @@ export async function readResults(
     const roomId = await roomOf(client, opts.userId);
     if (!roomId || !rows.length) return { data: rows, error: null };
 
-    let shared = client
-      .from("room_results")
-      .select("season, matchday, home_club, away_club, home_score, away_score, created_at")
-      .eq("room_id", roomId);
-    if (opts.season) shared = shared.eq("season", opts.season);
-    const { data: roomRows, error: roomError } = await shared;
+    /* The room keeps what happened in each match, its events included. A match another manager of
+       the room played is not on this manager's own rows with its events, so without them the screens
+       that read who played had nothing to read and filled the eleven in themselves. The column comes
+       with supabase/039_match_events.sql: a room that has not run it still reads its scores. */
+    const roomCols = (withEvents: boolean) =>
+      `season, matchday, home_club, away_club, home_score, away_score, created_at${withEvents ? ", events" : ""}`;
+    const readRoom = async (withEvents: boolean) => {
+      let q = client.from("room_results").select(roomCols(withEvents)).eq("room_id", roomId);
+      if (opts.season) q = q.eq("season", opts.season);
+      return q;
+    };
+    let roomRead = await readRoom(!!opts.events);
+    if (roomRead.error && opts.events) roomRead = await readRoom(false);
+    const { data: roomRows, error: roomError } = roomRead;
     // a room read that fails leaves the manager's own results in place: a screen never blanks for it
     if (roomError || !roomRows) return { data: rows, error: null };
 
     const byKey = new Map<string, RoomResult>();
-    for (const r of roomRows as RoomResult[]) byKey.set(key(r.season, r.matchday, r.home_club, r.away_club), r);
+    for (const r of roomRows as unknown as RoomResult[]) byKey.set(key(r.season, r.matchday, r.home_club, r.away_club), r);
 
     const merged = rows.map((row) => {
       const shared = byKey.get(key(row.season, row.matchday, row.home_club, row.away_club));
@@ -94,6 +104,11 @@ export async function readResults(
         home_score: shared.home_score,
         away_score: shared.away_score,
         status: row.status === "scheduled" ? "completed" : row.status,
+        /* the room's own account of the match, when this manager's row never carried one: the
+           elevens that played and the goals are the room's, not something to be made up here */
+        ...(opts.events && !(Array.isArray((row as { events?: unknown }).events) && ((row as { events?: unknown[] }).events as unknown[]).length) && Array.isArray(shared.events) && shared.events.length
+          ? { events: shared.events }
+          : {}),
         /* when this result happened, so a screen can tell it from a match the manager was not here for.
            Without it the board counted the room's whole season as his: a manager who joined after
            matchday 22 was sacked on his first login by results played before he took the club. */
