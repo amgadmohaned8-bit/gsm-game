@@ -58,8 +58,8 @@ Deno.serve(async (req) => {
     const level = levelOf(xpOf(((badges ?? []) as { id: string }[]).map((r) => r.id)));
     const boost = trainingBoost(level);
 
-    /* No ceiling and no stop. What a session gives is set by the rating he has now and by his age:
-       a little less for every point he climbs, and less again as he gets older. 99 is open to him. */
+    /* No player-potential ceiling and no rating curve. Every player below 99 follows the same
+       original age bands, scaled by 0.74; the coach boost remains applied here. */
     const gain = Math.round(sessionGain(player.age, player.rating) * boost * 100) / 100;
 
     // written as the manager, so the database's own guard still sets the clock and caps the gain
