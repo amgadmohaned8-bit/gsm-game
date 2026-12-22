@@ -1,8 +1,8 @@
 # The SQL fixes, and the order they have to be run in
 
-Seven new files in `supabase/`, plus the generated table they depend on. None of them has been run
-against the live project: they are written to be applied by hand in the Supabase SQL editor, in
-this order, each one safe to run twice.
+Eight new files in `supabase/`, plus the generated table they depend on. They were
+applied to the live project on 2026-12-22 in the order below, one at a time, with a
+check after each (the record is in the pull request). Each one is safe to run twice.
 
 | Order | File | What it changes | What breaks if it is skipped |
 | --- | --- | --- | --- |
@@ -14,6 +14,7 @@ this order, each one safe to run twice.
 | 6 | `075_drop_unused_functions.sql` | Drops `buy_player_now` and the old 5-argument `buy_manager_listing`. | A signed-in user can write a transfer on another manager's account with `buy_player_now`. |
 | 7 | `076_president_join_own_league.sql` | A president can join a room only in his own league. | A president can fine or pay clubs in any league whose code he knows. |
 | 8 | `077_stadium_tifo_matchday.sql` | `stadium_tifos.matchday`, written when a tifo is put up, so a tifo prepared for a later round is never part of an earlier one. | The round's picture and the feed can show a tifo before the match it was prepared for. |
+| 9 | `078_solo_owner_base_club.sql` | `solo_owner` also reads `player_base_club`, the table that actually has the rows (071 read `player_base_owner`, which is empty on this project). | Every solo sale of a player who had not been moved by a recorded deal would be refused `NOT_YOUR_PLAYER`, so the transfer screen would stop selling. Found by the check after 071. |
 
 `070_player_values.sql` is generated: after a rating, an age or a squad changes, run
 
@@ -28,7 +29,7 @@ and apply it again (it is an `insert ... on conflict do update`, so it only rewr
 These fixes live in the database, so the code in the same pull request is already in place but the
 hole stays open until the matching file runs:
 
-- the fee checks on a transfer (070, 071, 072)
+- the fee checks on a transfer (070, 071, 072, 078)
 - the window agreeing with the screen (073)
 - the manager directory (074)
 - `buy_player_now` and the old `buy_manager_listing` (075)
