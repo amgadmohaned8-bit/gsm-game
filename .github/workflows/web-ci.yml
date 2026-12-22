@@ -45,11 +45,12 @@ jobs:
       - name: Typecheck
         run: npx tsc --noEmit
 
-      # The one test file that runs with nothing but node. The five scripts/test-*.ts and the
+      # The test files that run with nothing but node. The five scripts/test-*.ts and the
       # two tests/*.ts need a bundler (esbuild, with @ aliased to the repo root) or a TypeScript
       # runner, and neither is in the lockfile, so they are left out rather than adding one here.
+      # football-fixes imports the shared copy of the engine as .ts: Node 22 strips the types.
       - name: Test
-        run: node --test tests/stadium-entrance.test.mjs
+        run: node --test tests/stadium-entrance.test.mjs tests/football-fixes.test.mjs
 
       - name: Build
         run: npm run build

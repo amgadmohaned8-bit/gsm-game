@@ -44,8 +44,11 @@ export function mergeSavedPrefs(rows: PrefRow[], body: Record<string, unknown>, 
     const saved = table.get(key);
     const tableTs = Number(saved?.ts ?? 0);
     const deviceTs = deviceStamp(body, key);
-    // the page is behind the table: the table's copy is the one that plays
-    if (saved && deviceTs !== null && deviceTs < tableTs) {
+    /* The page is behind the table when its copy is older, and also when it carries no stamp at
+       all while the table's copy does: an unstamped copy cannot be shown to be the newer one, and
+       writing it back would stamp it as the newest - which is exactly what this module is for. A
+       key the table has never held still comes from the device, stamped or not. */
+    if (saved && (deviceTs === null ? tableTs > 0 : deviceTs < tableTs)) {
       stale.push({ key, deviceTs, tableTs });
       continue;
     }
