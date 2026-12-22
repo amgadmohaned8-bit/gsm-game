@@ -1,0 +1,55 @@
+# Checks the web app: a type error or a broken build stops a push to master and shows up on a
+# pull request. The Android APK workflow is separate and untouched.
+name: Web app CI
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      # Placeholders on purpose. The build inlines these values, and a runner has no business
+      # holding a working key. Nothing here reaches a live project: no page talks to Supabase
+      # while it is being built.
+      NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_placeholder
+    steps:
+      - name: Get project
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # app/layout.tsx uses the generated LayoutProps type, which Next writes into .next/types.
+      # On a clean checkout tsc fails without this step.
+      - name: Generate route types
+        run: npx next typegen
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      # The one test file that runs with nothing but node. The five scripts/test-*.ts and the
+      # two tests/*.ts need a bundler (esbuild, with @ aliased to the repo root) or a TypeScript
+      # runner, and neither is in the lockfile, so they are left out rather than adding one here.
+      - name: Test
+        run: node --test tests/stadium-entrance.test.mjs
+
+      - name: Build
+        run: npm run build
