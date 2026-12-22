@@ -251,9 +251,39 @@ export type ActInput = {
   matchday?: number | null;
 };
 
+/** The acts that move a club's money, in or out. */
+const MONEY_ACTS: PresidentActKind[] = ["award", "raise", "payout", "fine", "lower"];
+
+/** Asks the server to rewrite a club's wallet row after money moved on it.
+ *
+ * `club_wallets` is the snapshot the database checks a signing against, and the browser writes it
+ * just before a deal. The manager who just lost or gained money here is not the one on this page,
+ * so the row is refreshed by the server instead (app/api/wallet/route.ts). A failure is not fatal:
+ * his own pages refresh the row the next time he opens them. */
+async function refreshClubWalletRow(client: SupabaseClient, roomId: string, clubId: string) {
+  try {
+    const { data } = await client.auth.getSession();
+    const token = data.session?.access_token;
+    if (!token) return;
+    await fetch("/api/wallet", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ room: roomId, club: clubId }),
+    });
+  } catch {
+    // the snapshot catches up on the manager's own page
+  }
+}
+
 /** Write one act. The database decides who may act and on which club; this only
  *  carries the numbers the page worked out. */
 export async function presidentAct(client: SupabaseClient, input: ActInput) {
+  const act = await writeAct(client, input);
+  if (input.clubId && MONEY_ACTS.includes(input.act)) await refreshClubWalletRow(client, input.roomId, input.clubId);
+  return act;
+}
+
+async function writeAct(client: SupabaseClient, input: ActInput) {
   const { data, error } = await client.rpc("president_act", {
     p_room: input.roomId,
     p_act: input.act,

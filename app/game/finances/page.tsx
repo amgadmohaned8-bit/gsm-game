@@ -16,6 +16,7 @@ import { loadFederationMoney } from "@/lib/football/fifa";
 import { loadCarriedPrizeMoney } from "@/lib/football/prizes";
 import { loadSlots, dealsSince, totalIncome as sponsorIncomePerWin } from "@/lib/sponsors";
 import { currentMatchday } from "@/lib/football/useTransfers";
+import { refreshWallet } from "@/lib/football/serverPlay";
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
 import Icon from "@/components/Icon";
@@ -86,6 +87,12 @@ export default function FinancesPage() {
           router.replace("/");
           return;
         }
+
+        // The row the database checks a signing against is a snapshot of this same balance, written
+        // only when a deal starts. Opening the books is the moment it is meant to agree with what
+        // they show, so it is brought up to date here (see lib/football/wallet.ts). Not fatal: the
+        // screen below works the number out from the rows either way.
+        void refreshWallet(supabase);
 
         const { data: contract, error: contractError } = await supabase
           .from("manager_contracts")
