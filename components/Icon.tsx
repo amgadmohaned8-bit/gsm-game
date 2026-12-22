@@ -38,7 +38,6 @@ const paths = {
   warning: "M12 4l9 16H3zM12 10v4.5M12 17.2v.1",
   pen: "M4 20l1-4L16.5 4.5l3 3L8 19zM14 7l3 3",
   play: "M8 5.5l11 6.5-11 6.5z",
-  trophy: "M8 4h8v4.5a4 4 0 0 1-8 0zM8 5.5H5.2V8a3 3 0 0 0 3 3M16 5.5h2.8V8a3 3 0 0 1-3 3M12 12.5v3.5M8.5 20h7M10.2 20l.5-4h2.6l.5 4",
 } as const;
 
 export type IconName = keyof typeof paths;

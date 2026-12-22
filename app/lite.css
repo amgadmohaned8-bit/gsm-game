@@ -28,11 +28,11 @@ html[data-perf="lite"] [class*="aura"], html[data-perf="lite"] [class*="glow"], 
 html[data-perf="lite"] .bc-man, html[data-perf="lite"] .cb-intro img, html[data-perf="lite"] .pc-banner img { filter: none !important; }
 
 /* long blur shadows on every card add up in lists */
-html[data-perf="lite"] .tr-row, html[data-perf="lite"] .sq-row, html[data-perf="lite"] .mb-row,
+html[data-perf="lite"] .tr-row, html[data-perf="lite"] .sq-row, html[data-perf="lite"] .fx-rows li,
 html[data-perf="lite"] .ct-list li, html[data-perf="lite"] .ac-card, html[data-perf="lite"] .cl-tile { box-shadow: none !important; }
 
 /* one iteration for the looping pulses/shines on content (the news ticker keeps scrolling) */
 html[data-perf="lite"] :where(.hub-stat, .hub-match, .tr-star, .mt-slot, .lg-card, .fx-next, .st-you) , html[data-perf="lite"] :where(.hub-stat, .hub-match, .tr-star, .mt-slot, .lg-card, .fx-next, .st-you) *::before { animation-iteration-count: 1 !important; }
 
 /* scrolling lists: let the browser skip work for rows that are off screen */
-html[data-perf="lite"] .tr-row, html[data-perf="lite"] .sq-row, html[data-perf="lite"] .ct-list li, html[data-perf="lite"] .mb-row { content-visibility: auto; contain-intrinsic-size: auto 44px; }
+html[data-perf="lite"] .tr-row, html[data-perf="lite"] .sq-row, html[data-perf="lite"] .ct-list li, html[data-perf="lite"] .fx-rows li { content-visibility: auto; contain-intrinsic-size: auto 44px; }
