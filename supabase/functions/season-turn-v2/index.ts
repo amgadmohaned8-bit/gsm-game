@@ -106,6 +106,10 @@ Deno.serve(async (req) => {
       return reply(500, { error: "The server could not start the new season." });
     }
 
+    // everything this request writes for the finished season is stamped after this moment, so a
+    // failure can take back exactly what it wrote and nothing that was already there
+    const startedAt = new Date().toISOString();
+
     try {
       // the room's fixture list for the new season: the first manager to turn writes it,
       // everyone else plays the very same matches at the very same kickoff times
@@ -267,6 +271,12 @@ Deno.serve(async (req) => {
       console.error("season turn failed:", e);
       await admin.from("league_matches").delete().eq("user_id", user.id).eq("league_id", league).eq("season", next);
       await admin.from("season_turns").delete().eq("user_id", user.id).eq("league_id", league).eq("to_season", next);
+      /* The prizes, the awards and the trophies are written before the fixtures are returned, and a
+         failure after them used to leave a season with prize money and no fixtures. Only the rows
+         this request wrote are removed: anything older (an awards screen that saved first) stays. */
+      await admin.from("season_prizes").delete().eq("user_id", user.id).eq("league_id", league).eq("season", season).gte("created_at", startedAt);
+      await admin.from("season_awards").delete().eq("user_id", user.id).eq("league_id", league).eq("season", season).gte("created_at", startedAt);
+      await admin.from("trophies").delete().eq("user_id", user.id).eq("league_id", league).eq("season", season).gte("created_at", startedAt);
       return reply(500, { error: "The server could not start the new season." });
     }
   } catch (e) {
