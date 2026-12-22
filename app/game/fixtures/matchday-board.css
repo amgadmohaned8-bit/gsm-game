@@ -1,0 +1,204 @@
+/* =========================================================
+   Matchday board: the season's strip, the cup lane, the round
+   =========================================================
+   The board is drawn in the game's own stage (922x576 on a desktop, 866x400 on a
+   phone held sideways, the phone's own box upright), so it sizes itself from its
+   own width with container queries rather than from the window: the same board
+   sits in a 366px column on a phone and a 500px column beside the poster.
+
+   The strip is the season's shape: a chip per league matchday, filled once the
+   round is played and carrying a bar in his result's colour, brass on the round
+   he stands in, hollow for the ones to come. Cup rounds are not league matchdays,
+   so they keep their own lane and only mark the matchday they open after.
+
+   The row is one fixture: crest, club and manager on each side, the score or the
+   kick-off in the middle, the date and the ground underneath. Club names wrap
+   instead of truncating, so "National Bank of Egypt" and "Brighton and Hove
+   Albion" are both read in full on a 390px phone.
+   ========================================================= */
+
+.mb {
+  /* navy and white only: the game's accent is brass, so on this board the accent
+     variables are re-pointed rather than every rule rewritten */
+  --bg: rgba(7, 17, 32, 0.94);
+  --bd: rgba(219, 234, 255, 0.22);
+  --brass: #cfdcee;
+  --brass-hi: #ffffff;
+  --brass-lo: #7d93b3;
+  --brass-ink: #071120;
+  --pitch: #ffffff;
+  --card-red: #8fa6c4;
+  --cut: 20px;
+  display: grid;
+  container-type: inline-size;
+}
+
+/* ---- head: where he is in the season, and the arrows to move ---- */
+/* the head: the league across the top, then the round and its arrows on one line */
+.mb-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "league league" "round jump"; align-items: end; gap: 6px 10px; padding: 12px 12px 9px; border-bottom: 1px solid var(--line); }
+.mb-eyebrow { grid-area: league; }
+.mb-round { grid-area: round; display: flex; align-items: baseline; gap: 7px; }
+.mb-round small { color: var(--chalk-3); font-size: 9px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; }
+.mb-round b { color: var(--brass-hi); font-family: var(--font-display); font-size: clamp(30px, 6.4cqw, 44px); font-weight: 900; line-height: 0.8; font-variant-numeric: tabular-nums; }
+.mb-progress { color: var(--brass) !important; }
+.mb-jump { grid-area: jump; align-self: end; }
+.mb-eyebrow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin: 0; color: var(--chalk-3); font-size: 9.5px; font-weight: 800; letter-spacing: 0.15em; text-transform: uppercase; }
+.mb-eyebrow span:first-child { color: var(--brass); }
+.mb-eyebrow i { font-style: normal; opacity: 0.5; }
+
+.mb-jump { display: flex; align-items: stretch; gap: 4px; }
+.mb-jump > button { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; border: 1px solid var(--line-2); background: transparent; color: var(--chalk); transition: background 0.18s, color 0.18s, border-color 0.18s; }
+.mb-jump > button:hover { background: var(--brass); border-color: var(--brass); color: var(--brass-ink); }
+.mb-jump > button:focus-visible { outline: 2px solid var(--brass-hi); outline-offset: 2px; }
+.mb-jump .mb-now { gap: 5px; padding: 0 9px; border-color: rgba(219, 234, 255, 0.45); color: var(--brass-hi); font: 800 9.5px/1 var(--font-text); letter-spacing: 0.1em; text-transform: uppercase; }
+.mb-now b { font-family: var(--font-display); font-size: 14px; font-variant-numeric: tabular-nums; }
+
+
+/* ---- the strip: a chip per matchday, scrolled to where he is ---- */
+.mb-strip { display: flex; gap: 3px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding: 9px 12px 3px; scrollbar-width: none; }
+.mb-strip::-webkit-scrollbar { display: none; }
+.mb-chip { position: relative; flex: 0 0 auto; width: 30px; height: 40px; display: grid; place-content: center; justify-items: center; padding-bottom: 6px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.02); color: var(--chalk-3); scroll-snap-align: center; transition: background 0.18s, color 0.18s, border-color 0.18s; }
+.mb-chip-n { font-family: var(--font-display); font-size: 14px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.mb-chip[data-state="played"] { border-color: rgba(219, 234, 255, 0.42); background: rgba(255, 255, 255, 0.06); color: var(--chalk); }
+.mb-chip[data-state="part"] { border-color: rgba(219, 234, 255, 0.24); background: rgba(219, 234, 255, 0.05); color: var(--chalk-2); }
+.mb-chip[data-now] { border-color: var(--brass-hi); color: var(--brass-hi); box-shadow: 0 0 0 1px var(--brass-hi), 0 10px 22px -10px rgba(219, 234, 255, 0.75); }
+.mb-chip[data-on] { border-color: var(--brass-hi); background: var(--brass); color: var(--brass-ink); }
+.mb-chip[data-on] .mb-chip-n { color: var(--brass-ink); }
+.mb-chip-cup { position: absolute; top: 1px; right: 1px; color: var(--brass); }
+.mb-chip[data-on] .mb-chip-cup { color: var(--brass-ink); }
+.mb-chip:focus-visible { outline: 2px solid var(--brass-hi); outline-offset: 2px; }
+
+/* his own result for the round: a bar under the number, so the season reads without digits */
+.mb-chip[data-result]::before { content: ""; position: absolute; left: 3px; right: 3px; bottom: 3px; height: 3px; }
+.mb-chip[data-result="win"]::before { background: #ffffff; }
+.mb-chip[data-result="draw"]::before { background: rgba(255, 255, 255, 0.45); }
+.mb-chip[data-result="loss"]::before { background: rgba(255, 255, 255, 0.18); }
+.mb-chip[data-on][data-result]::before { background: var(--brass-ink); opacity: 0.75; }
+
+
+/* ---- the cup lane: ties are not league rounds, so they never sit in the strip ---- */
+.mb-ties { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 10px 7px; padding: 0; list-style: none; }
+.mb-tie { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; flex: 1 1 100%; min-width: 0; padding: 5px 8px; border: 1px solid rgba(219, 234, 255, 0.35); background: rgba(219, 234, 255, 0.07); }
+.mb-tie-cup { flex: none; width: 26px; height: 26px; object-fit: contain; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55)) brightness(1.12); }
+.mb-tie-body { display: grid; gap: 1px; min-width: 0; }
+.mb-tie-line { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.mb-tie-line img { flex: none; width: 19px; height: 19px; object-fit: contain; }
+.mb-tie-line strong { color: var(--chalk); font-size: 12px; font-weight: 800; overflow-wrap: break-word; }
+.mb-tie-line em { flex: none; color: var(--chalk-3); font-size: 9px; font-style: normal; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.mb-tie-body small { color: var(--chalk-3); font-size: 9.5px; font-weight: 600; overflow-wrap: break-word; }
+.mb-tie-score { font-family: var(--font-display); font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--chalk); white-space: nowrap; }
+.mb-tie-score[data-result="win"] { color: #ffffff; }
+.mb-tie-score[data-result="loss"] { color: rgba(219, 234, 255, 0.55); }
+
+/* ---- one row per fixture ---- */
+.mb-list { display: grid; gap: 4px; margin: 0; padding: 0 10px 10px; list-style: none; }
+.mb-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr);
+  grid-template-areas: "home mid away" "foot foot foot";
+  align-items: center;
+  gap: 2px 7px;
+  padding: 8px 9px 6px;
+  border-left: 2px solid transparent;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+.mb-side { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.mb-home { grid-area: home; }
+.mb-away { grid-area: away; flex-direction: row-reverse; text-align: right; }
+.mb-crest { flex: none; width: 28px; height: 28px; object-fit: contain; filter: drop-shadow(0 3px 7px rgba(0, 0, 0, 0.55)); }
+.mb-who { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; min-width: 0; }
+.mb-name { min-width: 0; color: var(--chalk); font-size: 13px; font-weight: 800; line-height: 1.14; overflow-wrap: break-word; }
+.mb-mgr { min-width: 0; color: var(--chalk-3); font-size: 10px; font-weight: 600; line-height: 1.2; overflow-wrap: break-word; }
+.mb-you { display: inline-block; margin: 0 4px; padding: 1px 4px; background: var(--brass); color: var(--brass-ink); font: 800 8.5px/1.4 var(--font-text); letter-spacing: 0.08em; text-transform: uppercase; vertical-align: 1px; }
+
+.mb-mid { grid-area: mid; display: grid; justify-items: center; gap: 2px; text-align: center; }
+.mb-score { display: flex; align-items: baseline; gap: 3px; color: var(--chalk); font-family: var(--font-display); font-size: 21px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.mb-score i { color: var(--chalk-3); font-size: 14px; font-style: normal; }
+.mb-time { color: var(--chalk); font-family: var(--font-display); font-size: 16px; font-weight: 800; line-height: 1; letter-spacing: 0.02em; white-space: nowrap; }
+.mb-mid-note { display: inline-flex; align-items: center; gap: 3px; color: var(--chalk-3); font-size: 9px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+
+.mb-foot { grid-area: foot; display: flex; align-items: center; gap: 7px; min-width: 0; margin-top: 3px; color: var(--chalk-3); font-size: 9.5px; font-weight: 600; }
+.mb-verdict { flex: none; padding: 1px 4px; background: rgba(255, 255, 255, 0.07); color: var(--chalk-2); font: 800 8.5px/1.5 var(--font-text); letter-spacing: 0.06em; text-transform: uppercase; }
+.mb-verdict[data-result="win"] { background: #ffffff; color: #071120; }
+.mb-verdict[data-result="loss"] { background: transparent; box-shadow: inset 0 0 0 1px rgba(219, 234, 255, 0.35); color: var(--chalk-3); }
+.mb-verdict[data-result="draw"] { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
+.mb-when { flex: none; }
+.mb-venue { display: inline-flex; align-items: center; gap: 3px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* his fixture: the row the eye lands on */
+.mb-row[data-mine] { border-left-color: var(--brass); background: linear-gradient(90deg, rgba(219, 234, 255, 0.17), rgba(219, 234, 255, 0.03) 70%); box-shadow: inset 0 0 0 1px rgba(219, 234, 255, 0.2); }
+.mb-row[data-mine] .mb-crest { width: 32px; height: 32px; }
+.mb-row[data-mine] .mb-name { color: #fff; }
+.mb-row[data-playable] { background: linear-gradient(90deg, rgba(219, 234, 255, 0.3), rgba(219, 234, 255, 0.06) 75%); box-shadow: inset 0 0 0 1px var(--brass-hi), 0 12px 28px -16px rgba(219, 234, 255, 0.9); }
+.mb-row[data-open] { cursor: pointer; transition: background 0.15s; }
+.mb-row[data-open]:hover { background: rgba(255, 255, 255, 0.07); }
+.mb-row[data-open]:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+
+.mb-play { min-height: 30px; padding: 0 12px; border: 0; background: linear-gradient(180deg, var(--brass-hi), var(--brass) 60%, var(--brass-lo)); color: var(--brass-ink); font: 800 11px/1 var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); transition: filter 0.18s; }
+.mb-play:hover:not(:disabled) { filter: brightness(1.08); }
+.mb-play:disabled { filter: grayscale(1) brightness(0.6); cursor: wait; }
+.mb-play:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.mb-open { min-height: 26px; padding: 0 8px; border: 1px solid var(--line-2); background: transparent; color: var(--chalk-2); font: 700 9.5px/1 var(--font-text); letter-spacing: 0.06em; text-transform: uppercase; }
+.mb-open:hover { border-color: var(--brass); color: var(--brass-hi); }
+.mb-open:focus-visible { outline: 2px solid var(--brass-hi); outline-offset: 2px; }
+
+.mb-empty, .mb-note { margin: 0; padding: 12px; color: var(--chalk-2); font-size: 12px; }
+
+/* ---- a board wide enough for two fixtures a line ---- */
+@container (min-width: 700px) {
+  .mb-head { padding: 16px 18px 12px; }
+  .mb-strip { gap: 4px; padding: 10px 18px 3px; }
+  .mb-chip { width: 34px; height: 42px; }
+    .mb-ties { margin: 0 14px 8px; }
+  .mb-tie { flex: 1 1 260px; }
+  .mb-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 7px; padding: 0 14px 12px; }
+  .mb-row { grid-template-columns: minmax(0, 1fr) 80px minmax(0, 1fr); padding: 9px 10px 7px; }
+  .mb-crest { width: 30px; height: 30px; }
+  .mb-name { font-size: 13.5px; }
+  .mb-empty, .mb-note { padding: 14px 18px; }
+}
+
+/* a phone held sideways is a short stage: the round matters more than the poster,
+   so the strip loses its numbers' breathing room and the lane keeps one line */
+@media (max-height: 460px) {
+  .mb-head { padding: 8px 10px 7px; gap: 4px 10px; }
+        .mb-sub { margin-top: 2px; font-size: 10.5px; }
+  .mb-strip { padding: 6px 10px 2px; }
+  .mb-chip { width: 27px; height: 34px; padding-bottom: 5px; }
+  .mb-chip-n { font-size: 12px; }
+    .mb-ties { margin: 0 8px 5px; }
+  .mb-list { padding: 0 8px 8px; }
+  .mb-row { padding: 6px 8px 5px; }
+}
+
+/* the light graphics mode skips the crest shadow, which is a per-row blur */
+html[data-perf="lite"] .mb-crest { filter: none; }
+
+/* ---- the tightest phones: 320px wide, 568 tall ---------------------------------
+   The round keeps its number on one line and the arrows lose a few pixels, so the
+   strip is still on the first screen of an iPhone SE and a 360px Android. */
+@container (max-width: 400px) {
+  .mb-head { padding: 9px 10px 7px; gap: 4px 8px; }
+  .mb-eyebrow { font-size: 8.5px; letter-spacing: 0.12em; gap: 4px; }
+  .mb-round { gap: 5px; }
+  .mb-round small { font-size: 8px; letter-spacing: 0.12em; white-space: nowrap; }
+  .mb-round b { font-size: clamp(22px, 6.4cqw, 30px); }
+  .mb-jump > button { min-width: 28px; min-height: 28px; }
+  .mb-jump .mb-now { padding: 0 7px; font-size: 8.5px; }
+  .mb-now b { font-size: 12px; }
+  .mb-strip { padding: 7px 10px 2px; }
+  .mb-chip { width: 27px; height: 36px; }
+  .mb-chip-n { font-size: 12.5px; }
+  .mb-ties { margin: 0 8px 5px; }
+  .mb-list { padding: 0 8px 8px; gap: 3px; }
+  .mb-row { grid-template-columns: minmax(0, 1fr) 62px minmax(0, 1fr); gap: 2px 5px; padding: 7px 7px 5px; }
+  .mb-name { font-size: 12px; }
+  .mb-mgr { font-size: 9.5px; }
+  .mb-crest { width: 24px; height: 24px; }
+  .mb-row[data-mine] .mb-crest { width: 27px; height: 27px; }
+  .mb-score { font-size: 19px; }
+  .mb-time { font-size: 14px; }
+  .mb-mid-note { font-size: 8px; }
+  .mb-foot { font-size: 9px; gap: 5px; }
+  .mb-play { min-height: 27px; padding: 0 9px; font-size: 10px; }
+}

@@ -83,6 +83,11 @@ export function kindInfo(kind: string): Kind {
   );
 }
 
+/** The picture of one prize: the league's own cup when it has one, else the plain cup. */
+export function trophyImage(kind: string, leagueId: string): string {
+  return LEAGUE_OVERRIDES[baseLeague(leagueId)]?.[kind]?.image ?? kindInfo(kind).image;
+}
+
 /** "Premier League champion", "La Liga Cup"... */
 export function trophyTitle(kind: string, leagueId: string) {
   const own = LEAGUE_OVERRIDES[baseLeague(leagueId)]?.[kind]?.title;
