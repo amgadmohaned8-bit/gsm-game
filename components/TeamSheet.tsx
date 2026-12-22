@@ -19,6 +19,8 @@ export default function TeamSheet({
   opponent,
   onConfirm,
   onCancel,
+  scope,
+  matchdayLabel,
 }: {
   userId: string;
   clubId: string;
@@ -28,8 +30,12 @@ export default function TeamSheet({
   fitness?: Record<string, number>;
   onConfirm: () => void;
   onCancel: () => void;
+  /** read and save a second saved eleven (the African competition's own), instead of the league one */
+  scope?: string;
+  /** what to call this match on the sheet: a cup round is not a matchday */
+  matchdayLabel?: string;
 }) {
-  const initial = useMemo(() => currentLineup(userId, clubId, squad, day), [userId, clubId, squad, day]);
+  const initial = useMemo(() => currentLineup(userId, clubId, squad, day, scope ?? ""), [userId, clubId, squad, day, scope]);
   const [formation, setFormation] = useState<FormationName>(initial.formation);
   const [ids, setIds] = useState<string[]>(initial.starters.map((p) => p.id));
 
@@ -55,7 +61,7 @@ export default function TeamSheet({
   }
 
   function confirm() {
-    const key = `gsm-lineup:${userId}:${clubId}`;
+    const key = `gsm-lineup:${userId}:${clubId}${scope ?? ""}`;
     try {
       // the captain, the penalty taker, the bench and the slot order are his too: a team sheet
       // replaces the eleven, it does not throw away everything else that was saved with it
@@ -80,7 +86,7 @@ export default function TeamSheet({
       <div className="ts-card gx-cut">
         <header>
           <div>
-            <span>Matchday {day.matchday}</span>
+            <span>{matchdayLabel ?? `Matchday ${day.matchday}`}</span>
             <h2>Team sheet vs {opponent}</h2>
           </div>
           <button type="button" className="ts-x" onClick={onCancel} aria-label="Close">×</button>

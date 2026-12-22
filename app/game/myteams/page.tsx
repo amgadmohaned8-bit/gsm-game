@@ -16,6 +16,7 @@ import { careerStats, stashCareer, switchCareer, syncCareers, type Career } from
 import { MAX_LEVEL, coachLevelFromXp, loadBadgeData, loadUnlocked, measure, progressOf, xpForLevel, xpOf } from "@/lib/football/badges";
 import GsmMark from "@/components/GsmMark";
 import Icon from "@/components/Icon";
+import CafRoomTab from "@/components/CafRoomTab";
 import "@/components/dx-theme.css";
 import "./myteams.css";
 import "./myteams-palette.css";
@@ -63,6 +64,9 @@ export default function MyTeamsPage() {
   const [season, setSeason] = useState<Season | null>(null);
   /** the board's objectives for this club: the same report the board screen shows */
   const [board, setBoard] = useState<{ met: number; total: number; risk: boolean } | null>(null);
+  const [tab, setTab] = useState<"teams" | "caf">("teams");
+  const [cafName, setCafName] = useState("African cup");
+  const [seasonKey, setSeasonKey] = useState("");
 
   useEffect(() => {
     let off = false;
@@ -104,8 +108,9 @@ export default function MyTeamsPage() {
         });
 
         // the objectives tile shows the board's targets, not the achievements record it used to print
+        const actSeason = await activeSeason(supabase, user.id, actLeague);
+        if (!off) setSeasonKey(actSeason);
         try {
-          const actSeason = await activeSeason(supabase, user.id, actLeague);
           const thisSeason = mine.filter((m) => m.season === actSeason);
           const start = await boardStart(supabase, user.id, contract.club_appointed_at);
           const report = evaluateBoard(thisSeason as never[], actClub, start);
@@ -239,6 +244,10 @@ export default function MyTeamsPage() {
   const winRate = totals.played ? Math.round((totals.w / totals.played) * 100) : 0;
   const xpPct = me && me.total ? Math.round((me.done / me.total) * 100) : 0;
   const mark = manager?.selected_league ? leagueOf(manager.selected_league) : null;
+  /* The room's African competition has its own tab. It is only there for a manager who is in a
+     shared league of the Egyptian one, which is the only league the two CAF cups are played in
+     (supabase/functions/play-caf refuses any other room). */
+  const cafRoom = !!manager?.room_id && String(manager?.selected_league ?? "").split("~")[0] === EGYPT_LEAGUE;
 
   return (
     <main className="mtm">
@@ -250,7 +259,18 @@ export default function MyTeamsPage() {
         </div>
       </header>
 
-      <section className="mtm-stage">
+      <nav className="mtm-tabs" aria-label="Sections">
+        <button type="button" className={tab === "teams" ? "is-on" : ""} onClick={() => setTab("teams")} aria-current={tab === "teams" ? "page" : undefined}>
+          My teams
+        </button>
+        {cafRoom && (
+          <button type="button" className={tab === "caf" ? "is-on" : ""} onClick={() => setTab("caf")} aria-current={tab === "caf" ? "page" : undefined}>
+            {cafName}
+          </button>
+        )}
+      </nav>
+
+      <section className="mtm-stage" hidden={tab !== "teams"}>
         <div className="mtm-layout">
           <div className="mtm-left">
             <article className="mtm-hero" aria-label="Profile" aria-busy={loading}>
@@ -387,6 +407,22 @@ export default function MyTeamsPage() {
           </div>
         </div>
       </section>
+
+      {cafRoom && (
+        <section className="mtm-stage mtm-caf-stage" hidden={tab !== "caf"}>
+          <CafRoomTab
+            /* the tab is for the career he has selected, so a switch on this page starts it again */
+            key={`${manager?.selected_club ?? ""}:${manager?.selected_league ?? ""}:${seasonKey}`}
+            userId={uid}
+            clubId={manager?.selected_club ?? ""}
+            leagueId={manager?.selected_league ?? ""}
+            roomId={manager?.room_id ?? ""}
+            season={seasonKey}
+            managerName={manager?.manager_name ?? null}
+            onName={setCafName}
+          />
+        </section>
+      )}
     </main>
   );
 }

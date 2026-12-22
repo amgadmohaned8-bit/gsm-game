@@ -1,0 +1,422 @@
+/* The room's continental tab.
+
+   It has no palette of its own. The card and the bracket are the cup screen's own components
+   (app/game/super-cup/supercup.css and app/game/cup/cup.css), and the only accent on the screen
+   is the brass the rest of the game uses. What is left here is the layout: one short column -
+   the next tie, its Play button, two doors to the screens he already knows, the bracket - and
+   the overlay those two doors open. */
+
+/* One column at every size a phone or a tablet is used at, two once there is room for the
+   bracket to sit beside the tie instead of under it. The width the cup gives its own screens is
+   the width here: 620 for the header, the card and the words, the rest for the bracket. */
+.caf {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+}
+
+.caf > * {
+  width: 100%;
+  max-width: 620px;
+  min-width: 0;
+}
+
+/* the tie, its button and the two doors: one column of their own, so a wide screen can put the
+   bracket beside them */
+.caf-main {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  width: 100%;
+  max-width: 620px;
+  min-width: 0;
+}
+.caf-main > * {
+  width: 100%;
+  min-width: 0;
+}
+
+.caf-bracket {
+  max-width: 900px;
+}
+
+@media (min-width: 1080px) {
+  .caf {
+    grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+    grid-template-areas:
+      "hero hero"
+      "main bracket";
+    align-items: start;
+    column-gap: 18px;
+  }
+  .caf-hero {
+    grid-area: hero;
+    justify-self: center;
+    max-width: 1080px;
+  }
+  .caf-main { grid-area: main; max-width: none; }
+  .caf-bracket { grid-area: bracket; max-width: none; }
+}
+
+/* ---- the competition's header ------------------------------------------- */
+
+/* The competition as the game draws it elsewhere: the cup itself, whole, beside its name, with
+   the competition's emblem standing behind the words and its own colour in the wash. The emblem
+   is the file the continental screen shows (/league-logos/<comp>.png); nothing is cropped. */
+.caf-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--comp, #c9a15c) 38%, transparent);
+  border-radius: 18px;
+  background:
+    radial-gradient(120% 120% at 100% 0%, color-mix(in srgb, var(--comp-2, #c9a15c) 26%, transparent), transparent 62%),
+    linear-gradient(150deg, color-mix(in srgb, var(--comp, #c9a15c) 20%, #080b0f), #06080b 72%);
+}
+
+/* the emblem, large and quiet, behind the words */
+.caf-hero-mark {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 128px;
+  height: 128px;
+  object-fit: contain;
+  opacity: 0.22;
+  filter: saturate(0.8);
+  pointer-events: none;
+}
+
+/* the cup, whole: no crop, no clip, its own proportions */
+.caf-hero-cup {
+  position: relative;
+  width: 62px;
+  display: grid;
+  place-items: center;
+}
+.caf-hero-cup img {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.65));
+}
+
+.caf-hero-text {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.caf-hero-text small {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--comp, #c9a15c);
+}
+.caf-hero-text h1 {
+  margin: 0;
+  font-family: var(--font-display, system-ui);
+  font-weight: 900;
+  font-size: clamp(17px, 4.4vw, 23px);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--chalk, #f2ede0);
+}
+.caf-hero-text p {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--chalk-2, #b9bec5);
+}
+.caf-hero-club {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--chalk-3, #767f88);
+}
+.caf-hero-club img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.caf-lock {
+  margin: 0;
+  justify-self: center;
+  max-width: 44ch;
+  padding: 10px 16px;
+  border: 1px solid rgba(201, 161, 92, 0.3);
+  border-radius: 12px;
+  background: rgba(201, 161, 92, 0.07);
+  color: var(--brass-hi, #e8d09b);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+
+/* ---- the next tie ------------------------------------------------------- */
+
+.caf-card {
+  display: grid;
+  gap: 10px;
+}
+
+/* the card is the cup's scoreboard: the same fixture, at the width of a tab */
+.caf-card .sc-fixture {
+  width: 100%;
+}
+
+/* the cup in the middle of the card is the same cup, shown whole rather than cropped to a badge */
+.caf-card .sc-cup {
+  width: 34px;
+  height: 46px;
+  overflow: visible;
+  background: none;
+}
+.caf-card .sc-cup img {
+  position: static;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* ---- where he is -------------------------------------------------------- */
+
+.caf-where {
+  margin: 0;
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: var(--chalk-2, #a6adb4);
+}
+
+/* ---- the two doors ------------------------------------------------------ */
+
+/* Lineups and Tactics: the game's own words for those two screens, in the cup's own button */
+.caf-doors {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.caf-doors .sc-btn {
+  flex: 1 1 140px;
+  max-width: 220px;
+}
+
+/* ---- the two screens, opened over the tab ------------------------------- */
+
+.caf-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 8px;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  background: rgba(4, 6, 10, 0.97);
+}
+
+.caf-overlay-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 40px;
+}
+
+.caf-overlay-top h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--brass-hi, #e8d09b);
+}
+
+.caf-overlay-close {
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid rgba(201, 161, 92, 0.32);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--chalk, #efe7d8);
+  font: 700 13px var(--font-text, system-ui);
+  cursor: pointer;
+}
+.caf-overlay-close:hover,
+.caf-overlay-close:focus-visible {
+  background: color-mix(in srgb, var(--brass) 16%, transparent);
+  outline: none;
+}
+
+.caf-overlay-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* the lineups board fills the overlay it is opened in */
+.caf-overlay-body .lu.lu-embed {
+  height: min(100%, 820px);
+  min-height: 420px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.caf-h {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--brass-hi, #e8d09b);
+}
+
+/* The board keeps its own navy and its own pieces. Its layout is chosen by the page's own
+   breakpoints, which read the viewport, not the column it was dropped into: inside the tab the
+   board takes the layout the page uses at this width (two columns, the third beneath them), and
+   one column on a phone. */
+.caf-overlay-body .tk-embed {
+  padding: 0;
+}
+.caf-overlay-body .tk-embed .tk-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.caf-overlay-body .tk-embed .tk-grid > .tk-col:last-child {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.caf-overlay-body .tk-embed .tk-grid > .tk-col:last-child > .tk-opts,
+.caf-overlay-body .tk-embed .tk-grid > .tk-col:last-child > .tk-save {
+  grid-column: 1 / -1;
+}
+.caf-overlay-body .tk-embed .tk-opts {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+/* ---- the bracket -------------------------------------------------------- */
+
+.caf-bracket {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* The bracket: on anything wider than a phone it wraps into as many columns as fit instead of
+   scrolling sideways, so no round is ever cut in half at the edge. A phone keeps the cup's own
+   one-under-the-other stack. */
+.caf-bracket .cp-scroll {
+  grid-auto-columns: minmax(200px, 1fr);
+}
+
+@media (min-width: 641px) {
+  .caf-bracket .cp-scroll {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-columns: auto;
+    grid-auto-rows: auto;
+    overflow: visible;
+    padding-bottom: 0;
+    scroll-snap-type: none;
+  }
+}
+
+@media (min-width: 1400px) {
+  .caf-bracket .cp-scroll {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* the round's name over its date, rather than the two fighting for one line */
+.caf-bracket .cp-round > header {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 12px;
+}
+.caf-bracket .cp-round > header strong {
+  font-size: 14px;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+}
+.caf-bracket .cp-round > header small {
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+
+.caf-tbd {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--line, rgba(255, 255, 255, 0.14));
+  border-radius: 10px;
+  color: var(--chalk-3, #767f88);
+  font-size: 12px;
+}
+
+/* ---- waiting ------------------------------------------------------------ */
+
+.caf-skel {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  max-width: 720px;
+}
+.caf-skel span {
+  display: block;
+  height: 64px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.04));
+  background-size: 200% 100%;
+  animation: caf-shimmer 1.4s linear infinite;
+}
+.caf-skel span:first-child {
+  height: 118px;
+}
+
+@keyframes caf-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caf-skel span {
+    animation: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .caf {
+    gap: 12px;
+  }
+  /* one column, the way the tactics page itself folds on a phone */
+  .caf-overlay-body .tk-embed .tk-grid {
+    grid-template-columns: 1fr;
+  }
+  .caf-overlay-body .tk-embed .tk-grid > .tk-col:last-child {
+    grid-template-columns: 1fr;
+  }
+  .caf-overlay-body .tk-embed .tk-opts {
+    grid-template-columns: 1fr 1fr;
+  }
+}

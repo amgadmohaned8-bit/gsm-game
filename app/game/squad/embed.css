@@ -1,0 +1,48 @@
+/* The lineups board inside another screen (the room's continental tab).
+
+   The board is a page of its own on /game/squad: it owns the viewport, so it is a full-height
+   flex shell with its own menu and its own background. Embedded, it gives all of that up and
+   becomes a panel of the tab: no height of its own, no scrolling of its own, no page furniture.
+   The pitch keeps its own ratio, so the board stays the board. */
+
+.lu.lu-embed {
+  /* The board is a full-screen app on /game/squad: the broadcast skin pins it to the viewport
+     (position: fixed, inset: 0) and gives it a screen's height. Embedded, it goes back into the
+     page's flow and keeps a screen's proportions, so the pitch still has room for eleven cards
+     and the tab scrolls past it like any other panel. */
+  position: relative;
+  inset: auto;
+  height: clamp(460px, 70svh, 640px);
+  min-height: 460px;
+  padding: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(10, 12, 16, 0.72), rgba(6, 8, 10, 0.82));
+}
+
+.lu.lu-embed .lu-top {
+  border-radius: 16px 16px 0 0;
+}
+
+.lu.lu-embed .lu-pitch {
+  max-height: 100%;
+}
+
+.lu.lu-embed .lu-sheet {
+  max-height: min(78vh, 620px);
+}
+
+.lu.lu-loading {
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  min-height: 220px;
+  color: var(--chalk-2, #a6adb4);
+}
+
+@media (max-width: 760px) {
+  /* the board's own two-column shell folds to one column on a phone, the same way the page does */
+  .lu.lu-embed {
+    border-radius: 12px;
+  }
+}
