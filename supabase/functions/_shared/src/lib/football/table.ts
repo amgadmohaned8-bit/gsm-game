@@ -32,6 +32,11 @@ export type StandingRow = {
   points: number;
 };
 
+/** A fixed order that does not depend on the device's language: by character code. */
+function byCode(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 /** `deductions`: league points taken away from a club (by the bank), by club id. */
 export function calculateStandings(matches: Match[], leagueId?: string, deductions?: Record<string, number>): StandingRow[] {
   // the league comes from the career itself: a match already played, or the club
@@ -58,5 +63,9 @@ export function calculateStandings(matches: Match[], leagueId?: string, deductio
 
   return [...table.values()]
     .map((r) => ({ ...r, gd: r.gf - r.ga, points: r.points - (deductions?.[r.clubId] ?? 0) }))
-    .sort((x, y) => y.points - x.points || y.gd - x.gd || y.gf - x.gf || x.name.localeCompare(y.name));
+    /* The last tie-break is the club's id, compared by character code: localeCompare follows the
+       device's language, so two clubs level on points, goal difference and goals scored could
+       swap places on an Arabic phone and an English one - and the position decides prize money.
+       room-leaders (supabase/functions/room-leaders) already sorts this way. */
+    .sort((x, y) => y.points - x.points || y.gd - x.gd || y.gf - x.gf || byCode(x.clubId, y.clubId));
 }
