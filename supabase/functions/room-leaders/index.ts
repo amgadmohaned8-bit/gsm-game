@@ -37,10 +37,25 @@ Deno.serve(async (req) => {
       .select("selected_club, selected_league, room_id")
       .eq("user_id", user.id)
       .maybeSingle();
-    const roomId = String(body.room_id ?? contract?.room_id ?? "");
+    const roomId0 = String(body.room_id ?? contract?.room_id ?? "");
     const leagueId = String(body.league_id ?? contract?.selected_league ?? "egyptian-premier-league");
     const season = String(body.season ?? "");
     if (!season) return reply(400, { error: "Bad request." });
+
+    /* A room id travels in payloads and links, so naming one is not a right to read it: the
+       caller has to be a member of the room he asks for. The room his own career is in is always
+       his; any other room is checked against room_members as him (RLS decides what he can see). */
+    let roomId = String(contract?.room_id ?? "");
+    if (roomId0 && roomId0 !== roomId) {
+      const { data: seat } = await asUser
+        .from("room_members")
+        .select("room_id")
+        .eq("room_id", roomId0)
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (!seat) return reply(403, { error: "You are not in that league." });
+      roomId = roomId0;
+    }
 
     let results: { matchday: number; home_club: string; away_club: string; home_score: number; away_score: number; events: unknown }[] = [];
     if (roomId) {
@@ -70,10 +85,29 @@ Deno.serve(async (req) => {
       for (const r of (data ?? []) as { player_id: string; club_id: string }[]) owners.set(String(r.player_id), String(r.club_id));
     }
     const inLeague = new Set(clubsOfLeague(leagueId).map((c) => c.id));
+    /* Where a player started the game, from the database's own record. Scanning the league's
+       base squads instead (what this used to do) listed a player who had moved at whichever club
+       his old roster put him at, so the scorers list could credit the wrong club. */
+    const baseClub = new Map<string, string>();
+    const credited = new Set<string>();
+    for (const m of results) {
+      const events = Array.isArray(m.events) ? (m.events as { type?: string; playerId?: string; assistId?: string }[]) : [];
+      for (const e of events) {
+        if (e?.type !== "goal") continue;
+        if (e.playerId) credited.add(String(e.playerId));
+        if (e.assistId) credited.add(String(e.assistId));
+      }
+    }
+    if (credited.size) {
+      const { data } = await admin.from("player_base_owner").select("player_id, club_id").in("player_id", [...credited]);
+      for (const r of (data ?? []) as { player_id: string; club_id: string }[]) baseClub.set(String(r.player_id), String(r.club_id));
+    }
     const clubOf = (id: string, fallback: string) => {
       const owned = owners.get(id);
       if (owned) return owned;
-      for (const club of inLeague) if (squadOf(club).some((p) => p.id === id)) return club;
+      const base = baseClub.get(id);
+      if (base && inLeague.has(base)) return base;
+      // neither the room's owner table nor the game's base record knows him: the club he scored for is the honest answer
       return fallback;
     };
 
