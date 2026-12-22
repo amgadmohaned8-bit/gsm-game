@@ -66,14 +66,37 @@ Deno.serve(async (req) => {
 
     const secret = Deno.env.get("CRON_SECRET");
     if (secret && req.headers.get("x-cron-secret") === secret) {
-      const solo = await admin.from("transfer_listings").select("user_id").eq("status", "open").limit(500);
-      const room = await admin.from("manager_listings").select("seller_id").eq("status", "open").limit(500);
-      const users = [...new Set([...(solo.data ?? []).map((r: { user_id: string }) => r.user_id), ...(room.data ?? []).map((r: { seller_id: string }) => r.seller_id)])];
+      /* Every manager with an open listing, not the first five hundred: anyone past the first
+         page was never settled by the scheduler and waited until he opened his own page. Read
+         in pages by id, so a page boundary cannot skip or repeat a row. */
+      const users = new Set<string>();
+      const PAGE = 500;
+      const MAX_PAGES = 40; // ten thousand listings: far beyond a real game, and a bounded loop
+      const collect = async (table: "transfer_listings" | "manager_listings", column: "user_id" | "seller_id") => {
+        for (let page = 0; page < MAX_PAGES; page++) {
+          const { data, error } = await admin
+            .from(table)
+            .select(`id, ${column}`)
+            .eq("status", "open")
+            .order("id", { ascending: true })
+            .range(page * PAGE, page * PAGE + PAGE - 1);
+          if (error) {
+            console.error(`settle-sales: could not read the open ${table}:`, error.message);
+            return;
+          }
+          const rows = (data ?? []) as unknown as Record<string, string>[];
+          for (const row of rows) users.add(String(row[column]));
+          if (rows.length < PAGE) return;
+        }
+        console.error(`settle-sales: more than ${PAGE * MAX_PAGES} open ${table} rows: stopping at the cap`);
+      };
+      await collect("transfer_listings", "user_id");
+      await collect("manager_listings", "seller_id");
       let sold = 0;
       for (const id of users) {
         try { sold += await settle(admin, id); } catch (e) { console.error("settle failed for", id, e); }
       }
-      return reply(200, { users: users.length, sold });
+      return reply(200, { users: users.size, sold });
     }
 
     const asUser = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });

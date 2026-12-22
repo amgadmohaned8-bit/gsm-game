@@ -91,18 +91,10 @@ export async function POST(request: Request) {
     if (!entry) throw new Issue(403, "That club isn't in your room.");
     const wanted = captureSection(entry.tifos);
     if (section !== wanted) throw new Issue(409, `This club is captured on its ${wanted.replace("_", " ")}.`);
-    /* A stored picture that already shows the tifo up now is the round's picture. One taken
-       before the club put new artwork up is replaced, so the feed never keeps a bare terrace
-       under a club that has a tifo. */
-    const currentVersion = entry.tifos[wanted]?.version ?? null;
-    if (entry.stored && entry.storedVersion === currentVersion) return json({ capture: entry.capture, stored: false });
-    let previous: string | null = null;
-    if (entry.stored) {
-      let find = db.from("round_tifos").select("object_path").eq("league_id", scope.league).eq("season", scope.season).eq("matchday", matchday).eq("club_id", club.id).eq("section", section);
-      find = scope.room ? find.eq("room_id", scope.room) : find.is("room_id", null).eq("owner_user_id", scope.user);
-      const found = await find.maybeSingle();
-      previous = (found.data as { object_path: string } | null)?.object_path ?? null;
-    }
+    /* The round's picture is frozen once it is taken: a tifo put up afterwards belongs to a later
+       round, so replacing the picture would rewrite what this round looked like - and could show
+       a tifo before the match it was prepared for. */
+    if (entry.stored) return json({ capture: entry.capture, stored: false });
 
     const bytes = await picture(request);
     uploaded = capturePath(scope.user);
@@ -122,14 +114,7 @@ export async function POST(request: Request) {
       has_tifo: !!entry.tifos[wanted],
       captured_by: scope.user,
     };
-    const saved = entry.stored
-      ? await (() => {
-          let update = db.from("round_tifos").update({ object_path: row.object_path, tifo_version: row.tifo_version, has_tifo: row.has_tifo, captured_by: row.captured_by, created_at: new Date().toISOString() })
-            .eq("league_id", scope.league).eq("season", scope.season).eq("matchday", matchday).eq("club_id", club.id).eq("section", section);
-          update = scope.room ? update.eq("room_id", scope.room) : update.is("room_id", null).eq("owner_user_id", scope.user);
-          return update.select("*").maybeSingle();
-        })()
-      : await db.from("round_tifos").insert(row).select("*").maybeSingle();
+    const saved = await db.from("round_tifos").insert(row).select("*").maybeSingle();
     if (saved.error) {
       // Someone else in the room was rendering the same stand at the same moment. Their
       // picture is the round's picture; drop ours rather than overwrite it.
@@ -144,10 +129,6 @@ export async function POST(request: Request) {
       throw new Issue(503, "Couldn't save the picture. Try again.");
     }
 
-    if (previous && previous !== uploaded) {
-      const cleanup = await db.storage.from(ROUND_BUCKET).remove([previous]);
-      if (cleanup.error) console.warn("Round tifos: previous picture cleanup failed", cleanup.error.name);
-    }
     return json({ capture: { section, url: artUrl(ART_BUCKETS.round, uploaded) }, stored: true });
   } catch (error) {
     if (uploaded) { /* the row owns it; nothing to clean up on a thrown error after insert */ }

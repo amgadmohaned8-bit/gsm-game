@@ -80,7 +80,7 @@ const clubRatings: Record<string, number> = {
 };
 
 /**
- * How a computer club's season goes compared with its usual level: a good or a bad year, between -7 and +7.
+ * How a computer club's season goes compared with its usual level: a good or a bad year, between -4 and +4.
  * Fixed for a club and a season, so everybody sees the same one. The manager's own club does not drift
  * (its strength comes from the squad the manager builds).
  */
@@ -303,7 +303,7 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   // the extra period gets its own random stream: the ninety keeps the one it always had
   const tag = ET ? ["et"] : [];
   /** a minute of the match, moved into 91-120 when this is the extra period */
-  const at = (m: number) => (ET ? 91 + Math.min(29, Math.floor(((m < 1 ? 1 : m) - 1) * 30) / 89) : m);
+  const at = (m: number) => (ET ? 91 + Math.min(29, Math.floor(((m < 1 ? 1 : m) - 1) * 30 / 89)) : m);
   const rng = createRng(
     seedFromString(
       [key.leagueKey, key.season, key.matchday, key.homeClub, key.awayClub, ...tag].join("|")
@@ -495,11 +495,23 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   /** the set-piece goal each side owes its specialist, written onto one of its goals further down */
   const setPieceGoal: { home?: { player: Player; job: "fk" | "co" }; away?: { player: Player; job: "fk" | "co" } } = {};
   const penalty = { home: false, away: false };
+  /* Which of the two specialists takes one of his side's goals, on its own stream of random
+     numbers: turning this on must not move a single other draw in the match, or every result
+     already played would change with it. */
+  const spRoll = createRng(seedFromString([key.leagueKey, key.season, key.matchday, key.homeClub, key.awayClub, "setpiece", ...tag].join("|")));
   for (const s of ET ? [] : sides) {
     const fk = specialist(s, key.homeFK, key.awayFK);
-    if (fk) incidents.push({ minute: 6 + Math.floor(er() * 82), type: "chance", team: s, text: `${fk.name} stands over a free kick for ${nameOfSide(s)}: over the wall, and the keeper pushes it round the post.` });
+    if (fk) {
+      incidents.push({ minute: 6 + Math.floor(er() * 82), type: "chance", team: s, text: `${fk.name} stands over a free kick for ${nameOfSide(s)}: over the wall, and the keeper pushes it round the post.` });
+      // roughly one match in three his side's goal is his free kick
+      if (spRoll() < 0.35) setPieceGoal[s] = { player: fk, job: "fk" };
+    }
     const co = specialist(s, key.homeCO, key.awayCO);
-    if (co) incidents.push({ minute: 10 + Math.floor(er() * 74), type: "corner", team: s, text: `Corner from ${co.name} for ${nameOfSide(s)}; the header is cleared off the line.` });
+    if (co) {
+      incidents.push({ minute: 10 + Math.floor(er() * 74), type: "corner", team: s, text: `Corner from ${co.name} for ${nameOfSide(s)}; the header is cleared off the line.` });
+      // his corner is headed in, unless the free-kick taker already has the goal
+      if (!setPieceGoal[s] && spRoll() < 0.3) setPieceGoal[s] = { player: co, job: "co" };
+    }
   }
   // a penalty: his finishing decides it, and a side with no goal to show for it misses
   if (!ET && er() < 0.13) {

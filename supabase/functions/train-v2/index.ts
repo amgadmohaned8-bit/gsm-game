@@ -18,6 +18,13 @@ const cors = {
 };
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: cors });
 
+/** the first matchday not played yet; null once the season is over (same rule as the game) */
+const currentMatchday = (rows: { matchday: number; status: string }[]) => {
+  if (rows.length === 0) return 1;
+  const open = rows.filter((m) => m.status === "scheduled").map((m) => m.matchday);
+  return open.length ? Math.min(...open) : null;
+};
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
@@ -33,9 +40,7 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const playerId = String(body.player_id ?? "");
     const season = String(body.season ?? "");
-    const leagueId = String(body.league_id ?? "");
-    const matchday = Number(body.matchday);
-    if (!playerId || !season || !Number.isInteger(matchday)) return reply(400, { error: "Bad request." });
+    if (!playerId || !season) return reply(400, { error: "Bad request." });
 
     const { data: contract } = await asUser
       .from("manager_contracts")
@@ -44,10 +49,20 @@ Deno.serve(async (req) => {
       .maybeSingle();
     const club = contract?.selected_club as string | undefined;
     if (!club) return reply(403, { error: "No club." });
+    // the league and the matchday are the server's own: the caller cannot name either
+    const leagueId = (contract?.selected_league as string | undefined) || "premier-league";
+    const { data: fixtures } = await asUser
+      .from("league_matches")
+      .select("matchday, status")
+      .eq("user_id", user.id)
+      .eq("league_id", leagueId)
+      .eq("season", season);
+    const matchday = currentMatchday((fixtures ?? []) as { matchday: number; status: string }[]);
+    if (matchday === null) return reply(409, { error: "The season is over: there is no matchday to train for." });
 
     // the player has to be one of the manager's own TODAY: the club's day-one squad is not enough,
     // because a manager's team is his squad after every signing and sale (a bought player is not in it)
-    const state = await loadTransferState(asUser, user.id, club, season, matchday, leagueId || (contract?.selected_league as string) || "premier-league", true, false);
+    const state = await loadTransferState(asUser, user.id, club, season, matchday, leagueId, true, false);
     const player = (state.squads[club] ?? []).find((p) => p.id === playerId);
     if (!player) return reply(403, { error: "He is not your player." });
 
@@ -65,7 +80,7 @@ Deno.serve(async (req) => {
     // written as the manager, so the database's own guard still sets the clock and caps the gain
     const { error } = await asUser.from("training_sessions").insert({
       user_id: user.id,
-      league_id: leagueId || contract?.selected_league || "premier-league",
+      league_id: leagueId,
       season,
       matchday,
       player_id: playerId,

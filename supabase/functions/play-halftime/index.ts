@@ -120,6 +120,26 @@ async function handle(req: Request): Promise<Response> {
   if (contract.room_id) {
     await admin.from("room_results").update({ home_score: revised.home_score, away_score: revised.away_score })
       .eq("room_id", contract.room_id).eq("season", match.season).eq("matchday", match.matchday).eq("home_club", match.home_club).eq("away_club", match.away_club);
+    /* Every manager in the room keeps his own copy of the fixture and builds his table from it, so
+       revising only the caller's row left the opponent on the old score for the rest of the season:
+       two managers, one match, two different tables. The same fixture is now written to every
+       member's copy - the ones already played, since an unplayed copy takes the room's result when
+       it is played. */
+    const { data: seats } = await admin.from("room_members").select("user_id").eq("room_id", contract.room_id);
+    const others = ((seats ?? []) as { user_id: string }[]).map((seat) => String(seat.user_id)).filter((id) => id !== user.id);
+    if (others.length) {
+      const { error: theirs } = await admin
+        .from("league_matches")
+        .update({ home_score: revised.home_score, away_score: revised.away_score, events: revised.events })
+        .in("user_id", others)
+        .eq("season", match.season)
+        .eq("matchday", match.matchday)
+        .eq("home_club", match.home_club)
+        .eq("away_club", match.away_club)
+        .eq("status", "completed");
+      // the caller's own half still stands; the room's copies are reported rather than hidden
+      if (theirs) console.error("play-halftime: could not update the room's copies:", theirs.message);
+    }
   }
   return reply(200, revised);
 }

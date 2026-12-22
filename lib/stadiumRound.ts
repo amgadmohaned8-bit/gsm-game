@@ -136,10 +136,14 @@ export async function roundScope(request: Request): Promise<{ db: SupabaseClient
   return { db, scope: { user, league, season, club: asClub(selected), room, clubs: clubs.length ? clubs : [asClub(selected)] } };
 }
 
-/** The tifos a club has put up, at their stable, cacheable addresses. */
-async function signedTifos(db: SupabaseClient, scope: RoundScope, clubIds: string[]) {
+/** The tifos a club has up for this round, at their stable, cacheable addresses. */
+async function signedTifos(db: SupabaseClient, scope: RoundScope, clubIds: string[], matchday: number) {
   let query = db.from("stadium_tifos").select("*").eq("league_id", scope.league).in("club_id", clubIds);
   query = scope.room ? query.eq("room_id", scope.room) : query.is("room_id", null).eq("owner_user_id", scope.user);
+  /* A tifo belongs to the round it was put up for (supabase/077_stadium_tifo_matchday.sql): one
+     prepared for a later match is not part of this round, and never reaches this round's picture
+     or the feed. Rows written before that column existed carry null and stay in. */
+  query = query.or(`matchday.is.null,matchday.lte.${matchday}`);
   const { data, error } = await query;
   if (error) throw new Issue(503, "Couldn't read the room's tifos.");
   const byClub = new Map<string, Partial<Record<StadiumSection, RoundTifoArt>>>();
@@ -197,7 +201,7 @@ export async function readRound(db: SupabaseClient, scope: RoundScope, matchday:
   const complete = await roundComplete(db, scope, matchday);
   const ids = scope.clubs.map((club) => club.id);
   const [tifos, stored] = await Promise.all([
-    signedTifos(db, scope, ids),
+    signedTifos(db, scope, ids, matchday),
     (async () => {
       let query = db.from("round_tifos").select("*").eq("league_id", scope.league).eq("season", scope.season).eq("matchday", matchday).in("club_id", ids);
       query = scope.room ? query.eq("room_id", scope.room) : query.is("room_id", null).eq("owner_user_id", scope.user);
@@ -211,31 +215,27 @@ export async function readRound(db: SupabaseClient, scope: RoundScope, matchday:
     const art = tifos.get(club.id) ?? {};
     const section = captureSection(art);
     const row = stored.find((item) => item.club_id === club.id && item.section === section);
-    const version = art[section]?.version ?? null;
-    const hasArt = !!art[section];
-    /* A stored picture shows the tifo that was up when it was taken. When the club has put a new
-       one up since - or never had a picture taken - the feed shows the club's own artwork rather
-       than a bare terrace, and the picture is taken again. */
-    const current = !!row && (!version || row.tifo_version === version);
-    const capture = current && row
+    /* The round's picture is the one taken inside the stadium for this round, and it is frozen
+       once it is taken. The uploaded artwork is never served as a round's picture: it may be a
+       tifo put up for a match that has not been played yet, and handing it out is what showed an
+       opponent the tifo before the match (and, through the feed, to the whole room). */
+    const capture = row
       ? { section, url: artUrl(ART_BUCKETS.round, row.object_path), hasTifo: row.has_tifo }
-      : hasArt && art[section]?.imageUrl
-        ? { section, url: art[section]!.imageUrl!, hasTifo: true }
-        : row
-          ? { section, url: artUrl(ART_BUCKETS.round, row.object_path), hasTifo: row.has_tifo }
-          : null;
+      : null;
     return {
       id: club.id,
       name: club.name,
       logo: club.logo,
       colors: club.colors,
-      tifos: art,
+      /* The club's artwork goes out only so a missing picture can be rendered, and only for a
+         round that is over: before that the manifest itself would leak it. */
+      tifos: complete && !row ? art : {},
       capture: capture ? { section: capture.section, url: capture.url } : null,
       hasTifo: capture?.hasTifo ?? false,
       stored: !!row,
       storedVersion: row?.tifo_version ?? null,
-      // a picture is only worth making once the round is over, and only while it is missing or stale
-      need: complete && !current ? { section, tifo: hasArt ? art[section]! : null } : null,
+      // a picture is worth making once the round is over, and only when there is not one already
+      need: complete && !row ? { section, tifo: art[section] ?? null } : null,
     };
   }));
 
