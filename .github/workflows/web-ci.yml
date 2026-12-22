@@ -61,6 +61,7 @@ jobs:
           npm install --no-save --no-audit --no-fund @electric-sql/pglite@0.6.4
           node tests/stadium-tifo-policy.pglite.cjs
           node tests/training-stations.pglite.cjs
+          node tests/money-rule.pglite.cjs
 
       - name: Build
         run: npm run build
