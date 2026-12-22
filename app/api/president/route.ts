@@ -14,6 +14,8 @@
  * A model can be pinned with GEMINI_MODEL, OPENAI_MODEL or ANTHROPIC_MODEL.
  */
 
+import { createClient } from "@supabase/supabase-js";
+
 type Turn = { from: "pres" | "me"; text: string };
 
 type Body = {
@@ -30,6 +32,44 @@ const DEFAULT_MODEL = {
   openai: "gpt-6.1-terra",
   anthropic: "claude-haiku-4-5",
 };
+
+/** The biggest body this route will read: a message, some facts and ten turns of history. */
+const MAX_BODY_BYTES = 64_000;
+
+/**
+ * Who is asking. The route spends a model key, so it answers a signed-in manager only: the
+ * bearer token is checked against Supabase here, the same way the stadium routes do it.
+ */
+async function caller(request: Request): Promise<string | null> {
+  const token = /^Bearer ([\w.\-]+)$/i.exec(request.headers.get("authorization") ?? "")?.[1];
+  if (!token) return null;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const key = (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)?.trim();
+  if (!url || !key) return null;
+  const db = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } });
+  const auth = await db.auth.getUser(token);
+  if (auth.error) return null;
+  return auth.data.user?.id ?? null;
+}
+
+/**
+ * A burst guard per manager, in this process. A serverless instance does not see the whole
+ * fleet, so this is a speed bump rather than a quota - it stops one client spending the key
+ * in a loop, which is what an unauthenticated route allowed.
+ */
+const WINDOW_MS = 10 * 60 * 1000;
+const PER_WINDOW = 30;
+const hits = new Map<string, number[]>();
+function tooMany(user: string): boolean {
+  const now = Date.now();
+  const recent = (hits.get(user) ?? []).filter((at) => now - at < WINDOW_MS);
+  recent.push(now);
+  hits.set(user, recent);
+  if (hits.size > 2000) {
+    for (const [id, list] of hits) if (!list.some((at) => now - at < WINDOW_MS)) hits.delete(id);
+  }
+  return recent.length > PER_WINDOW;
+}
 
 function provider(): Provider | null {
   const gemini = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
@@ -178,9 +218,18 @@ async function askAnthropic(p: Provider, prompt: string, signal: AbortSignal): P
 }
 
 export async function POST(req: Request) {
+  const user = await caller(req);
+  // the panel answers from the save without a word from the model when it is not signed in
+  if (!user) return Response.json({ source: "local", reason: "not-signed-in" }, { status: 401 });
+  if (tooMany(user)) return Response.json({ source: "local", reason: "too-many" }, { status: 429 });
+
   const p = provider();
   // no key in this project: the panel answers from the save, exactly as it did before
   if (!p) return Response.json({ source: "local", reason: "no-key" });
+
+  if (Number(req.headers.get("content-length")) > MAX_BODY_BYTES) {
+    return Response.json({ source: "local", reason: "too-large" }, { status: 413 });
+  }
 
   let body: Body;
   try {

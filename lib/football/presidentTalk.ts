@@ -12,6 +12,7 @@
  */
 
 import { allClubs } from "@/lib/football/leagueClubs";
+import { supabase } from "@/lib/supabase";
 import { evaluateBoard } from "@/lib/football/board";
 import { presidentName } from "@/lib/football/president";
 import { getTier, tierProfiles } from "@/lib/football/finance";
@@ -279,9 +280,15 @@ export async function presidentReplyAsync(
   // the route gives up at 25s; the panel waits a little longer so a slow model still lands
   const timer = setTimeout(() => controller.abort(), 30_000);
   try {
+    // the route answers only a signed-in manager: the model key is not a public endpoint
+    const { data: session } = await supabase.auth.getSession();
+    const token = session.session?.access_token;
     const res = await fetch("/api/president", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: {
+        "content-type": "application/json",
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
       signal: controller.signal,
       body: JSON.stringify({
         message: text,

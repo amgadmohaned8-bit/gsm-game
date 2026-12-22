@@ -1,0 +1,55 @@
+# What each Edge Function expects from the platform, in the repo instead of in a deploy command.
+#
+# verify_jwt was only recorded in docs/edge-deploy.md and in whatever the last deploy happened to
+# send (scripts/deploy-edge.mjs copies the live setting back), so a setting nobody could review in
+# the repo decided whether a function was reachable without a signed-in user. Every function here
+# checks auth.uid() itself, except settle-sales, which the scheduler calls with a secret header and
+# no JWT - that is the one function with verify_jwt off.
+#
+# This file is a record, not a deployment: nothing ships a function by itself (see
+# docs/edge-deploy.md). Keep it in step with what is deployed.
+
+project_id = "gsm-game"
+
+[functions.send-push]
+verify_jwt = true
+
+[functions.play-round]
+verify_jwt = true
+
+[functions.play-matchday]
+verify_jwt = true
+
+[functions.play-matchday-v2]
+verify_jwt = true
+
+[functions.play-friendly]
+verify_jwt = true
+
+[functions.play-halftime]
+verify_jwt = true
+
+[functions.play-caf]
+verify_jwt = true
+
+[functions.season-turn-v2]
+verify_jwt = true
+
+[functions.train-v2]
+verify_jwt = true
+
+[functions.room-leaders]
+verify_jwt = true
+
+[functions.sign-v2]
+verify_jwt = true
+
+[functions.contract-v2]
+verify_jwt = true
+
+[functions.wallet-v2]
+verify_jwt = true
+
+# called by the scheduler with x-cron-secret and no JWT; it checks that header itself
+[functions.settle-sales]
+verify_jwt = false
