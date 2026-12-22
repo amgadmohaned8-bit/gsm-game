@@ -55,12 +55,50 @@ node scripts/build-edge.mjs                # regenerate the shared tree from lib
 export SUPABASE_ACCESS_TOKEN=<management token>   # sbp_... from the vault entry
 node scripts/deploy-edge.mjs \
   play-friendly play-matchday play-matchday-v2 play-round \
-  play-halftime season-turn-v2 play-caf
+  play-halftime season-turn-v2 play-caf train-v2 \
+  contract-v2 room-leaders sign-v2 settle-sales wallet-v2
 ```
 
-That list is every function that carries the match engine; add a slug here when a new one imports
-`_shared/src/lib/football`. Each deploy prints its new version and status, and the caller is the
-only one who needs to hold the token, so run it where the token file is readable.
+That list is every function that imports `_shared/src/lib/football`, which is every function in the
+project except `send-push`; add a slug here when a new one imports the shared engine. Pass only the
+slugs you changed, but keep the whole list here: it is the record of what carries the engine. Each
+deploy prints its new version and status, and the caller is the only one who needs to hold the
+token, so run it where the token file is readable.
+
+## Why this list has to stay complete
+
+Nothing ships a function by itself. A function only goes out when someone runs the command above,
+so this file is the only record of what is deployed where, and a slug missing from it reads as a
+function that was never shipped.
+
+That happened on 2026-12-21. `train-v2` went out at 22:12 UTC with the new training curve, after the
+last commit, and was not added here. The next morning the repo looked as though the training change
+had never reached the server, and the live server looked as though it were still on the old
+rating-based curve. It was not: `train-v2` version 5 carries the 0.74 age-only `sessionGain` from
+`lib/football/development.ts`. Add the slug in the same sitting as the deploy.
+
+The same lag shows up inside functions that were deployed before a shared-file change: `play-friendly`
+(version 94) and `contract-v2` (version 4) both carry an older copy of `development.ts` in their
+bundle. Neither calls `sessionGain`, so nothing computes with it, and the copy refreshes the next
+time either one is deployed for its own reasons. Worth knowing before a stale copy is mistaken for a
+live bug.
+
+## What is deployed today
+
+As of 2026-12-22, read from `GET /v1/projects/<ref>/functions`:
+
+- `play-round` 101, `play-matchday` 90, `play-friendly` 94, `play-halftime` 85, `play-caf` 21,
+  `play-matchday-v2` 10, `season-turn-v2` 6, all deployed 2026-12-21 21:43 UTC
+- `train-v2` 5, 2026-12-21 22:12 UTC
+- `room-leaders` 2, 2026-12-21 14:07 UTC
+- `sign-v2` 2, 2026-12-20 20:32 UTC
+- `contract-v2` 4, 2026-12-19 22:33 UTC
+- `wallet-v2` 1, 2026-12-19 22:06 UTC
+- `settle-sales` 58, 2026-12-19 22:05 UTC, `verify_jwt: false`
+- `send-push` 8, 2026-12-02 20:45 UTC, the one function that does not import `_shared`
+
+Fourteen functions, which is every one in the repo. The versions are a snapshot: check the API
+before relying on them.
 
 Verify after deploying (all in this file, above): `version` bumped and `ACTIVE`, then download
 `/body` and grep the bytes for a string only the new engine has, e.g. `TACTIC_WEIGHT`,
