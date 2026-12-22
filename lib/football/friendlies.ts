@@ -135,22 +135,35 @@ export const friendlyDay = (slot: number): number =>
 
 export type PendingTie = { label: string; roundNo: number; when: number };
 
+/** The round the five belong to: the league matchday, or the cup's own band. One rule, read by the
+    page and by the server, so the two can never count different rounds. */
+export { friendlyRound, FRIENDLY_CUP_BASE, type FriendlyRoundInput } from "@/lib/football/friendlyRound";
+
 export async function pendingCupTie(
   client: SupabaseClient,
   opts: {
     userId: string;
     clubId: string;
+    /** the season and league the tie must belong to: a tie from another season is not this round */
+    season?: string;
+    leagueId?: string;
     /** when the next league match kicks off: a tie after it is not the next match */
     nextLeagueWhen?: number | null;
   }
 ): Promise<PendingTie | null> {
   if (!opts.clubId) return null;
   try {
-    const { data } = await client
+    let q = client
       .from("cup_matches")
       .select("round_no, kickoff_at")
       .eq("user_id", opts.userId)
-      .eq("status", "scheduled")
+      .eq("status", "scheduled");
+    // a tie left scheduled in an earlier season, or in another league's cup, is not this round:
+    // without these two the first stale row claimed the round for ever and the league round
+    // behind it never opened
+    if (opts.season) q = q.eq("season", opts.season);
+    if (opts.leagueId) q = q.eq("league_id", opts.leagueId);
+    const { data } = await q
       .or(`home_club.eq.${opts.clubId},away_club.eq.${opts.clubId}`)
       .order("kickoff_at", { ascending: true })
       .limit(5);

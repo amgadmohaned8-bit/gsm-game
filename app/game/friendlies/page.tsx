@@ -10,7 +10,7 @@ import { getTier } from "@/lib/football/finance";
 import { activeSeason, seasonLabel } from "@/lib/football/season";
 import { readResults } from "@/lib/football/results";
 import { type SimulationResult } from "@/lib/football/matchSim";
-import { FRIENDLIES_PER_ROUND, FRIENDLY_SLOT_BASE, friendlySlot, loadFriendlies, pendingCupTie, sendFriendNotice, type Friendly, type PendingTie } from "@/lib/football/friendlies";
+import { FRIENDLIES_PER_ROUND, FRIENDLY_SLOT_BASE, friendlyRound, loadFriendlies, pendingCupTie, sendFriendNotice, type Friendly, type PendingTie } from "@/lib/football/friendlies";
 import { myRoom } from "@/lib/football/rooms";
 import { friendlyOnServer, ownPrefs } from "@/lib/football/serverPlay";
 import { currentLineup, withTimeout } from "@/lib/football/strength";
@@ -53,6 +53,8 @@ export default function FriendliesPage() {
   const [leagueSlot, setLeagueSlot] = useState<number | null>(null);
   /** the cup tie that is the next match: the five friendlies are played before it, in its own slot */
   const [cupNext, setCupNext] = useState<PendingTie | null>(null);
+  /** when the next league match kicks off: the tie only takes the round if it comes before it */
+  const [nextLeagueWhen, setNextLeagueWhen] = useState<number | null>(null);
   const [opponents, setOpponents] = useState<string[]>([]);
   const [history, setHistory] = useState<Friendly[]>([]);
   const [busy, setBusy] = useState(false);
@@ -119,11 +121,17 @@ export default function FriendliesPage() {
       setLeagueSlot(open.length ? Math.min(...open) : list.length === 0 ? 1 : null);
       // a cup tie that comes before that league match is the next match he plays: the five
       // friendlies belong to it, counted in its own band, not to the league round behind it
+      const leagueWhen = nextMatch?.kickoff_at ? Date.parse(nextMatch.kickoff_at) || null : null;
+      setNextLeagueWhen(leagueWhen);
       setCupNext(
         await pendingCupTie(supabase, {
           userId: user.id,
           clubId: contract.selected_club,
-          nextLeagueWhen: nextMatch?.kickoff_at ? Date.parse(nextMatch.kickoff_at) || null : null,
+          // the cup row has to be this season's, in this league: a tie left scheduled in an
+          // earlier season used to claim the round for ever
+          season: s,
+          leagueId,
+          nextLeagueWhen: leagueWhen,
         })
       );
       setOpponents(ids.length ? ids : fallback);
@@ -148,7 +156,9 @@ export default function FriendliesPage() {
      report uses), so the five played before the cup and the five played before the league round
      that follows it are two different sets. The server works the round out too and sends back the one
      it played, which wins: a page a build behind then still shows the slot it filled. */
-  const slot = playedRound ?? friendlySlot(leagueSlot, cupNext?.roundNo);
+  /* One rule, shared with the server (lib/football/friendlyRound.ts): the league round, unless a
+     cup tie is known to come before it. The server sends back the round it played, which wins. */
+  const slot = playedRound ?? friendlyRound({ leagueSlot, nextLeagueKickoff: nextLeagueWhen, cup: cupNext ? { roundNo: cupNext.roundNo, kickoff: cupNext.when || null } : null });
   const inRound = slot === null ? [] : history.filter((f) => f.after_matchday === slot);
   const count = inRound.length;
   const used = slot !== null && count >= FRIENDLIES_PER_ROUND;
@@ -190,6 +200,8 @@ export default function FriendliesPage() {
       }
       // the server names the round it played: the page counts its five in that round, not in its own guess
       if (typeof served.slot === "number" && served.slot !== slot) setPlayedRound(served.slot);
+      // the five he has used in this round have to show as used at once, not after a reload
+      await refresh(userId, season);
       setPlayed({ home: homeClub, away: awayClub, result, income });
     } catch (err) {
       console.error("Friendly error:", err);
