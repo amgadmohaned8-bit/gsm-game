@@ -215,6 +215,11 @@ html .fx-team small { font-size: 10px; }
 html .fx-count b { font-size: 20px; }
 html .fx-count small { font-size: 10px; }
 html .fx-start { min-height: 44px !important; font-size: 17px !important; margin: 0 14px; padding: 0 20px !important; }
+html .fx-calendar { --cut: 14px; }
+html .fx-cal-head { padding: 8px 14px !important; }
+html .fx-tabs button { min-height: 36px; padding: 0 14px; font-size: 13px; }
+html .fx-rows { max-height: calc(100dvh - 130px); overflow-y: auto; scrollbar-width: none; }
+html .fx-rows li { grid-template-columns: 34px 92px 44px minmax(0, 1fr) 70px; min-height: 40px; padding: 0 12px 0 10px; gap: 8px; font-size: 12px; }
 html .fx-alerts { font-size: 12px; }
 html .fx-done h2 { font-size: 22px; }
 html .st-body { display: grid; grid-template-columns: 200px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-content: stretch; gap: 6px 14px; overflow: hidden; }
