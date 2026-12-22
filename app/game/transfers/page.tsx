@@ -202,6 +202,9 @@ export default function TransfersPage() {
   }, [egyptOnly, roomId]);
   /** clubs another person manages: they answer offers themselves */
   const humans = useMemo(() => new Map<string, RoomMember>(members.filter((m) => m.user_id !== ctx?.userId).map((m) => [m.club_id, m] as [string, RoomMember])), [members, ctx?.userId]);
+  /** How a manager is named on a club card. An account that never set a name has null, and
+   *  "Manager: null" reads like a broken page, so the sentence has to hold without one. */
+  const managerName = (m: RoomMember) => (m.name && m.name.trim() ? `Manager: ${m.name.trim()}` : "A manager in your league");
   const myName = members.find((m) => m.user_id === ctx?.userId)?.name || "A manager";
 
   // a shared league: a listed player is also sold to a computer club on the day, like in a solo league
@@ -910,7 +913,7 @@ export default function TransfersPage() {
                   <img src={c.logo} alt="" />
                   <span className="tx-clubid">
                     <strong>{c.name}</strong>
-                    <small>{humans.get(c.id) ? `Manager: ${humans.get(c.id)!.name}` : tierLabel(c.id)}</small>
+                    <small>{humans.get(c.id) ? managerName(humans.get(c.id)!) : tierLabel(c.id)}</small>
                   </span>
                 </button>
               ))}
@@ -928,7 +931,7 @@ export default function TransfersPage() {
               <img src={openMeta.logo} alt="" />
               <span>
                 <strong>{openMeta.name}</strong>
-                <small>{openHuman ? `Manager: ${openHuman.name}. He answers your offers himself.` : "Run by the computer. The club decides the price."} · {clubPlayers.length} players</small>
+                <small>{openHuman ? `${managerName(openHuman)}. He answers your offers himself.` : "Run by the computer. The club decides the price."} · {clubPlayers.length} players</small>
               </span>
             </div>
             <ul className="tx-list">
