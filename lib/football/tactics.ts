@@ -192,11 +192,13 @@ export const LINE_ROWS: { key: keyof Lines; name: string; calls: { id: LineCall;
   },
 ];
 
-const key = (userId: string, clubId: string) => `gsm-tactic:${userId}:${clubId}`;
+/** The league tactic is `gsm-tactic:<user>:<club>`; a scope on the end keeps a second copy,
+    which is how the continental competition has a style of its own (lib/football/cafPrefs.ts). */
+const key = (userId: string, clubId: string, scope = "") => `gsm-tactic:${userId}:${clubId}${scope}`;
 
-export function readTactic(userId: string, clubId: string): Tactic | null {
+export function readTactic(userId: string, clubId: string, scope = ""): Tactic | null {
   try {
-    const saved = JSON.parse(localStorage.getItem(key(userId, clubId)) ?? "null");
+    const saved = JSON.parse(localStorage.getItem(key(userId, clubId, scope)) ?? "null");
     if (saved && STYLES.some((s) => s.id === saved.style)) return { ...defaultTactic(), ...saved };
   } catch {
     /* no tactic saved */
@@ -204,10 +206,10 @@ export function readTactic(userId: string, clubId: string): Tactic | null {
   return null;
 }
 
-export function saveTactic(userId: string, clubId: string, t: Tactic) {
+export function saveTactic(userId: string, clubId: string, t: Tactic, scope = "") {
   try {
-    localStorage.setItem(key(userId, clubId), JSON.stringify(t));
-    pushPref(key(userId, clubId));
+    localStorage.setItem(key(userId, clubId, scope), JSON.stringify(t));
+    pushPref(key(userId, clubId, scope));
   } catch {
     /* it still applies for this visit */
   }

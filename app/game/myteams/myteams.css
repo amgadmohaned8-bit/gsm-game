@@ -371,3 +371,46 @@
 .mtm-sk-sub { width: 46%; height: clamp(7px, 2.2vw, 9px); }
 @keyframes mtm-sk { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .mtm-sk { animation: none; } }
+
+/* ---------- the section tabs ----------
+   Two sections for a manager in an Egyptian room: his teams, and the African competition the
+   room plays. The second is named for the competition itself, so the tab strip carries the name
+   the page heard from the panel. */
+
+.mtm-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 4px 2px 0;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.mtm-tabs button {
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--dim);
+  font: 700 12.5px var(--font-text), sans-serif;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.mtm-tabs button.is-on {
+  background: var(--panel-b);
+  color: var(--ink);
+  box-shadow: inset 0 2px 0 var(--gold);
+}
+
+/* The competition tab is a column of panels, longer than the screen: the stage is the part
+   that scrolls, because the page itself is a fixed shell that clips what runs past it. */
+.mtm-caf-stage {
+  padding-top: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  /* the stage is a max-width box with its own padding: without this the padding sits outside the
+     width, the page runs wider than the screen, and the right-hand column is clipped */
+  box-sizing: border-box;
+}

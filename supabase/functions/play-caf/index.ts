@@ -11,7 +11,9 @@ import { CONT_ROUNDS, cafCup, drawGroups, groupPairs, isGroupRound, knockoutPair
 import { loadSim } from "../_shared/src/lib/football/strength.ts";
 import { loadRoomDiscipline } from "../_shared/src/lib/football/discipline.ts";
 import { loadPlayerClears, setPlayerClears } from "../_shared/src/lib/football/availabilityClears.ts";
-import { PLACES_FROM, placesSeason } from "../_shared/src/lib/football/cafShared.ts";
+import { PLACES_FROM, cafCalendarOptions, placesSeason, roomLeagueDays } from "../_shared/src/lib/football/cafShared.ts";
+import { cafRoundKickoffs, leagueDayAt, tieGate } from "../_shared/src/lib/football/cafSchedule.ts";
+import { seedCafPrefs } from "../_shared/src/lib/football/cafPrefs.ts";
 import { leagueRounds } from "../_shared/src/lib/football/leagueGate.ts";
 
 const cors = {
@@ -76,6 +78,12 @@ async function handle(req: Request): Promise<Response> {
   const leagueId = String(room?.league_id ?? "");
   if (baseLeague(leagueId) !== EGYPT) return reply(400, { error: "The African competitions are for the Egyptian league." });
 
+  /* The room's own league calendar, which every round is placed on. A room built before the
+     fixtures carried kickoffs gets an empty list, and every round stays undated (playable). */
+  const leagueDays = await roomLeagueDays(admin, roomId, season);
+  const roundDates = cafRoundKickoffs(leagueDays, cafCalendarOptions(compId));
+  const roundDate = (no: number) => roundDates[no] ?? null;
+
   return await alone(async () => {
     // one competition row per room, competition and season
     let { data: comp } = await admin.from("caf_competitions").select("*").eq("room_id", roomId).eq("comp_id", compId).eq("season", season).maybeSingle();
@@ -114,10 +122,9 @@ async function handle(req: Request): Promise<Response> {
         if (rows.length < 4 || Math.min(...rows.map((r) => r.played)) < curRounds) return reply(409, { error: "The league season has to finish before the Super Cup four are decided." });
         seeds = rows.slice(0, 4).map((r, i) => ({ club: r.club_id, source: "final" }));
         const pairs: [string, string][] = [[seeds[0].club, seeds[3].club], [seeds[1].club, seeds[2].club]];
-        // The bracket is written when the season is over; the kickoff stays TBD
-        // until the end-of-season block is actually scheduled.
+        // the semi-finals are dated on the room's calendar, the night after the league ends
         await admin.from("caf_entrants").upsert(seeds.map((s2, i) => ({ room_id: roomId, comp_id: compId, season, club_id: s2.club, manager_id: managerOf(s2.club), seed: i + 1, source: s2.source })), { onConflict: "room_id,comp_id,season,club_id", ignoreDuplicates: true });
-        await admin.from("caf_ties").upsert(pairs.map(([home, away], slot) => ({ room_id: roomId, comp_id: compId, season, round_no: 0, slot, home_club: home, away_club: away, kickoff_at: null, status: "scheduled" })), { onConflict: "room_id,comp_id,season,round_no,slot", ignoreDuplicates: true });
+        await admin.from("caf_ties").upsert(pairs.map(([home, away], slot) => ({ room_id: roomId, comp_id: compId, season, round_no: 0, slot, home_club: home, away_club: away, kickoff_at: roundDate(0), status: "scheduled" })), { onConflict: "room_id,comp_id,season,round_no,slot", ignoreDuplicates: true });
       } else {
         // the two winners of last season's African cups, paired automatically
         const prev = placesSeason(season);
@@ -168,7 +175,7 @@ async function handle(req: Request): Promise<Response> {
       const rowsToInsert = CONT_ROUNDS.filter((r) => r.no <= 5).flatMap((r) =>
         groupPairs(groups[0], r.no).length
           ? groups.flatMap((group, gi) => groupPairs(group, r.no).map(([home, away], k) => ({
-              room_id: roomId, comp_id: compId, season, round_no: r.no, slot: gi * 2 + k, home_club: home, away_club: away, status: "scheduled",
+              room_id: roomId, comp_id: compId, season, round_no: r.no, slot: gi * 2 + k, home_club: home, away_club: away, kickoff_at: roundDate(r.no), status: "scheduled",
             })))
           : []
       );
@@ -181,6 +188,25 @@ async function handle(req: Request): Promise<Response> {
 
     const { data: ties } = await admin.from("caf_ties").select("*").eq("room_id", roomId).eq("comp_id", compId).eq("season", season).order("round_no").order("slot");
     const all = ties ?? [];
+
+    /* A room seeded before the calendar existed has ties with no kickoff. Give each round its
+       date once, here, so an old room picks the schedule up on its next visit instead of needing
+       a migration that would have to re-implement the placement in SQL. */
+    const undated = [...new Set(all.filter((t) => !t.kickoff_at && roundDate(t.round_no)).map((t) => Number(t.round_no)))];
+    if (undated.length) {
+      for (const no of undated) {
+        await admin
+          .from("caf_ties")
+          .update({ kickoff_at: roundDate(no) })
+          .eq("room_id", roomId)
+          .eq("comp_id", compId)
+          .eq("season", season)
+          .eq("round_no", no)
+          .is("kickoff_at", null);
+      }
+      const { data: again } = await admin.from("caf_ties").select("*").eq("room_id", roomId).eq("comp_id", compId).eq("season", season).order("round_no").order("slot");
+      all.splice(0, all.length, ...(again ?? []));
+    }
 
     if (action !== "play") return reply(200, { competition: comp, entrants: field, ties: all });
 
@@ -203,6 +229,20 @@ async function handle(req: Request): Promise<Response> {
     const mine = all.filter((t) => t.round_no === roundNo && t.status === "scheduled");
     if (!mine.length) return reply(200, { scores: [], results: {} });
 
+    /* The three rules a manager meets, in order: his club is in the round, the earlier round is
+       done, and the round's kickoff has passed. A room with no dated calendar has null dates here
+       and stays playable, exactly as it was. */
+    const callerClub = (members ?? []).find((m) => m.user_id === user.id)?.club_id ?? null;
+    const inRound = !!callerClub && mine.some((t) => t.home_club === callerClub || t.away_club === callerClub);
+    const earlierRoundOpen = roundNo > 0 && all.some((t) => t.round_no === roundNo - 1 && t.status === "scheduled");
+    const gate = tieGate({
+      kickoff: mine.find((t) => t.kickoff_at)?.kickoff_at ?? roundDate(roundNo),
+      now: Date.now(),
+      inRound,
+      earlierRoundOpen,
+    });
+    if (!gate.playable) return reply(409, { error: gate.reason ?? "This round cannot be played yet.", kickoff: gate.kickoff });
+
     // a manager in the room plays with their saved eleven and tactics, loaded here
     const prefs = await admin.from("manager_prefs").select("user_id, k, v").in("user_id", (members ?? []).map((m) => m.user_id));
     const byManager = new Map<string, Map<string, string>>();
@@ -216,12 +256,18 @@ async function handle(req: Request): Promise<Response> {
     for (const tie of mine) {
       const homeMgr = (members ?? []).find((m) => m.club_id === tie.home_club)?.user_id ?? null;
       const awayMgr = (members ?? []).find((m) => m.club_id === tie.away_club)?.user_id ?? null;
+      /* The league day this tie is played on, which is the day its injuries and bans are read at:
+         a man sent off in the league round before the tie misses it, and one sent off in that
+         round misses the next. An undated room keeps the old reading (the last league matchday). */
+      const absenceDay = leagueDayAt(leagueDays, tie.kickoff_at ?? roundDate(roundNo)) ?? leagueRounds(leagueId);
       // each real manager fields the eleven and the style they saved; the rest is the computer's
       let options = {};
       for (const [mgr, club] of [[homeMgr, tie.home_club], [awayMgr, tie.away_club]] as [string | null, string][]) {
         if (!mgr) continue;
         store.clear();
-        for (const [k, v] of byManager.get(mgr) ?? []) store.set(k, v);
+        // the competition has its own saved eleven and tactic; the league copy stands in when
+        // he has not set one, so a tie is never played with nobody's plan
+        seedCafPrefs(store, byManager.get(mgr) ?? new Map(), mgr, club);
         try {
           // A ban belongs to the manager whose player was sent off, not to whoever triggers the round:
   // read every member's card log before the match is simulated, and refuse to play without it.
@@ -245,7 +291,7 @@ async function handle(req: Request): Promise<Response> {
       const result = simulateContMatch(roomId, season, compId, roundNo, tie.home_club, tie.away_club, {
         ...(options as object),
         absenceKey: roomId,
-        absenceMatchday: leagueRounds(leagueId),
+        absenceMatchday: absenceDay,
       } as never);
       // one authoritative write: the row must still be scheduled
       const upd = await admin.from("caf_ties").update({
@@ -286,14 +332,14 @@ async function handle(req: Request): Promise<Response> {
     if (compId === "egypt-super-cup") {
       if (roundDone(0) && !rowsNow.some((t) => t.round_no === 1)) {
         const semis = rowsNow.filter((t) => t.round_no === 0).sort((a, b) => a.slot - b.slot);
-        await admin.from("caf_ties").upsert([{ room_id: roomId, comp_id: compId, season, round_no: 1, slot: 0, home_club: semis[0].winner, away_club: semis[1].winner, kickoff_at: null, status: "scheduled" }], { onConflict: "room_id,comp_id,season,round_no,slot", ignoreDuplicates: true });
+        await admin.from("caf_ties").upsert([{ room_id: roomId, comp_id: compId, season, round_no: 1, slot: 0, home_club: semis[0].winner, away_club: semis[1].winner, kickoff_at: roundDate(1), status: "scheduled" }], { onConflict: "room_id,comp_id,season,round_no,slot", ignoreDuplicates: true });
       }
       // the two beaten semi-finalists play the third-place match
       if (roundDone(0) && !rowsNow.some((t) => t.round_no === 2)) {
         const semis = rowsNow.filter((t) => t.round_no === 0).sort((a, b) => a.slot - b.slot);
         const beaten = semis.map((m) => (m.winner === m.home_club ? m.away_club : m.home_club));
         if (beaten.length === 2 && beaten.every(Boolean)) {
-          await admin.from("caf_ties").upsert([{ room_id: roomId, comp_id: compId, season, round_no: 2, slot: 0, home_club: beaten[0], away_club: beaten[1], kickoff_at: null, status: "scheduled" }], { onConflict: "room_id,comp_id,season,round_no,slot", ignoreDuplicates: true });
+          await admin.from("caf_ties").upsert([{ room_id: roomId, comp_id: compId, season, round_no: 2, slot: 0, home_club: beaten[0], away_club: beaten[1], kickoff_at: roundDate(2), status: "scheduled" }], { onConflict: "room_id,comp_id,season,round_no,slot", ignoreDuplicates: true });
         }
       }
       const final = rowsNow.find((t) => t.round_no === 1 && t.status === "completed");
@@ -312,7 +358,7 @@ async function handle(req: Request): Promise<Response> {
       const writeRound = async (no: number) => {
         const pairs = knockoutPairs(no, rowsNow as never, groups);
         if (!pairs) return;
-        await admin.from("caf_ties").upsert(pairs.map(([home, away], slot) => ({ room_id: roomId, comp_id: compId, season, round_no: no, slot, home_club: home, away_club: away, status: "scheduled" })), { onConflict: "room_id,comp_id,season,round_no,slot", ignoreDuplicates: true });
+        await admin.from("caf_ties").upsert(pairs.map(([home, away], slot) => ({ room_id: roomId, comp_id: compId, season, round_no: no, slot, home_club: home, away_club: away, kickoff_at: roundDate(no), status: "scheduled" })), { onConflict: "room_id,comp_id,season,round_no,slot", ignoreDuplicates: true });
       };
       // several managers share the room and need not play the matchdays in order, so the
       // knockout opens as soon as the six group rounds are all in, whichever round this call

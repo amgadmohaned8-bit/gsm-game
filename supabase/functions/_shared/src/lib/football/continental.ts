@@ -505,7 +505,13 @@ export async function leagueProgress(client: SupabaseClient, userId: string, sea
  * places taken from that final table. Returns every league-qualified entry
  * (new ones are saved), newest season first.
  */
-export async function qualifyFromLeague(client: SupabaseClient, userId: string, clubId: string): Promise<ContSetup[]> {
+export async function qualifyFromLeague(client: SupabaseClient, userId: string, clubId: string, roomId?: string | null): Promise<ContSetup[]> {
+  /* In a shared league the room's own African competitions are the ones that count (play-caf
+     seeds them from the room's table). A personal copy as well would give the same club two
+     draws and two chances at the same trophy in one season, which is what the Egyptian Super
+     Cup already refuses to do; this is the same guard for the two cups. */
+  const inRoom = roomId ?? (await client.from("manager_contracts").select("room_id").eq("user_id", userId).maybeSingle()).data?.room_id ?? null;
+  if (inRoom) return [];
   const { data } = await client
     .from("league_matches")
     .select("home_club, away_club, home_score, away_score, status, season, matchday, id")

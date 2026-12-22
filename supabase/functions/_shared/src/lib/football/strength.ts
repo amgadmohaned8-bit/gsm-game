@@ -157,13 +157,13 @@ export function savedEleven(saved: unknown, squad: Player[]): { formation: Forma
  * The seven on the bench: the manager's own when he has picked one, otherwise one goalkeeper and two of
  * every other line, best first. Only men who can play today are on it.
  */
-function benchFor(userId: string, clubId: string, squad: Player[], starters: Player[], pool: Player[]): Player[] {
+function benchFor(userId: string, clubId: string, squad: Player[], starters: Player[], pool: Player[], scope = ""): Player[] {
   const shape: Record<Position, number> = { GK: 1, DF: 2, MF: 2, FW: 2 };
   const inXi = new Set(starters.map((p) => p.id));
   const canPlay = new Map(pool.map((p) => [p.id, p]));
   let saved: string[] | undefined;
   try {
-    const row = JSON.parse(localStorage.getItem(`gsm-lineup:${userId}:${clubId}`) ?? "null");
+    const row = JSON.parse(localStorage.getItem(`gsm-lineup:${userId}:${clubId}${scope}`) ?? "null");
     if (Array.isArray(row?.bench)) saved = (row.bench as unknown[]).filter((id): id is string => typeof id === "string");
   } catch {
     /* the derived seven */
@@ -192,11 +192,11 @@ function benchFor(userId: string, clubId: string, squad: Player[], starters: Pla
 }
 
 /** The formation and eleven for the next match: the saved lineup, with injured or banned players replaced. */
-function currentLineupBase(userId: string, clubId: string, squad: Player[], day?: DayCtx): { formation: FormationName; starters: Player[] } {
+function currentLineupBase(userId: string, clubId: string, squad: Player[], day?: DayCtx, scope = ""): { formation: FormationName; starters: Player[] } {
   const pool = day && !day.noAbsence ? availableSquad(squad, day.key, day.season, day.matchday) : squad;
   const ok = new Set(pool.map((p) => p.id));
   try {
-    const saved = JSON.parse(localStorage.getItem(`gsm-lineup:${userId}:${clubId}`) ?? "null");
+    const saved = JSON.parse(localStorage.getItem(`gsm-lineup:${userId}:${clubId}${scope}`) ?? "null");
     const picked = savedEleven(saved, squad);
     if (picked) {
       // an injured or banned starter makes way for the best player of his position who can play
@@ -215,11 +215,15 @@ function currentLineupBase(userId: string, clubId: string, squad: Player[], day?
   return { formation: "4-3-3", starters: bestEleven(pool, "4-3-3") };
 }
 
-/** The eleven and the seven behind it, ready for a match. */
-export function currentLineup(userId: string, clubId: string, squad: Player[], day?: DayCtx): { formation: FormationName; starters: Player[]; bench: Player[] } {
-  const base = currentLineupBase(userId, clubId, squad, day);
+/** The eleven and the seven behind it, ready for a match.
+ *
+ *  `scope` reads a second saved copy instead of the league one: the African competition keeps its
+ *  own eleven under ":caf" (lib/football/cafPrefs.ts). Empty, which is every existing call, means
+ *  the league copy exactly as before. */
+export function currentLineup(userId: string, clubId: string, squad: Player[], day?: DayCtx, scope = ""): { formation: FormationName; starters: Player[]; bench: Player[] } {
+  const base = currentLineupBase(userId, clubId, squad, day, scope);
   const pool = day && !day.noAbsence ? availableSquad(squad, day.key, day.season, day.matchday) : squad;
-  return { ...base, bench: benchFor(userId, clubId, squad, base.starters, pool) };
+  return { ...base, bench: benchFor(userId, clubId, squad, base.starters, pool, scope) };
 }
 
 /**

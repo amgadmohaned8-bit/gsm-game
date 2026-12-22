@@ -15,6 +15,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CONT_ROUNDS, cafCup, drawGroups, groupPairs, knockoutPairs, type ContMatch } from "./continental.ts";
+import { cafRoundKickoffs, type CafCalendarOptions, type LeagueDay } from "./cafSchedule.ts";
 
 /** Where a season's African places come from. Change this one value to switch. */
 export const PLACES_FROM: "last-season" | "halfway" | "final" = "last-season";
@@ -154,3 +155,86 @@ export const sharedRounds = (compId: string) => (compId === "egypt-super-cup" ? 
 
 export const sharedCompName = (compId: string) =>
   compId === "egypt-super-cup" ? "Egyptian Super Cup" : compId === "caf-super-cup" ? "CAF Super Cup" : cafCup(compId)?.name ?? "African competition";
+
+/* ---------- when the rounds are played ---------- */
+
+/**
+ * How many rounds a competition places on the room's calendar, and whether they sit inside the
+ * league season or after it. The two African cups run alongside the league; the two Super Cups
+ * are one-night affairs and come after the last matchday, because what they are drawn from (the
+ * final table, the two cup winners) does not exist until then.
+ */
+export function cafCalendarOptions(compId: string): CafCalendarOptions {
+  if (compId === "egypt-super-cup") return { rounds: EGYPT_SUPER_ROUNDS.length, afterSeason: true };
+  if (compId === "caf-super-cup") return { rounds: 1, afterSeason: true };
+  return { rounds: CONT_ROUNDS.length };
+}
+
+/** The room's own league days, dated, which is what every round is placed on. */
+export async function roomLeagueDays(client: SupabaseClient, roomId: string, season: string): Promise<LeagueDay[]> {
+  const { data } = await client
+    .from("room_fixtures")
+    .select("matchday, kickoff_at")
+    .eq("room_id", roomId)
+    .eq("season", season);
+  return ((data ?? []) as LeagueDay[]).map((row) => ({ matchday: Number(row.matchday), kickoff_at: row.kickoff_at ?? null }));
+}
+
+/**
+ * The date of every round of one competition, index = round number, so a screen can show the
+ * schedule of a round whose ties the server has not created yet. Nulls when the room has no
+ * dated calendar; the gate treats those as playable.
+ */
+export function roundKickoffs(days: LeagueDay[], compId: string): (string | null)[] {
+  return cafRoundKickoffs(days, cafCalendarOptions(compId));
+}
+
+/** A tie's own kickoff, or its round's when the row was written before the calendar existed. */
+export function tieKickoff(tie: SharedTie, rounds: (string | null)[]): string | null {
+  return tie.kickoff_at ?? rounds[tie.round_no] ?? null;
+}
+
+/**
+ * Plays one round of a room's competition on the server.
+ *
+ * The server decides the scores, the round's date and whether the round may be played at all;
+ * this only carries the request and turns its refusal into the sentence the screen shows.
+ */
+export async function playSharedRound(
+  client: SupabaseClient,
+  args: { roomId: string; compId: string; season: string; roundNo: number }
+): Promise<{ scores: { id: string; hs: number; as: number }[]; results: Record<string, { home_score: number; away_score: number; pens_home: number | null; pens_away: number | null; winner: string; events?: unknown[] }> }> {
+  const { data, error } = await client.functions.invoke("play-caf", {
+    body: { room_id: args.roomId, comp_id: args.compId, season: args.season, action: "play", round_no: args.roundNo },
+  });
+  if (error) {
+    let message = "The round could not be played.";
+    try {
+      message = (await (error as { context: Response }).context.json()).error ?? message;
+    } catch {
+      /* keep the default */
+    }
+    throw new Error(message);
+  }
+  return (data ?? { scores: [], results: {} }) as never;
+}
+
+/** Opens (or re-reads) a room's competition: the server seeds the draw and dates the rounds once. */
+export async function ensureShared(
+  client: SupabaseClient,
+  args: { roomId: string; compId: string; season: string }
+): Promise<{ seeded?: number; ties?: SharedTie[] }> {
+  const { data, error } = await client.functions.invoke("play-caf", {
+    body: { room_id: args.roomId, comp_id: args.compId, season: args.season, action: "ensure" },
+  });
+  if (error) {
+    let message = "The competition could not be opened.";
+    try {
+      message = (await (error as { context: Response }).context.json()).error ?? message;
+    } catch {
+      /* keep the default */
+    }
+    throw new Error(message);
+  }
+  return (data ?? {}) as never;
+}
