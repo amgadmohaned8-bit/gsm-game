@@ -52,5 +52,15 @@ jobs:
       - name: Test
         run: node --test tests/stadium-entrance.test.mjs tests/football-fixes.test.mjs tests/friendly-round.test.mjs
 
+      # The rules that live in the database, run against a local Postgres (pglite). These were
+      # written and then never wired in, so a migration could break a rule nobody was checking.
+      # pglite is installed here rather than in the lockfile: it is only ever needed by these two
+      # files, and adding it to the project rewrites a large part of package-lock.json for no gain.
+      - name: Database tests
+        run: |
+          npm install --no-save --no-audit --no-fund @electric-sql/pglite@0.6.4
+          node tests/stadium-tifo-policy.pglite.cjs
+          node tests/training-stations.pglite.cjs
+
       - name: Build
         run: npm run build
