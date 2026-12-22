@@ -450,13 +450,10 @@ create table public.manager_contracts (
   room_id uuid
 );
 
-create table public.manager_directory (
-  user_id uuid,
-  manager_name text,
-  avatar text,
-  selected_club text,
-  selected_league text
-);
+/* manager_directory is a view over manager_contracts, defined with the other views at the end of
+   this file. A bare table of the same name was listed here as well; both cannot exist in one
+   schema, and the view is the live object (supabase/074_manager_directory_security.sql reads it
+   through the caller's rights), so that duplicate entry is gone. */
 
 create table public.manager_listings (
   id uuid default gen_random_uuid() not null,
