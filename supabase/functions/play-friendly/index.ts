@@ -3,7 +3,7 @@
 // Before deploying run:  node scripts/build-edge.mjs
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { simulateFixture } from "../_shared/src/lib/football/matchSim.ts";
-import { FRIENDLIES_PER_ROUND, friendlyDay, friendlySlot } from "../_shared/src/lib/football/friendlies.ts";
+import { FRIENDLIES_PER_ROUND, friendlyDay, friendlyRound } from "../_shared/src/lib/football/friendlies.ts";
 import { currentLineup, loadSim, savedExtras, strengthBonus } from "../_shared/src/lib/football/strength.ts";
 import { loadRoomDiscipline } from "../_shared/src/lib/football/discipline.ts";
 import { loadPlayerClears, setPlayerClears } from "../_shared/src/lib/football/availabilityClears.ts";
@@ -96,12 +96,20 @@ async function handle(req: Request): Promise<Response> {
      round behind it are two different sets - and they can be played before the tie instead of being
      stopped until the cup is done. The count used to be read from the league calendar alone, so a
      manager could spend his five and never notice the cup tie sitting there. */
-  let openSlot = leagueSlot;
+  const nextLeague = list
+    .filter((m) => m.status === "scheduled" && (m.home_club === myClub || m.away_club === myClub))
+    .sort((a, b) => a.matchday - b.matchday)[0];
+  const leagueWhen = nextLeague?.kickoff_at ? Date.parse(nextLeague.kickoff_at) || 0 : 0;
+  let cupTie: { roundNo: number; kickoff: number | null } | null = null;
   {
+    // this season's cup, this league's cup: a row left scheduled in an earlier season is not
+    // this round, and used to claim it for ever
     const { data: ties } = await admin
       .from("cup_matches")
       .select("round_no, kickoff_at")
       .eq("user_id", user.id)
+      .eq("season", season)
+      .eq("league_id", leagueId)
       .eq("status", "scheduled")
       .or(`home_club.eq.${myClub},away_club.eq.${myClub}`)
       .order("kickoff_at", { ascending: true })
@@ -109,15 +117,11 @@ async function handle(req: Request): Promise<Response> {
     const tie = ((ties ?? []) as { round_no: number; kickoff_at?: string | null }[]).find(
       (r) => Number.isInteger(Number(r.round_no)) && Number(r.round_no) >= 0
     );
-    if (tie) {
-      const nextLeague = list
-        .filter((m) => m.status === "scheduled" && (m.home_club === myClub || m.away_club === myClub))
-        .sort((a, b) => a.matchday - b.matchday)[0];
-      const leagueWhen = nextLeague?.kickoff_at ? Date.parse(nextLeague.kickoff_at) || 0 : 0;
-      const tieWhen = Date.parse(tie.kickoff_at ?? "") || 0;
-      if (!leagueWhen || (tieWhen && tieWhen <= leagueWhen)) openSlot = friendlySlot(leagueSlot, Number(tie.round_no));
-    }
+    if (tie) cupTie = { roundNo: Number(tie.round_no), kickoff: Date.parse(tie.kickoff_at ?? "") || null };
   }
+  /* One rule, shared with the page (lib/football/friendlyRound.ts): the cup tie only takes the
+     round when it is known to come before the next league match. */
+  const openSlot = friendlyRound({ leagueSlot, nextLeagueKickoff: leagueWhen || null, cup: cupTie });
   /* The server's own count is the one that counts. A page a build behind, or one that worked the round
      out a step differently, still plays: the round it played is sent back with the result so the page
      can show it. Nothing the caller sends can move the round, so this cannot be used to play more than
