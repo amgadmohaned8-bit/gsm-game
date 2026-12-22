@@ -87,14 +87,13 @@ live bug.
 
 As of 2026-12-22, read from `GET /v1/projects/<ref>/functions`:
 
-- `play-round` 101, `play-matchday` 90, `play-friendly` 94, `play-halftime` 85, `play-caf` 21,
-  `play-matchday-v2` 10, `season-turn-v2` 6, all deployed 2026-12-21 21:43 UTC
-- `train-v2` 5, 2026-12-21 22:12 UTC
-- `room-leaders` 2, 2026-12-21 14:07 UTC
-- `sign-v2` 2, 2026-12-20 20:32 UTC
+- `play-round` 101, `play-matchday` 90, `play-friendly` 94, `play-caf` 21, `play-matchday-v2` 10,
+  deployed 2026-12-21 21:43 UTC
+- `room-leaders` 3, `play-halftime` 86, `sign-v2` 3, `train-v2` 6, `season-turn-v2` 7,
+  `settle-sales` 59, all deployed 2026-12-22 16:24 UTC with the code-review fixes (PR #25, merge
+  `490d494`). `settle-sales` keeps `verify_jwt: false`
 - `contract-v2` 4, 2026-12-19 22:33 UTC
 - `wallet-v2` 1, 2026-12-19 22:06 UTC
-- `settle-sales` 58, 2026-12-19 22:05 UTC, `verify_jwt: false`
 - `send-push` 8, 2026-12-02 20:45 UTC, the one function that does not import `_shared`
 
 Fourteen functions, which is every one in the repo. The versions are a snapshot: check the API
