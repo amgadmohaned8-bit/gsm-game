@@ -22,6 +22,7 @@ import { playOnServer, playRoundOnServer, halftimeOnServer, ownPrefs, seasonTurn
 import { activeSeason, nextSeason, seasonLabel } from "@/lib/football/season";
 import { isCafCup } from "@/lib/football/africa";
 import { cupTitle } from "@/lib/football/competitionNames";
+import { trophyImage } from "@/lib/football/trophyCatalog";
 import { cupForPosition, cafCup, fetchCont, fetchContSetup, roundLabel as contRoundLabel } from "@/lib/football/continental";
 import { fetchCup, playCupRound, settleCup, recordCupWin, cupStatus, CUP_ROUNDS, type CupMatch, type PlayedCupRound } from "@/lib/football/cup";
 import { euroRoundLabel, fetchEuro, fetchEuroSetups } from "@/lib/football/europe";
@@ -34,8 +35,6 @@ import {
   formatKickoff,
   seasonKickoffHour,
   kickoffClockText,
-  formatKickoffDay,
-  KICKOFF_TIME_ZONE,
   splitDuration,
   CUP_AFTER_MATCHDAYS,
   cupKickoff,
@@ -56,25 +55,17 @@ import { squadOf, type Player } from "@/lib/football/squads";
 import MatchStats from "@/components/MatchStats";
 import MatchOverlay from "@/components/MatchOverlay";
 import "./fixtures.css";
+import MatchdayBoard, { type BoardTie } from "./MatchdayBoard";
 
 
 import { nowMs } from "@/lib/serverTime";
 import "@/app/game/scale.css";
 type ManagerData = { manager_name?: string | null; selected_club: string; selected_league: string; room_id?: string | null; club_appointed_at?: string | null };
-type Tab = "upcoming" | "results" | "all" | "round";
-/** a match of mine in a cup, shown in the calendar next to the league matches */
+/** a match of mine in a cup, drawn in the board's own cup lane */
 type CupRow = { id: string; code: string; label: string; href: string; round?: number; gate?: number; season?: string; home_club: string; away_club: string; home_score: number | null; away_score: number | null; pens_home: number | null; pens_away: number | null; status: "scheduled" | "completed"; at: number | null };
 
 function clubOf(id: string) {
   return clubs.find((club) => club.id === id);
-}
-
-function outcome(match: StoredMatch, myClub: string) {
-  if (match.status !== "completed") return null;
-  const home = match.home_club === myClub;
-  const gf = (home ? match.home_score : match.away_score) ?? 0;
-  const ga = (home ? match.away_score : match.home_score) ?? 0;
-  return gf > ga ? "win" : gf < ga ? "loss" : "draw";
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -95,9 +86,11 @@ export default function FixturesPage() {
   const [restarting, setRestarting] = useState(false);
   const [error, setError] = useState("");
   const [now, setNow] = useState(0); // set after mount: nowMs() during the first render breaks static prerendering
-  const [tab, setTab] = useState<Tab>("upcoming");
+  /** the matchday the board shows; 0 until he picks one, then his own round is used */
+  const [day, setDay] = useState(0);
+  /** club id to manager name, for every club in his room that has a human manager */
+  const [clubManagers, setClubManagers] = useState<Record<string, string>>({});
   const [statsOf, setStatsOf] = useState<StoredMatch | null>(null);
-  const [pickedRound, setPickedRound] = useState(0); // 0 = the latest round that was played
   const [saving, setSaving] = useState(false);
   const liveSquad = useRef<Player[]>([]);
   /** the rating of the eleven he fields, so the studio says the number his Lineups page says */
@@ -328,6 +321,28 @@ export default function FixturesPage() {
     return () => { off = true; };
   }, [userId, manager, season, matches, cupReload]);
 
+  /* who manages whom: a room names its managers, a solo career knows only his own.
+     A club without a human manager is played by the computer and shows no name. */
+  useEffect(() => {
+    if (!manager?.selected_club) return;
+    const solo: Record<string, string> = {};
+    if (manager.manager_name) solo[manager.selected_club] = manager.manager_name;
+    if (!manager.room_id) {
+      setClubManagers(solo);
+      return;
+    }
+    let off = false;
+    void myRoom(supabase, manager.room_id)
+      .then((room) => {
+        if (off) return;
+        const map: Record<string, string> = { ...solo };
+        for (const m of room?.members ?? []) if (m.club_id && m.name) map[m.club_id] = m.name;
+        setClubManagers(map);
+      })
+      .catch(() => { /* the board still draws, without the names */ });
+    return () => { off = true; };
+  }, [manager?.room_id, manager?.manager_name, manager?.selected_club]);
+
   const mine = useMemo(
     () =>
       matches
@@ -377,31 +392,36 @@ export default function FixturesPage() {
   }, [matches, cut, myClub, roomPts]);
   const position = standings.findIndex((s) => s.clubId === myClub) + 1;
 
-  const visible = mine.filter((m) =>
-    tab === "all"
-      ? true
-      : tab === "upcoming"
-        ? m.status === "scheduled"
-        : m.status === "completed"
-  );
-  type CalItem = { at: number; league?: StoredMatch; cup?: CupRow };
-  const cupVisible = cupRows.filter((c) => (tab === "all" ? true : tab === "upcoming" ? c.status === "scheduled" : c.status === "completed"));
-  const calendar: CalItem[] = [
-    ...visible.map((m) => ({ at: m.kickoff_at ? new Date(m.kickoff_at).getTime() : Number.MAX_SAFE_INTEGER - m.matchday, league: m })),
-    ...cupVisible.map((c) => ({ at: c.at ?? Number.MAX_SAFE_INTEGER, cup: c })),
-  ].sort((x, y) => x.at - y.at);
   // the next league cup tie of mine, once its kickoff has come: it can be played right here
   const playableCupId = cupRows
     .filter((c) => c.code === "CUP" && c.status === "scheduled" && c.at !== null && now >= c.at)
     .sort((a, b) => (a.at ?? 0) - (b.at ?? 0))[0]?.id;
-  const rows = tab === "results" ? [...visible].reverse() : visible;
-  const items = tab === "results" ? [...calendar].reverse() : calendar;
 
   // every match of one matchday, all clubs: the arrows move between rounds
   const lastRound = useMemo(() => matches.reduce((n, m) => Math.max(n, m.matchday), 0), [matches]);
   const latestPlayed = useMemo(() => matches.reduce((n, m) => (m.status === "completed" ? Math.max(n, m.matchday) : n), 0), [matches]);
-  const round = Math.min(lastRound, Math.max(1, pickedRound || latestPlayed || next?.matchday || 1));
-  const roundMatches = useMemo(() => matches.filter((m) => m.matchday === round).sort((a, b) => (a.home_club < b.home_club ? -1 : 1)), [matches, round]);
+  /* the round the board opens on: his next fixture, or the last round that was played */
+  const boardDay = Math.min(lastRound || 1, Math.max(1, day || next?.matchday || latestPlayed || 1));
+  /* his cup and continental ties, in the shape the board's lane draws them */
+  const boardTies: BoardTie[] = cupRows.map((c) => ({
+    id: c.id,
+    code: c.code,
+    label: c.label,
+    href: c.href,
+    home_club: c.home_club,
+    away_club: c.away_club,
+    home_score: c.home_score,
+    away_score: c.away_score,
+    pens_home: c.pens_home,
+    pens_away: c.pens_away,
+    status: c.status,
+    at: c.at,
+    gate: c.gate ?? 0,
+    /* the competition's own cup, not a generic trophy */
+    trophy: c.code === "CUP"
+      ? trophyImage("league_cup", manager?.selected_league ?? "")
+      : trophyImage("continental_cup", c.href === "/game/europe" ? (c.code === "UCL" ? "ucl" : "uel") : c.label.toLowerCase().includes("champions") ? "caf-champions-league" : "caf-confederation-cup"),
+  }));
 
   const cupMatch = cupRows.find(c=>c.id===playableCupId);
   const entrance = entranceFixture("league",next,myClub,next?`Matchday ${next.matchday}`:"League");
@@ -628,7 +648,7 @@ export default function FixturesPage() {
         setMatches(await fetchMatches(userId, manager.selected_league, turned.season));
         setSeason(turned.season);
         setConfirmRestart(false);
-        setTab("upcoming");
+        setDay(0); // the new season opens on his own round
         return;
       }
 
@@ -655,7 +675,7 @@ export default function FixturesPage() {
       setMatches(await fetchMatches(userId, manager.selected_league, upcoming));
       setSeason(upcoming);
       setConfirmRestart(false);
-      setTab("upcoming");
+      setDay(0); // the new season opens on his own round
     } catch (err) {
       console.error("New season error:", err);
       setError("Could not start the new season. Try again.");
@@ -883,157 +903,23 @@ export default function FixturesPage() {
           </div>
         )}
 
-        <section className="fx-calendar gx-cut" aria-label="Season calendar">
-          <div className="fx-cal-head">
-            <h2>Season calendar</h2>
-            <div className="fx-tabs" role="tablist">
-              {(["upcoming", "results", "all", "round"] as Tab[]).map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === id}
-                  onClick={() => setTab(id)}
-                >
-                  {id === "upcoming" ? "Upcoming" : id === "results" ? "Results" : id === "all" ? "All" : "Round"}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {tab === "round" ? (
-            <div className="fx-round">
-              <div className="fx-round-nav">
-                <button type="button" aria-label="Previous matchday" disabled={round <= 1} onClick={() => setPickedRound(round - 1)}>&#8249;</button>
-                <div>
-                  <strong>Matchday {round}</strong>
-                  <small>{roundMatches[0]?.kickoff_at ? formatKickoffDay(roundMatches[0].kickoff_at) : "All results of the round"}</small>
-                </div>
-                <button type="button" aria-label="Next matchday" disabled={round >= lastRound} onClick={() => setPickedRound(round + 1)}>&#8250;</button>
-              </div>
-              <p className="fx-r-hint">Tap a played match to see its statistics.</p>
-              <ul className="fx-round-list">
-                {roundMatches.map((m) => {
-                  const h = clubOf(m.home_club), a = clubOf(m.away_club);
-                  const done = m.status === "completed";
-                  const mineRow = m.home_club === myClub || m.away_club === myClub;
-                  return (
-                    <li key={m.id} className={`${mineRow ? "is-mine" : ""} ${done ? "is-open" : ""}`.trim() || undefined}
-                      {...(done ? { role: "button", tabIndex: 0, "aria-label": `Statistics: ${h?.name ?? m.home_club} ${m.home_score} - ${m.away_score} ${a?.name ?? m.away_club}`, onClick: () => setStatsOf(m), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setStatsOf(m); } } } : {})}>
-                      <span className="fx-r-home">{h?.name ?? m.home_club}{h && <img src={h.logo} alt="" />}</span>
-                      <b className="fx-r-score">{done ? `${m.home_score} - ${m.away_score}` : "vs"}</b>
-                      <span className="fx-r-away">{a && <img src={a.logo} alt="" />}{a?.name ?? m.away_club}</span>
-                    </li>
-                  );
-                })}
-                {roundMatches.length === 0 && <li className="fx-empty">No matches in this round.</li>}
-              </ul>
-            </div>
-          ) : items.length === 0 ? (
-            <p className="fx-empty">
-              {tab === "results"
-                ? "No matches played yet. Your results will appear here."
-                : "Nothing left to play this season."}
-            </p>
-          ) : (
-            <>
-              {items.some((item) => item.league?.status === "completed") && (
-                <p className="fx-r-hint">Tap a played match to open its report: the result, the statistics and the two elevens.</p>
-              )}
-              <ul className="fx-rows">
-              {items.map((item) => {
-                if (item.cup) {
-                  const c = item.cup;
-                  const isHome = c.home_club === myClub;
-                  const opp = clubOf(isHome ? c.away_club : c.home_club);
-                  const mineGoals = (isHome ? c.home_score : c.away_score) ?? 0;
-                  const theirGoals = (isHome ? c.away_score : c.home_score) ?? 0;
-                  const res = c.status === "completed" ? (mineGoals > theirGoals ? "win" : mineGoals < theirGoals ? "loss" : (c.pens_home ?? 0) !== (c.pens_away ?? 0) ? ((isHome ? (c.pens_home ?? 0) > (c.pens_away ?? 0) : (c.pens_away ?? 0) > (c.pens_home ?? 0)) ? "win" : "loss") : "draw") : null;
-                  // a continental round opens after a set number of league matches, not on a date
-                  const opensAfter = c.gate ?? 0;
-                  const done = c.season && seasonPlayed[c.season] !== undefined ? seasonPlayed[c.season] : played;
-                  const gateLeft = Math.max(0, opensAfter - done);
-                  return (
-                    <li key={c.id} className="fx-cuprow">
-                      <span className="fx-md">{c.code}</span>
-                      <span className="fx-date">
-                        {c.at
-                          ? formatKickoffDay(new Date(c.at).toISOString())
-                          : opensAfter > 0
-                            ? "After the league season ends"
-                            : "Ready to play"}
-                        <small>{c.label}</small>
-                      </span>
-                      <span className="fx-ha">{isHome ? "Home" : "Away"}</span>
-                      <span className="fx-opp">
-                        {opp && <img src={opp.logo} alt="" />}
-                        {opp?.name}
-                      </span>
-                      {res ? (
-                        <span className="fx-score" data-result={res}>
-                          {c.home_score}-{c.away_score}
-                          {c.pens_home !== null && c.pens_away !== null && (
-                            <small className="fx-pens">{c.pens_home}-{c.pens_away} pens</small>
-                          )}
-                        </span>
-                      ) : (
-                        c.code === "CUP" && playableCupId === c.id ? (
-                          <button type="button" className="fx-state is-play" disabled={cupBusy} onClick={requestCup}>{cupBusy ? "Opening..." : "Play"}</button>
-                        ) : gateLeft > 0 ? (
-                          <button type="button" className="fx-state" disabled title={`Opens after ${opensAfter} league matches`}>Locked</button>
-                        ) : (
-                          <button type="button" className="fx-state" onClick={() => router.push(c.href)}>Open</button>
-                        )
-                      )}
-                    </li>
-                  );
-                }
-                const m = item.league!;
-                const isHome = m.home_club === myClub;
-                const opp = clubOf(isHome ? m.away_club : m.home_club);
-                const result = outcome(m, myClub);
-                const isNext = next?.id === m.id;
-                // a played match opens its report: the same statistics sheet the round view opens
-                const reportable = !!result && m.home_score !== null && m.away_score !== null;
-                const openReport = () => { if (reportable) setStatsOf(m); };
-                return (
-                  <li
-                    key={m.id}
-                    className={[isNext ? "is-next" : "", reportable ? "is-open" : ""].filter(Boolean).join(" ") || undefined}
-                    {...(reportable
-                      ? {
-                          role: "button",
-                          tabIndex: 0,
-                          "aria-label": `Match report: ${opp?.name ?? "opponent"} ${isHome ? m.home_score + "-" + m.away_score : m.away_score + "-" + m.home_score}, matchday ${m.matchday}`,
-                          onClick: openReport,
-                          onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openReport(); } },
-                        }
-                      : {})}
-                  >
-                    <span className="fx-md">{m.matchday}</span>
-                    <span className="fx-date">
-                      {m.kickoff_at ? formatKickoffDay(m.kickoff_at) : "-"}
-                      {m.kickoff_at && <small>{new Date(m.kickoff_at).toLocaleTimeString("en-GB", { timeZone: KICKOFF_TIME_ZONE, hour: "numeric", minute: "2-digit", hour12: true })}</small>}
-                    </span>
-                    <span className="fx-ha">{isHome ? "Home" : "Away"}</span>
-                    <span className="fx-opp">
-                      {opp && <img src={opp.logo} alt="" />}
-                      {opp?.name}
-                    </span>
-                    {result ? (
-                      <span className="fx-score" data-result={result}>
-                        {m.home_score}-{m.away_score}
-                      </span>
-                    ) : (
-                      <span className="fx-state">{isNext ? (ready ? "Ready" : "Next") : "Scheduled"}</span>
-                    )}
-                  </li>
-                );
-              })}
-              </ul>
-            </>
-          )}
-        </section>
+        <MatchdayBoard
+          league={manager?.selected_league ?? ""}
+          season={season ? seasonLabel(season) : ""}
+          myClub={myClub}
+          fixtures={matches}
+          managers={clubManagers}
+          day={boardDay}
+          onPick={setDay}
+          nextId={next?.id}
+          ready={ready}
+          busy={saving}
+          onPlay={requestLeague}
+          onOpenReport={setStatsOf}
+          ties={boardTies}
+          onPlayTie={requestCup}
+          onOpenTie={(t) => router.push(t.href)}
+        />
       </div>
 
       {statsOf && statsOf.home_score !== null && statsOf.away_score !== null && (

@@ -102,12 +102,8 @@ html .gsm-teal > main.dx { background:
 .gsm-teal .fn-shade { background: radial-gradient(ellipse 60% 45% at 80% 10%, rgba(201, 161, 92, 0.16), transparent 70%), linear-gradient(180deg, rgba(4, 6, 10, 0.5), var(--ink-0) 88%) }
 .gsm-teal .fx-shade { background: radial-gradient(ellipse 55% 50% at 78% 20%, rgba(201, 161, 92, 0.18), transparent 70%), linear-gradient(180deg, rgba(4, 6, 10, 0.5), var(--ink-0) 90%) }
 @keyframes fx-glow { .gsm-teal 50% { filter: brightness(1.2) drop-shadow(0 0 18px rgba(232, 208, 155, 0.7)) } }
-.gsm-teal .fx-rows li.is-next { background: linear-gradient(90deg, rgba(201, 161, 92, 0.2), transparent) }
 .gsm-teal .fx-match-bg { background: radial-gradient(ellipse 70% 60% at 50% 0%, rgba(63, 215, 154, 0.2), transparent 70%), radial-gradient(ellipse 50% 40% at 50% 100%, rgba(201, 161, 92, 0.14), transparent 70%) }
 .gsm-teal .fx-feed li[data-type="goal"] { background: linear-gradient(90deg, rgba(201, 161, 92, 0.28), rgba(201, 161, 92, 0.06)) }
-.gsm-teal .fx-round-list li.is-mine { background: rgba(201, 161, 92, 0.1) }
-.gsm-teal button.fx-state.is-play { background: #c9a15c }
-.gsm-teal button.fx-state.is-play:focus-visible { outline: 3px solid #efe7d8 }
 .gsm-teal .lg { --lc: #a97a35; --lc2: #c9a15c }
 .gsm-teal .mgr-next li.t-hard { background: #efe7d8 }
 .gsm-teal .mgr-medals li.t-hard { background: #c9a15c }

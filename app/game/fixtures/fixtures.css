@@ -1,3 +1,23 @@
+/* ---- this screen's palette: navy and white only ----------------------------
+   The game's accent is brass. He asked for this screen in navy and white, so the
+   accent variables are re-pointed here: everything the screen already drew in
+   brass - the poster's second word, the start button, the versus mark, the
+   progress line, the alert bar - turns white on navy, and no other screen is
+   touched. */
+.fx {
+  --chalk: #f2f6fc;
+  --chalk-2: #b9c8dd;
+  --chalk-3: #8ea2bd;
+  --brass: #cfdcee;
+  --brass-hi: #ffffff;
+  --brass-lo: #7d93b3;
+  --brass-ink: #071120;
+  --pitch: #ffffff;
+  --card-red: #8fa6c4;
+}
+.fx-bg { filter: saturate(0) brightness(0.38); }
+.fx-shade { background: radial-gradient(ellipse 55% 50% at 78% 20%, rgba(38, 78, 132, 0.42), transparent 70%), linear-gradient(180deg, rgba(3, 9, 18, 0.62), #04080f 90%); }
+
 /* =========================================================
    Match centre: countdown, kickoff, live match, calendar
    ========================================================= */
@@ -49,36 +69,6 @@
 .fx-alerts span { color: var(--chalk-2); }
 .fx-alerts button { min-height: 44px; padding: 0 18px; border: 1px solid var(--brass); background: transparent; color: var(--brass-hi); font-weight: 700; transition: background 0.2s, color 0.2s; }
 .fx-alerts button:hover { background: var(--brass); color: var(--brass-ink); }
-
-/* calendar */
-.fx-calendar { --bg: rgba(8, 12, 19, 0.9); --bd: var(--line-2); --cut: 22px; }
-.fx-cal-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 22px 26px 16px; }
-.fx-cal-head h2 { margin: 0; font-family: var(--font-display); font-size: 30px; font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase; }
-.fx-tabs { display: flex; border: 1px solid var(--line-2); }
-.fx-tabs button { min-height: 44px; padding: 0 20px; border: 0; background: transparent; color: var(--chalk-2); font-weight: 700; }
-.fx-tabs button[aria-selected="true"] { background: var(--brass); color: var(--brass-ink); }
-.fx-empty { margin: 0; padding: 30px 26px 34px; color: var(--chalk-2); }
-
-.fx-rows { margin: 0; padding: 0 0 8px; list-style: none; }
-.fx-rows li { display: grid; grid-template-columns: 56px 130px 70px minmax(0, 1fr) 96px; align-items: center; gap: 14px; min-height: 62px; padding: 0 26px 0 22px; border-top: 1px solid var(--line); border-left: 3px solid transparent; color: var(--chalk-2); font-size: 15px; font-weight: 600; }
-.fx-rows li.is-next { border-left-color: var(--brass); background: linear-gradient(90deg, rgba(168, 85, 247, 0.2), transparent); color: var(--chalk); }
-.fx-md { font-family: var(--font-display); font-size: 26px; font-weight: 800; color: var(--chalk); text-align: center; }
-.fx-date { display: grid; line-height: 1.2; }
-.fx-date small { color: var(--chalk-3); font-size: 12px; font-weight: 600; }
-.fx-ha { color: var(--chalk-3); font-size: 13px; }
-.fx-opp { display: flex; align-items: center; gap: 12px; min-width: 0; color: var(--chalk); font-weight: 700; }
-.fx-opp img { width: 30px; height: 30px; object-fit: contain; flex: none; }
-.fx-state { justify-self: end; color: var(--chalk-3); font-size: 13px; font-weight: 700; }
-.is-next .fx-state { color: var(--brass-hi); }
-.fx-score { justify-self: end; min-width: 64px; padding: 4px 12px; background: rgba(255, 255, 255, 0.08); text-align: center; font-family: var(--font-display); font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.fx-score[data-result="win"] { background: rgba(63, 215, 154, 0.18); color: var(--pitch); }
-.fx-score[data-result="loss"] { background: rgba(238, 106, 96, 0.18); color: var(--card-red); }
-/* a tie decided on penalties says so: the score alone looked like a draw he went out on */
-.fx-pens { display: block; font-size: 10px; line-height: 1.4; font-weight: 800; letter-spacing: 0.02em; opacity: 0.85; }
-/* a played match opens its report */
-.fx-rows li.is-open { cursor: pointer; transition: background .15s; }
-.fx-rows li.is-open:hover { background: rgba(255, 255, 255, .06); }
-.fx-rows li.is-open:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
 
 /* the match */
 .fx-match { position: fixed; inset: 0; z-index: 150; overflow-y: auto; background: var(--ink-0); animation: gsm-fade-in 0.4s; }
@@ -154,40 +144,7 @@
 .fx-friendly-form { display: flex; gap: 10px; flex-wrap: wrap; }
 .fx-friendly select { min-width: 200px; padding: 12px 14px; border: 1px solid rgba(255,255,255,.2); background: rgba(8,12,24,.7); color: var(--chalk); font: 600 15px var(--font-text); }
 .fx-friendly-done { color: var(--brass); font-weight: 700; }
-
-/* every result of one matchday, with arrows between rounds */
-.fx-round { padding: 0 26px 28px; }
-.fx-round-nav { display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; gap: 12px; margin-bottom: 14px; }
-.fx-round-nav > div { display: grid; justify-items: center; gap: 2px; text-align: center; }
-.fx-round-nav strong { font-family: var(--font-display); font-size: 26px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
-.fx-round-nav small { color: var(--chalk-3); font-size: 13px; }
-.fx-round-nav button { min-height: 48px; border: 1px solid var(--line-2); background: transparent; color: var(--brass-hi); font-size: 30px; font-weight: 700; line-height: 1; cursor: pointer; touch-action: manipulation; transition: background 0.2s, color 0.2s, transform 0.1s; }
-.fx-round-nav button:hover:not(:disabled) { background: var(--brass); color: var(--brass-ink); }
-.fx-round-nav button:active:not(:disabled) { transform: scale(0.96); }
-.fx-round-nav button:focus-visible { outline: 2px solid var(--brass-hi); outline-offset: 2px; }
-.fx-round-nav button:disabled { opacity: 0.35; cursor: not-allowed; }
-.fx-round-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.fx-round-list li { display: grid; grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 52px; padding: 6px 12px; background: rgba(255, 255, 255, 0.04); border-left: 3px solid transparent; }
-.fx-round-list li.is-mine { border-left-color: var(--brass); background: rgba(168, 85, 247, 0.1); }
-.fx-round-list .fx-empty { display: block; padding: 18px 0; }
-.fx-r-home, .fx-r-away { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 700; font-size: 15px; overflow-wrap: anywhere; }
-.fx-r-home { justify-content: flex-end; text-align: right; }
-.fx-r-home img, .fx-r-away img { width: 28px; height: 28px; object-fit: contain; flex: none; }
-.fx-r-score { text-align: center; font-family: var(--font-display); font-size: 22px; font-variant-numeric: tabular-nums; color: var(--brass-hi); }
-@media (max-width: 520px) { .fx-round { padding: 0 12px 22px; } .fx-r-home, .fx-r-away { font-size: 13px; gap: 6px; } .fx-round-list li { grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr); gap: 6px; padding: 6px 8px; } }
-@media (max-width: 560px) { .fx-tabs { width: 100%; } .fx-tabs button { flex: 1; padding: 0 6px; } }
-
-/* a cup match of mine among the league matches */
-.fx-cuprow .fx-md { color: var(--brass-hi); font-size: 12px; letter-spacing: 0.06em; }
-.fx-cuprow .fx-date small { color: var(--brass); }
-.fx-cuprow .fx-date { min-width: 0; }
-.fx-cuprow .fx-date small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 button.fx-state { cursor: pointer; background: none; border: 1px solid var(--brass); color: var(--brass-hi); border-radius: 8px; padding: 4px 10px; font: inherit; }
-
-.fx-round-list li.is-open { cursor: pointer; transition: background .15s; }
-.fx-round-list li.is-open:hover { background: rgba(255, 255, 255, .09); }
-.fx-round-list li.is-open:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-.fx-r-hint { display: block; text-align: center; font-size: 12px; color: var(--chalk-3); margin: 0 0 8px; }
 button.fx-state.is-play { min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; cursor: pointer; background: #A855F7; color: #fff; }
 button.fx-state.is-play:disabled { opacity: .6; cursor: wait; }
 button.fx-state.is-play:focus-visible { outline: 3px solid #E9D5FF; outline-offset: 2px; }
@@ -203,3 +160,76 @@ button.fx-state.is-play:focus-visible { outline: 3px solid #E9D5FF; outline-offs
   background: rgba(217, 180, 91, 0.07);
 }
 .fx-cupfirst b { color: var(--brass-hi); font-weight: 800; }
+
+/* ---- the fixtures screen on the game's own stage -----------------------------
+   The game draws itself in a 922x576 stage on a desktop and an 866x400 one on a
+   phone held sideways (app/game/StageFrame.tsx), so "wide" here means a stage
+   wider than 761px, not a big monitor. On that stage the poster and the
+   next-match card keep the left column and the matchday board takes the right
+   one, which is what puts a round on screen without scrolling: stacked, the
+   poster alone was taller than the stage and the fixtures list never appeared. */
+@media (min-width: 620px) {
+  .fx-body { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); align-items: start; gap: 10px 16px; padding-top: 12px; }
+  .fx-hero { grid-column: 1; grid-row: 1 / span 3; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
+  .fx-body > *:not(.fx-hero) { grid-column: 2; min-width: 0; }
+  .fx-alerts { grid-column: 1; padding: 10px 14px; font-size: 12px; }
+  .fx-title h1 { font-size: 46px; }
+  .fx-title p:not(.fx-progress) { display: none; }
+  .fx-title .fx-progress { margin-top: 8px; font-size: 13px; }
+  .fx-next { --cut: 16px; gap: 10px; padding-bottom: 12px; }
+  .fx-next > header { padding: 10px 14px; }
+  .fx-next > header span { font-size: 16px; }
+  .fx-next > header time { font-size: 11.5px; }
+  .fx-versus { padding: 0 8px; }
+  .fx-versus > i { font-size: 26px; }
+  .fx-team img { width: 52px; height: 52px; }
+  .fx-team strong { font-size: 13.5px; }
+  .fx-team small { font-size: 11px; }
+  .fx-count b { font-size: 24px; }
+  .fx-count small { font-size: 10px; }
+  .fx-start { min-height: 46px !important; margin: 0 14px; padding: 0 18px; font-size: 17px; }
+  .fx-done h2 { font-size: 30px; }
+}
+
+/* ---- a phone held upright: the round, not the poster, is the screen --------
+   The poster and the explainer were 300px of an 844px screen before the first
+   fixture appeared. The title keeps one line and the card keeps the start
+   button, and the board starts a third of the way down instead of two thirds. */
+@media (max-width: 640px) {
+  .fx-body { padding: 16px 12px 44px; gap: 16px; }
+  .fx-title h1 { flex-direction: row; flex-wrap: wrap; gap: 0 10px; font-size: 36px; }
+  .fx-title p:not(.fx-progress) { display: none; }
+  .fx-title .fx-progress { margin-top: 8px; font-size: 13px; }
+  .fx-next { --cut: 16px; gap: 10px; padding-bottom: 14px; }
+  .fx-next > header { padding: 10px 14px; }
+  .fx-next > header span { font-size: 17px; }
+  .fx-next > header time { font-size: 12px; }
+  .fx-versus > i { font-size: 28px; }
+  .fx-team img { width: 56px; height: 56px; }
+  .fx-team strong { font-size: 14px; }
+  .fx-team small { font-size: 11px; }
+  .fx-count b { font-size: 28px; }
+  .fx-start { min-height: 50px; margin: 0 14px; font-size: 18px; }
+}
+
+/* ---- small and short phones: 320x568 and 360x640 are the tightest the game runs on,
+   so the poster gives up its height and the board's head loses a line ---- */
+@media (max-width: 400px), (max-height: 700px) {
+  .fx-body { padding: 10px 10px 36px; gap: 10px; }
+  .fx-title h1 { font-size: 30px; gap: 0 8px; }
+  .fx-title .fx-progress { margin-top: 5px; font-size: 12px; }
+  .fx-next { --cut: 14px; gap: 8px; padding-bottom: 10px; }
+  .fx-next > header { padding: 8px 11px; }
+  .fx-next > header span { font-size: 15px; }
+  .fx-next > header time { font-size: 11px; }
+  .fx-versus { padding: 0 4px; }
+  .fx-versus > i { font-size: 24px; }
+  .fx-team img { width: 46px; height: 46px; }
+  .fx-team strong { font-size: 12.5px; }
+  .fx-team small { font-size: 10px; }
+  .fx-count b { font-size: 22px; }
+  .fx-start { min-height: 44px; font-size: 16px; margin: 0 11px; padding: 0 14px; }
+}
+@media (max-width: 400px) {
+  .fx-title h1 { font-size: 26px; }
+}
