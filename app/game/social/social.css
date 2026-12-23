@@ -13,7 +13,7 @@
 .sc-story small { max-width: 70px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--chalk-2, var(--chalk)); }
 .sc-story em { position: absolute; top: 52px; font-style: normal; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 6px; border-radius: 99px; background: #e8344a; color: #fff; border: 2px solid #0a0e17; }
 .sc-ring { width: 66px; height: 66px; border-radius: 50%; padding: 3px; background: conic-gradient(from 210deg, #ffe08a, #A855F7, #ff7a45, #e8344a, #ffe08a); display: grid; place-items: center; transition: transform 0.2s var(--ease-out); }
-.sc-ring > span { width: 100%; height: 100%; border-radius: 50%; background: #0c111d; border: 3px solid #0a0e17; display: grid; place-items: center; }
+.sc-ring > span { width: 100%; height: 100%; border-radius: 50%; background: #0c111d; border: 3px solid #0a0e17; display: grid; place-items: center; overflow: hidden; }
 .sc-ring img { width: 70%; height: 70%; object-fit: contain; }
 .sc-story.is-seen .sc-ring { background: var(--line-2); }
 .sc-story.is-on .sc-ring { transform: scale(1.08); box-shadow: 0 0 0 2px rgba(255, 224, 138, 0.35); }
@@ -84,7 +84,7 @@
 
 /* ---------- Incagram ----------
    The Social feed, renamed and dressed as the Incagram he approved: the game's own mark and a
-   quiet wordmark, one gold ring on every face, the four journalists on air under their own
+   quiet wordmark, one gold ring on every face, the five voices on air under their own
    words, and the terraces recapping the round. Nothing here changes how the page works. */
 
 /* the wordmark keeps the mark and drops the shouty caps */
