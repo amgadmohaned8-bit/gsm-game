@@ -406,7 +406,7 @@ export function buildFeed(input: FeedInput): Feed {
     const prize = matchPrize(myBeat, myGf, myGa);
     if (prize >= 3_000_000) wanted.push({ beat: "gain", clubId: club, oppId: myOpp, gf: myGf, ga: myGa, prize });
 
-    /* who says what is drawn, not fixed: a seeded shuffle of the four, so a journalist is
+    /* who says what is drawn, not fixed: a seeded shuffle of the five, so a journalist is
        not permanently the one who only talks about defeats. Same matchday, same names. */
     const used = new Set<JournalistId>();
     wanted.forEach((w) => {
@@ -431,7 +431,7 @@ export function buildFeed(input: FeedInput): Feed {
         logo: j.face,
         role: "journalist",
         tag: BEAT_WORD[w.beat],
-        kicker: `صحفي · Matchday ${md} · ${w.beat === "gain" ? "جوائز الجولة" : facts.opp}`,
+        kicker: `${j.title ?? "صحفي"} · Matchday ${md} · ${w.beat === "gain" ? "جوائز الجولة" : facts.opp}`,
         hideLikes: true,
         matchday: md,
         caption: captionFor(owner, w.beat, facts, seed),
@@ -608,7 +608,7 @@ export function buildFeed(input: FeedInput): Feed {
   /* stories */
   const has = (acc: string) => posts.some((p) => p.account === acc);
   stories.push({ account: `m:${userId}`, name: "Your story", logo: logoOf(club), role: "you", fresh: has(`m:${userId}`) });
-  /* the terraces and the four journalists sit in the rail on every screen */
+  /* the terraces and the five journalists sit in the rail on every screen */
   stories.push({ account: "u:oraultras", name: "OraUltras", logo: "/ultras/ora.webp", role: "ultras", fresh: true, fit: "contain" });
   JOURNALIST_LIST.forEach((j) => {
     stories.push({ account: `j:${j.id}`, name: j.name, logo: j.face, role: "journalist", fresh: posts.some((p) => p.account === `j:${j.id}`) });

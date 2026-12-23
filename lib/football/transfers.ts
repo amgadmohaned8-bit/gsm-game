@@ -295,6 +295,13 @@ export function foreignBlock(clubId: string, squad: { id: string; nationality: s
   return n >= MAX_FOREIGN ? `Foreign players limit: a club can have only ${MAX_FOREIGN} non-Egyptian players.` : null;
 }
 
+/** millions, the way every transfer screen writes money; a minus goes before the symbol, as -€1.2M */
+const eurM = (m: number) => {
+  const sign = m < 0 ? "-" : "";
+  const abs = Math.abs(m);
+  return abs >= 1000 ? `${sign}€${(abs / 1000).toFixed(2)}B` : `${sign}€${abs.toFixed(1)}M`;
+};
+
 export function canBuy(args: {
   balance: number;
   fee: number;
@@ -306,7 +313,9 @@ export function canBuy(args: {
   if (args.ban) return args.ban;
   if (!args.windowOpen) return "The transfer window is closed.";
   if (args.squadSize >= MAX_SQUAD) return `Your squad is full (${MAX_SQUAD} players). Sell someone first.`;
-  if (args.fee > args.balance) return "Your club cannot afford this fee.";
+  // the fee is named with the money on hand: "cannot afford" alone reads as "you have no money",
+  // which is the wrong sentence when the club is rich and only this price is out of reach
+  if (args.fee > args.balance) return `${eurM(args.fee)} is more than the ${eurM(args.balance)} your club has.`;
   return null;
 }
 

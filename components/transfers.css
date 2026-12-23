@@ -26,6 +26,10 @@
 .tb-facts .is-bad { color: var(--card-red); }
 .tb-note { margin: 0; color: var(--chalk-3); font-size: 13px; line-height: 1.5; }
 .tb-error { margin: 0; color: var(--card-red); font-size: 14px; line-height: 1.5; }
+/* a player who cannot play the next match: said where a deal is made, so an injury is never
+   mistaken for the reason a signing was refused */
+.tb-out { margin: 0 0 4px; padding: 8px 10px; border-left: 3px solid var(--card-amber, #f0b429); background: rgba(240, 180, 41, 0.08); color: var(--chalk-2); font-size: 13px; line-height: 1.5; }
+.tb-out b { color: var(--card-amber, #f0b429); }
 .tb-panel .gx-btn { min-height: 52px; width: 100%; }
 .tb-panel .gx-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 

@@ -1017,6 +1017,7 @@ export default function TransfersPage() {
           matchday={ctx.matchday}
           balanceM={ctx.spendM}
           blocked={blocked}
+          absenceKey={roomId ?? ctx.userId}
           stats={bidStats}
           onClose={() => setBid(null)}
           onSign={async (fee) => { await sign(bid, fee); }}
@@ -1029,6 +1030,9 @@ export default function TransfersPage() {
           balanceM={ctx.spendM}
           blocked={blocked}
           asking={offerFor.asking}
+          absenceKey={roomId ?? ctx.userId}
+          season={ctx.season}
+          matchday={ctx.matchday}
           stats={offerStats}
           onClose={() => setOfferFor(null)}
           onSend={(amount) => sendOffer(offerFor.player, amount)}
