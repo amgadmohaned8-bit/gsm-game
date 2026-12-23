@@ -1,6 +1,7 @@
 "use client";
 
 import { readResults } from "@/lib/football/results";
+import { nextScheduledRow } from "@/lib/football/matchCache";
 import { useStadiumKickoff } from "@/components/stadium/StadiumEntrance";
 import { useKickoffRoster, takeDashboardKickoff } from "@/lib/stadiumSavedLineup";
 import { entranceFixture } from "@/lib/stadiumEntrance";
@@ -253,6 +254,21 @@ export default function FixturesPage() {
 
   const myClub = manager?.selected_club ?? "";
 
+  /* The round this manager still owes, read from his own rows in league_matches, not from the merged
+     ones. readResults lays the room's shared score over his row and calls the round completed
+     (lib/football/results.ts), so this screen used to offer him the round after it; the server reads
+     his own row, still scheduled, and refused the round it was offered ("Play the earlier matchday
+     first."). nextScheduledRow now reads league_matches straight,
+     for the same reason. The room's score still counts in the list, the table and the stats: only
+     the match this screen starts comes from his own row. */
+  const [ownNext, setOwnNext] = useState<StoredMatch | null>(null);
+  const loadOwnNext = useCallback(async () => {
+    if (!userId || !manager?.selected_league || !season || !myClub) return;
+    const { data } = await nextScheduledRow(supabase, userId, manager.selected_league, season, myClub);
+    setOwnNext(((data ?? [])[0] as StoredMatch | undefined) ?? null);
+  }, [userId, manager?.selected_league, season, myClub]);
+  useEffect(() => { void loadOwnNext(); }, [loadOwnNext, matches]);
+
   // my cup matches (league cup, CAF cups, Europe) join the calendar
   useEffect(() => {
     if (!userId || !manager || !season) return;
@@ -340,7 +356,8 @@ export default function FixturesPage() {
 
   /** the hour this season kicks off: its own matchday 1, not a constant, not a stored minute */
   const seasonHour = seasonKickoffHour(matches.find((m) => m.matchday === 1)?.kickoff_at ?? matches[0]?.kickoff_at);
-  const next = mine.find((m) => m.status === "scheduled");
+  // his own unplayed round first: the merged rows can call a round played that he still owes
+  const next = ownNext ?? mine.find((m) => m.status === "scheduled");
   const ready = !!next && canKickOff(next, now);
   const remaining =
     next?.kickoff_at ? new Date(next.kickoff_at).getTime() - now : 0;
@@ -446,6 +463,8 @@ export default function FixturesPage() {
       // the eleven that play are saved: it is what tires them
       void saveLineup(supabase, userId, season, next.matchday, myClub, currentLineup(userId, myClub, liveSquad.current, { key: manager.room_id ?? userId, season, matchday: next.matchday }).starters.map((p) => p.id));
       setPlaying(result);
+      // the round is his no more: read the next one he owes, so the card does not offer it again
+      void loadOwnNext();
     } catch (err) {
       console.error("Start match error:", err);
       // the server's own words when it said why ("not kicked off yet", "play the earlier matchday first"),

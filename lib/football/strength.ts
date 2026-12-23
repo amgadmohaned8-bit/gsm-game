@@ -380,7 +380,13 @@ export async function loadSim(
 
 /* ---------- shared results ---------- */
 
-export type Score = { home: number; away: number; events?: MatchEvent[] };
+export type Score = {
+  home: number;
+  away: number;
+  events?: MatchEvent[];
+  /** when the room recorded the result: the round's own date when the fixture has no kickoff */
+  at?: string;
+};
 const pair = (home: string, away: string) => `${home}|${away}`;
 
 /** Every result of a season in a shared league, keyed "matchday|home|away": the one record all managers read. */
@@ -398,13 +404,13 @@ export async function sharedSeason(client: SupabaseClient, roomId: string, seaso
 
 export async function sharedScores(client: SupabaseClient, roomId: string, season: string, matchday: number) {
   const out = new Map<string, Score>();
-  type Row = { home_club: string; away_club: string; home_score: number; away_score: number; events?: MatchEvent[] | null };
+  type Row = { home_club: string; away_club: string; home_score: number; away_score: number; events?: MatchEvent[] | null; created_at?: string | null };
   const read = (cols: string) => client.from("room_results").select(cols).eq("room_id", roomId).eq("season", season).eq("matchday", matchday);
   // the events column comes with supabase/039_match_events.sql: without it the scores still load
-  let res = await read("home_club, away_club, home_score, away_score, events");
-  if (res.error) res = await read("home_club, away_club, home_score, away_score");
+  let res = await read("home_club, away_club, home_score, away_score, created_at, events");
+  if (res.error) res = await read("home_club, away_club, home_score, away_score, created_at");
   for (const r of (res.data ?? []) as unknown as Row[]) {
-    out.set(pair(r.home_club, r.away_club), { home: r.home_score, away: r.away_score, ...(Array.isArray(r.events) && r.events.length ? { events: r.events } : {}) });
+    out.set(pair(r.home_club, r.away_club), { home: r.home_score, away: r.away_score, ...(r.created_at ? { at: r.created_at } : {}), ...(Array.isArray(r.events) && r.events.length ? { events: r.events } : {}) });
   }
   return out;
 }

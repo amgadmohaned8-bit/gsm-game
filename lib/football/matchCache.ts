@@ -74,22 +74,47 @@ export async function seasonMatchRows(
   return value;
 }
 
+/**
+ * The league rows a club still has to play, read straight from league_matches.
+ *
+ * Every other read in this file goes through readResults, which lays the room's shared score over
+ * the manager's row and calls a round the room has played "completed" (lib/football/results.ts).
+ * That is right for the table, the stats and the scoreboard. It is wrong for "what have I still to
+ * play": the server's guard reads his own row (play-matchday-v2: "Play the earlier matchday first"),
+ * so a screen that started from the merged rows offered him a round the server refused, and a
+ * manager whose friends had played the round could not play it at all.
+ */
+async function ownScheduled(
+  client: SupabaseClient,
+  userId: string,
+  clubId: string,
+  leagueId?: string,
+  season?: string
+): Promise<Payload> {
+  let q = client
+    .from("league_matches")
+    .select("id, league_id, season, matchday, home_club, away_club, status, kickoff_at, home_score, away_score, played_at")
+    .eq("user_id", userId)
+    .eq("status", "scheduled")
+    .or(`home_club.eq.${clubId},away_club.eq.${clubId}`);
+  if (leagueId) q = q.eq("league_id", leagueId);
+  if (season) q = q.eq("season", season);
+  const { data, error } = await q.order("matchday", { ascending: true }).limit(40);
+  return { data: (data ?? []) as MatchRow[], error };
+}
+
 /** the scheduled league matches a club still has, soonest matchday first */
 export async function scheduledLeagueRows(
   client: SupabaseClient,
   userId: string,
   clubId: string
 ): Promise<Payload> {
-  const { data, error } = await getAllMatchRows(client, userId);
+  const { data, error } = await ownScheduled(client, userId, clubId);
   if (error) return { data: null, error };
-  const rows = (data ?? [])
-    .filter((r) => r.status === "scheduled" && (r.home_club === clubId || r.away_club === clubId))
-    .sort((a, b) => Number(a.matchday ?? 0) - Number(b.matchday ?? 0))
-    .slice(0, 40);
-  return { data: rows, error: null };
+  return { data: (data ?? []).slice(0, 40), error: null };
 }
 
-/** the club's next scheduled match in this league and season, soonest matchday first */
+/** the club's next match it still has to play in this league and season, soonest matchday first */
 export async function nextScheduledRow(
   client: SupabaseClient,
   userId: string,
@@ -97,11 +122,9 @@ export async function nextScheduledRow(
   season: string,
   clubId: string
 ): Promise<Payload> {
-  const { data, error } = await seasonMatchRows(client, userId, leagueId, season);
+  const { data, error } = await ownScheduled(client, userId, clubId, leagueId, season);
   if (error) return { data: null, error };
-  const row = (data ?? [])
-    .filter((r) => r.status === "scheduled" && (r.home_club === clubId || r.away_club === clubId))
-    .sort((a, b) => Number(a.matchday ?? 0) - Number(b.matchday ?? 0))[0];
+  const row = (data ?? [])[0];
   return { data: row ? [row] : [], error: null };
 }
 
