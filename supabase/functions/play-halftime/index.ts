@@ -118,8 +118,19 @@ async function handle(req: Request): Promise<Response> {
   const { error: up } = await admin.from("league_matches").update({ home_score: revised.home_score, away_score: revised.away_score, events: revised.events }).eq("id", matchId);
   if (up) return reply(500, { error: "Could not save the result." });
   if (contract.room_id) {
-    await admin.from("room_results").update({ home_score: revised.home_score, away_score: revised.away_score })
-      .eq("room_id", contract.room_id).eq("season", match.season).eq("matchday", match.matchday).eq("home_club", match.home_club).eq("away_club", match.away_club);
+    /* The room's copy keeps the revised events with the revised score. It used to take the score
+       alone, so the room's log still described the match as it stood before the half-time changes:
+       at matchday 23 of room GFY4XV the room's row read 1-3 with a log of 1-2, and every screen that
+       reads the room's copy lost a goal that was really scored. The events column comes with
+       supabase/040_match_events.sql: a room that has not run it still takes the score. */
+    const roomWrite = (withEvents: boolean) =>
+      admin
+        .from("room_results")
+        .update({ home_score: revised.home_score, away_score: revised.away_score, ...(withEvents ? { events: revised.events } : {}) })
+        .eq("room_id", contract.room_id).eq("season", match.season).eq("matchday", match.matchday).eq("home_club", match.home_club).eq("away_club", match.away_club);
+    const roomFirst = await roomWrite(true);
+    const roomErr = roomFirst.error ? (await roomWrite(false)).error : null;
+    if (roomErr) console.error("play-halftime: could not update the room's result:", roomErr.message);
     /* Every manager in the room keeps his own copy of the fixture and builds his table from it, so
        revising only the caller's row left the opponent on the old score for the rest of the season:
        two managers, one match, two different tables. The same fixture is now written to every
