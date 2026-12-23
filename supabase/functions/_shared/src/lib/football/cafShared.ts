@@ -124,6 +124,8 @@ export type SharedTie = {
   pens_away: number | null;
   winner: string | null;
   played_at: string | null;
+  /** what happened in the tie, written by play-caf when it is played: the only source of cup statistics */
+  events?: unknown[] | null;
 };
 
 export type SharedEntrant = {

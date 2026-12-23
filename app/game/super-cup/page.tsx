@@ -33,6 +33,8 @@ import { formatKickoffClock, formatKickoffDay } from "@/lib/football/schedule";
 import { nowMs } from "@/lib/serverTime";
 import { fetchShared, sharedRoundLabel, type SharedTie } from "@/lib/football/cafShared";
 import { activeSeason } from "@/lib/football/season";
+import CupLeaders from "@/components/CupLeaders";
+import { computeCupStats, type CupTie } from "@/lib/football/cupStats";
 import { loadSim, withTimeout } from "@/lib/football/strength";
 import { squadOf } from "@/lib/football/squads";
 import "./supercup.css";
@@ -169,6 +171,21 @@ export default function SuperCupPage() {
     })();
     return () => { cancelled = true; };
   }, [demo, router, loadRoom]);
+
+  /* the Super Cup's three numbers, from the events play-caf saved with each played tie */
+  const cupStats = useMemo(
+    () =>
+      computeCupStats(
+        ((room?.ties ?? []) as unknown as { home_club: string; away_club: string; home_score: number | null; away_score: number | null; events?: unknown[] | null }[]).map((t) => ({
+          home_club: t.home_club,
+          away_club: t.away_club,
+          home_score: t.home_score,
+          away_score: t.away_score,
+          events: (t.events ?? null) as CupTie["events"],
+        }))
+      ),
+    [room]
+  );
 
   const byId = useMemo(() => new Map(clubs.map((c) => [c.id, c])), []);
 
@@ -513,6 +530,11 @@ export default function SuperCupPage() {
           })}
         </div>
       )}
+
+      <CupLeaders
+        stats={cupStats}
+        emptyNote="The Super Cup's numbers fill in as ties are played: a tie counts from the moment it records what happened in it."
+      />
 
       {soloRows.length === 0 && view.ties.length > 0 && (
         <div className="sc-ties">
