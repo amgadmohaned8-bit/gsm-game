@@ -271,6 +271,10 @@
   font-size: clamp(6.5px, 2vw, 8.5px); color: var(--dim); line-height: 1.25;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
+.mtm-run {
+  font-size: clamp(6px, 1.85vw, 8px); color: var(--fg); opacity: .82; line-height: 1.2;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px;
+}
 .mtm-skel { opacity: .35; }
 .mtm-err { font-size: 9px; color: #ffb4a8; padding: 0 2px; }
 

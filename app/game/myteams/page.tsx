@@ -21,32 +21,58 @@ import "./myteams.css";
 import "./myteams-palette.css";
 
 type Manager = { manager_name?: string | null; avatar?: string | null; selected_club: string | null; selected_league: string | null; room_id?: string | null; club_appointed_at?: string | null };
-type Slot = { key: string; comp: string; club: string; kind: "league" | "cup" | "qualified"; status: string; career: Career; ended?: boolean };
+type Slot = { key: string; comp: string; club: string; kind: "league" | "cup" | "qualified"; status: string; line?: string; career: Career; ended?: boolean };
 type MatchRow = { league_id: string; season: string; matchday?: number | null; home_club: string; away_club: string; home_score: number | null; away_score: number | null; status: string };
 type Season = { pos: number | null; teams: number | null; played: number; total: number; last: { home: string; away: string; hs: number; as: number; md: number | null } | null };
 
 const MAX = 4;
 const clubOf = (id: string) => clubs.find((c) => c.id === id);
 
-/** Your run in a CAF cup is over: you won it, or you were knocked out. */
-async function cafEnded(userId: string, s: ContSetup): Promise<boolean> {
+/** The line under a continental slot: the tie he is on, or the last one he played, in the
+ *  same spirit as the league slot's "4th of 20" and its last score. */
+function runLine(
+  st: {
+    next: { home_club: string; away_club: string; round_no: number } | null;
+    last: { home_club: string; away_club: string; round_no: number; home_score: number | null; away_score: number | null; winner?: string | null } | null;
+    champion?: boolean;
+  },
+  myClub: string
+): string {
+  const name = (id: string) => clubOf(id)?.name ?? id;
+  if (st.next) {
+    const home = st.next.home_club === myClub;
+    return `Round ${st.next.round_no} · ${home ? "v" : "at"} ${name(home ? st.next.away_club : st.next.home_club)}`;
+  }
+  if (st.last) {
+    const home = st.last.home_club === myClub;
+    const mine = home ? st.last.home_score : st.last.away_score;
+    const theirs = home ? st.last.away_score : st.last.home_score;
+    const opp = name(home ? st.last.away_club : st.last.home_club);
+    const how = mine === theirs ? "drew with" : (mine ?? 0) > (theirs ?? 0) ? "beat" : "lost to";
+    return `Round ${st.last.round_no} · ${how} ${opp} ${mine}-${theirs}`;
+  }
+  return st.champion ? "Won it" : "";
+}
+
+/** Your run in a CAF cup: whether it is over, and the tie it is on. */
+async function cafRun(userId: string, s: ContSetup): Promise<{ ended: boolean; line: string }> {
   try {
     const rows = await fetchCont(supabase, userId, s.comp_id, s.season);
     const st = contStatus(rows, s.club_id, drawGroups(userId, s.season, s.comp_id, s.egypt));
-    return !!st.final || st.eliminated;
+    return { ended: !!st.final || st.eliminated, line: runLine(st, s.club_id) };
   } catch {
-    return false;
+    return { ended: false, line: "" };
   }
 }
 
 /** Same for the Champions League and the Europa League. */
-async function euroEnded(userId: string, s: { comp_id: string; season: string; club_id: string; english: string[] }): Promise<boolean> {
+async function euroRun(userId: string, s: { comp_id: string; season: string; club_id: string; english: string[] }): Promise<{ ended: boolean; line: string }> {
   try {
     const rows = await fetchEuro(supabase, userId, s.comp_id, s.season);
     const st = euroStatus(rows, s.club_id, euroEntrants(s.comp_id, s.english));
-    return !!st.final || st.eliminated;
+    return { ended: !!st.final || st.eliminated, line: runLine(st, s.club_id) };
   } catch {
-    return false;
+    return { ended: false, line: "" };
   }
 }
 
@@ -126,41 +152,56 @@ export default function MyTeamsPage() {
           if (isEuroComp(c.league_id)) {
             let status = "European cup";
             let ended = false;
+            let line = "";
             try {
               const s = (await fetchEuroSetups(supabase, user.id)).find((x) => x.comp_id === c.league_id);
               if (s) {
                 status = `Season ${seasonLabel(s.season)}`;
-                ended = await euroEnded(user.id, s);
+                const run = await euroRun(user.id, s);
+                ended = run.ended;
+                line = run.line;
               }
             } catch { /* table missing: still show the slot */ }
-            list.push({ key: c.league_id, comp: c.league_id, club: c.club_id, kind: "cup", status, career: c, ended });
+            list.push({ key: c.league_id, comp: c.league_id, club: c.club_id, kind: "cup", status, line, career: c, ended });
             continue;
           }
           if (isCafCup(c.league_id)) {
             let status = "Continental cup";
             let ended = false;
+            let line = "";
             try {
               const s = await fetchContSetup(supabase, user.id, c.league_id);
               if (s) {
                 status = `Season ${seasonLabel(s.season)}`;
-                ended = await cafEnded(user.id, s);
+                const run = await cafRun(user.id, s);
+                ended = run.ended;
+                line = run.line;
               }
             } catch { /* table missing: still show the slot */ }
-            list.push({ key: c.league_id, comp: c.league_id, club: c.club_id, kind: "cup", status, career: c, ended });
+            list.push({ key: c.league_id, comp: c.league_id, club: c.club_id, kind: "cup", status, line, career: c, ended });
             continue;
           }
           const last = stats.seasons.find((r) => r.league_id === c.league_id);
           const status = last ? (last.done ? `${seasonLabel(last.season)} · finished ${ord(last.pos)}` : `${seasonLabel(last.season)} · ${ord(last.pos)} of ${last.teams}`) : "New career";
           list.push({ key: c.league_id, comp: c.league_id, club: c.club_id, kind: "league", status, career: c });
         }
-        // clubs that finished in the Egyptian top four get a continental slot of their own
-        for (const c of careers.filter((x) => x.league_id === EGYPT_LEAGUE)) {
+        // a domestic career that has qualified gets a continental slot of its own beside its league
+        // slot: Egypt through the CAF places, every other league through its European campaign
+        let euroSetups: Awaited<ReturnType<typeof fetchEuroSetups>> = [];
+        try {
+          euroSetups = await fetchEuroSetups(supabase, user.id);
+        } catch { /* table missing: the Egyptian half still shows */ }
+        for (const c of careers.filter((x) => !isEuroComp(x.league_id) && !isCafCup(x.league_id))) {
           try {
-            const q = await qualifyFromLeague(supabase, user.id, c.club_id);
-            const s = q[q.length - 1];
-            if (s && !list.some((x) => x.comp === s.comp_id && !x.ended) && !(await cafEnded(user.id, s))) {
-              list.push({ key: `q-${s.comp_id}`, comp: s.comp_id, club: c.club_id, kind: "qualified", status: `Qualified · ${seasonLabel(s.season)}`, career: c });
-            }
+            const s = c.league_id === EGYPT_LEAGUE
+              ? (await qualifyFromLeague(supabase, user.id, c.club_id)).slice(-1)[0]
+              : euroSetups.find((x) => x.club_id === c.club_id);
+            if (!s || list.some((x) => x.comp === s.comp_id && !x.ended)) continue;
+            const run = c.league_id === EGYPT_LEAGUE
+              ? await cafRun(user.id, s as ContSetup)
+              : await euroRun(user.id, s as { comp_id: string; season: string; club_id: string; english: string[] });
+            if (run.ended) continue;
+            list.push({ key: `q-${s.comp_id}`, comp: s.comp_id, club: c.club_id, kind: "qualified", status: `Qualified · ${seasonLabel(s.season)}`, line: run.line, career: c });
           } catch { /* shows up next visit */ }
         }
 
@@ -371,6 +412,7 @@ export default function MyTeamsPage() {
                         {active && <span className="mtm-pill">Current</span>}
                       </span>
                       <span className="mtm-status">{busy === s.key ? "Opening…" : s.status}</span>
+                      {s.line && <span className="mtm-run">{s.line}</span>}
                     </button>
                   );
                 })}
