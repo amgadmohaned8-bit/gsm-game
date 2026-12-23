@@ -6,7 +6,7 @@
 
 begin;
 
-create table public.round_tifos (
+create table if not exists public.round_tifos (
   id uuid primary key default gen_random_uuid(),
   -- exactly one scope, the same rule stadium_tifos uses
   owner_user_id uuid references auth.users(id) on delete cascade,
@@ -26,8 +26,8 @@ create table public.round_tifos (
 );
 
 -- one picture per club per round per stand: the first capture wins and nobody overwrites it
-create unique index round_tifos_room on public.round_tifos(room_id, season, matchday, club_id, section) where room_id is not null;
-create unique index round_tifos_solo on public.round_tifos(owner_user_id, league_id, season, matchday, club_id, section) where owner_user_id is not null;
+create unique index if not exists round_tifos_room on public.round_tifos(room_id, season, matchday, club_id, section) where room_id is not null;
+create unique index if not exists round_tifos_solo on public.round_tifos(owner_user_id, league_id, season, matchday, club_id, section) where owner_user_id is not null;
 
 alter table public.round_tifos enable row level security;
 -- no client writes and no client reads: the server authenticates the manager, checks the
@@ -39,6 +39,7 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 values ('round-tifos', 'round-tifos', false, 400000, array['image/webp'])
 on conflict (id) do nothing;
 
+drop policy if exists round_tifos_private on storage.objects;
 create policy round_tifos_private on storage.objects as restrictive
   for all to anon, authenticated
   using (bucket_id <> 'round-tifos') with check (bucket_id <> 'round-tifos');

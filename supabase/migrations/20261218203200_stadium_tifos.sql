@@ -1,6 +1,6 @@
 begin;
 
-create table public.stadium_tifos (
+create table if not exists public.stadium_tifos (
   id uuid primary key default gen_random_uuid(),
   owner_user_id uuid references auth.users(id) on delete cascade,
   room_id uuid references public.rooms(id) on delete cascade,
@@ -15,10 +15,10 @@ create table public.stadium_tifos (
   updated_at timestamptz not null default now(),
   check ((owner_user_id is null) <> (room_id is null))
 );
-create unique index stadium_tifos_room_section on public.stadium_tifos(room_id, club_id, section) where room_id is not null;
-create unique index stadium_tifos_solo_section on public.stadium_tifos(owner_user_id, league_id, club_id, section) where room_id is null;
-create unique index stadium_tifos_room_art on public.stadium_tifos(room_id, club_id, artwork_hash) where room_id is not null;
-create unique index stadium_tifos_solo_art on public.stadium_tifos(owner_user_id, league_id, club_id, artwork_hash) where room_id is null;
+create unique index if not exists stadium_tifos_room_section on public.stadium_tifos(room_id, club_id, section) where room_id is not null;
+create unique index if not exists stadium_tifos_solo_section on public.stadium_tifos(owner_user_id, league_id, club_id, section) where room_id is null;
+create unique index if not exists stadium_tifos_room_art on public.stadium_tifos(room_id, club_id, artwork_hash) where room_id is not null;
+create unique index if not exists stadium_tifos_solo_art on public.stadium_tifos(owner_user_id, league_id, club_id, artwork_hash) where room_id is null;
 
 alter table public.stadium_tifos enable row level security;
 -- No direct client writes or reads, and no objects exposed to anonymous users.
@@ -27,13 +27,15 @@ revoke all on public.stadium_tifos from public, anon, authenticated;
 grant select on public.stadium_tifos to service_role;
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('stadium-tifos', 'stadium-tifos', false, 380000, array['image/webp']);
+values ('stadium-tifos', 'stadium-tifos', false, 380000, array['image/webp'])
+on conflict (id) do nothing;
 -- Restrictive policies keep even a future broad, permissive Storage rule from exposing this bucket.
+drop policy if exists stadium_tifos_private on storage.objects;
 create policy stadium_tifos_private on storage.objects as restrictive
   for all to anon, authenticated
   using (bucket_id <> 'stadium-tifos') with check (bucket_id <> 'stadium-tifos');
 
-create function public.stadium_tifo_change(
+create or replace function public.stadium_tifo_change(
   p_user uuid, p_league text, p_club text, p_room uuid, p_section text,
   p_version uuid, p_path text, p_hash text
 ) returns jsonb
