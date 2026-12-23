@@ -110,9 +110,12 @@ export default function ContinentalPage() {
   const [playing, setPlaying] = useState<PlayedContRound | null>(null);
   const [view, setView] = useState<View>("hub");
   const [picked, setPicked] = useState<number | null>(null);
-  /* the Super Cups keep the page they had before the redesign, tabs and all */
-  const [tab, setTab] = useState<"groups" | "knockout" | "squad">("groups");
-  useEffect(() => { if (setup?.comp_id === "caf-super-cup" || setup?.comp_id === EGYPT_SUPER_ID) setTab("knockout"); }, [setup?.comp_id]);
+  /* the Super Cups keep the page they had before the redesign, tabs and all. They open on the
+     knockout tab, which is worked out where the tab is read instead of being pushed in by an
+     effect - the page sets no state from an effect body. */
+  const [chosenTab, setChosenTab] = useState<"groups" | "knockout" | "squad" | null>(null);
+  const tab: "groups" | "knockout" | "squad" =
+    chosenTab ?? (setup?.comp_id === "caf-super-cup" || setup?.comp_id === EGYPT_SUPER_ID ? "knockout" : "groups");
 
   const settle = useCallback(async (uid: string, s: ContSetup) => {
     const next = await settleCont(supabase, uid, s);
@@ -437,7 +440,7 @@ export default function ContinentalPage() {
 
         <nav className="cn-tabs" role="tablist" aria-label="Competition views">
           {(superCup ? ([["knockout", "The match"], ["squad", "Your squad"]] as [Tab, string][]) : ([["groups", "Groups"], ["knockout", "Knockout"], ["squad", "Your squad"]] as [Tab, string][])).map(([id, label]) => (
-            <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>{label}</button>
+            <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setChosenTab(id)}>{label}</button>
           ))}
         </nav>
 
@@ -533,7 +536,6 @@ export default function ContinentalPage() {
       )}
     </main>
   );
-  }
   }
   const tone = compId === "caf-champions-league" ? "cf--gold" : "cf--yellow";
   const platform = true;
