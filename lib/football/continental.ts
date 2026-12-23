@@ -23,7 +23,8 @@ import type { SimContext } from "@/lib/football/strength";
 import { simOptionsFor } from "@/lib/football/tieOptions";
 import { nextSeason } from "@/lib/football/season";
 import { calculateStandings, type Match } from "@/lib/football/table";
-import { leagueSeasonOver } from "@/lib/football/leagueGate";
+import { continentalUnlock, leagueSeasonOver } from "@/lib/football/leagueGate";
+import { continentalDayAfter } from "@/lib/football/schedule";
 import { runShootout, shootingOrder, type Shooter } from "@/lib/football/shootout";
 
 export const CONT_ROUNDS = [

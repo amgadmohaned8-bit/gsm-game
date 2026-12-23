@@ -24,7 +24,8 @@ import type { SimContext } from "./strength.ts";
 import { simOptionsFor } from "./tieOptions.ts";
 import { nextSeason } from "./season.ts";
 import { calculateStandings, type Match } from "./table.ts";
-import { leagueSeasonOver } from "./leagueGate.ts";
+import { continentalUnlock, leagueSeasonOver } from "./leagueGate.ts";
+import { continentalDayAfter } from "./schedule.ts";
 import { runShootout, shootingOrder, type Shooter } from "./shootout.ts";
 
 export const CONT_ROUNDS = [
