@@ -15,19 +15,26 @@ const { bestEleven, squadOf } = await import(new URL('squads.ts', shared));
 
 /* ---------- which competitions play the shipped squad ---------- */
 
-test('the domestic cup always plays the shipped squad', () => {
-  assert.equal(isStandaloneComp('cup'), true);
-  assert.equal(isStandaloneComp('cup', 'league'), true);
+test('only the two African cups, and only when entered on their own', () => {
+  assert.equal(isStandaloneComp('cont', 'standalone', 'caf-champions-league'), true);
+  assert.equal(isStandaloneComp('cont', 'standalone', 'caf-confederation-cup'), true);
 });
 
-test('a continental or European cup follows its entry point', () => {
-  assert.equal(isStandaloneComp('cont', 'standalone'), true);
-  assert.equal(isStandaloneComp('euro', 'standalone'), true);
-  assert.equal(isStandaloneComp('cont', 'league'), false);
-  assert.equal(isStandaloneComp('euro', 'league'), false);
-  // no setup at all is not a standalone competition: the room path keeps the career squad
-  assert.equal(isStandaloneComp('cont', null), false);
-  assert.equal(isStandaloneComp('cont', undefined), false);
+test('a career run of the same cups keeps the career squad', () => {
+  assert.equal(isStandaloneComp('cont', 'league', 'caf-champions-league'), false);
+  assert.equal(isStandaloneComp('cont', 'league', 'caf-confederation-cup'), false);
+  assert.equal(isStandaloneComp('cont', null, 'caf-champions-league'), false);
+  assert.equal(isStandaloneComp('cont', undefined, 'caf-confederation-cup'), false);
+});
+
+test('everything else is left as it was: the domestic cup, the European cups, the Super Cups', () => {
+  assert.equal(isStandaloneComp('cup', undefined, 'egypt-cup'), false);
+  assert.equal(isStandaloneComp('cup', 'standalone', 'egypt-cup'), false);
+  assert.equal(isStandaloneComp('euro', 'standalone', 'ucl'), false);
+  assert.equal(isStandaloneComp('euro', 'league', 'uel'), false);
+  assert.equal(isStandaloneComp('cont', 'standalone', 'caf-super-cup'), false);
+  assert.equal(isStandaloneComp('cont', 'standalone', 'egypt-super-cup'), false);
+  assert.equal(isStandaloneComp('cont', 'standalone'), false);
 });
 
 /* ---------- what the standalone simulation is built from ---------- */

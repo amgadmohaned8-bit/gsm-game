@@ -452,10 +452,12 @@ export function baseSim(rows: { home_club: string; away_club: string }[], myClub
 
 /**
  * Which competitions play the club as it ships. The split follows the entry point, not the trophy:
- * a competition opened on its own - the domestic cup always, a continental or European cup whose
- * setup says standalone - is played by both sides at their shipped squads and ratings. Everything
- * played inside a room keeps the career squads, the saved eleven and the saved tactic.
+ * a CAF Champions League or Confederation Cup opened on its own is played by both sides at their
+ * shipped squads and ratings. Everything else - the domestic cup, the European cups, the Super
+ * Cups, and every competition played inside a room - keeps the career squad, the saved eleven
+ * and the saved tactic.
  */
-export function isStandaloneComp(kind: "cup" | "euro" | "cont", setupSource?: string | null): boolean {
-  return kind === "cup" || setupSource === "standalone";
+export function isStandaloneComp(kind: "cup" | "euro" | "cont", setupSource?: string | null, compId?: string | null): boolean {
+  if (kind !== "cont" || setupSource !== "standalone") return false;
+  return compId === "caf-champions-league" || compId === "caf-confederation-cup";
 }

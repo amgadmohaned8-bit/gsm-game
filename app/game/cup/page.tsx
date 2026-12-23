@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { baseSim, loadSim, withTimeout } from "@/lib/football/strength";
+import { loadSim, withTimeout } from "@/lib/football/strength";
 import { playRoundOnServer, ownPrefs } from "@/lib/football/serverPlay";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { activeSeason, seasonLabel } from "@/lib/football/season";
@@ -21,7 +21,7 @@ import {
   splitDuration,
   CUP_AFTER_MATCHDAYS,
 } from "@/lib/football/schedule";
-import { bestEleven, clubStrength, squadOf } from "@/lib/football/squads";
+import { squadOf } from "@/lib/football/squads";
 import {
   CUP_ROUNDS,
   cupStatus,
@@ -38,14 +38,11 @@ import { LEAGUE_OVERRIDES } from "@/lib/football/trophyCatalog";
 import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
 import Icon from "@/components/Icon";
-import GameMenu from "@/components/GameMenu";
-import { CAF_NAV } from "@/lib/gameNav";
 import MatchOverlay from "@/components/MatchOverlay";
 import TeamSheet from "@/components/TeamSheet";
 import "../fixtures/fixtures.css";
 import "../super-cup/supercup.css";
 import "./cup.css";
-import "../continental/continental.css";
 
 import { nowMs } from "@/lib/serverTime";
 import "@/app/game/scale.css";
@@ -75,10 +72,7 @@ export default function CupPage() {
 
   const refresh = useCallback(
     async (uid: string, seasonName: string, club: string, start: Date, seed?: string | null, leagueId = "premier-league") => {
-      // the cup is a competition of its own: the clubs as they ship, never the career squads.
-      // This runs before the rows are in hand, so only his own club is listed; every other club
-      // falls back to its shipped rating inside the simulator, which is the same thing.
-      const sim = baseSim([], club);
+      const sim = await loadSim(supabase, { userId: uid, clubId: club, roomId: seed, season: seasonName, matchday: null, leagueId });
       const next = await settleCup(supabase, uid, seasonName, club, start, nowMs(), seed ?? uid, sim, leagueId);
       await recordCupWin(supabase, uid, seasonName, club, next, leagueId);
       setRows(next);
@@ -203,8 +197,7 @@ export default function CupPage() {
   const showEntrance=useStadiumKickoff(entrance,!!(ready&&!playing&&!saving));
   const savedSquad=useKickoffRoster(ready&&next&&manager?{user:userId,club:myClub,league:manager.selected_league,room:manager.room_id,season,day:CUP_AFTER_MATCHDAYS[next.round_no]??1}:null);
   const confirmKickoff=()=>{setSheet(null);void startMatch();};
-  // no team sheet: a cup of its own plays the club as it ships, so there is no eleven to pick
-  const requestKickoff=()=>{if(!ready||saving)return;showEntrance(confirmKickoff);};
+  const requestKickoff=()=>{if(!ready||saving)return;if(!savedSquad){void openSheet();return;}showEntrance(confirmKickoff);};
 
   /** the team sheet comes first, like a league match */
   const openSheet = useCallback(async () => {
@@ -232,7 +225,7 @@ export default function CupPage() {
     setSaving(true);
     setError("");
     try {
-      const sim = baseSim(rows, myClub);
+      const sim = await loadSim(supabase, { userId, clubId: myClub, roomId: manager?.room_id, season, matchday: null, leagueId: manager?.selected_league });
       const served = await withTimeout(playRoundOnServer(supabase, "cup", season, next.round_no, null, ownPrefs(userId)), 25000);
       const result = await playCupRound(supabase, rows, next.round_no, myClub, manager?.room_id ?? userId, sim, served);
       // The phone does not know the pins a tie may be played to, so a shoot-out it rolls itself
@@ -284,9 +277,7 @@ export default function CupPage() {
     openedFromHub.current = true;
     url.searchParams.delete("play");
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-    // a moment after the effect: the cup has no team sheet to open, so it kicks off the way the
-    // Play button does, and the effect body sets no state while it runs
-    if (ready) queueMicrotask(() => { requestKickoff(); });
+    if (ready) void openSheet();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, now, ready, openSheet, next?.id, userId]);
 
@@ -322,248 +313,159 @@ export default function CupPage() {
   const nextHome = next ? clubOf(next.home_club) : null;
   const nextAway = next ? clubOf(next.away_club) : null;
 
-  /* A domestic cup is played on its own, from the cups list: it uses the club as it ships -
-     squadOf is the club's original squad and clubStrength its known rating - never the squad,
-     training or tactic of his league career. */
-  const baseSquad = myClub ? squadOf(myClub) : [];
-  const baseEleven = baseSquad.length ? bestEleven(baseSquad, "4-3-3") : [];
-  const baseRating = myClub ? clubStrength(myClub) : 0;
-  const shown = bracketOpen ? null : shownRound;
-  const stage = next ? roundLabel(next.round_no) : status.champion ? "Won" : status.eliminated && status.last ? `Out in the ${roundLabel(status.last.round_no)}` : "Draw";
-
   return (
-    <main className="cf cf--red gx-grain">
-      <div className="cf-glow" aria-hidden="true" />
+    <main className="fx cp gx-grain">
+      <div className="gx-curtain" aria-hidden="true" />
+      <div className="fx-bg gx-kb" aria-hidden="true" />
+      <div className="fx-shade" aria-hidden="true" />
 
       <GameHud
         season={season ? seasonLabel(season) : undefined}
         onBack={() => router.push("/game/dashboard")}
-        menu={<GameMenu items={CAF_NAV} />}
       />
 
-      <header className="cf-head">
-        <img className="cf-mark" src="/trophies/egypt-cup.png" alt="" />
-        <div className="cf-head-text">
-          <p className="cf-kicker">
-            <span>Egypt</span>
-            <i>·</i>
-            <span>{season ? seasonLabel(season) : ""}</span>
-            <i>·</i>
-            <span className="cf-stage">{stage}</span>
-          </p>
-          <h1>{cupTitle(manager?.selected_league)}</h1>
-          <p className="cf-platform">Knockout football</p>
-        </div>
-        <img className="cf-cup" src="/trophies/egypt-cup.png" alt="" />
-        <HeartbeatWave className="cf-head-wave" lines={4} />
-      </header>
-
-      <div className="cf-tabs" role="tablist" aria-label="Cup views">
-        <button type="button" role="tab" aria-selected={!bracketOpen} onClick={() => setBracketOpen(false)}>This round</button>
-        <button type="button" role="tab" aria-selected={bracketOpen} onClick={() => setBracketOpen(true)}>Bracket</button>
-      </div>
-
-      {!bracketOpen ? (
-        <div className="cf-body">
-          <section className="cf-hero" aria-label="Your next cup tie">
-            <div className="cf-hero-top">
-              <span className="cf-chip" data-state={status.eliminated ? "out" : "in"}>
-                {status.champion ? "Won" : status.eliminated ? "Knocked out" : next ? (ready ? "Ready to play" : "Locked until kickoff") : "Waiting"}
-              </span>
-              {next && <span className="cf-when">{next.kickoff_at ? formatKickoffDay(next.kickoff_at) : ""}</span>}
+      <div className="fx-body">
+        <div className="sc-wrap sc-embed">
+          <section className="sc-hero">
+            <span className="sc-eyebrow">Egypt Cup</span>
+            <div className="sc-trophy-box">
+              {/* the trophy that is actually handed over: the historic Egypt Cup.
+                  The lotus design unveiled in 2019 was rejected by the FA and never awarded. */}
+              <img className="sc-trophy" src="/trophies/egypt-cup.png" alt="The Egypt Cup trophy" />
             </div>
-
-            {next ? (
-              <>
-                <div className="cf-tie">
-                  <div className="cf-side">
-                    {nextHome && <img className="cf-crest" src={nextHome.logo} alt="" width={34} height={34} />}
-                    <span>
-                      <strong>{nextHome?.name ?? next.home_club}</strong>
-                      <small>{next.home_club === myClub ? "You, at home" : "Home"}</small>
-                    </span>
-                  </div>
-                  <div className="cf-mid">
-                    <span className="cf-gate">{ready ? "Kick-off" : t ? `${t.days}d ${t.hours}h ${t.minutes}m` : "Soon"}</span>
-                    <button type="button" className="cf-play" disabled={!ready || saving} onClick={requestKickoff}>
-                      {saving ? "Starting..." : ready ? "Play" : "Locked"}
-                    </button>
-                  </div>
-                  <div className="cf-side cf-side--away">
-                    {nextAway && <img className="cf-crest" src={nextAway.logo} alt="" width={34} height={34} />}
-                    <span>
-                      <strong>{nextAway?.name ?? next.away_club}</strong>
-                      <small>{next.away_club === myClub ? "You, away" : "Away"}</small>
-                    </span>
-                  </div>
-                </div>
-                {!ready && <p className="cf-note">{roundLabel(next.round_no)} · {formatKickoffDay(next.kickoff_at)} at {formatKickoffClock(next.kickoff_at)}. The tie opens at kick-off.</p>}
-              </>
-            ) : (
-              <div className="cf-done">
-                {status.champion ? (
-                  <>
-                    <img className="cf-done-cup" src="/trophies/egypt-cup.png" alt="" />
-                    <h2>Won</h2>
-                    <p>The trophy is in your cabinet.</p>
-                  </>
-                ) : status.eliminated && status.last ? (
-                  <>
-                    <h2>Knocked out</h2>
-                    <p>Your run ended in the {roundLabel(status.last.round_no)}.</p>
-                  </>
-                ) : (
-                  <>
-                    <h2>Waiting</h2>
-                    <p>{entryRound ? `Your club goes straight into the ${entryRound.label} on ${entryRound.date}.` : "Your next cup tie will appear here."}</p>
-                  </>
-                )}
-              </div>
+            <div className="sc-floor" aria-hidden="true" />
+            <h1 className="sc-title">Egypt Cup</h1>
+            <p className="sc-sub">
+              Eight clubs fight through a qualifying round, then 16 clubs play knockout football.
+              One match a round, thirty minutes of extra time if it is level and penalties only after that, and a cup day between league weeks.
+            </p>
+            {!next && (
+              <p className="sc-lock" role="status">
+                {status.champion
+                  ? "Won. The trophy is in your cabinet."
+                  : status.eliminated && status.last
+                    ? `Knocked out in the ${roundLabel(status.last.round_no)}.`
+                    : entryRound
+                      ? `Your club goes straight into the ${entryRound.label} on ${entryRound.date}.`
+                      : "Your next cup tie will appear here."}
+              </p>
             )}
-            {error && <p className="cf-error" role="alert">{error}</p>}
           </section>
 
-          <nav className="cf-rounds" aria-label="Rounds">
-            {rounds.map((round) => {
-              const played = round.matches.length > 0 && round.matches.every((m) => m.status === "completed");
-              const now = !!next && next.round_no === round.no;
-              return (
-                <button
-                  key={round.no}
-                  type="button"
-                  className="cf-round"
-                  data-state={played ? "played" : now ? "now" : "locked"}
-                  data-on={(shown?.no === round.no) || undefined}
-                  onClick={() => setBracketOpen(false)}
-                  aria-label={`${round.label}, ${round.date}`}
-                >
-                  <span>{round.no === 0 ? "QR" : round.no === 1 ? "R16" : round.no === 2 ? "QF" : round.no === 3 ? "SF" : "Final"}</span>
-                </button>
-              );
-            })}
-          </nav>
-
-          <section className="cf-card cf-team" aria-label="Your team">
-            <header>
-              <h2>Your team</h2>
-              <span>As the club ships</span>
-            </header>
-            <div className="cf-team-top">
-              {clubOf(myClub) && <img className="cf-crest" src={clubOf(myClub)!.logo} alt="" width={40} height={40} />}
-              <div>
-                <strong>{clubOf(myClub)?.name ?? myClub}</strong>
-                <small>{baseSquad.length} players · original squad</small>
-              </div>
-              <div className="cf-strength">
-                <span>Rating</span>
-                <b>{baseRating}</b>
-              </div>
-            </div>
-            <ul className="cf-xi">
-              {baseEleven.map((p) => (
-                <li key={p.id}>
-                  <i data-pos={p.position}>{p.position}</i>
-                  <span>{p.name}</span>
-                  <b>{p.rating}</b>
-                </li>
-              ))}
-            </ul>
-            <footer>
-              <p>Played on its own, so it is the club as it ships: its original squad and its known rating. Your career squad, your training and your tactic do not reach this competition.</p>
-            </footer>
-          </section>
-
-          <section className="cf-card cf-fixtures" aria-label="This round">
-            <header>
-              <h2>{shownRound ? shownRound.label : "The cup"}</h2>
-              <span>{shownRound ? `${shownRound.date} · ${shownRound.clock}` : "Draw"}</span>
-            </header>
-            <ul>
-              {(shownRound?.matches ?? []).map((m) => {
+          {shownRound && shownRound.matches.length > 0 && (
+            <div className="sc-ties">
+              {shownRound.matches.map((m) => {
+                const done = m.status === "completed";
+                const mine = m.home_club === myClub || m.away_club === myClub;
                 const home = clubOf(m.home_club);
                 const away = clubOf(m.away_club);
-                const mine = m.home_club === myClub || m.away_club === myClub;
                 return (
-                  <li key={m.id} className="cf-row" data-mine={mine || undefined}>
-                    <span className="cf-club cf-club--home">
-                      {home && <img src={home.logo} alt="" />}
-                      <strong>{home?.name ?? m.home_club}</strong>
-                    </span>
-                    {m.status === "completed" ? (
-                      <b className="cf-score">
-                        {m.home_score}<i>–</i>{m.away_score}
-                        {m.pens_home !== null && <small>{m.pens_home}–{m.pens_away} pens</small>}
-                      </b>
-                    ) : (
-                      <span className="cf-vs">v</span>
-                    )}
-                    <span className="cf-club cf-club--away">
-                      {away && <img src={away.logo} alt="" />}
-                      <strong>{away?.name ?? m.away_club}</strong>
-                    </span>
-                  </li>
+                  <div key={m.id} className={`sc-fixture${mine ? " is-mine" : ""}`}>
+                    <div className="sc-fixture-band">
+                      <span>{roundLabel(m.round_no)}</span>
+                      <span>{season ? seasonLabel(season) : ""}</span>
+                    </div>
+                    <div className="sc-board">
+                      <div
+                        className={`sc-team${clubBlockStyle(m.home_club).accent ? " is-light" : ""}`}
+                        style={{ "--club": clubBlockStyle(m.home_club).color, "--accent": clubBlockStyle(m.home_club).accent ?? "transparent" } as CSSProperties}
+                      >
+                        {home?.logo ? <img className="sc-crest" src={home.logo} alt="" /> : null}
+                        <span className="sc-team-name">{home?.name ?? m.home_club}</span>
+                      </div>
+                      <div className="sc-centre">
+                        <span className="sc-cup" aria-hidden="true"><img src="/trophies/egypt-cup.png" alt="" /></span>
+                        <span className="sc-kick-label">{done ? "Full time" : "Kick-off"}</span>
+                        <span className="sc-kick">
+                          {done
+                            ? `${m.home_score}-${m.away_score}${m.pens_home !== null ? ` (${m.pens_home}-${m.pens_away} pens)` : ""}`
+                            : m.kickoff_at
+                              ? new Date(m.kickoff_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+                              : "TBD"}
+                        </span>
+                      </div>
+                      <div
+                        className={`sc-team is-away${clubBlockStyle(m.away_club).accent ? " is-light" : ""}`}
+                        style={{ "--club": clubBlockStyle(m.away_club).color, "--accent": clubBlockStyle(m.away_club).accent ?? "transparent" } as CSSProperties}
+                      >
+                        {away?.logo ? <img className="sc-crest" src={away.logo} alt="" /> : null}
+                        <span className="sc-team-name">{away?.name ?? m.away_club}</span>
+                      </div>
+                    </div>
+                  </div>
                 );
               })}
-              {shownRound && shownRound.matches.length === 0 && (
-                <li className="cf-row cf-row--tbd">
-                  <span className="cf-club cf-club--home"><strong>To be decided</strong></span>
-                  <span className="cf-vs">v</span>
-                  <span className="cf-club cf-club--away"><strong>To be decided</strong></span>
-                </li>
-              )}
-            </ul>
-          </section>
-        </div>
-      ) : (
-        <div className="cf-body cf-bracket">
-          <section className="cf-card cf-bracket-card" aria-label="Cup bracket">
-            <header>
-              <h2>The road to the cup</h2>
-              <span>One match a round, penalties if level</span>
-            </header>
-            <div className="cf-br">
-              {rounds.map((round) => (
-                <div key={round.no} className="cf-br-col">
-                  <h3>{round.label}</h3>
-                  {round.matches.map((m) => {
-                    const mine = m.home_club === myClub || m.away_club === myClub;
-                    return (
-                      <article key={m.id} className="cf-br-tie" data-mine={mine || undefined}>
-                        {([["home", m.home_club, m.home_score], ["away", m.away_club, m.away_score]] as [string, string, number | null][]).map(([side, clubId, score]) => {
-                          const club = clubOf(clubId);
-                          return (
-                            <div key={side} className="cf-br-team" data-win={m.status === "completed" && m.winner === clubId ? true : undefined}>
-                              {club && <img src={club.logo} alt="" width={20} height={20} />}
-                              <span>{club?.name ?? clubId}</span>
-                              <b>{score ?? "–"}</b>
-                            </div>
-                          );
-                        })}
-                        {m.pens_home !== null && <p className="cf-br-legs"><span>pens {m.pens_home}–{m.pens_away}</span></p>}
-                        {mine && m.status !== "completed" && (
-                          <button type="button" className="cf-play" disabled={!ready || saving} onClick={requestKickoff}>
-                            {saving ? "Starting..." : ready ? "Play" : "Locked"}
-                          </button>
-                        )}
-                      </article>
-                    );
-                  })}
-                  {Array.from({ length: Math.max(0, round.ties - round.matches.length) }).map((_, i) => (
-                    <div key={`tbd-${i}`} className="cf-br-tie is-tbd">
-                      <div className="cf-br-team"><span>To be decided</span></div>
-                      <div className="cf-br-team"><span>To be decided</span></div>
-                    </div>
-                  ))}
+            </div>
+          )}
+
+          {next && t && !ready && (
+            <div className="sc-count" role="timer" aria-label="Time to kick-off">
+              {[
+                ["Days", t.days],
+                ["Hours", t.hours],
+                ["Min", t.minutes],
+                ["Sec", t.seconds],
+              ].map(([label, value]) => (
+                <div key={label as string}>
+                  <b>{pad(value as number)}</b>
+                  <small>{label}</small>
                 </div>
               ))}
-              <div className="cf-br-col cf-br-prize">
-                <img src="/trophies/egypt-cup.png" alt="" />
-                <span>{cupTitle(manager?.selected_league)}</span>
-              </div>
             </div>
-          </section>
+          )}
+
+          {next && (
+            <div className="sc-acts">
+              <button type="button" className="sc-btn is-primary" disabled={!ready || saving} onClick={requestKickoff}>
+                {saving ? "Starting..." : ready ? "Start match" : "Locked until kickoff"}
+              </button>
+            </div>
+          )}
+
+          {error && <p className="fx-error" role="alert">{error}</p>}
         </div>
-      )}
+
+        <section className="cp-bracket" aria-label="Cup bracket">
+          <button
+            type="button"
+            className="cp-toggle"
+            aria-expanded={bracketOpen}
+            aria-controls="cp-bracket-body"
+            onClick={() => setBracketOpen((v) => !v)}
+          >
+            <span>Bracket</span>
+            <i aria-hidden="true" className={bracketOpen ? "is-open" : ""} />
+          </button>
+          <div id="cp-bracket-body" className="cp-scroll" tabIndex={0} hidden={!bracketOpen}>
+            {rounds.map((round) => (
+              <div className="cp-round" key={round.no}>
+                <header>
+                  <strong>{round.label}</strong>
+                  <small>{round.date} · {round.clock}</small>
+                </header>
+
+                {round.matches.length > 0
+                  ? round.matches.map((m) => (
+                      <Tie
+                        key={m.id}
+                        match={m}
+                        myClub={myClub}
+                        ready={ready}
+                        saving={saving}
+                        onStart={requestKickoff}
+                      />
+                    ))
+                  : Array.from({ length: round.ties }, (_, i) => (
+                      <div className="cp-tie is-tbd" key={i}>
+                        <div className="cp-side"><span>To be decided</span></div>
+                        <div className="cp-side"><span>To be decided</span></div>
+                      </div>
+                    ))}
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
 
       {sheet && next && (
         <TeamSheet
@@ -613,21 +515,50 @@ export default function CupPage() {
   );
 }
 
-/** The identity's own line: a wave that peaks, flows and repeats (CAF Interclub, November 2025). */
-function HeartbeatWave({ className = "", lines = 3 }: { className?: string; lines?: number }) {
+function Tie({
+  match,
+  myClub,
+  ready,
+  saving,
+  onStart,
+}: {
+  match: CupMatch;
+  myClub: string;
+  ready: boolean;
+  saving: boolean;
+  onStart: () => void;
+}) {
+  const done = match.status === "completed";
+  const mine = match.home_club === myClub || match.away_club === myClub;
+  // the only control on the bracket: your own tie, while it is still to be played
+  const playable = mine && !done;
+
+  const side = (id: string, score: number | null, pens: number | null) => {
+    const club = clubOf(id);
+    const won = done && match.winner === id;
+    return (
+      <div className={`cp-side ${won ? "is-won" : done ? "is-lost" : ""} ${id === myClub ? "is-me" : ""}`}>
+        {club && <img src={club.logo} alt="" />}
+        <span>{club?.name ?? id}</span>
+        {done && (
+          <b>
+            {score}
+            {pens !== null && <sup>({pens})</sup>}
+          </b>
+        )}
+      </div>
+    );
+  };
+
   return (
-    <svg className={`cf-wave ${className}`} viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true">
-      {Array.from({ length: lines }).map((_, i) => (
-        <path
-          key={i}
-          d={`M0 ${34 + i * 3} C 40 ${34 + i * 3}, 60 ${8 + i * 4}, 96 ${8 + i * 4} S 150 ${52 - i * 3}, 190 ${52 - i * 3} S 240 ${30 + i * 3}, 276 ${14 + i * 2} S 330 ${44 - i * 2}, 400 ${26 + i * 2}`}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={i === 0 ? 2 : 1}
-          opacity={1 - i * 0.28}
-          strokeLinecap="round"
-        />
-      ))}
-    </svg>
+    <div className={`cp-tie ${mine ? "is-mine" : ""}`}>
+      {side(match.home_club, match.home_score, match.pens_home)}
+      {side(match.away_club, match.away_score, match.pens_away)}
+      {playable && (
+        <button type="button" className="cp-start" disabled={!ready || saving} onClick={onStart}>
+          {saving ? "Starting..." : ready ? "Start match" : "Locked until kickoff"}
+        </button>
+      )}
+    </div>
   );
 }

@@ -110,7 +110,7 @@ async function handle(req: Request): Promise<Response> {
 
   /* The domestic cup is always a competition of its own; a continental cup is one when it was
      opened on its own rather than run inside a career. */
-  let standaloneComp = isStandaloneComp(kind);
+  let standaloneComp = false;
 
   // A continental tie opens only once the domestic league season is over:
   // until the last matchday there is no final table to qualify from. A
@@ -126,7 +126,7 @@ async function handle(req: Request): Promise<Response> {
       .limit(1)
       .maybeSingle();
     // a competition opened on its own is played with the clubs as they ship
-    standaloneComp = isStandaloneComp(kind, setup?.source);
+    standaloneComp = isStandaloneComp(kind, setup?.source, compId);
     if (setup?.source !== "standalone") {
       const { count } = await admin
         .from("league_matches")
