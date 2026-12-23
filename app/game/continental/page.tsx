@@ -58,6 +58,7 @@ import "@/app/game/scale.css";
 
 type Manager = { manager_name?: string | null; selected_club: string; selected_league: string; room_id?: string | null };
 type View = "hub" | "bracket";
+type Tab = "groups" | "knockout" | "squad";
 
 const clubOf = (id: string) => clubs.find((c) => c.id === id);
 const nameOf = (id: string) => clubOf(id)?.name ?? id;
@@ -113,8 +114,8 @@ export default function ContinentalPage() {
   /* the Super Cups keep the page they had before the redesign, tabs and all. They open on the
      knockout tab, which is worked out where the tab is read instead of being pushed in by an
      effect - the page sets no state from an effect body. */
-  const [chosenTab, setChosenTab] = useState<"groups" | "knockout" | "squad" | null>(null);
-  const tab: "groups" | "knockout" | "squad" =
+  const [chosenTab, setChosenTab] = useState<Tab | null>(null);
+  const tab: Tab =
     chosenTab ?? (setup?.comp_id === "caf-super-cup" || setup?.comp_id === EGYPT_SUPER_ID ? "knockout" : "groups");
 
   const settle = useCallback(async (uid: string, s: ContSetup) => {
@@ -537,6 +538,7 @@ export default function ContinentalPage() {
     </main>
   );
   }
+  const interclub = isCafCup(compId);
   const tone = compId === "caf-champions-league" ? "cf--gold" : "cf--yellow";
   const platform = true;
   const title = TITLES[compId] ?? cup.name;
