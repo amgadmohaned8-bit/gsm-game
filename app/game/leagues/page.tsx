@@ -147,7 +147,7 @@ export default function LeaguesPage() {
                 key={league.id}
                 type="button"
                 data-league={league.id}
-                className={`lg-card ${active ? "is-active" : ""} ${league.available && !taken ? "" : "is-locked"} ${league.facts ? "is-cup" : ""}`}
+                className={`lg-card ${active ? "is-active" : ""} ${league.available && !taken ? "" : "is-locked"} ${league.facts ? "is-cup" : ""} ${league.facts && Math.max(...league.name.split(/\s+/).map((w) => w.length)) >= 11 ? "is-tight" : ""}`}
                 style={{ "--c1": league.color, "--c2": league.color2 } as CSSProperties}
                 onClick={() => setCenterIndex(index)}
                 aria-pressed={active}

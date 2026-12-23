@@ -176,16 +176,26 @@
 [data-league="uel"] .lg-art::before { background-image: url("/club-logos/europe/uel.png"); }
 @media (prefers-reduced-motion: reduce) { .lg-art::before { transition: none; } }
 
-/* The cup cards at desktop width: five cards share the rail, so each one is narrow. The pill
-   takes its own row above the badge instead of floating over it, the long competition names
-   shrink to fit instead of being clipped by the card's rounded edge, and the qualifier lines
-   wrap as whole facts rather than breaking mid-phrase. Nothing else about the cards moves. */
+/* The cup cards at desktop width: five cards share the rail, so each one is narrow and every
+   card has to lay out the same way. Each is a three-row grid - the pill, then the badge, then the
+   body pinned to the bottom - so the pill sits fully inside the card above the badge, the badges
+   share a baseline across the row, and the country, title and qualifier lines keep the same place
+   from card to card. A long name takes a smaller type step rather than breaking inside a word. */
 @media (min-width: 861px) {
-  .lg-card.is-cup { padding-top: clamp(16px, 1.6vw, 24px); }
-  .lg-card.is-cup .lg-status { position: static; align-self: flex-start; margin-bottom: 14px; }
-  .lg-card.is-cup .lg-body strong { font-size: clamp(16px, 1.35vw, 24px); line-height: 1.02; overflow-wrap: anywhere; }
-  .lg-card.is-cup.is-active .lg-body strong { font-size: clamp(18px, 1.7vw, 30px); }
-  .lg-card.is-cup .lg-facts { flex-wrap: wrap; gap: 6px 16px; font-size: 13px; line-height: 1.35; padding-right: 4px; }
-  .lg-card.is-cup .lg-facts b { font-size: 20px; vertical-align: -1px; }
-  .lg-card.is-cup .lg-teams { margin-top: 10px; }
+  .lg-card.is-cup { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); align-content: start; align-items: start; justify-content: stretch; padding-top: clamp(16px, 1.6vw, 24px); }
+  /* the pill keeps its own row. Its floating offsets are cleared: left as a relative badge it is
+     drawn a line below its row and lands on the crest */
+  .lg-card.is-cup .lg-status { position: relative; top: auto; left: auto; grid-column: 1; grid-row: 1; z-index: 2; justify-self: start; margin: 0; }
+  .lg-card.is-cup .lg-disc { grid-column: 1; grid-row: 2; justify-self: start; margin: 10px 0 0; }
+  .lg-card.is-cup .lg-body { grid-column: 1; grid-row: 3; align-self: end; min-width: 0; }
+  /* the title owns a block of three lines on every card, so the country line above it and the
+     qualifier lines below it keep their place across the row whatever the name's length */
+  .lg-card.is-cup .lg-body strong { font-size: clamp(17px, 1.45vw, 26px); line-height: 1.04; min-height: 3.12em; overflow-wrap: normal; word-break: normal; hyphens: none; }
+  .lg-card.is-cup.is-tight .lg-body strong { font-size: clamp(14px, 1.15vw, 21px); }
+  .lg-card.is-cup.is-active .lg-body strong { font-size: clamp(19px, 1.8vw, 32px); }
+  .lg-card.is-cup.is-tight.is-active .lg-body strong { font-size: clamp(16px, 1.4vw, 25px); }
+  .lg-card.is-cup .lg-facts { display: grid; align-content: start; gap: 4px; font-size: 12px; line-height: 1.35; }
+  .lg-card.is-cup .lg-facts b { font-size: 17px; vertical-align: -1px; }
+  /* the clubs a cup carries sit in a block of one height on every card */
+  .lg-card.is-cup .lg-teams { min-height: 62px; max-height: 62px; overflow: hidden; align-content: flex-start; margin-top: 10px; }
 }
