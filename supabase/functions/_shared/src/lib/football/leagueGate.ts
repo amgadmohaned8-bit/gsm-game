@@ -30,6 +30,9 @@ export const CONT_AFTER_MATCHDAYS = [5, 9, 13, 17, 21, 25, 28, 31, 34] as const;
 /** continental rounds kick off at 17:00 Cairo, two hours before the league's 19:00 */
 export const CONT_KICKOFF_HOUR = 17;
 
+/** the continental kick-off as it reads on screen, 17 -> "5:00 PM" */
+export const CONT_KICKOFF_CLOCK = `${((CONT_KICKOFF_HOUR + 11) % 12) + 1}:00 ${CONT_KICKOFF_HOUR < 12 ? "AM" : "PM"}`;
+
 /** the league matchday a continental round follows (round 0 is the first group matchday) */
 export function continentalUnlock(roundNo: number): number {
   return CONT_AFTER_MATCHDAYS[roundNo] ?? CONT_AFTER_MATCHDAYS[CONT_AFTER_MATCHDAYS.length - 1];
