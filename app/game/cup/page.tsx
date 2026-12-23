@@ -22,8 +22,11 @@ import {
   CUP_AFTER_MATCHDAYS,
 } from "@/lib/football/schedule";
 import { squadOf } from "@/lib/football/squads";
+import CupLeaders from "@/components/CupLeaders";
+import { computeCupStats, type CupTie } from "@/lib/football/cupStats";
 import {
   CUP_ROUNDS,
+  fetchTieDetails,
   cupStatus,
   playCupRound,
   recordCupWin,
@@ -166,6 +169,23 @@ export default function CupPage() {
   }, []);
 
   const myClub = manager?.selected_club ?? "";
+
+  /* the cup's three numbers, from the events the ties saved: no rebuild, no seed */
+  const [cupTies, setCupTies] = useState<CupTie[]>([]);
+  useEffect(() => {
+    if (!userId || !season) return;
+    let off = false;
+    (async () => {
+      try {
+        const map = await fetchTieDetails(supabase, manager?.room_id ?? userId, season, manager?.selected_league || "premier-league");
+        if (!off) setCupTies([...map.values()] as unknown as CupTie[]);
+      } catch {
+        /* no tie details on this database: the panel says so instead of guessing */
+      }
+    })();
+    return () => { off = true; };
+  }, [userId, season, manager?.room_id, manager?.selected_league]);
+  const cupStats = useMemo(() => computeCupStats(cupTies), [cupTies]);
   const status = useMemo(() => cupStatus(rows, myClub), [rows, myClub]);
   const next = status.next;
   const ready = !!next && new Date(next.kickoff_at).getTime() <= now;
@@ -465,6 +485,8 @@ export default function CupPage() {
             ))}
           </div>
         </section>
+
+        <CupLeaders stats={cupStats} emptyNote="The cup's numbers fill in as ties are played: a tie counts from the moment it records what happened in it." />
       </div>
 
       {sheet && next && (
