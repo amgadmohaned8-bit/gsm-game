@@ -4,6 +4,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { clubsOfLeague } from "../_shared/src/lib/football/leagueClubs.ts";
 import { marketValue, squadOf } from "../_shared/src/lib/football/squads.ts";
+import { goalCredits, sideClub } from "../_shared/src/lib/football/leaderCredit.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -93,18 +94,11 @@ Deno.serve(async (req) => {
       results = ((data ?? []) as typeof results).filter((m) => m.home_score !== null && m.away_score !== null);
     }
 
-    const owners = new Map<string, string>();
-    if (roomId) {
-      const { data } = await admin.from("room_player_owner").select("player_id, club_id").eq("room_id", roomId);
-      for (const r of (data ?? []) as { player_id: string; club_id: string }[]) owners.set(String(r.player_id), String(r.club_id));
-    }
     const inLeague = new Set(clubsOfLeague(leagueId).map((c) => c.id));
-    /* Where a player started the game, from the database's own record. Scanning the league's
-       base squads instead (what this used to do) listed a player who had moved at whichever club
-       his old roster put him at, so the scorers list could credit the wrong club. */
-    const baseClub = new Map<string, string>();
-    /* The base squads also give the position and the name, which is what tells a goalkeeper from
-       an outfield player: the clean sheets and the appearances lists need both. */
+    /* The base squads give the position and the name, which is what tells a goalkeeper from an
+       outfield player: the clean sheets and the appearances lists need both. Where a man is owned
+       today is deliberately not read here: the club that played the fixture is the club he is
+       listed at, for every list (see lib/football/leaderCredit.ts). */
     const basePosition = new Map<string, string>();
     const baseName = new Map<string, string>();
     for (const club of inLeague) {
@@ -113,27 +107,6 @@ Deno.serve(async (req) => {
         baseName.set(p.id, p.name);
       }
     }
-    const credited = new Set<string>();
-    for (const m of results) {
-      const events = Array.isArray(m.events) ? (m.events as { type?: string; playerId?: string; assistId?: string }[]) : [];
-      for (const e of events) {
-        if (e?.type !== "goal") continue;
-        if (e.playerId) credited.add(String(e.playerId));
-        if (e.assistId) credited.add(String(e.assistId));
-      }
-    }
-    if (credited.size) {
-      const { data } = await admin.from("player_base_owner").select("player_id, club_id").in("player_id", [...credited]);
-      for (const r of (data ?? []) as { player_id: string; club_id: string }[]) baseClub.set(String(r.player_id), String(r.club_id));
-    }
-    const clubOf = (id: string, fallback: string) => {
-      const owned = owners.get(id);
-      if (owned) return owned;
-      const base = baseClub.get(id);
-      if (base && inLeague.has(base)) return base;
-      // neither the room's owner table nor the game's base record knows him: the club he scored for is the honest answer
-      return fallback;
-    };
 
     /* A match is counted from the events it saved, and a match that saved none contributes nothing:
        a rebuilt one would give a different set of scorers here than in the browser. */
@@ -172,24 +145,19 @@ Deno.serve(async (req) => {
       }
       const events = eventsOf(m);
       for (const e of events) {
-        if (e?.type !== "goal" || !e.playerId) continue;
-        const club = e.team === "home" ? m.home_club : m.away_club;
-        const credit = (id: string, name: string, key: "goals" | "assists") => {
-          const where = clubOf(id, club);
-          if (!inLeague.has(where)) return;
-          const p = player(id, where);
-          p[key] += 1;
-          p.club = where;
-          if (name) p.name = name;
-        };
-        credit(e.playerId, e.player ?? "", "goals");
-        if (e.assistId) credit(e.assistId, e.assist ?? "", "assists");
+        for (const c of goalCredits(e, m.home_club, m.away_club)) {
+          if (!inLeague.has(c.club)) continue;
+          const p = player(c.id, c.club);
+          p[c.key] += 1;
+          p.club = c.club;
+          if (c.name) p.name = c.name;
+        }
       }
 
       /* who was on the pitch, from the elevens the match saved with its final whistle */
       const lineups = events.find((e) => e?.lineups)?.lineups;
       for (const side of ["home", "away"] as const) {
-        const club = side === "home" ? m.home_club : m.away_club;
+        const club = sideClub({ team: side }, m.home_club, m.away_club);
         const conceded = Number((side === "home" ? m.away_score : m.home_score) ?? 0);
         const onPitch = new Map<string, boolean>();
         for (const id of lineups?.[side]?.ids ?? []) onPitch.set(String(id), true);
@@ -198,7 +166,7 @@ Deno.serve(async (req) => {
           if (!onPitch.has(String(e.playerId))) onPitch.set(String(e.playerId), false);
         }
         for (const [id, started] of onPitch) {
-          const where = clubOf(id, club);
+          const where = club;
           if (!inLeague.has(where)) continue;
           const p = player(id, where);
           p.club = where;
@@ -214,8 +182,8 @@ Deno.serve(async (req) => {
       /* a foul event names the side that was fouled, so the booked man belongs to the other one */
       for (const e of events) {
         if (e?.type !== "foul" || !e.card || !e.playerId) continue;
-        const club = e.team === "home" ? m.away_club : m.home_club;
-        const where = clubOf(String(e.playerId), club);
+        const club = sideClub({ team: e.team === "home" ? "away" : "home" }, m.home_club, m.away_club);
+        const where = club;
         if (!inLeague.has(where)) continue;
         const p = player(String(e.playerId), where);
         if (e.card === "yellow") p.yellow += 1;

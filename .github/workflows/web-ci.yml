@@ -52,7 +52,7 @@ jobs:
       # runner, and neither is in the lockfile, so they are left out rather than adding one here.
       # football-fixes imports the shared copy of the engine as .ts: Node 22 strips the types.
       - name: Test
-        run: node --test tests/stadium-entrance.test.mjs tests/football-fixes.test.mjs tests/friendly-round.test.mjs tests/cup-base-squad.test.mjs tests/season-stats.test.mjs tests/backfill-events.test.mjs tests/cup-stats.test.mjs tests/cup-room-squad.test.mjs
+        run: node --test tests/stadium-entrance.test.mjs tests/football-fixes.test.mjs tests/friendly-round.test.mjs tests/cup-base-squad.test.mjs tests/season-stats.test.mjs tests/backfill-events.test.mjs tests/cup-stats.test.mjs tests/cup-room-squad.test.mjs tests/leaders-credit.test.mjs
 
       # The rules that live in the database, run against a local Postgres (pglite). These were
       # written and then never wired in, so a migration could break a rule nobody was checking.
