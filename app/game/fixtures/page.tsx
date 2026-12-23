@@ -258,19 +258,16 @@ export default function FixturesPage() {
      ones. readResults lays the room's shared score over his row and calls the round completed
      (lib/football/results.ts), so this screen used to offer him the round after it; the server reads
      his own row, still scheduled, and refused the round it was offered ("Play the earlier matchday
-     first."). The dashboard has always asked the raw rows (scheduledLeagueRows), which is why the two
-     screens could name a different next match. The room's score still counts in the list, the table
-     and the stats: only the match this screen starts comes from his own row. */
+     first."). nextScheduledRow now reads league_matches straight,
+     for the same reason. The room's score still counts in the list, the table and the stats: only
+     the match this screen starts comes from his own row. */
   const [ownNext, setOwnNext] = useState<StoredMatch | null>(null);
-  useEffect(() => {
+  const loadOwnNext = useCallback(async () => {
     if (!userId || !manager?.selected_league || !season || !myClub) return;
-    let off = false;
-    (async () => {
-      const { data } = await nextScheduledRow(supabase, userId, manager.selected_league, season, myClub);
-      if (!off) setOwnNext(((data ?? [])[0] as StoredMatch | undefined) ?? null);
-    })();
-    return () => { off = true; };
-  }, [userId, manager?.selected_league, season, myClub, matches]);
+    const { data } = await nextScheduledRow(supabase, userId, manager.selected_league, season, myClub);
+    setOwnNext(((data ?? [])[0] as StoredMatch | undefined) ?? null);
+  }, [userId, manager?.selected_league, season, myClub]);
+  useEffect(() => { void loadOwnNext(); }, [loadOwnNext, matches]);
 
   // my cup matches (league cup, CAF cups, Europe) join the calendar
   useEffect(() => {
@@ -466,6 +463,8 @@ export default function FixturesPage() {
       // the eleven that play are saved: it is what tires them
       void saveLineup(supabase, userId, season, next.matchday, myClub, currentLineup(userId, myClub, liveSquad.current, { key: manager.room_id ?? userId, season, matchday: next.matchday }).starters.map((p) => p.id));
       setPlaying(result);
+      // the round is his no more: read the next one he owes, so the card does not offer it again
+      void loadOwnNext();
     } catch (err) {
       console.error("Start match error:", err);
       // the server's own words when it said why ("not kicked off yet", "play the earlier matchday first"),
