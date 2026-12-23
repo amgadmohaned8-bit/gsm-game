@@ -375,3 +375,11 @@
 .mtm-sk-sub { width: 46%; height: clamp(7px, 2.2vw, 9px); }
 @keyframes mtm-sk { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .mtm-sk { animation: none; } }
+
+/* the door to the room's own cups, in the slots panel */
+.mtm-roomcups { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 10px; padding: 10px 12px; text-align: left; border: 1px solid rgba(168, 85, 247, 0.35); border-radius: 12px; background: rgba(29, 18, 43, 0.7); color: var(--chalk); font: inherit; cursor: pointer; transition: background 0.2s, border-color 0.2s; }
+.mtm-roomcups:hover { background: rgba(48, 32, 68, 0.9); border-color: #A855F7; }
+.mtm-roomcups:focus-visible { outline: 3px solid #A855F7; outline-offset: 2px; }
+.mtm-roomcups span { display: grid; min-width: 0; }
+.mtm-roomcups strong { font-size: 14px; font-weight: 800; }
+.mtm-roomcups small { color: var(--chalk-3); font-size: 11px; }

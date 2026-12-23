@@ -6,7 +6,6 @@ import type { CSSProperties } from "react";
 import GameHud from "@/components/GameHud";
 import Icon from "@/components/Icon";
 import { JoinModal } from "@/components/RoomModals";
-import RoomCups from "@/components/RoomCups";
 import { forgetCode, normalizeCode, pendingCode, rememberCode } from "@/lib/football/rooms";
 import { CAF_CUPS } from "@/lib/football/africa";
 import { CUPS, EURO_CUPS, LEAGUES } from "@/lib/football/leaguesCatalog";
@@ -20,7 +19,6 @@ export default function LeaguesPage() {
   const router = useRouter();
   const [mode, setMode] = useState<"leagues" | "cups">("leagues");
   /** the room's own cups, in a panel over the picker */
-  const [roomOpen, setRoomOpen] = useState(false);
   // Africa is the Egyptian league's competition: a career in another league never sees those cards
   const [careerLeague, setCareerLeague] = useState("");
   const showAfrican = !careerLeague || careerLeague === "egyptian-premier-league";
@@ -137,10 +135,6 @@ export default function LeaguesPage() {
                 <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setCenterIndex(0); }}>{m === "leagues" ? "Leagues" : "Cups"}</button>
               ))}
             </div>
-            {/* the room's cups live beside the tabs, where nothing can cover them */}
-            {mode === "cups" && (
-              <button type="button" className="lg-room" onClick={() => setRoomOpen(true)}>Your room&rsquo;s cups</button>
-            )}
           </div>
           <p>{mode === "cups" ? "Play a continental cup on its own: pick the Egyptian clubs you want in it, then choose your club from the 16. Finish top 4 in the Egyptian league and you qualify automatically too." : adding ? "Adding a league to your career. The leagues you already run stay as they are, and you can switch between them from your manager page." : "Tap a league or use the arrow keys. Your whole career plays out in the one you choose."}</p>
         </div>
@@ -153,7 +147,7 @@ export default function LeaguesPage() {
                 key={league.id}
                 type="button"
                 data-league={league.id}
-                className={`lg-card ${active ? "is-active" : ""} ${league.available && !taken ? "" : "is-locked"} ${league.facts ? "is-cup" : ""}`}
+                className={`lg-card ${active ? "is-active" : ""} ${league.available && !taken ? "" : "is-locked"} ${league.facts ? "is-cup" : ""} ${league.facts && Math.max(...league.name.split(/\s+/).map((w) => w.length)) >= 11 ? "is-tight" : ""}`}
                 style={{ "--c1": league.color, "--c2": league.color2 } as CSSProperties}
                 onClick={() => setCenterIndex(index)}
                 aria-pressed={active}
@@ -217,9 +211,7 @@ export default function LeaguesPage() {
         <p className="lg-fit-blurb">{currentLeague.blurb}</p>
       </section>
 
-      {mode === "cups" && <RoomCups open={roomOpen} onOpenChange={setRoomOpen} />}
-
-      <footer className={`lg-bar${roomOpen ? " is-under-panel" : ""}`}>
+      <footer className="lg-bar">
         <div className="lg-bar-pick">
           <span className="lg-bar-dot" />
           <div>

@@ -7,8 +7,11 @@ import { GAME_NAV, type NavItem } from "@/lib/gameNav";
 import { preloadStadium, wantedVariant } from "@/lib/stadium";
 import "./gamemenu.css";
 
-/** The burger and the drawer with the whole game menu, the same on every page of a league or a cup. */
-export default function GameMenu() {
+/**
+ * The burger and the drawer with the game menu, the same on every page of a league or a cup.
+ * `items` lets a cup show its own shorter list; a page that passes nothing gets the whole menu.
+ */
+export default function GameMenu({ items: given }: { items?: NavItem[] } = {}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -21,7 +24,7 @@ export default function GameMenu() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const items: NavItem[] = GAME_NAV;
+  const items: NavItem[] = given ?? GAME_NAV;
 
   function go(item: NavItem) {
     setOpen(false);

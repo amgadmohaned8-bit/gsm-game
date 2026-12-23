@@ -427,3 +427,37 @@ export async function shareScores(
 }
 
 export const scoreKey = pair;
+
+/**
+ * A competition played on its own is played with the clubs as they ship: each club's own squad
+ * and its known rating, with no transfer, no training gain and no saved tactic. The standalone
+ * screens show this same read, so what the manager sees is what the match plays.
+ */
+export function baseSim(rows: { home_club: string; away_club: string }[], myClub: string): SimContext {
+  const squads: Squads = {};
+  for (const r of rows) {
+    for (const id of [r.home_club, r.away_club]) {
+      if (id && !squads[id]) squads[id] = squadOf(id);
+    }
+  }
+  const mine = squads[myClub] ?? squadOf(myClub);
+  if (mine.length) squads[myClub] = mine;
+  return {
+    bonus: {},
+    myClub,
+    squads,
+    xi: { formation: "4-3-3", ids: bestEleven(mine, "4-3-3").map((p) => p.id) },
+  };
+}
+
+/**
+ * Which competitions play the club as it ships. The split follows the entry point, not the trophy:
+ * a CAF Champions League or Confederation Cup opened on its own is played by both sides at their
+ * shipped squads and ratings. Everything else - the domestic cup, the European cups, the Super
+ * Cups, and every competition played inside a room - keeps the career squad, the saved eleven
+ * and the saved tactic.
+ */
+export function isStandaloneComp(kind: "cup" | "euro" | "cont", setupSource?: string | null, compId?: string | null): boolean {
+  if (kind !== "cont" || setupSource !== "standalone") return false;
+  return compId === "caf-champions-league" || compId === "caf-confederation-cup";
+}

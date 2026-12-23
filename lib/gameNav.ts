@@ -33,3 +33,13 @@ export const GAME_NAV: NavItem[] = [
 ];
 
 /** The cups are not in the menu: their matches are in Fixtures, and the club hub has buttons for them. */
+
+/**
+ * The menu on a continental night: the six entries a manager actually uses there, in the order
+ * the game menu already lists them. The squad, training and transfers belong to the league, so
+ * they are not on a cup screen; the eleven, the tactic and the jobs are, through Lineups and
+ * Specialists. `GameMenu` takes this list as its `items`.
+ */
+export const CAF_NAV: NavItem[] = GAME_NAV.filter((item) =>
+  ["My teams", "Lineups", "Specialists", "Analyst", "Stadium Display", "Settings"].includes(item.label)
+);
