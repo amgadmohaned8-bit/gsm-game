@@ -175,3 +175,17 @@
 [data-league="ucl"] .lg-art::before { background-image: url("/club-logos/europe/ucl.png"); }
 [data-league="uel"] .lg-art::before { background-image: url("/club-logos/europe/uel.png"); }
 @media (prefers-reduced-motion: reduce) { .lg-art::before { transition: none; } }
+
+/* The cup cards at desktop width: five cards share the rail, so each one is narrow. The pill
+   takes its own row above the badge instead of floating over it, the long competition names
+   shrink to fit instead of being clipped by the card's rounded edge, and the qualifier lines
+   wrap as whole facts rather than breaking mid-phrase. Nothing else about the cards moves. */
+@media (min-width: 861px) {
+  .lg-card.is-cup { padding-top: clamp(16px, 1.6vw, 24px); }
+  .lg-card.is-cup .lg-status { position: static; align-self: flex-start; margin-bottom: 14px; }
+  .lg-card.is-cup .lg-body strong { font-size: clamp(16px, 1.35vw, 24px); line-height: 1.02; overflow-wrap: anywhere; }
+  .lg-card.is-cup.is-active .lg-body strong { font-size: clamp(18px, 1.7vw, 30px); }
+  .lg-card.is-cup .lg-facts { flex-wrap: wrap; gap: 6px 16px; font-size: 13px; line-height: 1.35; padding-right: 4px; }
+  .lg-card.is-cup .lg-facts b { font-size: 20px; vertical-align: -1px; }
+  .lg-card.is-cup .lg-teams { margin-top: 10px; }
+}
