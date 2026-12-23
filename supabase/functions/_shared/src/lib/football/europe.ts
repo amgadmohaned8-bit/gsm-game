@@ -121,6 +121,10 @@ export type EuroMatch = {
   round_no: number;
   slot: number;
   played_at?: string | null;
+  /** the league matchday this round follows; null on rounds drawn before the calendar */
+  unlock_matchday?: number | null;
+  /** the continental day itself, 17:00 Cairo; null on rounds drawn before the calendar */
+  kickoff_at?: string | null;
   home_club: string;
   away_club: string;
   home_score: number | null;
