@@ -15,9 +15,8 @@ import { seasonLabel } from "@/lib/football/season";
 import { resetCareerData } from "@/lib/football/careerReset";
 import { loadCareers, switchCareer } from "@/lib/football/careers";
 import { isCafCup } from "@/lib/football/africa";
-import { bestEleven, clubStrength, squadOf, type Player } from "@/lib/football/squads";
-import { baseSim, currentLineup, loadSim, savedExtras, withTimeout } from "@/lib/football/strength";
-import { readTactic, styleOf } from "@/lib/football/tactics";
+import { squadOf, type Player } from "@/lib/football/squads";
+import { baseSim, loadSim, withTimeout } from "@/lib/football/strength";
 import { playRoundOnServer, ownPrefs } from "@/lib/football/serverPlay";
 import { CAF_NAV } from "@/lib/gameNav";
 import {
@@ -233,20 +232,6 @@ export default function ContinentalPage() {
     () => [...(baseTeam ? squadOf(myClub) : liveFor && liveFor.length ? liveFor : squadOf(myClub))].sort((a, b) => b.rating - a.rating),
     [myClub, liveFor, baseTeam]
   );
-  // the club's own eleven and its known rating on a stand-alone night; his saved eleven in a career
-  const xi = useMemo(
-    () => (myClub && mySquad.length ? (baseTeam ? { formation: "4-3-3" as const, starters: bestEleven(mySquad, "4-3-3"), bench: [] as Player[] } : currentLineup(userId, myClub, mySquad)) : null),
-    [userId, myClub, mySquad, baseTeam]
-  );
-  const strength = xi && xi.starters.length
-    ? baseTeam ? clubStrength(myClub) : Math.round(xi.starters.reduce((n, p) => n + p.rating, 0) / xi.starters.length)
-    : 0;
-
-  // the saved tactic and the saved jobs, read where they are shown
-  const plan = useMemo(() => {
-    if (!userId || !myClub || baseTeam) return null;
-    return { style: styleOf(readTactic(userId, myClub)?.style ?? "balanced").name, jobs: savedExtras(userId, myClub) };
-  }, [userId, myClub, baseTeam, live]);
   const elevenReady = useMemo(
     () => (baseTeam ? !!mySquad.length : !!(userId && myClub && mySquad.length && exactSavedEleven(userId, myClub, mySquad))),
     [userId, myClub, mySquad, baseTeam]
@@ -655,9 +640,6 @@ export default function ContinentalPage() {
                   </div>
                   <div className="cf-mid">
                     <span className="cf-gate">{ready ? "Ready" : `After league match ${unlockAt}`}</span>
-                    <span className="cf-line">
-                      {baseTeam ? `Original squad · ${strength}` : `${strength} · ${xi?.formation ?? "4-3-3"} · ${plan?.style ?? "Balanced"}`}
-                    </span>
                     <button type="button" className="cf-play" disabled={!ready || saving} onClick={requestKickoff}>
                       {saving ? "Starting..." : ready ? "Play" : "Locked"}
                     </button>

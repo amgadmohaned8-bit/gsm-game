@@ -82,17 +82,17 @@
 .cf-chip[data-state="out"] { border-color: var(--dim); color: var(--dim); background: transparent; }
 .cf-when { color: var(--dim); font-size: 9px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; text-align: right; }
 .cf-tie { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; margin-top: 10px; }
-.cf-side { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cf-side { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; }
 .cf-side--away { flex-direction: row-reverse; text-align: right; }
 .cf-side span { display: grid; min-width: 0; }
-.cf-side strong { font-size: 13px; font-weight: 800; line-height: 1.15; overflow-wrap: break-word; }
+.cf-side strong { font-size: 13px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; word-break: break-word; }
 .cf-side small { color: var(--dim); font-size: 9px; font-weight: 600; letter-spacing: 0.04em; }
 .cf-mid { display: grid; justify-items: center; gap: 5px; }
 .cf-gate { color: var(--dim); font-size: 8px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; text-align: center; max-width: 88px; line-height: 1.3; }
 .cf-play { min-height: 28px; padding: 0 12px; border: 0; background: linear-gradient(180deg, var(--accent-hi), var(--accent)); color: var(--accent-ink); font: 900 10px/1 var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer; }
 .cf-play:disabled { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); color: var(--dim); cursor: default; }
 .cf-play:focus-visible, .cf-tabs button:focus-visible, .cf-round:focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 2px; }
-.cf-crest { object-fit: contain; flex: none; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.55)); }
+.cf-crest { object-fit: contain; flex: 0 0 auto; width: 34px; height: 34px; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.55)); }
 .cf-empty { margin: 10px 0 0; color: var(--dim); font-size: 12px; }
 .cf-note { margin: 8px 0 0; color: var(--dim); font-size: 10px; line-height: 1.45; }
 .cf-error { margin: 8px 0 0; color: #f3a08f; font-size: 11px; font-weight: 700; }
@@ -118,9 +118,6 @@
 .cf-card > header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 12px 8px; border-bottom: 1px solid var(--line); }
 .cf-card h2 { margin: 0; font-family: var(--font-display); font-size: 17px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; }
 .cf-card > header span { color: var(--dim); font-size: 9px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; text-align: right; }
-
-/* ---- the one line under the next tie: the club's rating, its shape and its tactic ---- */
-.cf-line { color: var(--dim); font: 700 8px/1.3 var(--font-text); letter-spacing: 0.08em; text-transform: uppercase; text-align: center; max-width: 120px; }
 
 /* ---- fixtures ---- */
 .cf-fixtures ul { margin: 0; padding: 4px 10px 8px; list-style: none; display: grid; gap: 3px; }
@@ -203,6 +200,16 @@
   .cf-br-wave { display: none; }
   .cf-br-prize { grid-auto-flow: column; gap: 8px; }
   .cf-br-prize img { width: 40px; height: 40px; }
+}
+
+/* ---- a phone: the tie row has to hold two full club names and a button in 390px ---- */
+@media (max-width: 460px) {
+  .cf-tie { gap: 6px; }
+  .cf-side { gap: 6px; }
+  .cf-side strong { font-size: 12.5px; }
+  .cf-crest { width: 28px; height: 28px; }
+  .cf-gate { max-width: 62px; }
+  .cf-play { padding: 0 9px; }
 }
 
 /* ---- a wide stage: the same pieces, laid out for the full width ---- */
