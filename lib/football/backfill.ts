@@ -30,20 +30,51 @@ export type BackfillResult =
 export const backfillKey = (m: Pick<BackfillMatch, "season" | "matchday" | "home_club" | "away_club">) =>
   `backfill|${m.season}|${m.matchday}|${m.home_club}|${m.away_club}`;
 
+/** A cup tie's seed: the round stands in for the matchday, so the cup and the league never collide. */
+export const backfillCupKey = (t: { season: string; round_no: number; home_club: string; away_club: string }) =>
+  `backfill-cup|${t.season}|${t.round_no}|${t.home_club}|${t.away_club}`;
+
+export type BackfillTie = {
+  season: string;
+  round_no: number;
+  home_club: string;
+  away_club: string;
+  home_score: number | null;
+  away_score: number | null;
+  events?: MatchEvent[] | null;
+};
+
+/**
+ * The events for one cup tie, under the same rule: the 90-minute score that is already stored, and
+ * nothing else. A tie that went to penalties keeps its shoot-out in the pens columns; what is
+ * generated here is the match before them, which is what the stored home_score/away_score is.
+ */
+export function backfillCupTie(tie: BackfillTie): BackfillResult {
+  return generate({ ...tie, matchday: tie.round_no }, backfillCupKey(tie), "already has events");
+}
+
 /**
  * The events for one match, or the reason it cannot be done honestly.
  *
  * `already` is a match that has events: those are the record, and a record is never replaced.
  */
 export function backfillEvents(match: BackfillMatch): BackfillResult {
-  if (Array.isArray(match.events) && match.events.length) return { ok: false, reason: "already has events" };
+  return generate(match, backfillKey(match), "already has events");
+}
+
+function generate(
+  match: { season: string; matchday: number; home_club: string; away_club: string; home_score: number | null; away_score: number | null; events?: MatchEvent[] | null },
+  key: string,
+  already: string
+): BackfillResult {
+  if (Array.isArray(match.events) && match.events.length) return { ok: false, reason: already };
   if (match.home_score === null || match.away_score === null) return { ok: false, reason: "no score to reconcile to" };
   const home = Number(match.home_score);
   const away = Number(match.away_score);
   if (!Number.isFinite(home) || !Number.isFinite(away) || home < 0 || away < 0) return { ok: false, reason: "unreadable score" };
 
   const sim = simulateFixture({
-    leagueKey: backfillKey(match),
+    leagueKey: key,
     season: match.season,
     matchday: match.matchday,
     homeClub: match.home_club,

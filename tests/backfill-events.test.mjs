@@ -15,7 +15,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const shared = new URL('../supabase/functions/_shared/src/lib/football/', import.meta.url);
-const { backfillEvents, backfillKey } = await import(new URL('backfill.ts', shared));
+const { backfillEvents, backfillKey, backfillCupTie, backfillCupKey } = await import(new URL('backfill.ts', shared));
 const { computeStats } = await import(new URL('stats.ts', shared));
 const { calculateStandings } = await import(new URL('table.ts', shared));
 
@@ -85,4 +85,22 @@ test('running it twice changes nothing the second time', () => {
   const twice = filled.map((m) => backfillEvents(m));
   assert.ok(twice.every((r) => r.ok === false && /already has events/.test(r.reason)));
   assert.deepEqual(twice.map(() => null), once.map(() => null));
+});
+
+/* ---------- the cup ---------- */
+
+test('a cup tie generates the 90-minute score, and the shoot-out stays in the pens columns', () => {
+  const tie = { season: SEASON, round_no: 2, home_club: 'smouha', away_club: 'abu-qir-fertilizers', home_score: 0, away_score: 0, events: null };
+  const out = backfillCupTie(tie);
+  assert.equal(out.ok, true);
+  assert.deepEqual(out.goals, { home: 0, away: 0 });
+  assert.equal(out.events.filter((e) => e.type === 'goal').length, 0);
+  // a tie's seed carries the round, so the cup and the league never generate the same match
+  assert.equal(backfillCupKey(tie), `backfill-cup|${SEASON}|2|smouha|abu-qir-fertilizers`);
+});
+
+test('a cup tie that already has events is left alone', () => {
+  const out = backfillCupTie({ season: SEASON, round_no: 1, home_club: 'zamalek', away_club: 'pyramids', home_score: 1, away_score: 0, events: [{ minute: 1, text: '', type: 'goal', team: 'home', playerId: 'zamalek-19' }] });
+  assert.equal(out.ok, false);
+  assert.match(out.reason, /already has events/);
 });
