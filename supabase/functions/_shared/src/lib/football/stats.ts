@@ -6,7 +6,7 @@
  * are a pure function of the fixture and the squads of that day.
  */
 
-import { simulateFixture, type MatchEvent } from "./matchSim.ts";
+import type { MatchEvent } from "./matchSim.ts";
 import { applyDeals, type Deal } from "./transfers.ts";
 import type { Renewal } from "./contracts.ts";
 import type { TrainingRow } from "./development.ts";
@@ -49,18 +49,6 @@ export function squadsAt(deals: Deal[], season: string, matchday: number, traini
   return applyDeals(deals.filter((d) => d.season !== season || d.matchday <= matchday), { season, training, matchday, own });
 }
 
-/**
- * The seed a match is replayed with when it was played before the game saved its events.
- *
- * It is the fixture and nothing else - not the room, not the manager - so the same match gives the
- * same scorers to everybody. It used to be the league key (the room id, or the user id when he is
- * alone), which meant one match had a different set of scorers on every screen: a player on nine
- * goals read as six on one page and one on another, and neither was what the match recorded.
- */
-export function fixtureKey(m: { season: string; matchday: number; home_club: string; away_club: string }): string {
-  return `match|${m.season}|${m.matchday}|${m.home_club}|${m.away_club}`;
-}
-
 /** A fixed order that does not depend on the device's language, the same one room-leaders uses. */
 function byName(a: { name: string; id: string }, b: { name: string; id: string }): number {
   return a.name < b.name ? -1 : a.name > b.name ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
@@ -69,9 +57,12 @@ function byName(a: { name: string; id: string }, b: { name: string; id: string }
 /**
  * A season's statistics, from that season's matches and nothing else.
  *
- * A match that saved its events is counted from them. A match played before the game saved events
- * is replayed from its fixture, so it counts too - and it counts the same for every manager, which
- * is what makes the number the same on every screen.
+ * A match is counted from the events it saved when it was played, and from nothing else. A match
+ * that saved none (the game started saving them in supabase/040_match_events.sql) contributes
+ * nothing, and the panel says how many matches those are. It used to be rebuilt by the simulation,
+ * seeded with the room id or the manager's own id: the same match then had a different set of
+ * scorers on every screen and in every room, so a player's totals moved without a ball being
+ * kicked. A rebuilt match is not a record of anything, so it is not counted.
  */
 export function computeStats(opts: { matches: StatMatch[]; deals?: Deal[]; training?: TrainingRow[]; own?: { club: string; renewals: Renewal[] } }) {
   const players = new Map<string, PlayerStat>();
@@ -97,17 +88,7 @@ export function computeStats(opts: { matches: StatMatch[]; deals?: Deal[]; train
       t.played += 1;
       teams.set(club, t);
     }
-    const events = Array.isArray(m.events) && m.events.length
-      ? m.events
-      : simulateFixture({
-          leagueKey: fixtureKey(m),
-          season: m.season,
-          matchday: m.matchday,
-          homeClub: m.home_club,
-          awayClub: m.away_club,
-          fixed: { home: m.home_score, away: m.away_score },
-          // no events saved: replay from the base squads, so every manager gets the same scorers
-        }).events;
+    const events = Array.isArray(m.events) ? m.events : [];
 
     const row = (id: string, name: string, club: string): PlayerStat => {
       const found = (squads![club] ?? []).find((p) => p.id === id);

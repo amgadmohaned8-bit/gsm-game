@@ -15,7 +15,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const shared = new URL('../supabase/functions/_shared/src/lib/football/', import.meta.url);
-const { computeStats, fixtureKey } = await import(new URL('stats.ts', shared));
+const { computeStats } = await import(new URL('stats.ts', shared));
 const { simulateFixture } = await import(new URL('matchSim.ts', shared));
 const { calculateStandings, deductionsFor } = await import(new URL('table.ts', shared));
 
@@ -37,7 +37,7 @@ const match = (season, matchday, home, away, hs, as, events = null) => ({
 /** A match the engine played and saved: its events are the record of who scored. */
 function played(season, matchday, home, away, hs, as) {
   const sim = simulateFixture({
-    leagueKey: fixtureKey({ season, matchday, home_club: home, away_club: away }),
+    leagueKey: `test|${season}|${matchday}|${home}|${away}`,
     season,
     matchday,
     homeClub: home,
@@ -92,28 +92,35 @@ test('the same matches give the same numbers whatever order they arrive in', () 
 
 /* ---------- a match with no saved events ---------- */
 
-test('a match with no saved events is counted from its fixture, not from the room or the manager', () => {
+test('a match that saved no events counts for nobody, and is not rebuilt', () => {
   const noEvents = match(SEASON, 4, 'zamalek', 'pyramids', 2, 2);
-  const expected = simulateFixture({
-    leagueKey: fixtureKey(noEvents),
-    season: SEASON,
-    matchday: 4,
-    homeClub: 'zamalek',
-    awayClub: 'pyramids',
-    fixed: { home: 2, away: 2 },
-  }).events;
-
-  const replayed = computeStats({ matches: [noEvents] });
-  const saved = computeStats({ matches: [match(SEASON, 4, 'zamalek', 'pyramids', 2, 2, expected)] });
-
-  // the rebuilt match and the recorded one are the same match
-  assert.deepEqual(replayed.scorers, saved.scorers);
+  const empty = match(SEASON, 5, 'zamalek', 'al-ahly', 1, 1, []);
+  const stats = computeStats({ matches: [noEvents, empty] });
+  // a rebuild would invent scorers here, and it would invent different ones for every seed
+  assert.deepEqual(stats.scorers, []);
+  assert.deepEqual(stats.assisters, []);
+  assert.deepEqual(stats.appearances, []);
 });
 
-test('a match with an empty events column reads the same as one with none', () => {
-  const none = match(SEASON, 5, 'zamalek', 'al-ahly', 1, 1, null);
-  const empty = match(SEASON, 5, 'zamalek', 'al-ahly', 1, 1, []);
-  assert.deepEqual(computeStats({ matches: [none] }).scorers, computeStats({ matches: [empty] }).scorers);
+test('an unrecorded match does not change the totals of the matches that were recorded', () => {
+  const recorded = computeStats({ matches: seasonOne });
+  const withGap = computeStats({ matches: [...seasonOne, match(SEASON, 9, 'zamalek', 'pyramids', 3, 1)] });
+  assert.deepEqual(withGap.scorers, recorded.scorers);
+});
+
+test('goals and assists are counted by the same pass, and neither is the other', () => {
+  const events = [
+    { minute: 10, text: '', type: 'goal', team: 'home', playerId: 'zamalek-19', player: 'Abdallah El Said', assistId: 'zamalek-5', assist: 'Ahmed Hossam' },
+    { minute: 30, text: '', type: 'goal', team: 'home', playerId: 'zamalek-5', player: 'Ahmed Hossam', assistId: 'zamalek-19', assist: 'Abdallah El Said' },
+  ];
+  const stats = computeStats({ matches: [match(SEASON, 10, 'zamalek', 'pyramids', 2, 0, events)] });
+  const him = stats.scorers.find((p) => p.id === 'zamalek-19');
+  assert.equal(him?.goals, 1);
+  assert.equal(him?.assists, 1);
+  assert.equal(him?.total, 2);
+  const assister = stats.assisters.find((p) => p.id === 'zamalek-19');
+  assert.equal(assister?.assists, 1);
+  assert.equal(assister?.goals, 1);
 });
 
 /* ---------- what a match credits ---------- */

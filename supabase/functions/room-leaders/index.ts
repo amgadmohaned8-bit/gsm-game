@@ -4,8 +4,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { clubsOfLeague } from "../_shared/src/lib/football/leagueClubs.ts";
 import { marketValue, squadOf } from "../_shared/src/lib/football/squads.ts";
-import { fixtureKey } from "../_shared/src/lib/football/stats.ts";
-import { simulateFixture } from "../_shared/src/lib/football/matchSim.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -137,25 +135,10 @@ Deno.serve(async (req) => {
       return fallback;
     };
 
-    /* A match that saved its events is counted from them. One played before the game saved events
-       is replayed from its fixture - the same seed lib/football/stats.ts uses - so the list here and
-       the list the browser builds are the same numbers, not two reconstructions. */
-    const eventsOf = (m: (typeof results)[number]) => {
-      if (Array.isArray(m.events) && m.events.length) return m.events as { type?: string; team?: string; playerId?: string; player?: string; assistId?: string; assist?: string; card?: string; lineups?: { home?: { ids?: string[] }; away?: { ids?: string[] } } }[];
-      if (m.home_score === null || m.away_score === null) return [];
-      try {
-        return simulateFixture({
-          leagueKey: fixtureKey({ season, matchday: m.matchday, home_club: m.home_club, away_club: m.away_club }),
-          season,
-          matchday: m.matchday,
-          homeClub: m.home_club,
-          awayClub: m.away_club,
-          fixed: { home: Number(m.home_score), away: Number(m.away_score) },
-        }).events as { type?: string; team?: string; playerId?: string; player?: string; assistId?: string; assist?: string; card?: string; lineups?: { home?: { ids?: string[] }; away?: { ids?: string[] } } }[];
-      } catch {
-        return [];
-      }
-    };
+    /* A match is counted from the events it saved, and a match that saved none contributes nothing:
+       a rebuilt one would give a different set of scorers here than in the browser. */
+    const eventsOf = (m: (typeof results)[number]) =>
+      (Array.isArray(m.events) ? m.events : []) as { type?: string; team?: string; playerId?: string; player?: string; assistId?: string; assist?: string; card?: string; lineups?: { home?: { ids?: string[] }; away?: { ids?: string[] } } }[];
 
     const players = new Map<string, Player>();
     const teams = new Map<string, Team>();

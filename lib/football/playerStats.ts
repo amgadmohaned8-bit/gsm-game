@@ -11,9 +11,9 @@
  * rather than shown as a zero.
  */
 
-import { simulateFixture, type MatchEvent } from "@/lib/football/matchSim";
+import type { MatchEvent } from "@/lib/football/matchSim";
 import { matchRatings } from "@/lib/football/ratings";
-import { fixtureKey, type StatMatch } from "@/lib/football/stats";
+import type { StatMatch } from "@/lib/football/stats";
 import { allClubs } from "@/lib/football/leagueClubs";
 import type { Position } from "@/lib/football/squads";
 
@@ -76,21 +76,14 @@ function blank(season: string, position: Position): PlayerSeasonStats {
 }
 
 /**
- * A match's events: the ones saved when it was played, or the same replay the scorers tables use
- * when a row is older than the events column. The replay is seeded by the fixture, so it is stable.
+ * A match's events: the ones saved when it was played. A row older than the events column has
+ * none, and it is not rebuilt: the panel counts those matches as unrecorded instead of inventing
+ * an eleven and a scorer for them, the same way the leaderboards count nothing for them.
  */
 function eventsOf(match: StatMatch): { events: MatchEvent[]; saved: boolean } {
   if (Array.isArray(match.events) && match.events.length) return { events: match.events, saved: true };
-  if (match.home_score === null || match.away_score === null) return { events: [], saved: false };
-  const replay = simulateFixture({
-    leagueKey: fixtureKey(match),
-    season: match.season,
-    matchday: match.matchday,
-    homeClub: match.home_club,
-    awayClub: match.away_club,
-    fixed: { home: match.home_score, away: match.away_score },
-  });
-  return { events: replay.events, saved: false };
+  // nothing was recorded for this match, and a rebuilt one is not a record: it counts for nobody
+  return { events: [], saved: false };
 }
 
 type Side = "home" | "away";
