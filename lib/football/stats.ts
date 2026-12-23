@@ -70,6 +70,9 @@ export function computeStats(opts: { matches: StatMatch[]; deals?: Deal[]; train
      The key carries the season: matchday 1 of a second season used to reuse the first season's
      squads, which credited his goals to the club he had left. */
   const cache = new Map<string, Squads>();
+  /* every player of the league, whatever club he is at now: the events name the men who scored and
+     assisted, and a man who has since moved is not in his old club's list */
+  const roster = new Map<string, { name: string; position: Position }>();
 
   // oldest first, so a player who moved ends up under the club he scored for last
   const ordered = [...opts.matches].sort((a, b) => a.season.localeCompare(b.season) || a.matchday - b.matchday);
@@ -89,8 +92,9 @@ export function computeStats(opts: { matches: StatMatch[]; deals?: Deal[]; train
     }
     const events = Array.isArray(m.events) ? m.events : [];
 
+    for (const list of Object.values(squads)) for (const p of list) if (!roster.has(p.id)) roster.set(p.id, { name: p.name, position: p.position });
     const row = (id: string, name: string, club: string): PlayerStat => {
-      const found = (squads![club] ?? []).find((p) => p.id === id);
+      const found = (squads![club] ?? []).find((p) => p.id === id) ?? roster.get(id);
       const had = players.get(id);
       if (had) return had;
       const fresh: PlayerStat = {
