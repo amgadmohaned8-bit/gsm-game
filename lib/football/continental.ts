@@ -23,8 +23,8 @@ import type { SimContext } from "@/lib/football/strength";
 import { simOptionsFor } from "@/lib/football/tieOptions";
 import { nextSeason } from "@/lib/football/season";
 import { calculateStandings, type Match } from "@/lib/football/table";
-import { continentalUnlock, leagueSeasonOver } from "@/lib/football/leagueGate";
-import { continentalDayAfter } from "@/lib/football/schedule";
+import { continentalUnlock, leagueRounds, leagueSeasonOver } from "@/lib/football/leagueGate";
+import { continentalDayAfter, egyptSuperKickoff } from "@/lib/football/schedule";
 import { runShootout, shootingOrder, type Shooter } from "@/lib/football/shootout";
 
 export const CONT_ROUNDS = [
@@ -341,7 +341,10 @@ async function insertRound(client: SupabaseClient, userId: string, compId: strin
   // the round remembers its own calendar: the league matchday it follows, and the continental
   // day itself, the day after that matchday at 17:00. The league fixtures already step around
   // the continental and cup days, so the anchor date is read off them rather than recomputed.
-  const unlockMatchday = continentalUnlock(roundNo);
+  // the Egyptian Super Cup is played after the whole league season, so it hangs off the last
+  // matchday; every other round follows the league matchday continentalUnlock gives it
+  const egyptSuper = compId === EGYPT_SUPER_ID;
+  const unlockMatchday = egyptSuper ? leagueRounds(EGYPT_LEAGUE) : continentalUnlock(roundNo);
   const anchor = await client
     .from("league_matches")
     .select("kickoff_at")
@@ -352,10 +355,58 @@ async function insertRound(client: SupabaseClient, userId: string, compId: strin
     .order("kickoff_at", { ascending: true })
     .limit(1);
   const anchorAt = anchor.error ? null : anchor.data?.[0]?.kickoff_at ?? null;
-  const kickoffAt = anchorAt ? continentalDayAfter(new Date(anchorAt)).toISOString() : null;
+  const kickoffAt = !anchorAt
+    ? null
+    : egyptSuper
+      ? egyptSuperKickoff(new Date(anchorAt), roundNo).toISOString()
+      : continentalDayAfter(new Date(anchorAt)).toISOString();
   const rows = pairs.map((p, slot) => ({ user_id: userId, comp_id: compId, season, round_no: roundNo, slot, group_no: p.group, home_club: p.home, away_club: p.away, status: "scheduled", unlock_matchday: unlockMatchday, kickoff_at: kickoffAt }));
   const { error } = await client.from("continental_matches").upsert(rows, { onConflict: "user_id,comp_id,season,round_no,slot", ignoreDuplicates: true });
   if (error) throw error;
+}
+
+/**
+ * The ties of a Super Cup that are not on the days they belong on, given the kickoff of the last
+ * league matchday: the semi-finals the day after it, the final and the third-place match the day
+ * after that, at 17:00 Cairo. Pure, so the rule can be read and tested on its own.
+ */
+export function egyptSuperMoves(rows: ContMatch[], lastMatchdayIso: string): { round_no: number; slot: number; kickoff_at: string }[] {
+  const last = new Date(lastMatchdayIso);
+  if (Number.isNaN(last.getTime())) return [];
+  return rows
+    .filter((m) => m.status === "scheduled")
+    .map((m) => ({ round_no: m.round_no, slot: m.slot, kickoff_at: egyptSuperKickoff(last, m.round_no).toISOString(), was: m.kickoff_at }))
+    .filter((m) => m.was !== m.kickoff_at)
+    .map(({ round_no, slot, kickoff_at }) => ({ round_no, slot, kickoff_at }));
+}
+
+/**
+ * The day a Super Cup round belongs on, worked out when it is read: the semi-finals on the day
+ * after the last league matchday at 17:00 Cairo, the final and the third-place match the day after
+ * that. Nothing is stored, so an old save and a new one show the same day and no write is needed.
+ */
+/** The Super Cup wait, in one place: locked until the computed day, open on it.
+ *  Every page that shows the competition asks this, off the same computed day. */
+export function egyptSuperGate(day: string | null, now: number): boolean {
+  return !!day && now >= Date.parse(day);
+}
+
+export async function egyptSuperDay(client: SupabaseClient, userId: string, season: string, roundNo: number): Promise<string | null> {
+  try {
+    const { data } = await client
+      .from("league_matches")
+      .select("kickoff_at")
+      .eq("user_id", userId)
+      .eq("season", season)
+      .eq("matchday", leagueRounds(EGYPT_LEAGUE))
+      .not("kickoff_at", "is", null)
+      .order("kickoff_at", { ascending: true })
+      .limit(1);
+    const anchor = data?.[0]?.kickoff_at as string | undefined;
+    return anchor ? egyptSuperKickoff(new Date(anchor), roundNo).toISOString() : null;
+  } catch {
+    return null;
+  }
 }
 
 /**

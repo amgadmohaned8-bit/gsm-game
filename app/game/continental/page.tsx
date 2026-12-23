@@ -5,7 +5,8 @@ import { exactSavedEleven, takeDashboardKickoff } from "@/lib/stadiumSavedLineup
 import { entranceFixture } from "@/lib/stadiumEntrance";
 
 import { continentalOpen, continentalUnlock, leagueRounds } from "@/lib/football/leagueGate";
-import { daysToContinental, formatKickoffDay } from "@/lib/football/schedule";
+import { daysToContinental, formatKickoffClock, formatKickoffDay } from "@/lib/football/schedule";
+import { nowMs } from "@/lib/serverTime";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -25,6 +26,8 @@ import {
   EGYPT_SUPER_ID,
   EGYPT_SUPER_ROUNDS,
   egyptSuperSetup,
+  egyptSuperDay,
+  egyptSuperGate,
   cafCup,
   contStatus,
   drawGroups,
@@ -113,6 +116,11 @@ export default function ContinentalPage() {
   /* the Super Cups keep the page they had before the redesign, tabs and all. They open on the
      knockout tab, which is worked out where the tab is read instead of being pushed in by an
      effect - the page sets no state from an effect body. */
+  /* the Egyptian Super Cup waits for its own kick-off, so the page needs a clock */
+  const [now, setNow] = useState(() => nowMs());
+  /* the Super Cup day is worked out from the last league matchday, never read from the row */
+  const [superDay, setSuperDay] = useState<string | null>(null);
+  useEffect(() => { const timer = setInterval(() => setNow(nowMs()), 30_000); return () => clearInterval(timer); }, []);
   const [chosenTab, setChosenTab] = useState<Tab | null>(null);
   const tab: Tab =
     chosenTab ?? (setup?.comp_id === "caf-super-cup" || setup?.comp_id === EGYPT_SUPER_ID ? "knockout" : "groups");
@@ -121,6 +129,10 @@ export default function ContinentalPage() {
     const next = await settleCont(supabase, uid, s);
     await recordContWin(supabase, uid, s, next);
     setRows(next);
+    // the Super Cup day is worked out from the last league matchday, here beside the rows it
+    // belongs to, so the wait and the date on screen come from the same read
+    const openRound = next.find((m) => m.status === "scheduled")?.round_no ?? 0;
+    if (s.comp_id === EGYPT_SUPER_ID) setSuperDay(openRound ? await egyptSuperDay(supabase, uid, s.season, openRound) : null);
     return next;
   }, []);
 
@@ -193,7 +205,9 @@ export default function ContinentalPage() {
   // a continental round opens once the league has played the matchday it follows; the league
   // rests on the continental day itself, so the two never share a day
   const unlockAt = next ? continentalUnlock(next.round_no) : leagueRounds(manager?.selected_league);
-  const ready = !!next && (standalone || egyptSuper || continentalOpen(progress, next.round_no));
+  // a Super Cup semi-final opens on its day, and its final only once the semi-finals are played
+  const egyptSuperOpen = egyptSuperGate(superDay, now);
+  const ready = !!next && (standalone || (egyptSuper ? egyptSuperOpen : continentalOpen(progress, next.round_no)));
   const finished = !!status?.final;
 
   /* ---- the team on the pitch: the same read the league match makes ----
@@ -347,7 +361,7 @@ export default function ContinentalPage() {
             <img className="cn-emblem" src={`/league-logos/${cup.id}.png`} alt="" />
             <h1>
               <span className="gx-slant">{superCup ? "Super" : egyptSuper ? "Egyptian" : cup.id === "caf-champions-league" ? "Champions" : "Confederation"}</span>
-              <span className="gx-slant">{superCup || egyptSuper ? "Cup" : cup.id === "caf-champions-league" ? "League" : "Cup"}</span>
+              <span className="gx-slant">{egyptSuper ? "Super Cup" : superCup ? "Cup" : cup.id === "caf-champions-league" ? "League" : "Cup"}</span>
             </h1>
             <p>
               {egyptSuper
@@ -363,7 +377,7 @@ export default function ContinentalPage() {
             <article className="fx-next gx-cut" aria-label="Your next match">
               <header>
                 <span>{roundLabel(next.round_no, setup.comp_id)}</span>
-                <time>{ready ? "Ready" : `After league match ${unlockAt}`}</time>
+                <time>{ready ? "Ready" : egyptSuper && superDay ? `${formatKickoffDay(superDay)} · kick-off ${formatKickoffClock(superDay)}` : `After league match ${unlockAt}`}</time>
               </header>
               <div className="fx-versus">
                 <div className="fx-team">
@@ -378,7 +392,14 @@ export default function ContinentalPage() {
                   <small>{next.away_club === myClub ? "Your club" : "Away"}</small>
                 </div>
               </div>
-              {!ready && <p className="cn-lock">League matches played: {progress} of {unlockAt}. This round opens once the league has played matchday {unlockAt}, {daysToContinental(progress, next.round_no)} day{daysToContinental(progress, next.round_no) === 1 ? "" : "s"} from now; the league rests on the continental day.</p>}
+              {!ready && (egyptSuper ? (
+                <p className="cn-lock">
+                  {roundLabel(next.round_no, EGYPT_SUPER_ID)} · {superDay ? `${formatKickoffDay(superDay)} at ${formatKickoffClock(superDay)}` : "date to be set"}.
+                  {next.round_no === 1 ? " It opens once both semi-finals are played." : " It opens on its day."}
+                </p>
+              ) : (
+                <p className="cn-lock">League matches played: {progress} of {unlockAt}. This round opens once the league has played matchday {unlockAt}, {daysToContinental(progress, next.round_no)} day{daysToContinental(progress, next.round_no) === 1 ? "" : "s"} from now; the league rests on the continental day.</p>
+              ))}
               <button type="button" className={`gx-btn fx-start ${ready ? "is-ready" : ""}`} disabled={!ready || saving} onClick={requestKickoff}>
                 {saving ? "Starting..." : ready ? "Start match" : "Locked"}
               </button>
@@ -419,13 +440,16 @@ export default function ContinentalPage() {
           )}
         </section>
 
-        <nav className="cn-tools" aria-label="Your team">
-          <Link href="/game/squad">Lineup</Link>
-          <Link href="/game/tactics">Tactics</Link>
-        </nav>
+        {/* the squad and the eleven live in the game menu: a competition screen offers no second way in */}
+        {!egyptSuper && (
+          <nav className="cn-tools" aria-label="Your team">
+            <Link href="/game/squad">Lineup</Link>
+            <Link href="/game/tactics">Tactics</Link>
+          </nav>
+        )}
 
         <nav className="cn-tabs" role="tablist" aria-label="Competition views">
-          {(superCup ? ([["knockout", "The match"], ["squad", "Your squad"]] as [Tab, string][]) : ([["groups", "Groups"], ["knockout", "Knockout"], ["squad", "Your squad"]] as [Tab, string][])).map(([id, label]) => (
+          {(superCup ? ([["knockout", "The match"], ["squad", "Your squad"]] as [Tab, string][]) : ([["groups", "Groups"], ["knockout", "Knockout"], ...(egyptSuper ? [] : [["squad", "Your squad"] as [Tab, string]])] as [Tab, string][])).map(([id, label]) => (
             <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setChosenTab(id)}>{label}</button>
           ))}
         </nav>
@@ -476,7 +500,7 @@ export default function ContinentalPage() {
           </section>
         )}
 
-        {tab === "squad" && (
+        {tab === "squad" && !egyptSuper && (
           <section className="cn-squad" aria-label="Your squad">
             {(["GK", "DF", "MF", "FW"] as const).map((pos) => (
               <div key={pos} className="cn-pos">

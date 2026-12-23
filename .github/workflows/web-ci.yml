@@ -7,6 +7,8 @@ on:
     branches:
       - master
   pull_request:
+  # lets a branch be built on demand, so a head can be checked before it merges
+  workflow_dispatch:
 
 permissions:
   contents: read

@@ -134,6 +134,15 @@ export function continentalDayAfter(leagueKickoff: Date): Date {
   return atDayOffsetHour(leagueKickoff, 1, CONT_KICKOFF_HOUR);
 }
 
+/**
+ * The Egyptian Super Cup sits on the days after the league's last matchday, not on a continental
+ * round: the semi-finals the day after matchday 38, the final and the third-place match the day
+ * after that, all at the continental hour of 17:00 Cairo.
+ */
+export function egyptSuperKickoff(lastMatchdayKickoff: Date, roundNo: number): Date {
+  return atDayOffsetHour(lastMatchdayKickoff, roundNo === 0 ? 1 : 2, CONT_KICKOFF_HOUR);
+}
+
 function atDayOffset(first: Date, days: number): Date {
   const p = zoneParts(first, KICKOFF_TIME_ZONE);
   return zonedTimeToUtc(p.y, p.m, p.d + days, p.h, p.min);
