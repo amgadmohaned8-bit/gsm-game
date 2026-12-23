@@ -247,20 +247,24 @@ export function simulateTie(
 }
 
 /**
- * The options a tie is played with. His own club plays it the way it plays a league match: the squad of the
- * day, the eleven and the formation he saved, his penalty taker, and the style match-up against the opponent.
- * The other ties on the card are between computer clubs and keep the plain seeded simulation.
+ * The options a tie is played with. A tie a manager plays in is played the way he plays a league match:
+ * the career squad of the day, the eleven and the formation he saved, his penalty taker, and the style
+ * match-up against the opponent. A tie between two computer clubs keeps the plain seeded simulation.
  */
 export function tieSimOptions(
   match: Pick<CupMatch, "home_club" | "away_club">,
   sim?: SimContext,
   fixed?: SimOptions["fixed"]
 ): SimOptions {
-  const involved = !!sim?.myClub && (sim.myClub === match.home_club || sim.myClub === match.away_club);
   const options = simOptionsFor(match.home_club, match.away_club, sim, fixed);
-  /* a tie the manager is not in keeps the squads the engine always used for it: the day's squads
-     are his own view, and passing them here would move results nobody asked to move */
-  if (!involved) delete (options as Record<string, unknown>).squads;
+  /* Who has a manager in the tie is what decides this, not who pressed play. A room's cup round is
+     played as one server-side batch, and the manager who asks for it is often one who is already out
+     of the cup, so a guard on his own club dropped the career squads from every tie in the round: the
+     eleven still arrived (the plan is passed either way) but its men were not in the pool, and
+     lineupFor replaced each one with a stand-in from the shipped squad. A signing was never in a cup
+     tie because of that. A tie with no manager on either side keeps the shipped squads. */
+  const managed = (club: string) => sim?.myClub === club || !!sim?.plans?.[club];
+  if (!managed(match.home_club) && !managed(match.away_club)) delete (options as Record<string, unknown>).squads;
   return options;
 }
 
