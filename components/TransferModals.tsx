@@ -12,7 +12,13 @@ import Icon from "@/components/Icon";
 import { dealError } from "@/lib/football/dealing";
 import "./transfers.css";
 
-const money = (m: number) => (m >= 1000 ? `€${(m / 1000).toFixed(2)}B` : `€${m.toFixed(1)}M`);
+/* The sign goes before the symbol, the way every other negative on the site reads (-€1.2M).
+   Without this a negative balance difference printed as "€-409.2M". */
+const money = (m: number) => {
+  const sign = m < 0 ? "-" : "";
+  const abs = Math.abs(m);
+  return abs >= 1000 ? `${sign}€${(abs / 1000).toFixed(2)}B` : `${sign}€${abs.toFixed(1)}M`;
+};
 export { money };
 
 /**

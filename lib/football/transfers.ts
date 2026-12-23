@@ -295,8 +295,12 @@ export function foreignBlock(clubId: string, squad: { id: string; nationality: s
   return n >= MAX_FOREIGN ? `Foreign players limit: a club can have only ${MAX_FOREIGN} non-Egyptian players.` : null;
 }
 
-/** millions, the way every transfer screen writes money */
-const eurM = (m: number) => (m >= 1000 ? `€${(m / 1000).toFixed(2)}B` : `€${m.toFixed(1)}M`);
+/** millions, the way every transfer screen writes money; a minus goes before the symbol, as -€1.2M */
+const eurM = (m: number) => {
+  const sign = m < 0 ? "-" : "";
+  const abs = Math.abs(m);
+  return abs >= 1000 ? `${sign}€${(abs / 1000).toFixed(2)}B` : `${sign}€${abs.toFixed(1)}M`;
+};
 
 export function canBuy(args: {
   balance: number;
