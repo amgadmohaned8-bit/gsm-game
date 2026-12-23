@@ -44,6 +44,10 @@ Deno.serve(async (req) => {
     const user = u?.user;
     if (!user) return reply(401, { error: "Sign in first." });
 
+    // the stamp is taken BEFORE anything is read, the same way wallet-v2 takes it: every deal made
+    // after this moment is added on top of the balance written below
+    const startedAt = new Date().toISOString();
+
     const body = await req.json().catch(() => ({}));
     const playerId = String(body.player_id ?? "");
     const fromClub = String(body.from_club ?? "");
@@ -105,6 +109,20 @@ Deno.serve(async (req) => {
     // a negotiated price above the asking price is the manager's own money, so it stands
     const charge = Number.isFinite(offer) && offer >= price ? Math.round(offer * 10) / 10 : price;
     if (charge > balance) return reply(409, { error: `${charge}M is more than the ${balance}M your club has.`, price: charge, balance, season, matchday });
+
+    /* The database's own money check (check_buyer -> _affordable) reads the club_wallets row and takes
+       the smaller of it and the figure passed here. That row is a snapshot only some screens refresh,
+       and it leaves out every pound that moves without a deal - a played matchday, a season prize, a
+       president's award - so a row older than the balance worked out above can refuse a fee the club
+       can pay, with "your club cannot afford this fee" while the page shows the money. Write the same
+       number this function is about to spend against, stamped before the reads, exactly as wallet-v2
+       does; the min() then compares the balance with itself. */
+    if (Number.isFinite(balance)) {
+      const { error: walletError } = await admin
+        .from("club_wallets")
+        .upsert({ user_id: user.id, league_id: leagueId, balance, stamp: startedAt }, { onConflict: "user_id,league_id" });
+      if (walletError) console.error("sign-v2 could not write the wallet:", walletError.message);
+    }
 
     const { error: dealError } = roomId
       ? await asUser.rpc("room_sign", {
