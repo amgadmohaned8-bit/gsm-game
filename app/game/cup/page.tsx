@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { loadSim, withTimeout } from "@/lib/football/strength";
+import { baseSim, loadSim, withTimeout } from "@/lib/football/strength";
 import { playRoundOnServer, ownPrefs } from "@/lib/football/serverPlay";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { activeSeason, seasonLabel } from "@/lib/football/season";
@@ -75,7 +75,10 @@ export default function CupPage() {
 
   const refresh = useCallback(
     async (uid: string, seasonName: string, club: string, start: Date, seed?: string | null, leagueId = "premier-league") => {
-      const sim = await loadSim(supabase, { userId: uid, clubId: club, roomId: seed, season: seasonName, matchday: null, leagueId });
+      // the cup is a competition of its own: the clubs as they ship, never the career squads.
+      // This runs before the rows are in hand, so only his own club is listed; every other club
+      // falls back to its shipped rating inside the simulator, which is the same thing.
+      const sim = baseSim([], club);
       const next = await settleCup(supabase, uid, seasonName, club, start, nowMs(), seed ?? uid, sim, leagueId);
       await recordCupWin(supabase, uid, seasonName, club, next, leagueId);
       setRows(next);
@@ -200,7 +203,8 @@ export default function CupPage() {
   const showEntrance=useStadiumKickoff(entrance,!!(ready&&!playing&&!saving));
   const savedSquad=useKickoffRoster(ready&&next&&manager?{user:userId,club:myClub,league:manager.selected_league,room:manager.room_id,season,day:CUP_AFTER_MATCHDAYS[next.round_no]??1}:null);
   const confirmKickoff=()=>{setSheet(null);void startMatch();};
-  const requestKickoff=()=>{if(!ready||saving)return;if(!savedSquad){void openSheet();return;}showEntrance(confirmKickoff);};
+  // no team sheet: a cup of its own plays the club as it ships, so there is no eleven to pick
+  const requestKickoff=()=>{if(!ready||saving)return;showEntrance(confirmKickoff);};
 
   /** the team sheet comes first, like a league match */
   const openSheet = useCallback(async () => {
@@ -228,7 +232,7 @@ export default function CupPage() {
     setSaving(true);
     setError("");
     try {
-      const sim = await loadSim(supabase, { userId, clubId: myClub, roomId: manager?.room_id, season, matchday: null, leagueId: manager?.selected_league });
+      const sim = baseSim(rows, myClub);
       const served = await withTimeout(playRoundOnServer(supabase, "cup", season, next.round_no, null, ownPrefs(userId)), 25000);
       const result = await playCupRound(supabase, rows, next.round_no, myClub, manager?.room_id ?? userId, sim, served);
       // The phone does not know the pins a tie may be played to, so a shoot-out it rolls itself

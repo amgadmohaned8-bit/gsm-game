@@ -16,6 +16,7 @@ import { careerStats, stashCareer, switchCareer, syncCareers, type Career } from
 import { MAX_LEVEL, coachLevelFromXp, loadBadgeData, loadUnlocked, measure, progressOf, xpForLevel, xpOf } from "@/lib/football/badges";
 import GsmMark from "@/components/GsmMark";
 import Icon from "@/components/Icon";
+import RoomCups from "@/components/RoomCups";
 import "@/components/dx-theme.css";
 import "./myteams.css";
 import "./myteams-palette.css";
@@ -84,6 +85,8 @@ export default function MyTeamsPage() {
   const [manager, setManager] = useState<Manager | null>(null);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [busy, setBusy] = useState("");
+  /* the room's own cups open from the slots panel: the picker no longer carries a door for them */
+  const [roomCups, setRoomCups] = useState(false);
   const [me, setMe] = useState<{ level: number; pct: number; done: number; total: number; trophies: number } | null>(null);
   const [totals, setTotals] = useState({ played: 0, w: 0 });
   const [season, setSeason] = useState<Season | null>(null);
@@ -384,6 +387,15 @@ export default function MyTeamsPage() {
 
           <div className="mtm-slots">
             <h2 className="mtm-h">Manager slots <b>{slots.length} / {MAX}</b></h2>
+            {manager?.room_id && (
+              <button type="button" className="mtm-roomcups" onClick={() => setRoomCups(true)}>
+                <Icon name="flag" size={16} strokeWidth={1.8} />
+                <span>
+                  <strong>The room&rsquo;s cups</strong>
+                  <small>the competitions your room plays together</small>
+                </span>
+              </button>
+            )}
             {loading ? (
               <div className="mtm-grid" aria-busy="true">
                 {Array.from({ length: MAX }).map((_, i) => <div key={i} className="mtm-slot mtm-skel" />)}
@@ -429,6 +441,7 @@ export default function MyTeamsPage() {
           </div>
         </div>
       </section>
+      {manager?.room_id && <RoomCups open={roomCups} onOpenChange={setRoomCups} />}
     </main>
   );
 }

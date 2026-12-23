@@ -6,7 +6,7 @@ import { playCupRound, fetchCup, type CupPin } from "../_shared/src/lib/football
 import { playEuroRound, fetchEuro } from "../_shared/src/lib/football/europe.ts";
 import { playContRound, fetchCont } from "../_shared/src/lib/football/continental.ts";
 import { leagueRounds } from "../_shared/src/lib/football/leagueGate.ts";
-import { clubPlan, loadSim, strengthBonus, type ClubPlan } from "../_shared/src/lib/football/strength.ts";
+import { baseSim, clubPlan, loadSim, strengthBonus, type ClubPlan } from "../_shared/src/lib/football/strength.ts";
 import { loadRoomDiscipline } from "../_shared/src/lib/football/discipline.ts";
 import { loadPlayerClears, setPlayerClears } from "../_shared/src/lib/football/availabilityClears.ts";
 import { mergeSavedPrefs, type PrefRow } from "../_shared/src/lib/football/prefsMerge.ts";
@@ -108,6 +108,10 @@ async function handle(req: Request): Promise<Response> {
         ? await fetchEuro(admin, user.id, compId, season)
         : await fetchCont(admin, user.id, compId, season);
 
+  /* The domestic cup is always a competition of its own; a continental cup is one when it was
+     opened on its own rather than run inside a career. */
+  let standaloneComp = kind === "cup";
+
   // A continental tie opens only once the domestic league season is over:
   // until the last matchday there is no final table to qualify from. A
   // standalone continental career has no league to finish, so it stays open.
@@ -121,6 +125,8 @@ async function handle(req: Request): Promise<Response> {
       .order("season", { ascending: false })
       .limit(1)
       .maybeSingle();
+    // a competition opened on its own is played with the clubs as they ship
+    standaloneComp = setup?.source === "standalone";
     if (setup?.source !== "standalone") {
       const { count } = await admin
         .from("league_matches")
@@ -269,16 +275,19 @@ async function handle(req: Request): Promise<Response> {
   // A register that cannot be read leaves the injury standing rather than clearing everyone.
   setPlayerClears((await loadPlayerClears(admin, contract.room_id ?? user.id)) ?? []);
 
-  const sim = await loadSim(asUser, {
-    userId: user.id,
-    clubId: myClub,
-    roomId: kind === "cup" ? contract.room_id ?? null : null,
-    season,
-    matchday: null,
-    leagueId,
-  });
+  // a competition of its own plays the club as it ships; a room's plays his built team
+  const sim = standaloneComp
+    ? baseSim(rows, myClub)
+    : await loadSim(asUser, {
+        userId: user.id,
+        clubId: myClub,
+        roomId: kind === "cup" ? contract.room_id ?? null : null,
+        season,
+        matchday: null,
+        leagueId,
+      });
   /* what each of those managers would actually field, built the same way his own side is built */
-  if (roomMates.length) {
+  if (roomMates.length && !standaloneComp) {
     const plans: Record<string, ClubPlan> = {};
     const day = { key: contract.room_id ?? user.id, season, matchday: leagueRounds(leagueId) };
     for (const m of roomMates) {

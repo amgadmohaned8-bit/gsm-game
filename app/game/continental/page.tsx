@@ -16,7 +16,7 @@ import { resetCareerData } from "@/lib/football/careerReset";
 import { loadCareers, switchCareer } from "@/lib/football/careers";
 import { isCafCup } from "@/lib/football/africa";
 import { bestEleven, clubStrength, squadOf, type Player } from "@/lib/football/squads";
-import { currentLineup, loadSim, savedExtras, withTimeout } from "@/lib/football/strength";
+import { baseSim, currentLineup, loadSim, savedExtras, withTimeout } from "@/lib/football/strength";
 import { readTactic, styleOf } from "@/lib/football/tactics";
 import { playRoundOnServer, ownPrefs } from "@/lib/football/serverPlay";
 import { CAF_NAV } from "@/lib/gameNav";
@@ -245,7 +245,8 @@ export default function ContinentalPage() {
   const showEntrance = useStadiumKickoff(entrance, !!(ready && !playing && !saving));
   const requestKickoff = () => {
     if (!ready || saving) return;
-    if (!liveFor?.length || !exactSavedEleven(userId, myClub, mySquad)) { setError("Save an eligible starting eleven in Lineups before playing."); router.push("/game/squad"); return; }
+    // a competition of its own plays the club as it ships, so it needs no saved eleven
+    if (!standalone && (!liveFor?.length || !exactSavedEleven(userId, myClub, mySquad))) { setError("Save an eligible starting eleven in Lineups before playing."); router.push("/game/squad"); return; }
     showEntrance(() => void startMatch());
   };
   useEffect(() => {
@@ -259,7 +260,8 @@ export default function ContinentalPage() {
     setError("");
     try {
       // a manager with no league career has no transfer or fitness state yet: the squads alone decide it
-      const sim = await loadSim(supabase, { userId, clubId: myClub, roomId: null, season: setup!.season, matchday: null, leagueId: manager?.selected_league }).catch(() => undefined);
+      // a competition of its own is played with the club as it ships, exactly as its screen shows
+      const sim = standalone ? baseSim(rows, myClub) : await loadSim(supabase, { userId, clubId: myClub, roomId: null, season: setup!.season, matchday: null, leagueId: manager?.selected_league }).catch(() => undefined);
       // matches are played by the server; the Super Cup is one match but it is a match like any other
       const served = await withTimeout(playRoundOnServer(supabase, "cont", setup!.season, next.round_no, setup!.comp_id, ownPrefs(userId)), 25000);
       const res = await playContRound(supabase, rows, next.round_no, myClub, userId, sim, served);
