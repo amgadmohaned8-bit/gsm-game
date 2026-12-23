@@ -23,7 +23,8 @@ import type { SimContext } from "@/lib/football/strength";
 import { simOptionsFor } from "@/lib/football/tieOptions";
 import { nextSeason } from "@/lib/football/season";
 import { calculateStandings, type Match } from "@/lib/football/table";
-import { leagueSeasonOver } from "@/lib/football/leagueGate";
+import { continentalUnlock, leagueSeasonOver } from "@/lib/football/leagueGate";
+import { continentalDayAfter } from "@/lib/football/schedule";
 import { runShootout, shootingOrder, type Shooter } from "@/lib/football/shootout";
 
 export const CONT_ROUNDS = [
@@ -333,7 +334,22 @@ export async function fetchCont(client: SupabaseClient, userId: string, compId: 
 }
 
 async function insertRound(client: SupabaseClient, userId: string, compId: string, season: string, roundNo: number, pairs: { home: string; away: string; group: number | null }[]) {
-  const rows = pairs.map((p, slot) => ({ user_id: userId, comp_id: compId, season, round_no: roundNo, slot, group_no: p.group, home_club: p.home, away_club: p.away, status: "scheduled" }));
+  // the round remembers its own calendar: the league matchday it follows, and the continental
+  // day itself, the day after that matchday at 17:00. The league fixtures already step around
+  // the continental and cup days, so the anchor date is read off them rather than recomputed.
+  const unlockMatchday = continentalUnlock(roundNo);
+  const anchor = await client
+    .from("league_matches")
+    .select("kickoff_at")
+    .eq("user_id", userId)
+    .eq("season", season)
+    .eq("matchday", unlockMatchday)
+    .not("kickoff_at", "is", null)
+    .order("kickoff_at", { ascending: true })
+    .limit(1);
+  const anchorAt = anchor.error ? null : anchor.data?.[0]?.kickoff_at ?? null;
+  const kickoffAt = anchorAt ? continentalDayAfter(new Date(anchorAt)).toISOString() : null;
+  const rows = pairs.map((p, slot) => ({ user_id: userId, comp_id: compId, season, round_no: roundNo, slot, group_no: p.group, home_club: p.home, away_club: p.away, status: "scheduled", unlock_matchday: unlockMatchday, kickoff_at: kickoffAt }));
   const { error } = await client.from("continental_matches").upsert(rows, { onConflict: "user_id,comp_id,season,round_no,slot", ignoreDuplicates: true });
   if (error) throw error;
 }

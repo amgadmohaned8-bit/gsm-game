@@ -6,7 +6,8 @@ import { entranceFixture } from "@/lib/stadiumEntrance";
 
 import Flag from "@/components/Flag";
 import Link from "next/link";
-import { leagueRounds, leagueSeasonOver } from "@/lib/football/leagueGate";
+import { continentalOpen, continentalUnlock, leagueRounds } from "@/lib/football/leagueGate";
+import { daysToContinental } from "@/lib/football/schedule";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -157,9 +158,10 @@ export default function ContinentalPage() {
   const groups = useMemo(() => (setup && setup.comp_id !== "caf-super-cup" && setup.comp_id !== EGYPT_SUPER_ID ? drawGroups(userId, setup.season, setup.comp_id, setup.egypt) : []), [setup, userId]);
   const status = useMemo(() => (setup && (groups.length || setup.comp_id === "caf-super-cup" || setup.comp_id === EGYPT_SUPER_ID) ? contStatus(rows, myClub, groups, setup.comp_id) : null), [rows, myClub, groups, setup]);
   const next = status?.next ?? null;
-  // the CAF rounds open once the league season is over, not on a matchday count
-  const unlockAt = leagueRounds(manager?.selected_league);
-  const ready = !!next && (standalone || egyptSuper || leagueSeasonOver(progress, manager?.selected_league));
+  // a continental round opens once the league has played the matchday it follows; the league
+  // rests on the continental day itself, so the two never share a day
+  const unlockAt = next ? continentalUnlock(next.round_no) : leagueRounds(manager?.selected_league);
+  const ready = !!next && (standalone || egyptSuper || continentalOpen(progress, next.round_no));
   const finished = !!status?.final;
   const mySquad = useMemo(() => [...(live && live.length ? live : squadOf(myClub))].sort((a, b) => b.rating - a.rating), [myClub, live]);
 
@@ -295,7 +297,7 @@ export default function ContinentalPage() {
                   <small>{next.away_club === myClub ? "Your club" : "Away"}</small>
                 </div>
               </div>
-              {!ready && <p className="cn-lock">League matches played: {progress} of {unlockAt}. Your league season has to finish before this round opens.</p>}
+              {!ready && <p className="cn-lock">League matches played: {progress} of {unlockAt}. This round opens once the league has played matchday {unlockAt}, {daysToContinental(progress, next.round_no)} day{daysToContinental(progress, next.round_no) === 1 ? "" : "s"} from now; the league rests on the continental day.</p>}
               <button type="button" className={`gx-btn fx-start ${ready ? "is-ready" : ""}`} disabled={!ready || saving} onClick={requestKickoff}>
                 {saving ? "Starting..." : ready ? "Start match" : "Locked"}
               </button>
