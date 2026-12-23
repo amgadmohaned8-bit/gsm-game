@@ -284,7 +284,8 @@ export default function CupPage() {
     openedFromHub.current = true;
     url.searchParams.delete("play");
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-    if (ready) void openSheet();
+    // the sheet opens a moment later: the effect body must not set state while it runs
+    if (ready) queueMicrotask(() => { void openSheet(); });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, now, ready, openSheet, next?.id, userId]);
 
