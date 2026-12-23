@@ -6,7 +6,7 @@ import { playCupRound, fetchCup, type CupPin } from "../_shared/src/lib/football
 import { playEuroRound, fetchEuro } from "../_shared/src/lib/football/europe.ts";
 import { playContRound, fetchCont } from "../_shared/src/lib/football/continental.ts";
 import { leagueRounds } from "../_shared/src/lib/football/leagueGate.ts";
-import { baseSim, clubPlan, loadSim, strengthBonus, type ClubPlan } from "../_shared/src/lib/football/strength.ts";
+import { baseSim, clubPlan, isStandaloneComp, loadSim, strengthBonus, type ClubPlan } from "../_shared/src/lib/football/strength.ts";
 import { loadRoomDiscipline } from "../_shared/src/lib/football/discipline.ts";
 import { loadPlayerClears, setPlayerClears } from "../_shared/src/lib/football/availabilityClears.ts";
 import { mergeSavedPrefs, type PrefRow } from "../_shared/src/lib/football/prefsMerge.ts";
@@ -110,7 +110,7 @@ async function handle(req: Request): Promise<Response> {
 
   /* The domestic cup is always a competition of its own; a continental cup is one when it was
      opened on its own rather than run inside a career. */
-  let standaloneComp = kind === "cup";
+  let standaloneComp = isStandaloneComp(kind);
 
   // A continental tie opens only once the domestic league season is over:
   // until the last matchday there is no final table to qualify from. A
@@ -126,7 +126,7 @@ async function handle(req: Request): Promise<Response> {
       .limit(1)
       .maybeSingle();
     // a competition opened on its own is played with the clubs as they ship
-    standaloneComp = setup?.source === "standalone";
+    standaloneComp = isStandaloneComp(kind, setup?.source);
     if (setup?.source !== "standalone") {
       const { count } = await admin
         .from("league_matches")
