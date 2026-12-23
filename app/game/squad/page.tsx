@@ -327,7 +327,7 @@ export default function SquadPage() {
   }).reverse();
   const pickedPlayer = picked ? byId.get(picked) ?? null : null;
   /** what the statistics panel reads: this season's matches, with this career's deals and training */
-  const statsSource = { matches: ctx.matches, leagueKey: ctx.leagueKey };
+  const statsSource = { matches: ctx.matches };
 
   const roleName: Record<Position, string> = { GK: "Goalkeeper", DF: "Defender", MF: "Midfielder", FW: "Forward" };
   const groupName: Record<Position, string> = { GK: "Goalkeepers", DF: "Defenders", MF: "Midfielders", FW: "Forwards" };

@@ -10,7 +10,7 @@ import { CAF_CUPS, EGYPT_LEAGUE } from "@/lib/football/africa";
 import { EURO_ROUTE } from "@/lib/football/europe";
 import { activeSeason, seasonLabel } from "@/lib/football/season";
 import { readResults } from "@/lib/football/results";
-import { calculateStandings, Match } from "@/lib/football/table";
+import { calculateStandings, deductionsFor, Match } from "@/lib/football/table";
 import { loadRoomPoints } from "@/lib/football/fifa";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import Link from "next/link";
@@ -74,7 +74,7 @@ export default function StandingsPage() {
         const season = await activeSeason(supabase, authData.user.id, league);
 
         // the room's shared score over this manager's rows: the table every manager in the room sees
-        const { data, error: matchesError } = await readResults(supabase, { userId: authData.user.id, leagueId: league, season });
+        const { data, error: matchesError } = await readResults(supabase, { userId: authData.user.id, leagueId: league, season, events: true });
 
         if (matchesError) throw matchesError;
 
@@ -137,11 +137,9 @@ export default function StandingsPage() {
     };
   }, [router]);
 
-  const deductions = useMemo(() => {
-    const out: Record<string, number> = { ...roomPts };
-    if (managerClub) out[managerClub] = (out[managerClub] ?? 0) + cut;
-    return out;
-  }, [roomPts, managerClub, cut]);
+  /* one recipe for every screen: the room's president deductions for every club, plus this
+     manager's own bank deduction (deductionsFor in lib/football/table.ts) */
+  const deductions = useMemo(() => deductionsFor(roomPts, managerClub, cut), [roomPts, managerClub, cut]);
   const standings = calculateStandings(matches, undefined, Object.keys(deductions).length ? deductions : undefined);
   /* The places this league really hands out. The Egyptian league sends its top two to the CAF
      Champions League and the next two to the Confederation Cup; the European leagues keep their
@@ -231,6 +229,9 @@ export default function StandingsPage() {
             ["assists", "Assists"],
             ["teams", "Best attack"],
             ["best", "Best players"],
+            ["clean", "Clean sheets"],
+            ["cards", "Cards"],
+            ["apps", "Appearances"],
             ["value", "Market value"],
           ] as const).map(([id, label]) => (
             <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)}>

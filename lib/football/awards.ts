@@ -73,12 +73,11 @@ export function buildAwards(args: {
   deals: Deal[];
   training: TrainingRow[];
   renewals: Renewal[];
-  leagueKey: string;
   myClub: string;
   season: string;
 }): SeasonAwards {
-  const { matches, table, deals, training, renewals, leagueKey, myClub, season } = args;
-  const stats = computeStats({ matches, deals, leagueKey, training, own: { club: myClub, renewals } });
+  const { matches, table, deals, training, renewals, myClub, season } = args;
+  const stats = computeStats({ matches, deals, training, own: { club: myClub, renewals } });
   const squads = squadsAt(deals, season, 999, training, { club: myClub, renewals });
 
   const credit = new Map<string, { goals: number; assists: number }>();

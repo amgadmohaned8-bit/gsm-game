@@ -11,9 +11,10 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { inCareer } from "@/lib/football/leagueIds";
 import { loadDeductions } from "@/lib/football/bank";
+import { loadRoomPoints } from "@/lib/football/fifa";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { activeSeason, seasonLabel } from "@/lib/football/season";
-import { calculateStandings, type Match } from "@/lib/football/table";
+import { calculateStandings, deductionsFor, type Match } from "@/lib/football/table";
 import { summarizeSeason } from "@/lib/football/achievements";
 import { buildAwards, loadAwardRows, prevSeason, prizeFor, saveAwards, type AwardPlayer, type AwardRow } from "@/lib/football/awards";
 import { seasonPrizes, paySeasonPrizes, superCupPlaces, knockoutWinner, loadSeasonPrizes, type SeasonPrizes } from "@/lib/football/prizes";
@@ -89,7 +90,6 @@ export default function AwardsPage() {
         }
         const league = contract.selected_league || "premier-league";
         const club = contract.selected_club as string;
-        const leagueKey = (contract.room_id as string | null) ?? uid;
         const now = await activeSeason(supabase, uid, league);
 
         let saved = await loadAwardRows(supabase, uid, league, club);
@@ -105,7 +105,7 @@ export default function AwardsPage() {
         let guard = 0;
         while (season && guard++ < 12) {
           // one accessor for results: the awards count the same scores every screen shows
-          const { data } = await readResults(supabase, { userId: uid, leagueId: league, season });
+          const { data } = await readResults(supabase, { userId: uid, leagueId: league, season, events: true });
           const matches = (data ?? []) as Match[];
           if (!matches.length) break;
           const summary = summarizeSeason(club, matches);
@@ -121,10 +121,15 @@ export default function AwardsPage() {
                 training = ((t.data ?? []) as TrainingRow[]).filter((x) => inCareer(x.league_id, league));
                 renewals = (r.data ?? []) as Renewal[];
               }
-              const cut = await loadDeductions(supabase, uid, league, season);
-              const table = calculateStandings(matches, undefined, { [club]: cut });
+              /* the position that decides the prize money is the position the standings page shows:
+                 the room's president deductions for every club, plus this manager's own bank deduction */
+              const [cut, roomPoints] = await Promise.all([
+                loadDeductions(supabase, uid, league, season, false),
+                contract.room_id ? loadRoomPoints(supabase, contract.room_id as string, season) : Promise.resolve({}),
+              ]);
+              const table = calculateStandings(matches, undefined, deductionsFor(roomPoints, club, cut));
               const position = table.findIndex((s) => s.clubId === club) + 1;
-              const awards = buildAwards({ matches: matches as unknown as StatMatch[], table, deals, training, renewals, leagueKey, myClub: club, season });
+              const awards = buildAwards({ matches: matches as unknown as StatMatch[], table, deals, training, renewals, myClub: club, season });
               const result = await saveAwards(supabase, { userId: uid, leagueId: league, clubId: club, season, position, awards });
               if (result === "saved") added.push(season);
               // the rest of the season's prize money: the top four of the league, the cup,

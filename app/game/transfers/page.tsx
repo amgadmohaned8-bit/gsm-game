@@ -233,7 +233,7 @@ export default function TransfersPage() {
   /** what the buying screen shows beside the overall: his goals and appearances, from the record the
       whole game reads (the same one the squad's statistics panel uses), not a figure of its own */
   const statsOf = useCallback(
-    (p: Player | null) => (ctx && p ? playerSeasonStats({ id: p.id, position: p.position }, { matches: ctx.matches, leagueKey: ctx.leagueKey, clubId: p.club }) : null),
+    (p: Player | null) => (ctx && p ? playerSeasonStats({ id: p.id, position: p.position }, { matches: ctx.matches, clubId: p.club }) : null),
     [ctx],
   );
   const bidStats = useMemo(() => statsOf(bid), [statsOf, bid]);
@@ -241,7 +241,7 @@ export default function TransfersPage() {
   /** the club on screen: each of his players with what he has done this season, worked out once for the list */
   const clubStats = useMemo(
     () => (ctx && squads && openClub
-      ? seasonStats((squads[openClub] ?? []).map((p) => ({ id: p.id, position: p.position })), { matches: ctx.matches, leagueKey: ctx.leagueKey, clubId: openClub })
+      ? seasonStats((squads[openClub] ?? []).map((p) => ({ id: p.id, position: p.position })), { matches: ctx.matches, clubId: openClub })
       : new Map()),
     [ctx, squads, openClub],
   );

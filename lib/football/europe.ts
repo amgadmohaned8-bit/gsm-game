@@ -27,7 +27,7 @@ import { matchup, aiStyle } from "@/lib/football/tactics";
 import type { SimContext } from "@/lib/football/strength";
 import { simOptionsFor } from "@/lib/football/tieOptions";
 import { nextSeason } from "@/lib/football/season";
-import { calculateStandings, type Match } from "@/lib/football/table";
+import { calculateStandings, tableOrder, type Match } from "@/lib/football/table";
 
 export type EuroComp = { id: "ucl" | "uel"; name: string; short: string; english: number[]; foreign: string[] };
 
@@ -246,7 +246,7 @@ export function leagueTable(rows: EuroMatch[], entrants: string[]): EuroRow[] {
   }
   return [...table.values()]
     .map((r) => ({ ...r, gd: r.gf - r.ga }))
-    .sort((x, y) => y.points - x.points || y.gd - x.gd || y.gf - x.gf || y.won - x.won || clubStrength(y.clubId) - clubStrength(x.clubId) || x.clubId.localeCompare(y.clubId));
+    .sort((x, y) => tableOrder(x, y, (a, b) => b.won - a.won || clubStrength(b.clubId) - clubStrength(a.clubId)));
 }
 
 const SEED_ORDER = [1, 8, 4, 5, 2, 7, 3, 6]; // round of 16: where each top-8 seed sits in the bracket

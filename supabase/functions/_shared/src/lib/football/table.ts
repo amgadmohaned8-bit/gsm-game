@@ -33,11 +33,41 @@ export type StandingRow = {
 };
 
 /** A fixed order that does not depend on the device's language: by character code. */
-function byCode(a: string, b: string): number {
+export function byCode(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-/** `deductions`: league points taken away from a club (by the bank), by club id. */
+type Rankable = { points: number; gd: number; gf: number; clubId: string };
+
+/**
+ * The order every table in the game uses: points, then goal difference, then goals scored, then
+ * whatever the competition adds itself (`extra`), then the club's id by character code.
+ *
+ * It is exported because the group tables of the cups rank clubs too, and they used to end in
+ * `localeCompare`: that follows the phone's language, so the browser and the edge function could
+ * put two clubs level on everything in a different order - and the top two of a group are the
+ * ones that go through, so they could draw two different brackets.
+ */
+export function tableOrder<T extends Rankable>(x: T, y: T, extra?: (a: T, b: T) => number): number {
+  return y.points - x.points || y.gd - x.gd || y.gf - x.gf || (extra ? extra(x, y) : 0) || byCode(x.clubId, y.clubId);
+}
+
+/**
+ * The points a club has taken off, from the two places that take them: the room's president for
+ * any club, and the bank for the manager's own.
+ *
+ * Every screen that ranks a league calls this, because they used to assemble it themselves and
+ * three of them got a different answer: the management screen and the awards screen dropped the
+ * president's deductions for the other clubs, and the awards' position is the one that pays the
+ * prize money.
+ */
+export function deductionsFor(roomPoints: Record<string, number> | null | undefined, club: string | null | undefined, own: number): Record<string, number> {
+  const out: Record<string, number> = { ...(roomPoints ?? {}) };
+  if (club) out[club] = (out[club] ?? 0) + (own || 0);
+  return out;
+}
+
+/** `deductions`: league points taken away from a club, by club id - see deductionsFor. */
 export function calculateStandings(matches: Match[], leagueId?: string, deductions?: Record<string, number>): StandingRow[] {
   // the league comes from the career itself: a match already played, or the club
   // whose points were deducted (the dashboard always passes its own club there).
@@ -67,5 +97,5 @@ export function calculateStandings(matches: Match[], leagueId?: string, deductio
        device's language, so two clubs level on points, goal difference and goals scored could
        swap places on an Arabic phone and an English one - and the position decides prize money.
        room-leaders (supabase/functions/room-leaders) already sorts this way. */
-    .sort((x, y) => y.points - x.points || y.gd - x.gd || y.gf - x.gf || byCode(x.clubId, y.clubId));
+    .sort((x, y) => tableOrder(x, y));
 }

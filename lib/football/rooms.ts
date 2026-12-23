@@ -53,17 +53,37 @@ export function forgetCode() {
 
 /* ---------- friends ---------- */
 
+/**
+ * Managers whose name matches, for the friend request.
+ *
+ * Read through search_managers (supabase/082) rather than the manager_directory view: since
+ * 074 that view runs with the caller's own rights, so it returned only the manager himself and
+ * the search could never find anybody. The function gives back the four fields the card draws
+ * and nothing else, and never the caller.
+ */
 export async function searchManagers(client: SupabaseClient, me: string, text: string): Promise<Card[]> {
   const q = text.trim().replace(/[%_,]/g, " ");
   if (q.length < 2) return [];
-  const { data, error } = await client
+  const { data, error } = await client.rpc("search_managers", { p_text: q });
+  if (!error) return ((data ?? []) as Card[]).filter((c) => c.user_id !== me);
+  // the function is not on the project yet: the view still answers for the caller's own row
+  const fallback = await client
     .from("manager_directory")
     .select("user_id, manager_name, avatar, selected_club")
     .ilike("manager_name", `%${q}%`)
     .neq("user_id", me)
     .limit(8);
-  if (error) throw error;
-  return (data ?? []) as Card[];
+  if (fallback.error) throw fallback.error;
+  return (fallback.data ?? []) as Card[];
+}
+
+/** The cards of a set of managers (a friends list), by the ids already known. */
+async function cardsOf(client: SupabaseClient, ids: string[]): Promise<Card[]> {
+  if (!ids.length) return [];
+  const { data, error } = await client.rpc("manager_cards", { p_ids: ids });
+  if (!error) return (data ?? []) as Card[];
+  const fallback = await client.from("manager_directory").select("user_id, manager_name, avatar, selected_club").in("user_id", ids);
+  return (fallback.data ?? []) as Card[];
 }
 
 export async function loadFriends(client: SupabaseClient, me: string) {
@@ -71,14 +91,7 @@ export async function loadFriends(client: SupabaseClient, me: string) {
   if (error) throw error;
   const rows = (data ?? []) as Friendship[];
   const ids = [...new Set(rows.map((r) => (r.requester === me ? r.addressee : r.requester)))];
-  let cards: Card[] = [];
-  if (ids.length) {
-    const res = await client
-      .from("manager_directory")
-      .select("user_id, manager_name, avatar, selected_club")
-      .in("user_id", ids);
-    cards = (res.data ?? []) as Card[];
-  }
+  const cards = await cardsOf(client, ids);
   const cardOf = (id: string) =>
     cards.find((c) => c.user_id === id) ?? { user_id: id, manager_name: "Manager", avatar: null, selected_club: null };
   const other = (r: Friendship) => (r.requester === me ? r.addressee : r.requester);
@@ -127,10 +140,12 @@ export async function myRoom(client: SupabaseClient, roomId: string | null | und
   if (!room) return null;
   const { data: members } = await client.from("room_members").select("user_id, club_id").eq("room_id", roomId);
   const ids = (members ?? []).map((m: any) => m.user_id);
+  /* the room's managers, through room_managers (supabase/082): it answers for the members of a
+     room the caller belongs to, and the manager_directory view no longer can (074). */
   let cards: Card[] = [];
   if (ids.length) {
-    const res = await client.from("manager_directory").select("user_id, manager_name, avatar, selected_club").in("user_id", ids);
-    cards = (res.data ?? []) as Card[];
+    const { data: served, error } = await client.rpc("room_managers", { p_room: roomId });
+    cards = error ? await cardsOf(client, ids) : ((served ?? []) as Card[]);
   }
   return {
     ...(room as any),

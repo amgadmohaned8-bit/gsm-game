@@ -55,7 +55,7 @@ export default function ClubPage() {
   const squad = useMemo(() => (ctx ? (ctx.state.squads[clubId] ?? []) : []), [ctx, clubId]);
   /** the compact numbers next to each player, worked out once for the whole list */
   const season = useMemo(
-    () => (ctx ? seasonStats(squad.map((p) => ({ id: p.id, position: p.position })), { matches: ctx.matches, leagueKey: ctx.leagueKey, clubId }) : new Map()),
+    () => (ctx ? seasonStats(squad.map((p) => ({ id: p.id, position: p.position })), { matches: ctx.matches, clubId }) : new Map()),
     [ctx, squad, clubId],
   );
 
@@ -98,7 +98,7 @@ export default function ClubPage() {
 
   const listedIds = new Set(ctx.state.listings.filter((l) => l.status === "open").map((l) => l.player_id));
   /** what the statistics panel reads: this season's matches, with the deals and training of this career */
-  const statsSource = { matches: ctx.matches, leagueKey: ctx.leagueKey };
+  const statsSource = { matches: ctx.matches };
 
   async function sign(player: Player, fee: number) {
     await signFromClubPriced(supabase, { roomId: ctx!.roomId, userId: ctx!.userId, clubId: ctx!.clubId, leagueId: ctx!.leagueId, season: ctx!.season, matchday: ctx!.matchday, spendM: ctx!.spendM, squadSize: mine.length }, player, fee);

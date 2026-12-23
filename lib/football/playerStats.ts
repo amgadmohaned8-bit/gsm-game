@@ -13,7 +13,7 @@
 
 import { simulateFixture, type MatchEvent } from "@/lib/football/matchSim";
 import { matchRatings } from "@/lib/football/ratings";
-import type { StatMatch } from "@/lib/football/stats";
+import { fixtureKey, type StatMatch } from "@/lib/football/stats";
 import { allClubs } from "@/lib/football/leagueClubs";
 import type { Position } from "@/lib/football/squads";
 
@@ -46,8 +46,6 @@ export type PlayerSeasonStats = {
 export type StatsSource = {
   /** the season's matches, with the events of the ones already played */
   matches: StatMatch[];
-  /** the key the simulation is seeded with: the shared league when there is one, else the manager */
-  leagueKey: string;
   /** the club the numbers are for: the missing and rebuilt matches are counted for this club, not for the league */
   clubId?: string;
 };
@@ -81,11 +79,11 @@ function blank(season: string, position: Position): PlayerSeasonStats {
  * A match's events: the ones saved when it was played, or the same replay the scorers tables use
  * when a row is older than the events column. The replay is seeded by the fixture, so it is stable.
  */
-function eventsOf(match: StatMatch, leagueKey: string): { events: MatchEvent[]; saved: boolean } {
+function eventsOf(match: StatMatch): { events: MatchEvent[]; saved: boolean } {
   if (Array.isArray(match.events) && match.events.length) return { events: match.events, saved: true };
   if (match.home_score === null || match.away_score === null) return { events: [], saved: false };
   const replay = simulateFixture({
-    leagueKey,
+    leagueKey: fixtureKey(match),
     season: match.season,
     matchday: match.matchday,
     homeClub: match.home_club,
@@ -120,7 +118,7 @@ export function seasonStats(players: StatPlayer[], source: StatsSource): Map<str
     if (match.status !== "completed" || match.home_score === null || match.away_score === null) continue;
     // his own season still counts the matches he played for another club before the move
     const ours = !source.clubId || match.home_club === source.clubId || match.away_club === source.clubId;
-    const { events, saved } = eventsOf(match, source.leagueKey);
+    const { events, saved } = eventsOf(match);
     const lineups = events.length ? events.find((e) => e.lineups)?.lineups : undefined;
     if (!lineups) { if (ours) unrecorded += 1; continue; }
     if (!saved && ours) rebuilt += 1;

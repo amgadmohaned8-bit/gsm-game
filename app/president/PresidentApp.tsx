@@ -15,7 +15,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { calculateStandings, type Match } from "@/lib/football/table";
+import { loadDeductions } from "@/lib/football/bank";
+import { calculateStandings, deductionsFor, type Match } from "@/lib/football/table";
 import { clubsOfLeague } from "@/lib/football/leagueClubs";
 import { formatMoney } from "@/lib/football/finance";
 import { clubNameAr } from "@/lib/football/egyptAr";
@@ -90,6 +91,7 @@ export default function PresidentApp() {
   const [rooms, setRooms] = useState<PresidentRoom[]>([]);
   const [roomId, setRoomId] = useState<string | null>(null);
   const [state, setState] = useState<PresidentState | null>(null);
+  const [ownCut, setOwnCut] = useState<{ club: string; points: number } | null>(null);
   const [money, setMoney] = useState<PresidentMoneyClub[]>([]);
   const [debts, setDebts] = useState<PresidentDebtClub[]>([]);
   const [section, setSection] = useState<Section>("overview");
@@ -125,6 +127,22 @@ export default function PresidentApp() {
     };
   }, []);
 
+  /** The bank's deduction for the president's own club, when he manages one in this room. */
+  const ownBankCut = useCallback(async (roomId: string, season: string): Promise<{ club: string; points: number } | null> => {
+    try {
+      const { data } = await supabase.auth.getUser();
+      const uid = data.user?.id;
+      if (!uid) return null;
+      const { data: c } = await supabase.from("manager_contracts").select("selected_club, selected_league, room_id").eq("user_id", uid).maybeSingle();
+      const row = c as { selected_club?: string | null; selected_league?: string | null; room_id?: string | null } | null;
+      if (!row?.selected_club || row.room_id !== roomId || !season) return null;
+      const bank = await loadDeductions(supabase, uid, row.selected_league ?? "", season, false);
+      return { club: row.selected_club, points: bank };
+    } catch {
+      return null;
+    }
+  }, []);
+
   const loadRoom = useCallback(async (id: string) => {
     setBusy(true);
     setError("");
@@ -135,6 +153,9 @@ export default function PresidentApp() {
         loadPresidentDebt(supabase, id),
       ]);
       setState(s);
+      /* the president's own club, when he also manages one in this room: his bank deduction belongs
+         in the same table every manager sees (deductionsFor), and this screen used to drop it */
+      setOwnCut(await ownBankCut(id, s?.season ?? ""));
       setMoney(m.clubs ?? []);
       setDebts(d ?? []);
       setRoomId(id);
@@ -144,7 +165,7 @@ export default function PresidentApp() {
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [ownBankCut]);
 
   const reload = useCallback(async () => {
     if (roomId) await loadRoom(roomId);
@@ -226,7 +247,13 @@ export default function PresidentApp() {
 
   /* ---------- the league, worked out ---------- */
   const matches = (state?.matches ?? []) as unknown as Match[];
-  const deductions = useMemo(() => deductionsOf(state?.actions ?? []), [state?.actions]);
+  /* one recipe for the league table (lib/football/table.ts): the president's deductions for every
+     club plus his own bank deduction. Another manager's bank deduction is private to him, so this
+     screen cannot show it - the standings page each manager opens is the complete one. */
+  const deductions = useMemo(
+    () => deductionsFor(deductionsOf(state?.actions ?? []), ownCut?.club, ownCut?.points ?? 0),
+    [state?.actions, ownCut]
+  );
   // a room whose league the club list does not know would draw another league's
   // clubs; in that case let the table read the league from the matches themselves
   const leagueKey = state?.league_id && clubsOfLeague(state.league_id).length ? state.league_id : undefined;

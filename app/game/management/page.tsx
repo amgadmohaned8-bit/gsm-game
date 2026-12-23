@@ -6,10 +6,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { loadDeductions } from "@/lib/football/bank";
+import { loadRoomPoints } from "@/lib/football/fifa";
 import { activeSeason } from "@/lib/football/season";
 import { readResults } from "@/lib/football/results";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
-import { calculateStandings, type Match } from "@/lib/football/table";
+import { calculateStandings, deductionsFor, type Match } from "@/lib/football/table";
 import GsmMark from "@/components/GsmMark";
 import Icon from "@/components/Icon";
 import PresidentOfficeView from "@/components/PresidentOfficeView";
@@ -39,6 +40,7 @@ export default function ManagementPage() {
   const [matches, setMatches] = useState<LeagueMatch[]>([]);
   const [season, setSeason] = useState("");
   const [cut, setCut] = useState(0);
+  const [roomPts, setRoomPts] = useState<Record<string, number>>({});
   const [resignModal, setResignModal] = useState(false);
   const [resigning, setResigning] = useState(false);
   const [resignError, setResignError] = useState("");
@@ -62,7 +64,7 @@ export default function ManagementPage() {
 
         const { data: contract, error: contractError } = await supabase
           .from("manager_contracts")
-          .select("manager_name, selected_club, selected_league")
+          .select("manager_name, selected_club, selected_league, room_id")
           .eq("user_id", user.id)
           .maybeSingle();
 
@@ -85,9 +87,15 @@ export default function ManagementPage() {
 
         if (matchesError) throw matchesError;
 
-        const taken = await loadDeductions(supabase, user.id, contract.selected_league, season);
+        /* the bank's deduction for this club only: the president's, for every club, comes with the
+           room below, and asking loadDeductions for both would count the president's twice */
+        const [taken, roomPoints] = await Promise.all([
+          loadDeductions(supabase, user.id, contract.selected_league, season, false),
+          contract.room_id ? loadRoomPoints(supabase, contract.room_id, season) : Promise.resolve({}),
+        ]);
 
         if (!cancelled) {
+          setRoomPts(roomPoints);
           setCut(taken);
           setSeason(season);
           setManager(contract as ManagerData);
@@ -127,8 +135,8 @@ export default function ManagementPage() {
   );
 
   const standings = useMemo(
-    () => calculateStandings(matches, undefined, manager?.selected_club ? { [manager.selected_club]: cut } : undefined),
-    [matches, cut, manager?.selected_club]
+    () => calculateStandings(matches, undefined, deductionsFor(roomPts, manager?.selected_club, cut)),
+    [matches, cut, roomPts, manager?.selected_club]
   );
 
   const managerStanding = standings.findIndex(

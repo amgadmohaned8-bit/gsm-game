@@ -27,7 +27,7 @@ import { fetchCup, playCupRound, settleCup, recordCupWin, cupStatus, CUP_ROUNDS,
 import { euroRoundLabel, fetchEuro, fetchEuroSetups } from "@/lib/football/europe";
 import { recordSeasonTrophies, summarizeSeason } from "@/lib/football/achievements";
 import { evaluateBoard, type BoardMatch } from "@/lib/football/board";
-import { calculateStandings } from "@/lib/football/table";
+import { calculateStandings, deductionsFor } from "@/lib/football/table";
 import {
   firstKickoff,
   matchdayKickoff,
@@ -371,8 +371,7 @@ export default function FixturesPage() {
   const cupT = cupFirst ? splitDuration(cupFirst.at - now) : null;
 
   const standings = useMemo(() => {
-    const out: Record<string, number> = { ...roomPts };
-    if (myClub) out[myClub] = (out[myClub] ?? 0) + cut;
+    const out = deductionsFor(roomPts, myClub, cut);
     return calculateStandings(matches, undefined, Object.keys(out).length ? out : undefined);
   }, [matches, cut, myClub, roomPts]);
   const position = standings.findIndex((s) => s.clubId === myClub) + 1;

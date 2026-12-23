@@ -23,7 +23,7 @@ import { matchup, aiStyle } from "./tactics.ts";
 import type { SimContext } from "./strength.ts";
 import { simOptionsFor } from "./tieOptions.ts";
 import { nextSeason } from "./season.ts";
-import { calculateStandings, type Match } from "./table.ts";
+import { calculateStandings, tableOrder, type Match } from "./table.ts";
 import { continentalUnlock, leagueRounds, leagueSeasonOver } from "./leagueGate.ts";
 import { continentalDayAfter, egyptSuperKickoff } from "./schedule.ts";
 import { runShootout, shootingOrder, type Shooter } from "./shootout.ts";
@@ -162,7 +162,9 @@ export function groupTables(rows: ContMatch[], groups: string[][]): GroupRow[][]
     }
     return [...table.values()]
       .map((r) => ({ ...r, gd: r.gf - r.ga }))
-      .sort((x, y) => y.points - x.points || y.gd - x.gd || y.gf - x.gf || clubStrength(y.clubId) - clubStrength(x.clubId) || x.clubId.localeCompare(y.clubId));
+      /* the same last tie-break the league table uses (club id by character code), so the browser
+         and the edge function cannot order two level clubs differently and draw two brackets */
+      .sort((x, y) => tableOrder(x, y, (a, b) => clubStrength(b.clubId) - clubStrength(a.clubId)));
   });
 }
 
@@ -170,7 +172,10 @@ export function groupTables(rows: ContMatch[], groups: string[][]): GroupRow[][]
 export function knockoutPairs(roundNo: number, rows: ContMatch[], groups: string[][]): [string, string][] | null {
   if (roundNo === 6) {
     const groupRows = rows.filter((m) => isGroupRound(m.round_no));
-    if (groupRows.length < 24 || groupRows.some((m) => m.status !== "completed")) return null;
+    /* every group matchday of every group: four groups of four, six matchdays, two matches a group.
+       This said 24 while contStatus waits for 48, so the two disagreed about when the groups end. */
+    const groupMatches = groups.length * 6 * 2;
+    if (groupRows.length < groupMatches || groupRows.some((m) => m.status !== "completed")) return null;
     const t = groupTables(groupRows, groups);
     return [[t[0][0].clubId, t[1][1].clubId], [t[1][0].clubId, t[0][1].clubId], [t[2][0].clubId, t[3][1].clubId], [t[3][0].clubId, t[2][1].clubId]];
   }

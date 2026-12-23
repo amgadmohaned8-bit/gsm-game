@@ -11,7 +11,7 @@ import { supabase } from "@/lib/supabase";
 import { publishSquadValue } from "@/lib/football/squadValues";
 import { refreshRoomValues } from "@/lib/football/roomValuesClient";
 
-export type LeaderTab = "scorers" | "assists" | "teams" | "best" | "value";
+export type LeaderTab = "scorers" | "assists" | "teams" | "best" | "value" | "clean" | "cards" | "apps";
 
 const clubOf = (id: string) => clubs.find((c) => c.id === id);
 
@@ -45,6 +45,9 @@ const TITLES: Record<LeaderTab, { title: string; unit: string; sub: string }> = 
   teams: { title: "Best attack", unit: "goals", sub: "Teams that scored the most" },
   best: { title: "Player of the season", unit: "G+A", sub: "Goals plus assists" },
   value: { title: "Market value", unit: "€M", sub: "Total value of every squad. Each manager publishes his real squad, so everyone sees the same number" },
+  clean: { title: "Golden glove", unit: "clean sheets", sub: "Goalkeepers who kept the most shut-outs" },
+  cards: { title: "Discipline", unit: "cards", sub: "Most bookings and sendings off" },
+  apps: { title: "Ever-present", unit: "matches", sub: "Players who were on the pitch the most" },
 };
 
 type Row = { key: string; name: string; club: string; value: number; extra: string; position?: string };
@@ -116,7 +119,9 @@ export default function Leaders({
     })();
     return () => { off = true; };
   }, [season, matches, leagueKey, roomId]);
-  const stats = useMemo(() => computeStats({ matches, deals: [], leagueKey, training: [] }), [matches, leagueKey]); // the same list for every manager: no personal deals, training or renewals
+  /* one computation for every manager and every screen: the season's matches, their saved events,
+     and a fixture-seeded replay for the matches played before events were saved */
+  const stats = useMemo(() => computeStats({ matches }), [matches]);
 
   const rows: Row[] = useMemo(() => {
     // "1 assists" reads wrong, and the served list arrives worded; both go through the same counter
@@ -129,6 +134,9 @@ export default function Leaders({
     if (tab === "scorers") return fromPlayers(stats.scorers, (p) => p.goals, (p) => count(p.assists, "assist"));
     if (tab === "assists") return fromPlayers(stats.assisters, (p) => p.assists, (p) => count(p.goals, "goal"));
     if (tab === "best") return fromPlayers(stats.best.filter((p) => p.total > 0), (p) => p.total, (p) => `${p.goals}G · ${p.assists}A`);
+    if (tab === "clean") return fromPlayers(stats.keepers, (p) => p.cleanSheets ?? 0, (p) => `${p.conceded ?? 0} conceded`);
+    if (tab === "cards") return fromPlayers(stats.carded, (p) => p.yellow + p.red, (p) => `${p.yellow}Y · ${p.red}R`);
+    if (tab === "apps") return fromPlayers(stats.appearances, (p) => p.apps, (p) => `${p.starts} starts`);
     if (tab === "value") {
       const season = matches[0]?.season;
       const ids = [...new Set(matches.flatMap((m) => [m.home_club, m.away_club]))];
@@ -155,7 +163,7 @@ export default function Leaders({
     return (
       <div className="ld-empty gx-cut">
         <span aria-hidden="true">⚽</span>
-        <h3>No goals yet</h3>
+        <h3>{tab === "cards" ? "No cards yet" : tab === "clean" ? "No clean sheets yet" : tab === "apps" ? "Nobody has played yet" : "No goals yet"}</h3>
         <p>Play a matchday and the leaderboards light up.</p>
       </div>
     );
