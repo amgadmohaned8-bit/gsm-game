@@ -63,10 +63,16 @@ export async function readResults(
   opts: { userId: string; leagueId?: string; season?: string; events?: boolean }
 ): Promise<Payload> {
   try {
-    let own = client.from("league_matches").select(opts.events ? COLUMNS_WITH_EVENTS : COLUMNS).eq("user_id", opts.userId);
-    if (opts.leagueId) own = own.eq("league_id", opts.leagueId);
-    if (opts.season) own = own.eq("season", opts.season);
-    const { data, error } = await own;
+    const readOwn = async (withEvents: boolean) => {
+      let own = client.from("league_matches").select(withEvents ? COLUMNS_WITH_EVENTS : COLUMNS).eq("user_id", opts.userId);
+      if (opts.leagueId) own = own.eq("league_id", opts.leagueId);
+      if (opts.season) own = own.eq("season", opts.season);
+      return own;
+    };
+    /* the events column comes with supabase/040_match_events.sql: a project that has not run it
+       still reads its scores, which is what every screen needs to rank anything */
+    let { data, error } = await readOwn(!!opts.events);
+    if (error && opts.events) ({ data, error } = await readOwn(false));
     if (error) return { data: null, error };
 
     const rows = (data ?? []) as ResultRow[];
