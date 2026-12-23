@@ -177,8 +177,10 @@ export default function CupPage() {
     let off = false;
     (async () => {
       try {
-        const map = await fetchTieDetails(supabase, manager?.room_id ?? userId, season, manager?.selected_league || "premier-league");
-        if (!off) setCupTies([...map.values()] as unknown as CupTie[]);
+        /* a read that never settles must not hold anything up: the panel fills in when it can, and
+           the page renders the bracket whether or not the cup's detail arrives */
+        const map = await withTimeout(fetchTieDetails(supabase, manager?.room_id ?? userId, season, manager?.selected_league || "premier-league"), 8000);
+        if (!off && map) setCupTies([...map.values()] as unknown as CupTie[]);
       } catch {
         /* no tie details on this database: the panel says so instead of guessing */
       }
