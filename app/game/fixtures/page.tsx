@@ -5,7 +5,7 @@ import { useStadiumKickoff } from "@/components/stadium/StadiumEntrance";
 import { useKickoffRoster, takeDashboardKickoff } from "@/lib/stadiumSavedLineup";
 import { entranceFixture } from "@/lib/stadiumEntrance";
 
-import { leagueRounds } from "@/lib/football/leagueGate";
+import { CONT_KICKOFF_CLOCK, continentalUnlock } from "@/lib/football/leagueGate";
 import { alertState, askAlerts } from "@/lib/notify";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -284,7 +284,7 @@ export default function FixturesPage() {
           const setup = setups[i];
           if (!setup) continue;
           for (const c of ties[i]) {
-            if (mineIn(c.home_club, c.away_club)) cafRows.push({ id: `cont-${c.id}`, code: "CAF", label: `${cafCup(comp)?.name ?? "CAF"} · ${contRoundLabel(c.round_no)}`, href: "/game/continental", home_club: c.home_club, away_club: c.away_club, home_score: c.home_score, away_score: c.away_score, pens_home: c.pens_home, pens_away: c.pens_away, status: c.status, round: c.round_no, season: setup.season, gate: setup.source === "standalone" ? 0 : leagueRounds(manager?.selected_league), at: c.played_at ? new Date(c.played_at).getTime() : null });
+            if (mineIn(c.home_club, c.away_club)) cafRows.push({ id: `cont-${c.id}`, code: "CAF", label: `${cafCup(comp)?.name ?? "CAF"} · ${contRoundLabel(c.round_no)} · ${CONT_KICKOFF_CLOCK}, after league match ${continentalUnlock(c.round_no)}`, href: "/game/continental", home_club: c.home_club, away_club: c.away_club, home_score: c.home_score, away_score: c.away_score, pens_home: c.pens_home, pens_away: c.pens_away, status: c.status, round: c.round_no, season: setup.season, gate: setup.source === "standalone" ? 0 : continentalUnlock(c.round_no), at: c.kickoff_at ? new Date(c.kickoff_at).getTime() : c.played_at ? new Date(c.played_at).getTime() : null });
           }
         }
       } catch { /* no CAF cup */ }
@@ -296,7 +296,7 @@ export default function FixturesPage() {
         for (let i = 0; i < setups.length; i++) {
           const setup = setups[i];
           for (const c of ties[i]) {
-            if (mineIn(c.home_club, c.away_club)) euroRows.push({ id: `euro-${c.id}`, code: setup.comp_id.toUpperCase(), label: `${setup.comp_id === "ucl" ? "Champions League" : "Europa League"} · ${euroRoundLabel(c.round_no)}`, href: "/game/europe", home_club: c.home_club, away_club: c.away_club, home_score: c.home_score, away_score: c.away_score, pens_home: c.pens_home, pens_away: c.pens_away, status: c.status, round: c.round_no, season: setup.season, gate: setup.source === "standalone" ? 0 : leagueRounds(manager?.selected_league), at: c.played_at ? new Date(c.played_at).getTime() : null });
+            if (mineIn(c.home_club, c.away_club)) euroRows.push({ id: `euro-${c.id}`, code: setup.comp_id.toUpperCase(), label: `${setup.comp_id === "ucl" ? "Champions League" : "Europa League"} · ${euroRoundLabel(c.round_no)} · ${CONT_KICKOFF_CLOCK}, after league match ${continentalUnlock(c.round_no)}`, href: "/game/europe", home_club: c.home_club, away_club: c.away_club, home_score: c.home_score, away_score: c.away_score, pens_home: c.pens_home, pens_away: c.pens_away, status: c.status, round: c.round_no, season: setup.season, gate: setup.source === "standalone" ? 0 : continentalUnlock(c.round_no), at: c.kickoff_at ? new Date(c.kickoff_at).getTime() : c.played_at ? new Date(c.played_at).getTime() : null });
           }
         }
       } catch { /* no European cup */ }
@@ -949,7 +949,7 @@ export default function FixturesPage() {
                   const mineGoals = (isHome ? c.home_score : c.away_score) ?? 0;
                   const theirGoals = (isHome ? c.away_score : c.home_score) ?? 0;
                   const res = c.status === "completed" ? (mineGoals > theirGoals ? "win" : mineGoals < theirGoals ? "loss" : (c.pens_home ?? 0) !== (c.pens_away ?? 0) ? ((isHome ? (c.pens_home ?? 0) > (c.pens_away ?? 0) : (c.pens_away ?? 0) > (c.pens_home ?? 0)) ? "win" : "loss") : "draw") : null;
-                  // a continental round opens after a set number of league matches, not on a date
+                  // a continental round opens once the league has played the matchday it follows
                   const opensAfter = c.gate ?? 0;
                   const done = c.season && seasonPlayed[c.season] !== undefined ? seasonPlayed[c.season] : played;
                   const gateLeft = Math.max(0, opensAfter - done);
@@ -960,7 +960,7 @@ export default function FixturesPage() {
                         {c.at
                           ? formatKickoffDay(new Date(c.at).toISOString())
                           : opensAfter > 0
-                            ? "After the league season ends"
+                            ? `After league match ${opensAfter}`
                             : "Ready to play"}
                         <small>{c.label}</small>
                       </span>
@@ -980,7 +980,7 @@ export default function FixturesPage() {
                         c.code === "CUP" && playableCupId === c.id ? (
                           <button type="button" className="fx-state is-play" disabled={cupBusy} onClick={requestCup}>{cupBusy ? "Opening..." : "Play"}</button>
                         ) : gateLeft > 0 ? (
-                          <button type="button" className="fx-state" disabled title={`Opens after ${opensAfter} league matches`}>Locked</button>
+                          <button type="button" className="fx-state" disabled title={`Opens after league match ${opensAfter}`}>Locked</button>
                         ) : (
                           <button type="button" className="fx-state" onClick={() => router.push(c.href)}>Open</button>
                         )
