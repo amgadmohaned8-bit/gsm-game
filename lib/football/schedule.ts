@@ -126,6 +126,13 @@ export function daysToContinental(played: number, roundNo: number): number {
   return days;
 }
 
+/** The continental day that follows a league kickoff: the next calendar day, at 17:00 Cairo.
+ *  The league's own days already step around the continental and cup days, so the continental
+ *  round always sits on the day right after the league matchday it follows. */
+export function continentalDayAfter(leagueKickoff: Date): Date {
+  return atDayOffsetHour(leagueKickoff, 1, CONT_KICKOFF_HOUR);
+}
+
 function atDayOffset(first: Date, days: number): Date {
   const p = zoneParts(first, KICKOFF_TIME_ZONE);
   return zonedTimeToUtc(p.y, p.m, p.d + days, p.h, p.min);
