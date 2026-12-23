@@ -131,6 +131,14 @@ export async function playMatchday(
   );
 
   const playedAt = authority?.playedAt ?? new Date().toISOString();
+  /* When each row is stamped. A round belongs to its own date, not to the moment someone got round to
+     it: a manager who joined mid-season, or who was away, catches up rounds the room played days ago,
+     and a row stamped tonight would tell the board he played them tonight - the board reads played_at
+     to tell a result he played from one played before he took the club. The league calendar has the
+     round's date; where a fixture has none, the room's own record of it is the next best truth. */
+  const stamps = new Map<string, string>();
+  const stampOf = (match: StoredMatch, sharedAt?: string) =>
+    match.kickoff_at ? new Date(match.kickoff_at).toISOString() : (sharedAt ?? playedAt);
   const out: PlayedMatchday = { mine: null, others: [] };
   const run = runner(leagueKey, sim);
 
@@ -139,7 +147,10 @@ export async function playMatchday(
   if (authority) {
     for (const match of round) {
       const fixed = authority.scores.get(scoreKey(match.home_club, match.away_club));
-      if (fixed) results.set(match.id, run(match, fixed));
+      if (fixed) {
+        results.set(match.id, run(match, fixed));
+        stamps.set(match.id, stampOf(match));
+      }
     }
   } else if (round.length) {
     const season = round[0].season;
@@ -149,6 +160,7 @@ export async function playMatchday(
       const key = scoreKey(match.home_club, match.away_club);
       const fixed = stored.get(key);
       results.set(match.id, run(match, fixed));
+      stamps.set(match.id, stampOf(match, fixed?.at));
       if (!fixed) fresh.push(match);
     }
     if (sim?.roomId && fresh.length) {
@@ -180,7 +192,7 @@ export async function playMatchday(
             home_score: result.home_score,
             away_score: result.away_score,
             status: "completed",
-            played_at: playedAt,
+            played_at: stamps.get(match.id) ?? playedAt,
             ...(withEvents ? { events: result.events } : {}),
           })
           .eq("id", match.id);
