@@ -9,6 +9,7 @@
  */
 
 import { clubsOfLeague } from "./leagueClubs.ts";
+import { CONT_AFTER_MATCHDAYS, CONT_KICKOFF_HOUR } from "./leagueGate.ts";
 
 import { nowMs } from "../serverTime.ts";
 export const KICKOFF_TIME_ZONE = "Africa/Cairo";
@@ -16,6 +17,7 @@ export const KICKOFF_HOUR = 19;
 /** The kickoff hour as it reads on screen, 19 -> "7:00 PM". */
 export const KICKOFF_CLOCK = `${((KICKOFF_HOUR + 11) % 12) + 1}:00 ${KICKOFF_HOUR < 12 ? "AM" : "PM"}`;
 export const MATCHDAYS = 38;
+
 
 export type ScheduledFixture = {
   user_id: string;
@@ -98,6 +100,33 @@ export const CUP_AFTER_MATCHDAYS = [6, 12, 18, 24, 30];
  * cup days both keep the hour of matchday 1, so the cup is played at the
  * league's time and a season built earlier keeps its own kickoff hour.
  */
+function atDayOffsetHour(first: Date, days: number, hour: number): Date {
+  const p = zoneParts(first, KICKOFF_TIME_ZONE);
+  return zonedTimeToUtc(p.y, p.m, p.d + days, hour, 0);
+}
+
+/** Kickoff of continental round N (0 is the first group matchday), 17:00 Cairo on the day after
+ *  the league round it follows. Every cup day and continental day before it has already pushed
+ *  the league's own days along, so both are counted. */
+export function continentalKickoff(first: Date, roundNo: number): Date {
+  const after = CONT_AFTER_MATCHDAYS[roundNo];
+  if (after === undefined) return atDayOffsetHour(first, 0, CONT_KICKOFF_HOUR);
+  const cupDays = CUP_AFTER_MATCHDAYS.filter((m) => m < after).length;
+  const contDays = CONT_AFTER_MATCHDAYS.filter((m) => m < after).length;
+  return atDayOffsetHour(first, after - 1 + cupDays + contDays + 1, CONT_KICKOFF_HOUR);
+}
+
+/** How many days from the day of league matchday `played` to the continental round, one round a
+ *  day, counting the cup days and the other continental days that sit in between. 0 once it is open. */
+export function daysToContinental(played: number, roundNo: number): number {
+  const after = CONT_AFTER_MATCHDAYS[roundNo];
+  if (after === undefined || played >= after) return 0;
+  let days = after - played;
+  for (const m of CUP_AFTER_MATCHDAYS) if (m > played && m <= after) days += 1;
+  for (const m of CONT_AFTER_MATCHDAYS) if (m > played && m < after) days += 1;
+  return days;
+}
+
 function atDayOffset(first: Date, days: number): Date {
   const p = zoneParts(first, KICKOFF_TIME_ZONE);
   return zonedTimeToUtc(p.y, p.m, p.d + days, p.h, p.min);
@@ -106,7 +135,9 @@ function atDayOffset(first: Date, days: number): Date {
 /** Kickoff of matchday N, given the kickoff of matchday 1. */
 export function matchdayKickoff(first: Date, matchday: number): Date {
   const cupDaysBefore = CUP_AFTER_MATCHDAYS.filter((m) => m < matchday).length;
-  return atDayOffset(first, matchday - 1 + cupDaysBefore);
+  // a continental day is a rest day for the league, so every league round after one moves on
+  const contDaysBefore = CONT_AFTER_MATCHDAYS.filter((m) => m < matchday).length;
+  return atDayOffset(first, matchday - 1 + cupDaysBefore + contDaysBefore);
 }
 
 /**
