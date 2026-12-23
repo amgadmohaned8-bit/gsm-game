@@ -192,13 +192,11 @@ export default function ContinentalPage() {
      on every open, so a transfer or a training session made anywhere shows here as it will play. */
   const [live, setLive] = useState<Player[] | null>(null);
   const [bonus, setBonus] = useState(0);
-  const [plan, setPlan] = useState<{ style: string; jobs: { captain?: string; penalty?: string; freeKick?: string; corner?: string } } | null>(null);
-  const [elevenReady, setElevenReady] = useState(false);
 
   const readTeam = useCallback(async () => {
     if (!userId || !setup?.club_id) return;
     // a competition played on its own uses the club as it ships: nothing of his career reaches it
-    if (setup.source === "standalone") { setLive(null); setBonus(0); return; }
+    if (setup.source === "standalone") return;
     try {
       const sim = await withTimeout(loadSim(supabase, { userId, clubId: setup.club_id, roomId: manager?.room_id ?? null, season: setup.season, matchday: null, leagueId: manager?.selected_league, readOnly: true }), 8000);
       setLive(sim.squads?.[setup.club_id] ?? null);
@@ -217,9 +215,12 @@ export default function ContinentalPage() {
   }, [readTeam]);
 
   const baseTeam = setup?.source === "standalone";
+  // a competition played on its own uses the club as it ships: nothing of his career reaches it
+  const liveFor = baseTeam ? null : live;
+  const bonusFor = baseTeam ? 0 : bonus;
   const mySquad = useMemo(
-    () => [...(baseTeam ? squadOf(myClub) : live && live.length ? live : squadOf(myClub))].sort((a, b) => b.rating - a.rating),
-    [myClub, live, baseTeam]
+    () => [...(baseTeam ? squadOf(myClub) : liveFor && liveFor.length ? liveFor : squadOf(myClub))].sort((a, b) => b.rating - a.rating),
+    [myClub, liveFor, baseTeam]
   );
   // the club's own eleven and its known rating on a stand-alone night; his saved eleven in a career
   const xi = useMemo(
@@ -230,19 +231,21 @@ export default function ContinentalPage() {
     ? baseTeam ? clubStrength(myClub) : Math.round(xi.starters.reduce((n, p) => n + p.rating, 0) / xi.starters.length)
     : 0;
 
-  useEffect(() => {
-    if (!userId || !myClub || baseTeam) { setPlan(null); return; }
-    setPlan({ style: styleOf(readTactic(userId, myClub)?.style ?? "balanced").name, jobs: savedExtras(userId, myClub) });
-  }, [userId, myClub, live, baseTeam]);
-  useEffect(() => {
-    setElevenReady(baseTeam ? !!mySquad.length : !!(userId && myClub && mySquad.length && exactSavedEleven(userId, myClub, mySquad)));
-  }, [userId, myClub, mySquad, baseTeam]);
+  // the saved tactic and the saved jobs, read where they are shown
+  const plan = useMemo(() => {
+    if (!userId || !myClub || baseTeam) return null;
+    return { style: styleOf(readTactic(userId, myClub)?.style ?? "balanced").name, jobs: savedExtras(userId, myClub) };
+  }, [userId, myClub, baseTeam, live]);
+  const elevenReady = useMemo(
+    () => (baseTeam ? !!mySquad.length : !!(userId && myClub && mySquad.length && exactSavedEleven(userId, myClub, mySquad))),
+    [userId, myClub, mySquad, baseTeam]
+  );
 
   const entrance = entranceFixture("continental", next, myClub, `${cup?.name ?? "Continental cup"} · ${next && setup ? roundLabel(next.round_no, setup.comp_id) : ""}`);
   const showEntrance = useStadiumKickoff(entrance, !!(ready && !playing && !saving));
   const requestKickoff = () => {
     if (!ready || saving) return;
-    if (!live?.length || !exactSavedEleven(userId, myClub, mySquad)) { setError("Save an eligible starting eleven in Lineups before playing."); router.push("/game/squad"); return; }
+    if (!liveFor?.length || !exactSavedEleven(userId, myClub, mySquad)) { setError("Save an eligible starting eleven in Lineups before playing."); router.push("/game/squad"); return; }
     showEntrance(() => void startMatch());
   };
   useEffect(() => {
@@ -526,7 +529,7 @@ export default function ContinentalPage() {
               <div className="cf-strength">
                 <span>Eleven</span>
                 <b>{strength}</b>
-                <em>{bonus > 0 ? `+${bonus}` : bonus < 0 ? `${bonus}` : "level"}</em>
+                <em>{bonusFor > 0 ? `+${bonusFor}` : bonusFor < 0 ? `${bonusFor}` : "level"}</em>
               </div>
             </div>
 
