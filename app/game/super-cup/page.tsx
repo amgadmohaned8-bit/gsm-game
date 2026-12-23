@@ -25,10 +25,12 @@ import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { clubBlockStyle } from "@/lib/football/crestColors";
 import {
   leagueProgress, EGYPT_LEAGUE, settleCont, recordContWin, playContRound,
-  type ContMatch, type ContSetup, type PlayedContRound, roundLabel,
+  type ContMatch, type ContSetup, type PlayedContRound, roundLabel, egyptSuperDay, egyptSuperGate,
 } from "@/lib/football/continental";
 import { playRoundOnServer, ownPrefs } from "@/lib/football/serverPlay";
 import { leagueSeasonOver } from "@/lib/football/leagueGate";
+import { formatKickoffClock, formatKickoffDay } from "@/lib/football/schedule";
+import { nowMs } from "@/lib/serverTime";
 import { fetchShared, sharedRoundLabel, type SharedTie } from "@/lib/football/cafShared";
 import { activeSeason } from "@/lib/football/season";
 import { loadSim, withTimeout } from "@/lib/football/strength";
@@ -36,6 +38,16 @@ import { squadOf } from "@/lib/football/squads";
 import "./supercup.css";
 
 type Tie = { home: string; away: string; label: string; mine: boolean; kickoff?: string };
+
+/** the day of every round on the page, worked out from the last league matchday */
+async function superDaysFor(client: Parameters<typeof egyptSuperDay>[0], userId: string, season: string, rows: ContMatch[]): Promise<Record<number, string>> {
+  const days: Record<number, string> = {};
+  for (const round of Array.from(new Set(rows.map((m) => m.round_no)))) {
+    const day = await egyptSuperDay(client, userId, season, round);
+    if (day) days[round] = day;
+  }
+  return days;
+}
 type View = { open: boolean; ties: Tie[]; myClub: string | null; season: string | null };
 
 type Room = {
@@ -73,6 +85,8 @@ export default function SuperCupPage() {
   const [userId, setUserId] = useState("");
   const [soloSetup, setSoloSetup] = useState<ContSetup | null>(null);
   const [soloRows, setSoloRows] = useState<ContMatch[]>([]);
+  /* the Super Cup days come from the last league matchday, computed, never from the row */
+  const [superDays, setSuperDays] = useState<Record<number, string>>({});
   const [soloSheet, setSoloSheet] = useState<{ squad: ReturnType<typeof squadOf>; fitness: Record<string, number>; match: ContMatch } | null>(null);
   const [soloPlaying, setSoloPlaying] = useState<PlayedContRound | null>(null);
   const [soloBusy, setSoloBusy] = useState(false);
@@ -144,7 +158,10 @@ export default function SuperCupPage() {
         try {
           const rows = await settleCont(supabase, user.id, full);
           await recordContWin(supabase, user.id, full, rows);
-          if (!cancelled) setSoloRows(rows);
+          if (!cancelled) {
+            setSoloRows(rows);
+            setSuperDays(await superDaysFor(supabase, user.id, full.season, rows));
+          }
         } catch { /* the entry shows again next visit */ }
       } catch {
         if (!cancelled) setFailed(true);
@@ -266,12 +283,17 @@ export default function SuperCupPage() {
       const rows = await settleCont(supabase, userId, soloSetup);
       await recordContWin(supabase, userId, soloSetup, rows);
       setSoloRows(rows);
+      setSuperDays(await superDaysFor(supabase, userId, soloSetup.season, rows));
     } catch (e) {
       setError(e instanceof Error ? e.message : "The match could not start.");
     } finally {
       setSoloBusy(false);
     }
   }, [soloBusy, soloRows, soloSetup, soloSheet, userId, view]);
+
+  /* the same wait the competition page enforces: his tie is locked until its own day, open on it */
+  const soloDay = soloNext ? superDays[soloNext.round_no] ?? null : null;
+  const soloLocked = !egyptSuperGate(soloDay, nowMs());
 
   const roomEntrance=entranceFixture("shared",myTie,room?.myClub??"","Egyptian Super Cup");
   const soloEntrance=entranceFixture("continental",soloNext,view?.myClub??"","Egyptian Super Cup");
@@ -287,7 +309,7 @@ export default function SuperCupPage() {
   };
   const acceptSolo=(squad:NonNullable<typeof soloSquad>,match:NonNullable<typeof soloNext>)=>{directSolo.current=true;setSoloSheet({squad,fitness:{},match});};
   const requestSolo=()=>{
-    if(!view?.open||!soloNext||soloBusy)return;
+    if(!view?.open||!soloNext||soloBusy||soloLocked)return;
     if(!soloSquad){void openSoloSheet();return;}
     showSolo(()=>acceptSolo(soloSquad,soloNext));
   };
@@ -386,8 +408,6 @@ export default function SuperCupPage() {
               {busy ? "Checking the table..." : "Open the competition"}
             </button>
           )}
-          <button type="button" className="sc-btn" disabled={!myTie && !room.seasonOver} onClick={() => router.push("/game/tactics")}>Tactics</button>
-          <button type="button" className="sc-btn" disabled={!myTie && !room.seasonOver} onClick={() => router.push("/game/squad")}>Lineup</button>
         </div>
         {error && <p className="sc-lock" role="alert">{error}</p>}
 
@@ -480,7 +500,7 @@ export default function SuperCupPage() {
                     <span className="sc-kick">
                       {done
                         ? `${m.home_score}-${m.away_score}${m.pens_home !== null ? ` (${m.pens_home}-${m.pens_away} pens)` : ""}`
-                        : "TBD"}
+                        : superDays[m.round_no] ? `${formatKickoffDay(superDays[m.round_no])} · ${formatKickoffClock(superDays[m.round_no])}` : "date to be set"}
                     </span>
                   </div>
                   <div className={`sc-team is-away${clubBlockStyle(m.away_club).accent ? " is-light" : ""}`} style={{ "--club": clubBlockStyle(m.away_club).color, "--accent": clubBlockStyle(m.away_club).accent ?? "transparent" } as CSSProperties}>
@@ -512,7 +532,7 @@ export default function SuperCupPage() {
                     <img src="/trophies/egypt-super-cup.png" alt="" />
                   </span>
                   <span className="sc-kick-label">Kick-off</span>
-                  <span className="sc-kick">{t.kickoff ?? "TBD"}</span>
+                  <span className="sc-kick">{t.kickoff ?? "date to be set"}</span>
                 </div>
                 <div className={`sc-team is-away${clubBlockStyle(t.away).accent ? " is-light" : ""}`} style={{ "--club": clubBlockStyle(t.away).color, "--accent": clubBlockStyle(t.away).accent ?? "transparent" } as CSSProperties}>
                   {byId.get(t.away)?.logo ? <img className="sc-crest" src={byId.get(t.away)!.logo} alt="" /> : null}
@@ -526,26 +546,10 @@ export default function SuperCupPage() {
 
       <div className="sc-acts">
         {soloNext && view.open && (
-          <button type="button" className="sc-btn is-primary" disabled={soloBusy} onClick={requestSolo}>
-            {soloBusy ? "Starting..." : "Start match"}
+          <button type="button" className="sc-btn is-primary" disabled={soloBusy || soloLocked} onClick={requestSolo}>
+            {soloBusy ? "Starting..." : soloLocked ? (soloDay ? `Opens ${formatKickoffDay(soloDay)} · ${formatKickoffClock(soloDay)}` : "Opens on its own day") : "Start match"}
           </button>
         )}
-        <button
-          type="button"
-          className="sc-btn"
-          disabled={!view.open}
-          onClick={() => router.push("/game/tactics")}
-        >
-          Tactics
-        </button>
-        <button
-          type="button"
-          className="sc-btn"
-          disabled={!view.open}
-          onClick={() => router.push("/game/squad")}
-        >
-          Lineup
-        </button>
       </div>
       {error && <p className="sc-lock" role="alert">{error}</p>}
 
