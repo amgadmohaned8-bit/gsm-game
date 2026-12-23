@@ -1330,13 +1330,23 @@ export const periodOf = (now: number = nowMs()) => Math.floor(Math.floor((now + 
 /** When the next selection arrives. */
 export const nextRefresh = (now: number = nowMs()) => ((periodOf(now) + 1) * REFRESH_DAYS * DAY) - CAIRO;
 
-const LEG_FROM = marketPlayers.length - LEGENDS.trim().split("\n").length;
-const isLegend = (id: string) => Number(id.slice(3)) >= LEG_FROM;
+/* Who is a legend, read from the legend block itself rather than counted back from the end of the
+   pool. The old arithmetic - "every id at or after the first legend line" - only held while the
+   legends were the last lines in the pool with ids equal to their index. A block appended before
+   them made the newcomers legends and demoted the oldest ones; the block's own order cannot drift. */
+const LEGEND_ORDER = new Map<string, number>();
+for (const [i, line] of LEGENDS.trim().split("\n").entries()) {
+  const fields = line.trim().split(/\s+/);
+  const token = fields[6]?.startsWith("#") ? fields[6] : fields[7];
+  if (token?.startsWith("#")) LEGEND_ORDER.set(token.slice(1), i);
+}
+const isLegend = (id: string) => LEGEND_ORDER.has(id);
 const EXTRA_FROM = WORLD_COUNT - EXTRA.trim().split("\n").length;
 /** The period from which a player can be on the market (the new stars come a few at a time). */
 const unlockOf = (id: string) => {
+  const legend = LEGEND_ORDER.get(id);
+  if (legend !== undefined) return LEGENDS_FIRST_PERIOD + Math.floor(legend / LEG_PER_PERIOD); // the legends arrive six at a time
   const n = Number(id.slice(3));
-  if (n >= LEG_FROM) return LEGENDS_FIRST_PERIOD + Math.floor((n - LEG_FROM) / LEG_PER_PERIOD); // the legends arrive six at a time
   if (n < EXTRA_FROM || n >= WORLD_COUNT) return 0; // the regional market is always there
   const k = n - EXTRA_FROM;
   return k < 20 ? EXTRA_FIRST_PERIOD + Math.floor(k / EXTRA_PER_PERIOD) : EXTRA_FIRST_PERIOD; // the second batch is all on sale right away
