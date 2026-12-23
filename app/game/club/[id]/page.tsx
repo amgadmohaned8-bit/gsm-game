@@ -208,6 +208,7 @@ export default function ClubPage() {
           matchday={ctx.matchday}
           balanceM={ctx.spendM}
           blocked={blocked}
+          absenceKey={ctx.roomId ?? ctx.userId}
           stats={season.get(bid.id) ?? null}
           onClose={() => setBid(null)}
           onSign={(fee) => sign(bid, fee)}

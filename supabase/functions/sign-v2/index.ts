@@ -104,7 +104,7 @@ Deno.serve(async (req) => {
     }
     // a negotiated price above the asking price is the manager's own money, so it stands
     const charge = Number.isFinite(offer) && offer >= price ? Math.round(offer * 10) / 10 : price;
-    if (charge > balance) return reply(409, { error: "Your club cannot afford this fee.", price: charge, balance, season, matchday });
+    if (charge > balance) return reply(409, { error: `${charge}M is more than the ${balance}M your club has.`, price: charge, balance, season, matchday });
 
     const { error: dealError } = roomId
       ? await asUser.rpc("room_sign", {

@@ -7,12 +7,36 @@ import { marketValue, type Player } from "@/lib/football/squads";
 import type { PlayerSeasonStats } from "@/lib/football/playerStats";
 import { originLabel, originOf, realClubOf } from "@/lib/football/market";
 import { respondToBid, fairPrice, type BidResult } from "@/lib/football/transfers";
+import { absenceOn } from "@/lib/football/availability";
 import Icon from "@/components/Icon";
 import { dealError } from "@/lib/football/dealing";
 import "./transfers.css";
 
 const money = (m: number) => (m >= 1000 ? `€${(m / 1000).toFixed(2)}B` : `€${m.toFixed(1)}M`);
 export { money };
+
+/**
+ * Why an amount is refused: the amount and the money the club has, both named.
+ *
+ * This used to say "Your club cannot afford that offer.", which a manager reads as "you have no
+ * money" even when he has plenty and the only thing wrong is the number he typed. The refusal is
+ * about the amount, so it says the amount and the ceiling and leaves the balance out of it.
+ */
+export function overBalance(amount: number, balanceM: number): string | null {
+  if (!(amount > balanceM)) return null;
+  return `${money(amount)} is more than the ${money(balanceM)} your club has. The most you can pay is ${money(balanceM)}.`;
+}
+
+/** A player who cannot play the next match: an injury or a ban, said out loud in the transfer screens. */
+function OutNote({ out }: { out: ReturnType<typeof absenceOn> }) {
+  if (!out) return null;
+  const when = out.from === out.to ? `matchday ${out.from}` : `matchdays ${out.from}-${out.to}`;
+  return (
+    <p className="tb-out" role="status">
+      <b>Out:</b> {out.label}, {when}. An injured or banned player can still be signed - he only misses matches, so this is not why a deal would be refused.
+    </p>
+  );
+}
 
 export function sellerLabel(p: Player) {
   const origin = originOf(p.id);
@@ -116,6 +140,7 @@ export function BidModal({
   matchday,
   balanceM,
   blocked,
+  absenceKey,
   stats,
   onClose,
   onSign,
@@ -129,6 +154,8 @@ export function BidModal({
   balanceM: number;
   /** why the manager cannot sign anyone right now (window closed, squad full...) */
   blocked: string | null;
+  /** the key the game works injuries out with: the room in a shared league, the manager alone otherwise */
+  absenceKey?: string;
   /** what he has done this season, shown next to his overall */
   stats?: PlayerSeasonStats | null;
   onClose: () => void;
@@ -157,7 +184,8 @@ export function BidModal({
 
   const suspended = talks.fails >= 2 && talks.day === today;
   const amount = Math.max(0, Number(offer) || 0);
-  const problem = blocked ?? (amount > balanceM ? "Your club cannot afford that offer." : null);
+  const problem = blocked ?? overBalance(amount, balanceM);
+  const out = absenceKey ? absenceOn(absenceKey, season, player.id, matchday ?? 1) : null;
 
   function send() {
     if (problem || suspended || amount <= 0) return;
@@ -183,7 +211,7 @@ export function BidModal({
 
   async function sign(fee: number) {
     if (fee > balanceM) {
-      setError("Your club cannot afford that fee.");
+      setError(overBalance(fee, balanceM) ?? "That fee is more than your club has.");
       return;
     }
     setSaving(true);
@@ -202,6 +230,7 @@ export function BidModal({
   return (
     <Shell title={`Offer for ${player.name}`} onClose={onClose}>
       <PlayerHead player={player} sub={sellerLabel(player)} stats={stats} />
+      <OutNote out={out} />
 
       {phase === "done" ? (
         <div className="tb-stage tb-done">
@@ -369,6 +398,9 @@ export function OfferModal({
   balanceM,
   blocked,
   asking,
+  absenceKey,
+  season,
+  matchday,
   stats,
   onClose,
   onSend,
@@ -379,6 +411,11 @@ export function OfferModal({
   blocked: string | null;
   /** the asking price when the player is listed for sale */
   asking?: number;
+  /** the key the game works injuries out with: the room in a shared league, the manager alone otherwise */
+  absenceKey?: string;
+  /** the season and matchday the injury is asked about */
+  season?: string;
+  matchday?: number | null;
   /** what he has done this season, shown next to his overall */
   stats?: PlayerSeasonStats | null;
   onClose: () => void;
@@ -390,7 +427,8 @@ export function OfferModal({
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
   const amount = Math.round(Math.max(0, Number(offer) || 0) * 10) / 10;
-  const problem = blocked ?? (amount > balanceM ? "Your club cannot afford that offer." : null);
+  const problem = blocked ?? overBalance(amount, balanceM);
+  const out = absenceKey && season ? absenceOn(absenceKey, season, player.id, matchday ?? 1) : null;
 
   async function send() {
     if (problem || amount <= 0) return;
@@ -410,6 +448,7 @@ export function OfferModal({
   return (
     <Shell title={`Offer for ${player.name}`} onClose={onClose}>
       <PlayerHead player={player} sub={`${manager}'s player`} stats={stats} />
+      <OutNote out={out} />
       {done ? (
         <div className="tb-stage tb-done">
           <div className="tb-stamp is-yes"><Icon name="check" size={34} /></div>
