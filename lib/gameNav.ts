@@ -13,6 +13,7 @@ export type NavItem = {
 export const GAME_NAV: NavItem[] = [
   { icon: "home", label: "My teams", note: "Your teams in one place", href: "/game/myteams" },
   { icon: "user", label: "Manager", note: "Your office and the manager", href: "/game/management" },
+  { icon: "user", label: "Avatar", note: "Your manager, in the club’s shirt", href: "/game/avatar" },
   { icon: "squad", label: "Squad", note: "Your players, and sell them", href: "/game/players" },
   { icon: "squad", label: "Lineups", note: "Formation and tactics", href: "/game/squad" },
   { icon: "star", label: "Specialists", note: "Captain, penalties, free kicks, corners", href: "/game/specialists" },

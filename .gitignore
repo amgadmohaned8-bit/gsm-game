@@ -41,3 +41,7 @@ yarn-error.log*
 next-env.d.ts
 
 desktop.ini
+
+# avatar test harness: its output and the running count of calls
+/scripts/avatar/out/
+/scripts/avatar/usage.json
