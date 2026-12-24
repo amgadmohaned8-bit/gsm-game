@@ -34,11 +34,15 @@ export default function CeremonyPage() {
 
       /* A design pass of the stage with no career behind it. It is compiled out of a
          production build, so no screen in the game can show invented awards. */
-      if (process.env.NODE_ENV !== "production" && params.has("stage")) {
+      /* A capture build may also open the design pass: NEXT_PUBLIC_AWARDS_PREVIEW is set only on the
+         machine that records the ceremony, never in the deployed app, so a shipped build still has no
+         screen that could show invented awards. "clean" drops the preview notice for the recording. */
+      const previewAllowed = process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_AWARDS_PREVIEW === "1";
+      if (previewAllowed && params.has("stage")) {
         const at = params.get("auto");
         if (!cancelled) {
           setAuto(at ? (at as Phase) : undefined);
-          setLoaded({ ceremony: emptyCeremony("premier-league", asked ?? ""), preview: true });
+          setLoaded({ ceremony: emptyCeremony("premier-league", asked ?? ""), preview: !params.has("clean") });
         }
         return;
       }
