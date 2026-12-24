@@ -210,6 +210,11 @@ export default function AwardsPage() {
         <header className="aw-head">
           <small>Season awards</small>
           <h1>{row ? seasonLabel(row.season) : "Awards"}</h1>
+          {row && (
+            <Link className="aw-btn aw-ceremony" href={`/game/awards/ceremony?season=${encodeURIComponent(row.season)}`}>
+              Watch the ceremony
+            </Link>
+          )}
         </header>
 
         {error && <p className="aw-error" role="alert">{error}</p>}

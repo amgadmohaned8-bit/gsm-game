@@ -54,3 +54,6 @@
 .aw :is(a, button):focus-visible { outline: 3px solid var(--gold-hi); outline-offset: 2px; }
 @media (max-width: 900px) { .aw-prizes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .aw-finish { grid-template-columns: 1fr; } .aw-money { text-align: left; justify-items: start; } .aw-pl { width: calc(50% - 5px); } }
+
+/* the way into the 3D ceremony, under the title of the season */
+.aw-ceremony { margin-top: 10px; }
