@@ -14,9 +14,9 @@ export const CANVAS = 1024;
 /** the centre line of the neck, where the head is centred */
 export const NECK_X = 512;
 /** the row the bottom of the head sits on: a little below the collar line, so no seam shows */
-export const NECK_Y = 452;
+export const NECK_Y = 470;
 /** how wide the head is drawn before the neck is found, in canvas pixels */
-export const HEAD_WIDTH = 330;
+export const HEAD_WIDTH = 340;
 
 const INK = "#14161c";
 
@@ -36,19 +36,21 @@ export function bodySvg(primaryRaw: string, secondaryRaw: string, neckRaw: strin
   const neck = clean(neckRaw, "#d8a684");
   const dark = shade(primary);
 
-  /* The shoulders rise from the bottom corners to the neck, which is the only geometry the head
-     placement depends on. */
-  const torso = "M150 1024 C150 690 210 520 336 468 C404 440 448 420 460 352 L564 352 C576 420 620 440 688 468 C814 520 874 690 874 1024 Z";
+  /* The shoulders rise from the bottom corners to the neckline, and the collar is a ring drawn
+     after the neck so it stays visible on both sides of the head: a collar the head hides
+     completely reads as a plain purple blob at phone size, which is exactly how it looked first. */
+  const torso = "M186 1024 C186 764 246 606 348 556 C398 532 438 512 450 440 L574 440 C586 512 626 532 676 556 C778 606 838 764 838 1024 Z";
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${CANVAS}" height="${CANVAS}" viewBox="0 0 ${CANVAS} ${CANVAS}">
   <g>
-    <path d="M456 300 H568 V470 H456 Z" fill="${neck}"/>
     <path d="${torso}" fill="${primary}" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/>
-    <path d="M150 1024 C150 690 210 520 336 468 C404 440 448 420 460 352 L472 352 C462 424 420 452 356 482 C240 534 196 700 196 1024 Z" fill="${dark}" opacity="0.55"/>
-    <path d="M460 352 L512 470 L564 352 L540 342 L512 430 L484 342 Z" fill="${secondary}" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>
-    <path d="M452 336 C472 366 552 366 572 336" fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>
-    <path d="M340 476 C400 500 440 528 452 560" fill="none" stroke="${INK}" stroke-width="4" opacity="0.45"/>
-    <path d="M684 476 C624 500 584 528 572 560" fill="none" stroke="${INK}" stroke-width="4" opacity="0.45"/>
+    <path d="M186 1024 C186 764 246 606 348 556 C398 532 438 512 450 440 L470 440 C458 520 420 548 366 578 C258 630 232 786 232 1024 Z" fill="${dark}" opacity="0.5"/>
+    <path d="M462 330 H562 V540 H462 Z" fill="${neck}"/>
+    <path d="M462 430 C486 452 538 452 562 430" fill="none" stroke="${INK}" stroke-width="4" opacity="0.25"/>
+    <ellipse cx="512" cy="520" rx="150" ry="46" fill="none" stroke="${secondary}" stroke-width="30"/>
+    <ellipse cx="512" cy="520" rx="150" ry="46" fill="none" stroke="${INK}" stroke-width="6"/>
+    <path d="M352 560 C404 584 442 606 452 636" fill="none" stroke="${INK}" stroke-width="4" opacity="0.4"/>
+    <path d="M672 560 C620 584 582 606 572 636" fill="none" stroke="${INK}" stroke-width="4" opacity="0.4"/>
   </g>
 </svg>`;
 }
