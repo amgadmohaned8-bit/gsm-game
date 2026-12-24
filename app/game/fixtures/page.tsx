@@ -4,13 +4,13 @@ import { readResults } from "@/lib/football/results";
 import { nextScheduledRow } from "@/lib/football/matchCache";
 import { useStadiumKickoff } from "@/components/stadium/StadiumEntrance";
 import { useKickoffRoster, takeDashboardKickoff } from "@/lib/stadiumSavedLineup";
+import { markRoundSeen } from "@/lib/football/replaySeen";
 import { entranceFixture } from "@/lib/stadiumEntrance";
 
 import { CONT_KICKOFF_CLOCK, continentalUnlock } from "@/lib/football/leagueGate";
 import { alertState, askAlerts } from "@/lib/notify";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { boardStart } from "@/lib/football/careers";
 import { loadDeductions } from "@/lib/football/bank";
@@ -464,6 +464,8 @@ export default function FixturesPage() {
       // the eleven that play are saved: it is what tires them
       void saveLineup(supabase, userId, season, next.matchday, myClub, currentLineup(userId, myClub, liveSquad.current, { key: manager.room_id ?? userId, season, matchday: next.matchday }).starters.map((p) => p.id));
       setPlaying(result);
+      // he played this round himself, so the "you have not watched it" prompt has nothing to say about it
+      markRoundSeen(userId, season, next.matchday);
       // the round is his no more: read the next one he owes, so the card does not offer it again
       void loadOwnNext();
     } catch (err) {
@@ -930,10 +932,7 @@ export default function FixturesPage() {
                 </div>
                 <button type="button" aria-label="Next matchday" disabled={round >= lastRound} onClick={() => setPickedRound(round + 1)}>&#8250;</button>
               </div>
-              <p className="fx-r-hint">
-                Tap a played match to see its statistics, or <Link href="/game/replay">watch the round again</Link> - every match of it,
-                played back as it finished.
-              </p>
+              <p className="fx-r-hint">Tap a played match to see its statistics.</p>
               <ul className="fx-round-list">
                 {roundMatches.map((m) => {
                   const h = clubOf(m.home_club), a = clubOf(m.away_club);

@@ -1,4 +1,0 @@
-/* the middle of a replay row: the saved score, and whether the match kept its detail */
-.rp-mid { display: grid; justify-items: center; gap: 2px; }
-.rp-mid small { font-size: 10px; letter-spacing: 0.08em; color: var(--chalk-3); }
-.fx-round-list li.is-open .rp-mid small { color: var(--brass); font-weight: 700; }
