@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import sharp from "sharp";
 import { allClubs, clubsOfLeague, hasClubs } from "@/lib/football/leagueClubs";
 import { cutHead } from "@/lib/avatar/cutout";
+import { BudgetSpent, ProviderUnconfigured, cartoonHead, loadProvider } from "@/lib/avatar/generate";
 import { composeAvatar } from "@/lib/avatar/compose";
 import { AVATAR_BUCKET as BUCKET, AVATAR_PATH as PATH, avatarSignature as signature, avatarUrl as imageUrl } from "@/lib/avatar/store";
 
@@ -11,9 +12,10 @@ import { AVATAR_BUCKET as BUCKET, AVATAR_PATH as PATH, avatarSignature as signat
  *
  * Two jobs, one route:
  *   POST  takes a picture, cuts the head out of it, composites it onto a body in the club's own
- *         colours and stores the result in a private bucket. No model is called here; the cartoon
- *         head comes from /api/avatar/generate when that is switched on, and this route is what
- *         turns any head into the saved avatar.
+ *         colours and stores the result in a private bucket. With ?generate the head is drawn by
+ *         the image service first; without it the head is the one in the picture. When the image
+ *         service is not connected the route says so and draws nothing, rather than passing the
+ *         photo off as a cartoon.
  *   GET   hands the stored picture back, but only to an address this server signed. The bucket is
  *         private and has no public URL, so the signature is the whole access check for an <img>.
  *
@@ -87,7 +89,7 @@ async function photo(request: Request): Promise<Buffer> {
   return bytes;
 }
 
-async function compose(request: Request) {
+async function compose(request: Request, cartoon: boolean) {
   const scope = await authorize(request);
   const bytes = await photo(request);
 
@@ -102,7 +104,16 @@ async function compose(request: Request) {
     .jpeg({ quality: 92 })
     .toBuffer();
 
-  const head = await cutHead(normal);
+  /* The cartoon head is drawn from the picture before anything is cut, so the cutout and the
+     compositor downstream see the same kind of input either way. */
+  let drawn = normal;
+  if (cartoon) {
+    const provider = await loadProvider(scope.db);
+    if (!provider) throw new ProviderUnconfigured();
+    drawn = await cartoonHead(scope.db, scope.user, normal, provider);
+  }
+
+  const head = await cutHead(drawn);
   const made = await composeAvatar(head.png, { primary: scope.club.colors[0], secondary: scope.club.colors[1], neck: head.neckColor });
 
   const uploads: { path: string; body: Buffer; type: string }[] = [
@@ -152,6 +163,7 @@ async function compose(request: Request) {
     thumbUrl: imageUrl(thumbPath),
     club: { id: scope.club.id, name: scope.club.name, colors: scope.club.colors },
     head: { width: head.width, height: head.height, neckRow: head.neckRow },
+    cartoon,
   });
 }
 
@@ -208,13 +220,15 @@ async function image(request: Request) {
 
 async function run(request: Request, action: "compose" | "status" | "approve") {
   try {
-    if (action === "compose") return await compose(request);
+    if (action === "compose") return await compose(request, false);
     if (action === "approve") return await approve(request);
     return await status(request);
   } catch (error) {
     if (error instanceof Issue) return json({ error: error.message }, error.status);
+    if (error instanceof ProviderUnconfigured) return json({ error: error.message, code: error.code }, 503);
+    if (error instanceof BudgetSpent) return json({ error: error.message, code: error.code }, 429);
     console.error("avatar route:", error);
-    return json({ error: "Something went wrong. Try again." }, 500);
+    return json({ error: "The cartoon step did not finish. Try again, or use the photo as it is.", code: "AVATAR_GENERATION_FAILED" }, 502);
   }
 }
 
