@@ -198,59 +198,59 @@ function invented(): string {
  * player where he is (see lib/football/playerIds.ts).
  */
 const ADDED = `
-Mohammed_Al-Owais GK SA 35 75 Saudi Al_Hilal #mk-1468
+Mohammed_Al-Owais GK SA 35 75 Arab Al_Hilal #mk-1468
 Stanley_Nwabali GK NG 30 71 Africa Chippa_United #mk-1469
 Meshaal_Barsham GK QA 28 71 Arab Al_Sadd #mk-1470
-Yahia_Fofana GK CI 25 73 Turkey Rizespor #mk-1471
-Arthur_Okonkwo GK NG 25 69 England Charlton_Athletic #mk-1472
+Yahia_Fofana GK CI 25 73 Africa Rizespor #mk-1471
+Arthur_Okonkwo GK NG 25 69 Africa Charlton_Athletic #mk-1472
 Alaa_Bellaarouch GK MA 24 70 Arab Dinamo_Bucuresti #mk-1473
-Mohamed_Abdelmonem DF EG 27 76 Ligue1 Nice #mk-1474
-Hassan_Al-Tambakti DF SA 27 76 Saudi Al_Hilal #mk-1475
-Ali_Lajami DF SA 30 73 Saudi Al_Hilal #mk-1476
-Sultan_Al-Ghannam DF SA 32 73 Saudi Al_Nassr #mk-1477
+Mohamed_Abdelmonem DF EG 27 76 Arab Nice #mk-1474
+Hassan_Al-Tambakti DF SA 27 76 Arab Al_Hilal #mk-1475
+Ali_Lajami DF SA 30 73 Arab Al_Hilal #mk-1476
+Sultan_Al-Ghannam DF SA 32 73 Arab Al_Nassr #mk-1477
 Bassam_Al-Rawi DF QA 28 72 Arab Al_Duhail #mk-1478
 Jassem_Gaber DF QA 24 71 Arab Al_Rayyan #mk-1479
-Homam_Ahmed DF QA 27 71 LaLiga Valladolid #mk-1480
-Yazan_Al-Arab DF JO 29 70 Korea FC_Seoul #mk-1481
-Chadi_Riad DF MA 23 73 England Crystal_Palace #mk-1482
-Abakar_Sylla DF CI 23 70 Turkey Gaziantep #mk-1483
-Rayan_Hamed DF SA 24 69 Saudi Al_Ahli #mk-1484
-Jaouen_Hadjam DF DZ 23 70 England Brighton #mk-1485
-El_Hadji_Malick_Diouf DF SN 22 71 England Brentford #mk-1486
-Antoine_Mendy DF SN 22 70 Ligue1 Nice #mk-1487
-Olwethu_Makhanya DF ZA 22 68 Scotland Rangers #mk-1488
+Homam_Ahmed DF QA 27 71 Arab Valladolid #mk-1480
+Yazan_Al-Arab DF JO 29 70 Arab FC_Seoul #mk-1481
+Chadi_Riad DF MA 23 73 Arab Crystal_Palace #mk-1482
+Abakar_Sylla DF CI 23 70 Africa Gaziantep #mk-1483
+Rayan_Hamed DF SA 24 69 Arab Al_Ahli #mk-1484
+Jaouen_Hadjam DF DZ 23 70 Arab Brighton #mk-1485
+El_Hadji_Malick_Diouf DF SN 22 71 Africa Brentford #mk-1486
+Antoine_Mendy DF SN 22 70 Africa Nice #mk-1487
+Olwethu_Makhanya DF ZA 22 68 Africa Rangers #mk-1488
 Ayoub_Amraoui DF MA 22 68 Arab Al_Ahli #mk-1489
-Sadibou_Sane DF SN 22 69 Ligue1 Monaco #mk-1490
-Youssef_Lekhedim DF MA 21 68 LaLiga Alaves #mk-1491
-Mahamadou_Nagida DF CM 21 68 Ligue1 Rennes #mk-1492
-Mohammed_Barnawi DF SA 21 68 Saudi Al_Ittihad #mk-1493
-Abdelhamid_Ait_Boudlal DF MA 20 68 Ligue1 Rennes #mk-1494
-Ismael_Baouf DF MA 20 69 Netherlands Cambuur #mk-1495
-Mohammed_AlSarnokh DF SA 19 67 Saudi Al_Hilal #mk-1496
-Sam_Morsy MF EG 35 71 England Blackburn_Rovers #mk-1497
+Sadibou_Sane DF SN 22 69 Africa Monaco #mk-1490
+Youssef_Lekhedim DF MA 21 68 Arab Alaves #mk-1491
+Mahamadou_Nagida DF CM 21 68 Africa Rennes #mk-1492
+Mohammed_Barnawi DF SA 21 68 Arab Al_Ittihad #mk-1493
+Abdelhamid_Ait_Boudlal DF MA 20 68 Arab Rennes #mk-1494
+Ismael_Baouf DF MA 20 69 Arab Cambuur #mk-1495
+Mohammed_AlSarnokh DF SA 19 67 Arab Al_Hilal #mk-1496
+Sam_Morsy MF EG 35 71 Arab Blackburn_Rovers #mk-1497
 Hamdy_Fathy MF EG 32 73 Arab Al_Wakrah #mk-1498
-Nasser_Al-Dawsari MF SA 28 75 Saudi Al_Hilal #mk-1499
-Frank_Onyeka MF NG 28 71 England Coventry_City #mk-1500
+Nasser_Al-Dawsari MF SA 28 75 Arab Al_Hilal #mk-1499
+Frank_Onyeka MF NG 28 71 Africa Coventry_City #mk-1500
 Mohammed_Waad MF QA 27 71 Arab Al_Sadd #mk-1501
-Zidane_Iqbal MF IQ 23 69 Scotland Dundee_United #mk-1502
-Musab_Al-Juwayr MF SA 22 74 Saudi Al_Qadsiah #mk-1503
-Reda_Belahyane MF MA 22 72 SerieA Lazio #mk-1504
-Bilal_Nadir MF MA 22 70 Bundesliga Hamburg #mk-1505
-Cedric_Bakambu FW CD 35 72 MLS San_Diego_FC #mk-1506
-Saleh_Al-Shehri FW SA 33 74 Saudi Al_Hilal #mk-1507
-Amr_Warda FW EG 33 67 Free #mk-1508
-Cyriel_Dessers FW NG 32 73 Greece Panathinaikos #mk-1509
-Mostafa_Mohamed FW EG 29 73 Free #mk-1510
-Abdulrahman_Ghareeb FW SA 29 73 Saudi Al_Nassr #mk-1511
+Zidane_Iqbal MF IQ 23 69 Arab Dundee_United #mk-1502
+Musab_Al-Juwayr MF SA 22 74 Arab Al_Qadsiah #mk-1503
+Reda_Belahyane MF MA 22 72 Arab Lazio #mk-1504
+Bilal_Nadir MF MA 22 70 Arab Hamburg #mk-1505
+Cedric_Bakambu FW CD 35 72 Africa San_Diego_FC #mk-1506
+Saleh_Al-Shehri FW SA 33 74 Arab Al_Hilal #mk-1507
+Amr_Warda FW EG 33 67 Arab #mk-1508
+Cyriel_Dessers FW NG 32 73 Africa Panathinaikos #mk-1509
+Mostafa_Mohamed FW EG 29 73 Arab #mk-1510
+Abdulrahman_Ghareeb FW SA 29 73 Arab Al_Nassr #mk-1511
 Yahya_Al-Ghassani FW AE 28 71 Arab Sharjah #mk-1512
 Yusuf_Abdurisag FW QA 27 71 Arab Al_Sadd #mk-1513
 Ali_Saleh FW AE 26 71 Arab Al_Wasl #mk-1514
 Harib_Abdalla MF AE 24 70 Arab Sharjah #mk-1515
-Gift_Orban FW NG 24 72 Turkey Amed_SK #mk-1516
-Haitham_Hassan FW EG 23 74 Scotland Celtic #mk-1517
-Marwan_Al-Sahafi FW SA 22 69 Saudi Al_Ahli #mk-1518
-Oumar_Diakite FW CI 22 70 Austria Sturm_Graz #mk-1519
-Yanis_Issoufou FW NE 20 68 Ligue1 Montpellier #mk-1520
+Gift_Orban FW NG 24 72 Africa Amed_SK #mk-1516
+Haitham_Hassan FW EG 23 74 Arab Celtic #mk-1517
+Marwan_Al-Sahafi FW SA 22 69 Arab Al_Ahli #mk-1518
+Oumar_Diakite FW CI 22 70 Africa Sturm_Graz #mk-1519
+Yanis_Issoufou FW NE 20 68 Africa Montpellier #mk-1520
 `;
 
 /** All the lines of the regional market (real players first, then the invented ones, then the later additions). */
