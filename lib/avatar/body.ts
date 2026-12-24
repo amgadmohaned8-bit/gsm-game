@@ -48,8 +48,8 @@ export function bodySvg(primaryRaw: string, secondaryRaw: string, neckRaw: strin
   <g>
     <path d="${torso}" fill="${primary}" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/>
     <path d="${shadow}" fill="${dark}" opacity="0.45"/>
-    <path d="M 458 360 H 566 V 560 H 458 Z" fill="${neck}"/>
-    <path d="M 462 452 C 486 470 538 470 562 452" fill="none" stroke="${INK}" stroke-width="4" opacity="0.22"/>
+    <path d="M 470 372 L 554 372 L 542 566 L 482 566 Z" fill="${neck}"/>
+    <ellipse cx="512" cy="486" rx="52" ry="16" fill="${INK}" opacity="0.16"/>
     <path d="${collar}" fill="none" stroke="${INK}" stroke-width="40" stroke-linecap="round"/>
     <path d="${collar}" fill="none" stroke="${secondary}" stroke-width="26" stroke-linecap="round"/>
     <path d="M 420 556 C 402 610 392 680 390 760" fill="none" stroke="${INK}" stroke-width="4" opacity="0.35"/>
