@@ -218,9 +218,10 @@ async function image(request: Request) {
   });
 }
 
-async function run(request: Request, action: "compose" | "status" | "approve") {
+async function run(request: Request, action: "compose" | "generate" | "status" | "approve") {
   try {
     if (action === "compose") return await compose(request, false);
+    if (action === "generate") return await compose(request, true);
     if (action === "approve") return await approve(request);
     return await status(request);
   } catch (error) {
@@ -234,5 +235,8 @@ async function run(request: Request, action: "compose" | "status" | "approve") {
 
 export const GET = (request: Request) =>
   new URL(request.url).searchParams.has("image") ? image(request) : run(request, "status");
-export const POST = (request: Request) =>
-  run(request, new URL(request.url).searchParams.has("approve") ? "approve" : "compose");
+export const POST = (request: Request) => {
+  const params = new URL(request.url).searchParams;
+  if (params.has("approve")) return run(request, "approve");
+  return run(request, params.has("generate") ? "generate" : "compose");
+};

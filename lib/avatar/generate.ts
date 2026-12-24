@@ -58,7 +58,7 @@ export class BudgetSpent extends Error {
   }
 }
 
-type Provider = { account: string; token: string; from: "environment" | "database" };
+export type Provider = { account: string; token: string; from: "environment" | "database" };
 
 /**
  * Credentials come from the environment when they are there, and otherwise from a row only the

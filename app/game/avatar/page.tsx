@@ -13,8 +13,9 @@ import "./avatar.css";
  * body in the club's own shirt and stores the result in a private bucket. The page never draws the
  * avatar itself and never calls a model; it hands over a picture and shows what comes back.
  *
- * The cartoon step is not switched on yet, and the page says so rather than dressing the photo up
- * as one: what it composites today is the head from the picture the manager chose.
+ * The head is drawn by the image service first, then cut and composited here. When the service is
+ * not connected, or its daily budget is spent, the page says which of the two it is and offers the
+ * head cut straight from the photo instead: it never dresses a photo up as a drawing.
  */
 
 type Status = {
@@ -84,14 +85,29 @@ export default function AvatarPage() {
     setBusy("make");
     setNote("");
     try {
+      /* Drawn first. If the image service cannot do it, the reason it gives is what the manager
+         sees, and the plain cut is offered as a clearly-labelled alternative rather than a
+         substitute that pretends to be the drawing. */
+      const drawnForm = new FormData();
+      drawnForm.append("photo", file);
+      const drawn = await fetch("/api/avatar?generate", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: drawnForm });
+      const drawnBody = await drawn.json().catch(() => null);
+      if (drawn.ok) {
+        setResult({ avatarUrl: drawnBody.avatarUrl, thumbUrl: drawnBody.thumbUrl });
+        setState((current) => (current ? { ...current, status: "ready" } : current));
+        setNote("Here is your manager, drawn from your photo. Save it if you like it, or pick another photo.");
+        return;
+      }
+
+      const why = typeof drawnBody?.error === "string" ? drawnBody.error : "The cartoon step did not finish.";
       const form = new FormData();
       form.append("photo", file);
       const response = await fetch("/api/avatar", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body?.error ?? "Could not build your avatar.");
+      const body = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(body?.error ?? why);
       setResult({ avatarUrl: body.avatarUrl, thumbUrl: body.thumbUrl });
       setState((current) => (current ? { ...current, status: "ready" } : current));
-      setNote("Here is your manager. Save it if you like it, or pick another photo.");
+      setNote(`${why} This one has the head cut from your photo instead, so it is not the drawing.`);
     } catch (error) {
       setNote(error instanceof Error ? error.message : "Could not build your avatar.");
     } finally {
@@ -190,9 +206,8 @@ export default function AvatarPage() {
         </section>
 
         <p className="av-fine">
-          The cartoon step is not switched on yet, so the head here is cut straight from your photo. When the image
-          service is connected, the same button will draw it in the game&rsquo;s cartoon style first and keep the rest
-          of this flow unchanged.
+          The head is drawn from your photo in the game&rsquo;s cartoon style, then cut out and put on the shirt. If the
+          drawing service cannot run, the page says why and offers the photo&rsquo;s own head instead.
         </p>
       </div>
     </main>
