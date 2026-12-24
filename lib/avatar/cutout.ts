@@ -130,24 +130,45 @@ export async function cutHead(input: Buffer): Promise<Cutout> {
   }
   if (bottom - top < 40 || right - left < 40) throw new Error("no head found in that picture");
 
-  // widest row of the head, then the narrowest row below it: the neck.
+  /* Widest row of the head, then the narrowest row below it: the neck.
+     The head band stops at 42% of the figure so a photo that already shows the shoulders cannot
+     make a shoulder row the widest row of the head, which is what cut the head off at the chin
+     and left the shoulders in the crop. The neck has to be clearly narrower than the head, and
+     it has to be found above 78% of the figure, or the picture has no neck to find and the crop
+     falls back to a fixed line. */
   const figureHeight = bottom - top + 1;
   let widest = top;
-  for (let y = top; y < top + Math.round(figureHeight * 0.62); y += 1) if (rowWidth[y] > rowWidth[widest]) widest = y;
+  for (let y = top; y < top + Math.round(figureHeight * 0.42); y += 1) if (rowWidth[y] > rowWidth[widest]) widest = y;
+  const headWidth = rowWidth[widest];
   let neckRow = -1;
   let narrowest = Number.MAX_SAFE_INTEGER;
-  for (let y = widest + Math.round(figureHeight * 0.08); y <= top + Math.round(figureHeight * 0.88); y += 1) {
-    if (rowWidth[y] > 0 && rowWidth[y] < narrowest) {
+  for (let y = widest + Math.round(figureHeight * 0.04); y <= top + Math.round(figureHeight * 0.78); y += 1) {
+    if (rowWidth[y] > 0 && rowWidth[y] < narrowest && rowWidth[y] < headWidth * 0.62) {
       narrowest = rowWidth[y];
       neckRow = y;
     }
   }
-  if (neckRow < 0) neckRow = top + Math.round(figureHeight * 0.7);
+  if (neckRow < 0) neckRow = top + Math.round(figureHeight * 0.6);
 
   const cropTop = Math.max(0, top - 2);
   const cropBottom = Math.min(height - 1, neckRow + Math.round(figureHeight * 0.03));
-  const cropLeft = Math.max(0, left - 2);
-  const cropRight = Math.min(width - 1, right + 2);
+  /* The crop is the width of the head, not of the whole figure: measuring left and right over
+     every row took the shoulders' width into the crop, which shrank the head on the body. */
+  let headLeft = width;
+  let headRight = -1;
+  for (let y = cropTop; y <= cropBottom; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (px[(y * width + x) * 4 + 3] < 24) continue;
+      if (x < headLeft) headLeft = x;
+      if (x > headRight) headRight = x;
+    }
+  }
+  if (headRight < 0) {
+    headLeft = left;
+    headRight = right;
+  }
+  const cropLeft = Math.max(0, headLeft - 2);
+  const cropRight = Math.min(width - 1, headRight + 2);
 
   // The neck colour: the average of the last rows of the crop, where the neck is.
   let sr = 0;
