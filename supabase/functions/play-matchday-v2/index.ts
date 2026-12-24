@@ -165,8 +165,6 @@ async function handle(req: Request): Promise<Response> {
       });
     }
     sim.plans = plans;
-    /* and which clubs are another manager's: their fixtures wait for them, they are never decided here */
-    sim.humans = roomMates.map((m) => m.club_id);
   }
   // the server's own picture of the match: no browser value reaches the score
   const played = await playMatchday(admin, matches, matchday, myClub, contract.room_id ?? user.id, sim);
