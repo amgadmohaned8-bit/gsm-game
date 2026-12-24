@@ -125,6 +125,25 @@ export async function assertBudget(db: SupabaseClient): Promise<Budget> {
   return budget;
 }
 
+/**
+ * One request to the model, with a hard stop so a stuck call cannot hold the route open. A failure
+ * here is the model's answer, not something to retry: a retry would be a second charge.
+ */
+async function call(form: FormData, provider: Provider): Promise<Response> {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 60_000);
+  try {
+    return await fetch(`https://api.cloudflare.com/client/v4/accounts/${provider.account}/ai/run/${MODEL}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${provider.token}` },
+      body: form,
+      signal: stop.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** The photo, cut down to the size Cloudflare accepts as a reference. */
 async function reference(photo: Buffer): Promise<Buffer> {
   const sharp = (await import("sharp")).default;
@@ -148,22 +167,9 @@ export async function cartoonHead(db: SupabaseClient, user: string, photo: Buffe
     form.append("prompt", PROMPT);
     form.append("width", String(OUT_SIZE));
     form.append("height", String(OUT_SIZE));
-    form.append("input_image_0", new Blob([new Uint8Array(image)], { type: "image/jpeg" }), "reference.jpg");
+    form.append("input_image_0", new Blob([new Uint8Array(image.buffer as ArrayBuffer, image.byteOffset, image.byteLength)], { type: "image/jpeg" }), "reference.jpg");
 
-    /* A hard stop, so a stuck request cannot hold the route open or leave a run uncounted. */
-    const stop = new AbortController();
-    const timer = setTimeout(() => stop.abort(), 60_000);
-    let response: Response;
-    try {
-      response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${provider.account}/ai/run/${MODEL}`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${provider.token}` },
-        body: form,
-        signal: stop.signal,
-      });
-    } finally {
-      clearTimeout(timer);
-    }
+    const response = await call(form, provider);
     const body = (await response.json().catch(() => null)) as { result?: { image?: string }; errors?: { message?: string }[] } | null;
     const base64 = body?.result?.image;
     if (!response.ok || typeof base64 !== "string" || !base64.length) {
