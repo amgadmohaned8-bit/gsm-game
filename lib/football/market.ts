@@ -1273,10 +1273,11 @@ Ibrahim_Hassan DF EG 30 85 Arab Al_Ahly #mk-1467
 `;
 const LEG_PER_PERIOD = 6; // how many legends arrive in the Egyptian market per refresh
 
-/* 2026-12-24: the owner asked for every legend on sale at once instead of six arriving every two days.
-   From this period on all of them are unlocked: one due later is pulled forward to it, and one that
-   is already on sale keeps the period it arrived in. Nothing else in the rotation changes. */
-const LEGENDS_ALL_RELEASED = 10405; // 2026-12-24
+/* 2026-12-24: the owner asked for the next batch of legends on sale now, a day before its date, and
+   for the rest to keep theirs. Only the batch due 2026-12-25 is pulled forward; every other legend
+   and the whole of the rest of the rotation keep the period they already had. */
+const LEGENDS_EARLY_BATCH = 10406; // the six legends due 2026-12-25
+const LEGENDS_EARLY_PERIOD = 10405; // 2026-12-24, the day they went on sale instead
 
 const clubByPlayer = new Map<string, string>();
 
@@ -1350,8 +1351,10 @@ const EXTRA_FROM = WORLD_COUNT - EXTRA.trim().split("\n").length;
 /** The period from which a player can be on the market (the new stars come a few at a time). */
 const unlockOf = (id: string) => {
   const legend = LEGEND_ORDER.get(id);
-  // every legend is on sale from 2026-12-24; the six-a-time schedule only dates the ones that came before it
-  if (legend !== undefined) return Math.min(LEGENDS_ALL_RELEASED, LEGENDS_FIRST_PERIOD + Math.floor(legend / LEG_PER_PERIOD));
+  if (legend !== undefined) {
+    const due = LEGENDS_FIRST_PERIOD + Math.floor(legend / LEG_PER_PERIOD); // the legends arrive six at a time
+    return due === LEGENDS_EARLY_BATCH ? LEGENDS_EARLY_PERIOD : due; // the 2026-12-25 batch came a day early
+  }
   const n = Number(id.slice(3));
   if (n < EXTRA_FROM || n >= WORLD_COUNT) return 0; // the regional market is always there
   const k = n - EXTRA_FROM;
