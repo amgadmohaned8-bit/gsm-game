@@ -252,7 +252,12 @@ Haitham_Hassan FW EG 23 74 Arab Celtic #mk-1517
 Marwan_Al-Sahafi FW SA 22 69 Arab Al_Ahli #mk-1518
 Oumar_Diakite FW CI 22 70 Africa Sturm_Graz #mk-1519
 Yanis_Issoufou FW NE 20 68 Africa Montpellier #mk-1520
+Karim_Daraghmeh MF PS 17 65 Arab Canal_SC #mk-1521
 `;
+
+/** Players the shelf always keeps: an invented name the manager asked for, who should be there
+ *  every day rather than turn over with the seven-in-ten rotation like the rest of the pool. */
+export const ALWAYS_ON_SALE: string[] = ["mk-1521"];
 
 /** All the lines of the regional market (real players first, then the invented ones, then the later additions). */
 export const REGIONAL_LINES = (REAL.trim() + "\n" + invented() + "\n" + ADDED.trim()).trim();

@@ -15,7 +15,7 @@
 import type { Player, Position } from "@/lib/football/squads";
 
 import { nowMs } from "@/lib/serverTime";
-import { REGIONAL_LINES } from "@/lib/football/marketRegional";
+import { ALWAYS_ON_SALE, REGIONAL_LINES } from "@/lib/football/marketRegional";
 import { baseLeague } from "@/lib/football/leagueIds";
 import { frozenIdFor } from "@/lib/football/playerIds";
 export type Origin = "LaLiga" | "Bundesliga" | "SerieA" | "Ligue1" | "Saudi" | "Portugal" | "Netherlands" | "Turkey" | "Brazil" | "MLS" | "England" | "Egypt" | "Belgium" | "Scotland" | "Austria" | "Greece" | "Ukraine" | "Czech" | "Croatia" | "Argentina" | "Mexico" | "Japan" | "Korea" | "Icon" | "Star" | "Prospect" | "Free" | "CAFCL" | "CAFCC" | "Arab" | "Africa";
@@ -1397,6 +1397,8 @@ export function visibleMarket(now: number = nowMs()): MarketEntry[] {
 /* ---------- the market of the Egyptian league: African and Arab players (and the legends), a new selection every two days ---------- */
 
 const regionalCache = new Map<number, Set<string>>();
+/* a name the game keeps on the shelf every day, whatever the rotation does */
+const ALWAYS_ON = new Set(ALWAYS_ON_SALE);
 /** Seven of every ten players of each position and level are on sale, a different seven each period. */
 function regionalSelection(period: number): Set<string> {
   const hit = regionalCache.get(period);
@@ -1424,7 +1426,7 @@ export function visibleRegional(now: number = nowMs()): MarketEntry[] {
   const before = regionalSelection(period - 1);
   const after = regionalSelection(period + 1);
   return marketPlayers
-    .filter((p) => (isLegend(p.id) ? unlockOf(p.id) <= period : now_.has(p.id)))
+    .filter((p) => (isLegend(p.id) ? unlockOf(p.id) <= period : ALWAYS_ON.has(p.id) || now_.has(p.id)))
     .map((player) => (isLegend(player.id)
       ? { player, isNew: unlockOf(player.id) === period, leaving: false } // the legends arrive six at a time and stay
       : { player, isNew: !before.has(player.id), leaving: !after.has(player.id) }));

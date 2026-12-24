@@ -5929,4 +5929,5 @@ mk-1517|Haitham Hassan|FW|23|74|Scotland
 mk-1518|Marwan Al-Sahafi|FW|22|69|Saudi
 mk-1519|Oumar Diakite|FW|22|70|Austria
 mk-1520|Yanis Issoufou|FW|20|68|Ligue1
+mk-1521|Karim Daraghmeh|MF|17|65|Arab
 `;
