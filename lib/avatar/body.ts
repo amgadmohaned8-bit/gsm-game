@@ -74,11 +74,11 @@ export function bodySvg(primaryRaw: string, secondaryRaw: string, neckRaw: strin
     <path d="M 214 650 C 176 730 158 860 156 1024" fill="none" stroke="${INK}" stroke-width="5" opacity="0.3"/>
     <path d="M 810 650 C 848 730 866 860 868 1024" fill="none" stroke="${INK}" stroke-width="5" opacity="0.3"/>
     <path d="${vNeck}" fill="${mix(primary, "#000000", 0.45)}" stroke="${INK}" stroke-width="6"/>
-    <path d="${collar}" fill="none" stroke="${INK}" stroke-width="52" stroke-linecap="round"/>
-    <path d="${collar}" fill="none" stroke="${secondary}" stroke-width="36" stroke-linecap="round"/>
-    <rect x="496" y="612" width="32" height="240" fill="${secondary}" stroke="${INK}" stroke-width="6"/>
-    <circle cx="512" cy="660" r="8" fill="${INK}"/>
-    <circle cx="512" cy="726" r="8" fill="${INK}"/>
+    <path d="${collar}" fill="none" stroke="${INK}" stroke-width="46" stroke-linecap="round"/>
+    <path d="${collar}" fill="none" stroke="${secondary}" stroke-width="32" stroke-linecap="round"/>
+    <rect x="501" y="606" width="22" height="236" fill="${secondary}" stroke="${INK}" stroke-width="6"/>
+    <circle cx="512" cy="654" r="6" fill="${INK}"/>
+    <circle cx="512" cy="708" r="6" fill="${INK}"/>
   </g>
 </svg>`;
 }
