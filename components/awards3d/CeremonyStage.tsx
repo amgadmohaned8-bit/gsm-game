@@ -292,7 +292,11 @@ function Lights({ phase, quality }: { phase: Phase; quality: Quality }) {
 
   return (
     <>
-      <ambientLight intensity={0.22} color="#3a2f22" />
+      {/* the room has to read as a room: a warm base light, and a sky/ground pair that fills the
+          auditorium, the seating and the truss instead of leaving them as a black void around a lit
+          screen. The mood stays black and gold; it is only lifted out of the dark. */}
+      <ambientLight intensity={0.72} color="#4a3c2a" />
+      <hemisphereLight args={["#6f5c3c", "#141009", 0.6]} />
       <spotLight
         ref={key}
         position={[0, 13, 6]}
@@ -307,8 +311,8 @@ function Lights({ phase, quality }: { phase: Phase; quality: Quality }) {
         shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0004}
       />
-      <spotLight ref={fillA} position={[-11, 12, -1]} angle={0.5} penumbra={0.9} distance={40} decay={1.6} intensity={420} color="#e9c77a" />
-      <spotLight ref={fillB} position={[11, 12, -1]} angle={0.5} penumbra={0.9} distance={40} decay={1.6} intensity={420} color="#e9c77a" />
+      <spotLight ref={fillA} position={[-11, 12, -1]} angle={0.5} penumbra={0.9} distance={40} decay={1.6} intensity={620} color="#e9c77a" />
+      <spotLight ref={fillB} position={[11, 12, -1]} angle={0.5} penumbra={0.9} distance={40} decay={1.6} intensity={620} color="#e9c77a" />
       <spotLight position={[6.5, 10, 2]} angle={0.35} penumbra={0.9} distance={30} decay={1.6} intensity={260} color="#fff6e0" />
       {/* light in the air: a thin cone under each of the two main fixtures */}
       {quality === "full" &&
@@ -501,9 +505,9 @@ export default function CeremonyStage({ view, phase, quality, reduced, free = fa
       <GoldDust count={quality === "full" ? 520 : 180} />
       <Confetti active={phase === "winner" || phase === "celebrate"} count={quality === "full" ? 220 : 90} />
       <Environment resolution={128} frames={1}>
-        <Lightformer intensity={2.4} position={[0, 9, 2]} scale={[18, 5, 1]} color="#fff1cf" />
-        <Lightformer intensity={0.9} position={[-12, 5, 4]} scale={[10, 10, 1]} color="#c9a227" />
-        <Lightformer intensity={0.9} position={[12, 5, 4]} scale={[10, 10, 1]} color="#c9a227" />
+        <Lightformer intensity={3.2} position={[0, 9, 2]} scale={[18, 5, 1]} color="#fff1cf" />
+        <Lightformer intensity={1.4} position={[-12, 5, 4]} scale={[10, 10, 1]} color="#c9a227" />
+        <Lightformer intensity={1.4} position={[12, 5, 4]} scale={[10, 10, 1]} color="#c9a227" />
         <Lightformer intensity={0.5} position={[0, 2, 14]} scale={[20, 8, 1]} color="#2a2118" />
       </Environment>
     </Canvas>
