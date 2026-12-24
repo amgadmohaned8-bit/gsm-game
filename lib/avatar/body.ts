@@ -61,10 +61,11 @@ export function bodySvg(primaryRaw: string, secondaryRaw: string, neckRaw: strin
 
   /* The collar: a band that sits right under the jaw, a short V at the front, and a placket with
      two buttons running down from it. */
-  const collar = "M 428 512 C 458 558 566 558 596 512";
-  const vNeck = "M 472 528 L 512 606 L 552 528";
+  const collar = "M 428 500 L 512 598 L 596 500";
+  const vNeck = "M 428 500 L 512 598 L 596 500 Z";
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${CANVAS}" height="${CANVAS}" viewBox="0 0 ${CANVAS} ${CANVAS}">
+  <defs><filter id="jaw" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="14"/></filter></defs>
   <g stroke-linejoin="round">
     <path d="${torso}" fill="${primary}" stroke="${INK}" stroke-width="8"/>
     <path d="${shadowLeft}" fill="${dark}" opacity="0.85"/>
@@ -73,12 +74,13 @@ export function bodySvg(primaryRaw: string, secondaryRaw: string, neckRaw: strin
     <ellipse cx="512" cy="474" rx="50" ry="15" fill="${INK}" opacity="0.15"/>
     <path d="M 214 650 C 176 730 158 860 156 1024" fill="none" stroke="${INK}" stroke-width="5" opacity="0.3"/>
     <path d="M 810 650 C 848 730 866 860 868 1024" fill="none" stroke="${INK}" stroke-width="5" opacity="0.3"/>
-    <path d="${vNeck}" fill="${mix(primary, "#000000", 0.45)}" stroke="${INK}" stroke-width="6"/>
-    <path d="${collar}" fill="none" stroke="${INK}" stroke-width="46" stroke-linecap="round"/>
-    <path d="${collar}" fill="none" stroke="${secondary}" stroke-width="32" stroke-linecap="round"/>
-    <rect x="501" y="606" width="22" height="236" fill="${secondary}" stroke="${INK}" stroke-width="6"/>
-    <circle cx="512" cy="654" r="6" fill="${INK}"/>
-    <circle cx="512" cy="708" r="6" fill="${INK}"/>
+    <path d="${vNeck}" fill="${mix(primary, "#000000", 0.55)}" stroke="${INK}" stroke-width="6"/>
+    <ellipse cx="512" cy="552" rx="118" ry="30" fill="#000000" opacity="0.34" filter="url(#jaw)"/>
+    <path d="${collar}" fill="none" stroke="${INK}" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="${collar}" fill="none" stroke="${secondary}" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="501" y="612" width="22" height="150" fill="${secondary}" stroke="${INK}" stroke-width="6"/>
+    <circle cx="512" cy="648" r="6" fill="${INK}"/>
+    <circle cx="512" cy="700" r="6" fill="${INK}"/>
   </g>
 </svg>`;
 }
