@@ -2,7 +2,7 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { STADIUM_ASSETS } from "@/lib/stadiumAssets";
-import { SECTIONS, type StadiumSection, type StadiumTifos } from "@/lib/stadiumTifo";
+import { clampTifoSize, SECTIONS, type StadiumSection, type StadiumTifos } from "@/lib/stadiumTifo";
 import { stadiumShot } from "@/lib/stadiumDirector";
 import { tifoClothGeometry, tifoCutoutGeometry } from "@/lib/stadiumTifoGeometry";
 
@@ -238,8 +238,11 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
   const allMaterials = new Set<T.Material>();
   const geometries = new Set<T.BufferGeometry>();
   const cloths = new Map<ClothKey, T.Mesh<T.BufferGeometry,T.ShaderMaterial>>();
+  /* The bottom centre of each cloth: a smaller print has to stay sitting on the lower tier, so it
+     shrinks towards the base instead of towards its middle and floating up the rake. */
+  const clothPivots = new Map<ClothKey, T.Vector3>();
   const cutouts = new Map<StadiumSection, T.Mesh<T.BufferGeometry,T.ShaderMaterial>>();
-  const cutoutImages = new Map<StadiumSection, { version: string; texture: T.Texture | null }>();
+  const cutoutImages = new Map<StadiumSection, { version: string; texture: T.Texture | null; height?: number; width?: number }>();
   const cutoutBacks = new Map<StadiumSection, T.Mesh<T.BufferGeometry,T.ShaderMaterial>>();
   const images = new Map<ClothKey, { version: string; texture: T.Texture | null }>();
   const crowdUniform = { value: false };
@@ -442,6 +445,9 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
   for (const side of (cinematic ? ["mine","away"] as const : ["mine"] as const)) for (const section of SECTIONS) {
     const geo=tifoClothGeometry(section,side==="away");
     geometries.add(geo);
+    geo.computeBoundingBox();
+    const box=geo.boundingBox;
+    if(box) clothPivots.set(`${side}:${section}`,new T.Vector3((box.min.x+box.max.x)/2,box.min.y,(box.min.z+box.max.z)/2));
     const cloth=new T.Mesh(geo,makeMaterial(3,[1,1,1],null));
     cloth.renderOrder=900;
     cloth.visible=false;
@@ -464,6 +470,27 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
     back.visible=false;
     cutoutBacks.set(section,back);
     boardsScene.add(back);
+  }
+  /* A board stands on the lower tier and leans back with the rake, the way the crowd holds one up.
+     Its base is at the foot of the stand whatever its size, so shrinking it never lifts it. */
+  function placeCutout(section: StadiumSection, height: number, width: number) {
+    const board = cutouts.get(section), back = cutoutBacks.get(section);
+    if (!board) return;
+    if (section === "goal_end") { board.position.set(-58, 3.0, 0); board.rotation.set(0, 0, -.20); board.scale.set(1, height, width); }
+    else if (section === "left_sideline") { board.position.set(-32, 2.4, -59); board.rotation.set(.26, 0, 0); board.scale.set(width, height, 1); }
+    else { board.position.set(-32, 2.4, 59); board.rotation.set(-.26, 0, 0); board.scale.set(width, height, 1); }
+    // A board has thickness only when the print fills it; a real cut-out has nothing behind it.
+    if (back) {
+      back.position.copy(board.position); back.rotation.copy(board.rotation); back.scale.copy(board.scale);
+      back.position.x -= section === "goal_end" ? .45 : 0;
+      back.position.z += section === "left_sideline" ? -.45 : section === "right_sideline" ? .45 : 0;
+      back.visible = true;
+    }
+    board.visible = true;
+    const flat = cloths.get(`mine:${section}`);
+    if (flat) flat.visible = false;
+    // The smoke clears only what the print covers, so a smaller board leaves the pyro its room.
+    if (section === "goal_end") pyroClear.value.set(-width * 0.47, width * 0.47, 30, 1);
   }
   if(cinematic) {
     const p:number[]=[],n:number[]=[],uv:number[]=[],idx:number[]=[];
@@ -947,8 +974,11 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
           if(side==="mine"&&section==="goal_end") pyroClear.value.w=0;
           continue;
         }
+        const clothSize=clampTifoSize("cloth",art.size);
+        const pivot=clothPivots.get(key);
+        if(pivot) { obj.scale.setScalar(clothSize); obj.position.set(pivot.x*(1-clothSize),pivot.y*(1-clothSize),pivot.z*(1-clothSize)); }
         obj.visible=art.style!=="cutout" && !cutouts.get(section)?.visible;
-        if(side==="mine"&&section==="goal_end") pyroClear.value.set(-38,38,30,obj.visible?1:0);
+        if(side==="mine"&&section==="goal_end") pyroClear.value.set(-38*clothSize,38*clothSize,30,obj.visible?1:0);
         if(!art.imageUrl || art.version===before?.version)continue;
         images.set(key,{version:art.version,texture:before?.texture??null});
         textures.load(art.imageUrl,(map)=>{
@@ -969,7 +999,10 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
         const back = cutoutBacks.get(section);
         if (art?.style !== "cutout" || !art?.imageUrl) { board.visible = false; if (back) back.visible = false; continue; }
         const known = cutoutImages.get(section);
-        if (known?.version === art.version) { board.visible = true; if (back) back.visible = true; continue; }
+        /* The size is applied on every pass, outside the texture guard: changing it must show at
+           once, not on the next time he replaces the picture. */
+        const size = clampTifoSize("cutout", art.size);
+        if (known?.version === art.version && known.height && known.width) { placeCutout(section, known.height * size, known.width * size); continue; }
         cutoutImages.set(section, { version: art.version, texture: known?.texture ?? null });
         textures.load(art.imageUrl, (map) => {
           const current = cutoutImages.get(section);
@@ -986,26 +1019,11 @@ export function mountStadiumDisplay(host: HTMLDivElement, callbacks: { ready: ()
           const span = section === "goal_end" ? 74 : 60;
           const height = Math.min(26, span / Math.max(.2, aspect));
           const width = height * aspect;
+          current.height = height; current.width = width;
           board.material.uniforms.surface.value = texture;
           board.material.uniforms.mapped.value = true;
-          // The board stands on the lower tier and leans back with the rake, the way the crowd
-          // holds one up, instead of hanging flat in the middle of the stand.
-          if (section === "goal_end") { board.position.set(-58, 3.0, 0); board.rotation.set(0, 0, -.20); board.scale.set(1, height, width); }
-          else if (section === "left_sideline") { board.position.set(-32, 2.4, -59); board.rotation.set(.26, 0, 0); board.scale.set(width, height, 1); }
-          else { board.position.set(-32, 2.4, 59); board.rotation.set(-.26, 0, 0); board.scale.set(width, height, 1); }
-          // A board has thickness only when the print fills it; a real cut-out has nothing behind it.
-          if (back) {
-            back.material.uniforms.surface.value = texture;
-            back.material.uniforms.mapped.value = true;
-            back.position.copy(board.position); back.rotation.copy(board.rotation); back.scale.copy(board.scale);
-            back.position.x -= section === "goal_end" ? .45 : 0;
-            back.position.z += section === "left_sideline" ? -.45 : section === "right_sideline" ? .45 : 0;
-            back.visible = true;
-          }
-          board.visible = true;
-          const flat = cloths.get(`mine:${section}`);
-          if (flat) flat.visible = false;
-          if (section === "goal_end") pyroClear.value.set(-width * 0.47, width * 0.47, 30, 1);
+          if (back) { back.material.uniforms.surface.value = texture; back.material.uniforms.mapped.value = true; }
+          placeCutout(section, height * size, width * size);
           invalidate();
         }, undefined, () => {
           const failed = cutoutImages.get(section);

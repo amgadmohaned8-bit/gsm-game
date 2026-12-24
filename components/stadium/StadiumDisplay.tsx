@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { supabase } from "@/lib/supabase";
-import { MAX_TIFO_UPLOAD, SECTIONS, SECTION_NAMES, type StadiumManifest, type StadiumSection, type TifoImage, type TifoStyle } from "@/lib/stadiumTifo";
+import { clampTifoSize, MAX_TIFO_UPLOAD, SECTIONS, SECTION_NAMES, TIFO_SIZES, tifoSizeLabel, type StadiumManifest, type StadiumSection, type TifoImage, type TifoStyle } from "@/lib/stadiumTifo";
 import type { mountStadiumDisplay } from "./stadiumDisplayScene";
 
 type Scene = ReturnType<typeof mountStadiumDisplay>;
@@ -59,6 +59,7 @@ export default function StadiumDisplay() {
   const [section,setSection]=useState<StadiumSection>("goal_end");
   const [focus,setFocus]=useState<StadiumSection|null>(null);
   const [styleBusy,setStyleBusy]=useState(false);
+  const [sizeBusy,setSizeBusy]=useState(false);
   const [sceneEpoch,setSceneEpoch]=useState(0);
   const selected=manifest?.tifos[section];
   const latestView=useRef({ colors:DEFAULT_COLORS, tifos:manifest?.tifos??{}, focus });
@@ -155,8 +156,12 @@ export default function StadiumDisplay() {
     if(!manifest || !selected || busy || styleBusy || selected.style===next)return;
     setStyleBusy(true);setNotice("");
     const query=new URLSearchParams({section,version:selected.version,style:next});
+    /* A board may sit at 35% but a cloth may not, so switching to a cloth lifts the number to the
+       smallest size a cloth can carry rather than showing him a print that cannot exist. */
+    const lifted=clampTifoSize(next,selected.size??1);
     try {
       const {tifo}=await call<{tifo:TifoImage|null}>("PATCH",{path:`?${query}`,scope:manifest.scopeKey});
+      if(lifted!==(selected.size??1)) await call<{tifo:TifoImage|null}>("PATCH",{path:`?${new URLSearchParams({section,version:selected.version,size:String(lifted)})}`,scope:manifest.scopeKey});
       setManifest((last)=>{
         if(!last || last.scopeKey!==manifest.scopeKey)return last;
         const tifos={...last.tifos};
@@ -168,6 +173,29 @@ export default function StadiumDisplay() {
       setNotice(error instanceof Error?error.message:"That stand couldn't be changed.");
       if(error instanceof FetchIssue && [401,403,409].includes(error.status))void refresh(undefined,true);
     }finally{setStyleBusy(false);}
+  };
+  /* One number per stand: how much of the tier the print covers. 100% is the size every tifo had
+     before this control, so nothing that is already up moves until he asks it to. */
+  const chooseSize=async (next:number)=>{
+    if(!manifest || !selected || busy || styleBusy || sizeBusy)return;
+    const style=(selected.style??"cloth") as TifoStyle;
+    const size=clampTifoSize(style,next);
+    if((selected.size??1)===size)return;
+    setSizeBusy(true);setNotice("");
+    const query=new URLSearchParams({section,version:selected.version,size:String(size)});
+    try {
+      const {tifo}=await call<{tifo:TifoImage|null}>("PATCH",{path:`?${query}`,scope:manifest.scopeKey});
+      setManifest((last)=>{
+        if(!last || last.scopeKey!==manifest.scopeKey)return last;
+        const tifos={...last.tifos};
+        if(tifo)tifos[section]=tifo;
+        return {...last,tifos};
+      });
+      setNotice(`This stand now covers ${tifoSizeLabel(size)} of the tier.`);
+    }catch(error){
+      setNotice(error instanceof Error?error.message:"That size couldn't be saved.");
+      if(error instanceof FetchIssue && [401,403,409].includes(error.status))void refresh(undefined,true);
+    }finally{setSizeBusy(false);}
   };
   const chooseFile=(event: ChangeEvent<HTMLInputElement>)=>{
     const image=event.target.files?.[0];event.target.value="";if(image)void change(image);
@@ -204,6 +232,14 @@ export default function StadiumDisplay() {
       {selected&&<div className="stadium-display-style" role="group" aria-label={`How the ${SECTION_NAMES[section].toLowerCase()} tifo is shown`}>
         <button type="button" aria-pressed={(selected.style??"cloth")==="cloth"} disabled={busy||styleBusy} onClick={()=>void chooseStyle("cloth")}>Cloth</button>
         <button type="button" aria-pressed={selected.style==="cutout"} disabled={busy||styleBusy} onClick={()=>void chooseStyle("cutout")}>Cut-out</button>
+      </div>}
+      {selected&&<div className="stadium-display-size" role="group" aria-label={`How much of the ${SECTION_NAMES[section].toLowerCase()} tier the tifo covers`}>
+        <span className="stadium-display-size-label">Size</span>
+        {TIFO_SIZES.map((size)=>{
+          const style=(selected.style??"cloth") as TifoStyle;
+          const allowed=size>=clampTifoSize(style,size)-1e-9; // every stop is above both floors today
+          return <button type="button" key={size} aria-pressed={Math.abs(clampTifoSize(style,selected.size??1)-size)<1e-9} disabled={busy||styleBusy||sizeBusy||!allowed} onClick={()=>void chooseSize(size)}>{tifoSizeLabel(size)}</button>;
+        })}
       </div>}
       <div className="stadium-display-actions">
         {confirm?<><button type="button" onClick={()=>setConfirm(false)}>Keep tifo</button><button type="button" className="stadium-display-danger" onClick={()=>void change()}>Remove tifo</button></>:

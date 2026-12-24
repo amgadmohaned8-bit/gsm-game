@@ -70,3 +70,14 @@
   .stadium-display-style{margin-top:13px}
   .stadium-display .stadium-display-style button{flex:1;height:38px;font-size:12px}
 }
+/* How much of the tier the print covers: five stops between half and the whole stand. It sits
+   under the cloth/cut-out switch because it changes the same thing that switch does. */
+.stadium-display-size{display:flex;flex:none;align-items:center;gap:6px}
+.stadium-display-size-label{color:#ffffff8f;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.stadium-display .stadium-display-size button{height:31px;min-width:44px;padding:0 8px;border:1px solid #ffffff2e;border-radius:8px;background:#ffffff0a;box-shadow:none;color:#ffffffa8;font-size:10px;font-weight:700}
+.stadium-display .stadium-display-size button[aria-pressed="true"]{background:#ffffff26;border-color:#ffffff5c;color:#fff}
+.stadium-display .stadium-display-size button:disabled{opacity:.35}
+@media(max-width:530px){
+  .stadium-display-size{width:100%;margin-top:9px}
+  .stadium-display .stadium-display-size button{flex:1;height:36px;min-width:0;font-size:11px}
+}

@@ -15,7 +15,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { allClubs, clubsOfLeague, hasClubs } from "@/lib/football/leagueClubs";
 import { activeSeason } from "@/lib/football/season";
-import { SECTIONS, type StadiumClub, type StadiumSection, type TifoStyle } from "@/lib/stadiumTifo";
+import { SECTIONS, type StadiumClub, type StadiumSection, type TifoStyle, clampTifoSize } from "@/lib/stadiumTifo";
 import { ART_BUCKETS, artUrl } from "@/lib/stadiumArt";
 
 export const ROUND_BUCKET = "round-tifos";
@@ -37,7 +37,7 @@ export type RoundScope = {
   clubs: StadiumClub[];
 };
 
-export type RoundTifoArt = { version: string; imageUrl: string | null; style: TifoStyle };
+export type RoundTifoArt = { version: string; imageUrl: string | null; style: TifoStyle; size: number };
 export type RoundClub = {
   id: string;
   name: string;
@@ -147,9 +147,12 @@ async function signedTifos(db: SupabaseClient, scope: RoundScope, clubIds: strin
   const { data, error } = await query;
   if (error) throw new Issue(503, "Couldn't read the room's tifos.");
   const byClub = new Map<string, Partial<Record<StadiumSection, RoundTifoArt>>>();
-  await Promise.all(((data ?? []) as { club_id: string; section: StadiumSection; version: string; object_path: string; style?: string | null }[]).map(async (row) => {
+  await Promise.all(((data ?? []) as { club_id: string; section: StadiumSection; version: string; object_path: string; style?: string | null; size?: number | string | null }[]).map(async (row) => {
     const list = byClub.get(row.club_id) ?? {};
-    list[row.section] = { version: row.version, imageUrl: artUrl(ART_BUCKETS.tifos, row.object_path), style: row.style === "cutout" ? "cutout" : "cloth" };
+    const style: TifoStyle = row.style === "cutout" ? "cutout" : "cloth";
+    /* The round's picture is taken from the stand as it looks today, size included, and stored; a
+       later resize does not rewrite a round that has already been played. */
+    list[row.section] = { version: row.version, imageUrl: artUrl(ART_BUCKETS.tifos, row.object_path), style, size: clampTifoSize(style, row.size) };
     byClub.set(row.club_id, list);
   }));
   return byClub;

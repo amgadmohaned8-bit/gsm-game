@@ -2,14 +2,14 @@ import { createHash, randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import sharp from "sharp";
 import { allClubs, clubsOfLeague, hasClubs } from "@/lib/football/leagueClubs";
-import { isStadiumSection, isTifoStyle, MAX_TIFO_UPLOAD, type StadiumClub, type StadiumSection, type TifoImage, type TifoStyle, type StadiumTifos } from "@/lib/stadiumTifo";
+import { clampTifoSize, isStadiumSection, isTifoSize, isTifoStyle, MAX_TIFO_UPLOAD, TIFO_SIZE_FLOOR, TIFO_SIZE_MAX, type StadiumClub, type StadiumSection, type TifoImage, type TifoStyle, type StadiumTifos } from "@/lib/stadiumTifo";
 import { ART_BUCKETS, artSignature, artUrl, isArtPath } from "@/lib/stadiumArt";
 
 // Node is the default runtime for a route handler; declaring it clashes with cacheComponents.
 const BUCKET = "stadium-tifos";
 const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 type Scope = { user: string; league: string; club: StadiumClub; room: string | null; key: string };
-type Row = { section: StadiumSection; object_path: string; version: string; updated_at: string; style?: string | null };
+type Row = { section: StadiumSection; object_path: string; version: string; updated_at: string; style?: string | null; size?: number | string | null };
 class Issue extends Error { constructor(public status: number, message: string) { super(message); } }
 const json = (data: object, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "private, no-store", Vary: "Authorization", "X-Content-Type-Options": "nosniff" } });
 const hex = (x: unknown): x is string => typeof x === "string" && /^#[a-f\d]{6}$/i.test(x);
@@ -77,7 +77,10 @@ async function sign(db: SupabaseClient, row: Row): Promise<TifoImage> {
   /* The address is the same on every request and never points at different bytes, so the phone
      keeps the picture instead of downloading it again on each visit. */
   void db;
-  return { section: row.section, version: row.version, imageUrl: artUrl(ART_BUCKETS.tifos, row.object_path), updatedAt: row.updated_at, style: row.style === "cutout" ? "cutout" : "cloth" };
+  const style: TifoStyle = row.style === "cutout" ? "cutout" : "cloth";
+  /* The size is stored once per stand and read back inside the style's own floor, so a stand that
+     dropped to 0.35 as a board and is switched back to a cloth shows the smallest cloth it can. */
+  return { section: row.section, version: row.version, imageUrl: artUrl(ART_BUCKETS.tifos, row.object_path), updatedAt: row.updated_at, style, size: clampTifoSize(style, row.size) };
 }
 const COMPETITIVE_TABLES = { league: "league_matches", cup: "cup_matches", euro: "euro_matches", continental: "continental_matches", shared: "caf_ties" } as const;
 async function matchArtwork(request: Request, db: SupabaseClient, scope: Scope) {
@@ -116,7 +119,7 @@ async function matchArtwork(request: Request, db: SupabaseClient, scope: Scope) 
   return json({ mine, away });
 }
 
-async function run(request: Request, action: "read" | "set" | "remove" | "style") {
+async function run(request: Request, action: "read" | "set" | "remove" | "style" | "size") {
   try {
     const { db, scope } = await authorize(request);
     if (action === "read") {
@@ -160,6 +163,21 @@ async function run(request: Request, action: "read" | "set" | "remove" | "style"
       const saved = await update.select("*").maybeSingle();
       if (saved.error) throw new Issue(503, "Couldn't save the style. Try again.");
       if (!saved.data) throw new Issue(409, "This stand changed. Refresh before choosing its style.");
+      return json({ tifo: await sign(db, saved.data as Row) });
+    }
+    if (action === "size") {
+      /* The five stops are the screen's business; the database takes any value inside its own check,
+         and this refuses anything outside it so a hand-made request cannot write a print that fills
+         the stand or vanishes. */
+      const raw = Number(url.searchParams.get("size"));
+      if (!isTifoSize(raw)) throw new Issue(400, `Pick a size between ${Math.round(TIFO_SIZE_FLOOR * 100)}% and ${Math.round(TIFO_SIZE_MAX * 100)}%.`);
+      const size = Math.round(raw * 100) / 100;
+      let update = db.from("stadium_tifos").update({ size, updated_at: new Date().toISOString(), updated_by: scope.user })
+        .eq("league_id", scope.league).eq("club_id", scope.club.id).eq("section", section).eq("version", version);
+      update = scope.room ? update.eq("room_id", scope.room) : update.is("room_id", null).eq("owner_user_id", scope.user);
+      const saved = await update.select("*").maybeSingle();
+      if (saved.error) throw new Issue(503, "Couldn't save the size. Try again.");
+      if (!saved.data) throw new Issue(409, "This stand changed. Refresh before resizing it.");
       return json({ tifo: await sign(db, saved.data as Row) });
     }
     let path: string | null = null;
@@ -216,5 +234,7 @@ export const GET = (request: Request) =>
   new URL(request.url).searchParams.has("image") ? artwork(request) : run(request, "read");
 export const PUT = (request: Request) => run(request, "set");
 export const DELETE = (request: Request) => run(request, "remove");
-export const PATCH = (request: Request) => run(request, "style");
+/* One verb for the two things the manager can change about a stand he has already filled. */
+export const PATCH = (request: Request) =>
+  run(request, new URL(request.url).searchParams.has("size") ? "size" : "style");
 
