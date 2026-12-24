@@ -1,0 +1,35 @@
+/* the round he missed: offered once, on the same edge as the kickoff banner and above it */
+.rp-banner {
+  --bg: rgba(8, 12, 19, 0.96);
+  --bd: var(--brass);
+  --cut: 16px;
+  position: fixed;
+  right: clamp(12px, 2vw, 28px);
+  bottom: calc(clamp(12px, 2vw, 28px) + var(--ko-h, 0px));
+  z-index: 89;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: calc(100vw - 24px);
+  padding: 14px 44px 14px 16px;
+  animation: rp-in 0.6s var(--ease-out);
+}
+@keyframes rp-in {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+.rp-crests { display: flex; align-items: center; gap: 8px; flex: none; }
+.rp-crests img { width: 32px; height: 32px; object-fit: contain; }
+.rp-crests span { color: var(--brass-hi); font-family: var(--font-display); font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rp-text { display: grid; gap: 2px; min-width: 0; }
+.rp-text strong { font-family: var(--font-display); font-size: 19px; font-weight: 800; line-height: 1.05; text-transform: uppercase; }
+.rp-text span { color: var(--chalk-2); font-size: 13px; }
+.rp-go { min-height: 46px; padding: 0 20px; font-size: 17px; flex: none; }
+.rp-close { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; display: grid; place-items: center; border: 0; background: transparent; color: var(--chalk-3); }
+.rp-close:hover { color: var(--chalk); }
+@media (max-width: 560px) {
+  .rp-banner { left: 12px; right: 12px; flex-wrap: wrap; }
+  .rp-go { width: 100%; }
+}
+/* the banner is fixed to the bottom edge, so the page keeps room for it */
+body:has(.rp-banner):not(:has(.ko-banner)) main { padding-bottom: 128px; }

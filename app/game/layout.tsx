@@ -5,6 +5,7 @@ import StageFrame from "./StageFrame";
 import { StadiumEntranceProvider } from "@/components/stadium/StadiumEntrance";
 import { SigningPresentationProvider } from "@/components/signing/SigningPresentation";
 import KickoffNotifier from "@/components/KickoffNotifier";
+import ReplayPrompt from "@/components/ReplayPrompt";
 import FriendNotices from "@/components/FriendNotices";
 import RegistrationBans from "@/components/RegistrationBans";
 import AvailabilityClears from "@/components/AvailabilityClears";
@@ -49,6 +50,7 @@ export default function GameLayout({ children }: { children: ReactNode }) {
       </StadiumEntranceProvider>
       <Suspense fallback={null}>
         <KickoffNotifier />
+        <ReplayPrompt />
       </Suspense>
       <Suspense fallback={null}>
         <FriendNotices />

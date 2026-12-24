@@ -10,6 +10,7 @@ import { CONT_KICKOFF_CLOCK, continentalUnlock } from "@/lib/football/leagueGate
 import { alertState, askAlerts } from "@/lib/notify";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { boardStart } from "@/lib/football/careers";
 import { loadDeductions } from "@/lib/football/bank";
@@ -929,7 +930,10 @@ export default function FixturesPage() {
                 </div>
                 <button type="button" aria-label="Next matchday" disabled={round >= lastRound} onClick={() => setPickedRound(round + 1)}>&#8250;</button>
               </div>
-              <p className="fx-r-hint">Tap a played match to see its statistics.</p>
+              <p className="fx-r-hint">
+                Tap a played match to see its statistics, or <Link href="/game/replay">watch the round again</Link> - every match of it,
+                played back as it finished.
+              </p>
               <ul className="fx-round-list">
                 {roundMatches.map((m) => {
                   const h = clubOf(m.home_club), a = clubOf(m.away_club);
