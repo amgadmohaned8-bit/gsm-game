@@ -155,10 +155,20 @@ export async function playMatchday(
   } else if (round.length) {
     const season = round[0].season;
     const stored = sim?.roomId ? await sharedScores(client, sim.roomId, season, matchday) : new Map();
+    /* The other managers' clubs. In a shared league one client used to play the whole round, so a
+       manager who was not the first to press start had his fixture decided for him and never saw it.
+       Their fixtures are left unplayed here: the result that counts is the one their own manager
+       plays. A fixture the room already holds is used as it is, and the fixtures between computer
+       clubs - which belong to nobody - are still played by whoever gets there first. */
+    const humans = new Set((sim?.humans ?? []).filter((club) => club && club !== myClub));
     const fresh: StoredMatch[] = [];
     for (const match of round) {
       const key = scoreKey(match.home_club, match.away_club);
       const fixed = stored.get(key);
+      // his own fixture he plays - against a manager or a computer club alike; a fixture between two
+      // other managers is theirs, and waits for whichever of them presses start first
+      const mineToPlay = match.home_club === myClub || match.away_club === myClub;
+      if (!fixed && !mineToPlay && humans.size && (humans.has(match.home_club) || humans.has(match.away_club))) continue;
       results.set(match.id, run(match, fixed));
       stamps.set(match.id, stampOf(match, fixed?.at));
       if (!fixed) fresh.push(match);
