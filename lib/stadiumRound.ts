@@ -136,9 +136,43 @@ export async function roundScope(request: Request): Promise<{ db: SupabaseClient
   return { db, scope: { user, league, season, club: asClub(selected), room, clubs: clubs.length ? clubs : [asClub(selected)] } };
 }
 
-/** The tifos a club has up for this round, at their stable, cacheable addresses. */
+type TifoRow = { club_id: string; section: StadiumSection; version: string; object_path: string; style?: string | null; size?: number | string | null };
+
+function tifosByClub(rows: TifoRow[]): Map<string, Partial<Record<StadiumSection, RoundTifoArt>>> {
+  const byClub = new Map<string, Partial<Record<StadiumSection, RoundTifoArt>>>();
+  for (const row of rows) {
+    const list = byClub.get(row.club_id) ?? {};
+    const style: TifoStyle = row.style === "cutout" ? "cutout" : "cloth";
+    list[row.section] = { version: row.version, imageUrl: artUrl(ART_BUCKETS.tifos, row.object_path), style, size: clampTifoSize(style, row.size) };
+    byClub.set(row.club_id, list);
+  }
+  return byClub;
+}
+
+/**
+ * The tifos a club had up when the round kicked off, at their stable, cacheable addresses.
+ *
+ * The snapshot (supabase/migrations/20261225230000_stadium_tifo_rounds.sql) is written by the
+ * first result of the round, which is the moment the round is played. Reading it rather than the
+ * live row is what keeps a stand's picture to its own round: a tifo put up after the match, or
+ * removed after it, does not change what the round looked like. A round played before the
+ * snapshot existed has no rows here and falls back to the live tifos, exactly as it used to.
+ */
 async function signedTifos(db: SupabaseClient, scope: RoundScope, clubIds: string[], matchday: number) {
-  let query = db.from("stadium_tifos").select("*").eq("league_id", scope.league).in("club_id", clubIds);
+  let snapshot = db
+    .from("stadium_tifo_rounds")
+    .select("club_id,section,version,object_path,style,size")
+    .eq("league_id", scope.league)
+    .eq("season", scope.season)
+    .eq("matchday", matchday)
+    .in("club_id", clubIds);
+  snapshot = scope.room ? snapshot.eq("room_id", scope.room) : snapshot.is("room_id", null).eq("owner_user_id", scope.user);
+  const { data: frozen, error: frozenError } = await snapshot;
+  /* The table arrives with its migration. A deploy that lands first, or a project that has not run
+     it, falls through to the live rows instead of failing the round. */
+  if (!frozenError && frozen?.length) return tifosByClub(frozen as TifoRow[]);
+
+  let query = db.from("stadium_tifos").select("club_id,section,version,object_path,style,size").eq("league_id", scope.league).in("club_id", clubIds);
   query = scope.room ? query.eq("room_id", scope.room) : query.is("room_id", null).eq("owner_user_id", scope.user);
   /* A tifo belongs to the round it was put up for (supabase/077_stadium_tifo_matchday.sql): one
      prepared for a later match is not part of this round, and never reaches this round's picture
@@ -146,16 +180,7 @@ async function signedTifos(db: SupabaseClient, scope: RoundScope, clubIds: strin
   query = query.or(`matchday.is.null,matchday.lte.${matchday}`);
   const { data, error } = await query;
   if (error) throw new Issue(503, "Couldn't read the room's tifos.");
-  const byClub = new Map<string, Partial<Record<StadiumSection, RoundTifoArt>>>();
-  await Promise.all(((data ?? []) as { club_id: string; section: StadiumSection; version: string; object_path: string; style?: string | null; size?: number | string | null }[]).map(async (row) => {
-    const list = byClub.get(row.club_id) ?? {};
-    const style: TifoStyle = row.style === "cutout" ? "cutout" : "cloth";
-    /* The round's picture is taken from the stand as it looks today, size included, and stored; a
-       later resize does not rewrite a round that has already been played. */
-    list[row.section] = { version: row.version, imageUrl: artUrl(ART_BUCKETS.tifos, row.object_path), style, size: clampTifoSize(style, row.size) };
-    byClub.set(row.club_id, list);
-  }));
-  return byClub;
+  return tifosByClub((data ?? []) as TifoRow[]);
 }
 
 /** The stand a club is shot on: its first filled one, or its goal end when it has no tifo. */
