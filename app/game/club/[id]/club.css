@@ -136,6 +136,11 @@
    what is left. */
 @media (max-width: 899px) {
   .cl-head, .cl-row { grid-template-columns: repeat(5, minmax(0, 1fr)) auto; }
+  /* the header row sat above the player's name while the numbers were on the line below it, so
+     the labels pointed at the wrong things: each number carries its own label instead */
+  .cl-head { display: none; }
+  .cl-cell { row-gap: 2px; }
+  .cl-cell small { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip-path: none; white-space: nowrap; font: 800 7px/1 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--chalk-3); }
   .cl-sell { flex-direction: row; align-items: baseline; gap: 5px; padding: 5px 7px; white-space: nowrap; }
   .cl-sell small { white-space: nowrap; }
 }
