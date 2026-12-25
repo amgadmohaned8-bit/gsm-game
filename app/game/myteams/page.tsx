@@ -77,6 +77,10 @@ async function euroRun(userId: string, s: { comp_id: string; season: string; clu
   }
 }
 
+/** The profile picture is a face. An older row can hold a stadium shot instead, which is not a
+    person: those fall back to his initial rather than showing a stand where his face should be. */
+const face = (src?: string | null) => (src && !/stadium|\/images\//i.test(src) ? src : null);
+
 export default function MyTeamsPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
@@ -306,7 +310,7 @@ export default function MyTeamsPage() {
                 {mark && <img className="mtm-mark" src={mark.logo} alt="" />}
               </div>
               <div className="mtm-me">
-                <span className="mtm-avatar">{loading ? <span className="mtm-sk mtm-sk-avatar" /> : manager?.avatar ? <img src={manager.avatar} alt="" /> : <b>{(manager?.manager_name ?? "M").slice(0, 1).toUpperCase()}</b>}</span>
+                <span className="mtm-avatar">{loading ? <span className="mtm-sk mtm-sk-avatar" /> : face(manager?.avatar) ? <img src={face(manager?.avatar)!} alt="" /> : <b>{(manager?.manager_name ?? "M").slice(0, 1).toUpperCase()}</b>}</span>
                 <h1>{loading ? <span className="mtm-sk mtm-sk-name" /> : manager?.manager_name || "Manager"}</h1>
               </div>
               <div className="mtm-rank">
