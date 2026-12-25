@@ -1,0 +1,267 @@
+/* The ceremony screen: navy, gold, one frame, one play disc, nothing on the film. */
+
+.film-page {
+  --gold: #e9c77a;
+  --gold-deep: #c9a256;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(14px, 3vw, 40px) clamp(12px, 3vw, 32px);
+  background:
+    radial-gradient(120% 90% at 50% -10%, rgba(233, 199, 122, 0.13), transparent 60%),
+    radial-gradient(90% 70% at 50% 110%, rgba(30, 52, 96, 0.45), transparent 65%),
+    #060b16;
+  color: #f4efe4;
+}
+
+.film-wrap {
+  width: min(1000px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 2vw, 20px);
+}
+
+.film-head {
+  position: relative;
+  text-align: center;
+  padding-top: 4px;
+}
+
+.film-back {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(233, 199, 122, 0.28);
+  color: var(--gold);
+  font-size: 20px;
+  line-height: 1;
+  text-decoration: none;
+  background: rgba(10, 18, 32, 0.7);
+}
+
+.film-back:hover {
+  border-color: rgba(233, 199, 122, 0.6);
+}
+
+.film-mark {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.42em;
+  text-indent: 0.42em;
+  color: rgba(233, 199, 122, 0.72);
+  text-transform: uppercase;
+}
+
+.film-title {
+  margin: 6px 0 0;
+  font-size: clamp(26px, 5vw, 40px);
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  text-indent: 0.16em;
+  color: var(--gold);
+  text-shadow: 0 0 26px rgba(233, 199, 122, 0.25);
+}
+
+.film-frame {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #000;
+  border: 1px solid rgba(233, 199, 122, 0.26);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+}
+
+.film-frame[data-playing="1"] {
+  border-color: rgba(233, 199, 122, 0.14);
+}
+
+.film-video {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  background: #000;
+  cursor: pointer;
+}
+
+.film-veil {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  background: linear-gradient(180deg, rgba(4, 8, 16, 0.18), rgba(4, 8, 16, 0.45));
+}
+
+.film-disc {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(233, 199, 122, 0.55);
+  background: radial-gradient(circle at 50% 35%, rgba(233, 199, 122, 0.22), rgba(8, 14, 26, 0.9));
+  color: var(--gold);
+  cursor: pointer;
+  padding: 0;
+}
+
+.film-disc::before {
+  content: "";
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 9px 0 9px 15px;
+  border-color: transparent transparent transparent currentColor;
+  margin-left: 4px;
+}
+
+.film-disc[data-playing="1"]::before {
+  width: 12px;
+  height: 16px;
+  border: 0;
+  margin: 0;
+  background: linear-gradient(90deg, currentColor 0 4px, transparent 4px 8px, currentColor 8px 12px);
+}
+
+.film-disc-lg {
+  width: 78px;
+  height: 78px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 30px rgba(233, 199, 122, 0.18);
+}
+
+.film-disc-lg::before {
+  border-width: 12px 0 12px 20px;
+  margin-left: 6px;
+}
+
+.film-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 18px 10px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(233, 199, 122, 0.22);
+  background: rgba(11, 19, 34, 0.92);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4);
+}
+
+.film-disc-bar {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+}
+
+.film-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.film-meta strong {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f4efe4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.film-meta span {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(233, 199, 122, 0.8);
+  white-space: nowrap;
+}
+
+/* phone, portrait: the frame keeps its shape, the chrome gets out of the way */
+@media (max-width: 560px) {
+  .film-page {
+    padding-top: 18px;
+  }
+
+  .film-title {
+    font-size: 24px;
+  }
+
+  .film-bar {
+    gap: 12px;
+    padding: 8px 14px 8px 10px;
+  }
+
+  .film-disc-bar {
+    width: 38px;
+    height: 38px;
+  }
+
+  .film-disc-lg {
+    width: 62px;
+    height: 62px;
+  }
+
+  .film-meta strong {
+    font-size: 12px;
+  }
+}
+
+/* phone, landscape: no room for the head above the film, so it shrinks to a line */
+@media (max-height: 520px) and (orientation: landscape) {
+  .film-page {
+    padding: 10px 16px;
+  }
+
+  .film-wrap {
+    width: min(760px, 100%, calc((100dvh - 120px) * 1.6));
+    gap: 8px;
+  }
+
+  .film-head {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding-top: 0;
+  }
+
+  .film-title {
+    font-size: 18px;
+    margin: 0;
+  }
+
+  .film-mark {
+    font-size: 9px;
+  }
+
+  .film-frame {
+    border-radius: 12px;
+  }
+
+  .film-bar {
+    padding: 6px 14px 6px 8px;
+  }
+
+  .film-disc-bar {
+    width: 34px;
+    height: 34px;
+  }
+
+  .film-disc-lg {
+    width: 54px;
+    height: 54px;
+  }
+}
