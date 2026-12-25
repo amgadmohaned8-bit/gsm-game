@@ -52,11 +52,11 @@ export default function PresidentOfficeView({ clubName, crest, position, matchda
 
       <header className="pof-top">
         <GameMenu />
-        <button type="button" className="pof-back" onClick={onBack} aria-label="Go back">
+        <button type="button" className="pof-back" onClick={onBack} aria-label="رجوع">
           <Icon name="arrow-left" size={20} />
         </button>
         <div className="pof-id">
-          <span className="pof-kicker">{seasonText ? `${seasonText} · President's office` : "President's office"}</span>
+          <span className="pof-kicker">{seasonText ? `${seasonText} · مكتب الرئيس` : "مكتب الرئيس"}</span>
           <h1 className="pof-name">{clubName}</h1>
         </div>
         <Link href="/game/manager" className="pof-plus" aria-label="الملف الشخصي ومهام الإدارة" title="الملف الشخصي ومهام الإدارة">+</Link>
