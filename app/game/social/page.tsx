@@ -365,6 +365,9 @@ function PostCard({
       </div>
 
       {!post.hideLikes && <p className="sc-likes">{(post.likes + (react ? react.likes : liked ? 1 : 0)).toLocaleString("en")} likes</p>}
+      {/* a card with no invented number still says when somebody has liked it: the like button
+          works, so the count it writes is shown rather than the button looking inert */}
+      {post.hideLikes && (react?.likes ?? 0) > 0 && <p className="sc-likes">{react!.likes.toLocaleString("en")} {react!.likes === 1 ? "like" : "likes"}</p>}
       <p className="sc-caption" dir="auto"><b>{post.handle}</b> {post.caption}</p>
       {post.captionEn && <p className="sc-caption-en" dir="ltr">{post.captionEn}</p>}
       {all.length > 2 && !open && <button type="button" className="sc-more" onClick={() => setOpen(true)}>View all {all.length} comments</button>}
@@ -663,8 +666,11 @@ export default function SocialPage() {
     if (real) return watch(real.list, false);
     const next = filter === s.account ? null : s.account;
     setFilter(next);
-    if (next && !seen.includes(next)) {
-      const list = [...seen, next];
+    /* the ring is about one post, not one account: reading this round's post leaves the ring
+       grey, and next round's post lights it again */
+    const read = s.key ?? s.account;
+    if (next && !seen.includes(read)) {
+      const list = [...seen, read].slice(-200);
       setSeen(list);
       try { localStorage.setItem("gsm-social-seen", JSON.stringify(list)); } catch { /* ignore */ }
     }
@@ -692,6 +698,16 @@ export default function SocialPage() {
 
   const generated = useMemo(() => (feed ? feed.posts.filter((p) => !filter || p.account === filter) : []), [feed, filter]);
   const real = useMemo(() => soc.posts.filter((p) => !filter || filter === `m:${p.uid}`), [soc.posts, filter]);
+  /* One stream, newest first. A manager's own post carries the moment he wrote it and a
+     generated card carries the kickoff of the round it talks about, so a post from three weeks
+     ago no longer sits above tonight's press conference just because it was written by a person. */
+  const stream = useMemo(() => {
+    const rows: ({ kind: "real"; at: number; post: RPost } | { kind: "gen"; at: number; post: Post })[] = [
+      ...real.map((post) => ({ kind: "real" as const, at: post.at, post })),
+      ...generated.map((post) => ({ kind: "gen" as const, at: post.at ?? 0, post })),
+    ];
+    return rows.sort((a, b) => b.at - a.at);
+  }, [real, generated]);
   const generatedStories = (feed?.stories ?? []).filter((s) => s.account !== `m:${uid}` && !groups.some((g) => `m:${g.id}` === s.account));
 
   return (
@@ -759,7 +775,7 @@ export default function SocialPage() {
                 );
               })}
               {generatedStories.map((s) => {
-                const isSeen = seen.includes(s.account) || !s.fresh;
+                const isSeen = seen.includes(s.key ?? s.account) || !s.fresh;
                 return (
                   <button type="button" role="listitem" key={s.account} className={`sc-story ${isSeen ? "is-seen" : ""} ${filter === s.account ? "is-on" : ""}`} onClick={() => open(s)} aria-pressed={filter === s.account}>
                     <span className="sc-ring"><span><img className={s.fit === "contain" ? "" : "is-face"} src={s.logo} alt="" /></span></span>
@@ -786,19 +802,20 @@ export default function SocialPage() {
               {filter && (
                 <button type="button" className="sx-clear" onClick={() => setFilter(null)}>Showing one account. Show everything</button>
               )}
-              {real.map((p) => <RealPostCard key={p.id} post={p} me={uid} meName={meName} club={meClub} refresh={refresh} onDelete={removePost} onNote={flash} />)}
-              {generated.length === 0 && real.length === 0 ? (
+              {stream.length === 0 ? (
                 <div className="sc-state">Nothing posted here yet. Share your first post, or play a match and face the press.</div>
               ) : (
-                generated.map((p) => (
+                stream.map((item) => item.kind === "real" ? (
+                  <RealPostCard key={`r-${item.post.id}`} post={item.post} me={uid} meName={meName} club={meClub} refresh={refresh} onDelete={removePost} onNote={flash} />
+                ) : (
                   <PostCard
-                    key={p.id}
-                    post={p}
+                    key={`g-${item.post.id}`}
+                    post={item.post}
                     mine={mine}
                     update={save}
                     meName={shortName}
                     me={uid}
-                    react={react[p.id] ?? NO_REACTIONS}
+                    react={react[item.post.id] ?? NO_REACTIONS}
                     onLike={reactTo}
                     onComment={commentOn}
                     onNote={flash}
