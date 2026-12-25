@@ -63,13 +63,27 @@ export type Post = {
   /** where the post sits among the others on the same matchday: journalists first, then the stands */
   order?: number;
   matchday: number;
+  /** when the round this post is about kicked off, so the feed can be read as one stream by
+      date: a manager's own post and tonight's press conference sit where their day says */
+  at?: number;
   caption: string;
   slides: Slide[];
   likes: number;
   comments: Comment[];
 };
 
-export type Story = { account: string; name: string; logo: string; role: Post["role"]; fresh: boolean; label?: string; fit?: "cover" | "contain" };
+export type Story = {
+  account: string;
+  name: string;
+  logo: string;
+  role: Post["role"];
+  fresh: boolean;
+  /** what has to be read for the ring to go grey: the newest post of this account, so a new
+      round lights the ring again instead of the account staying unread for good */
+  key?: string;
+  label?: string;
+  fit?: "cover" | "contain";
+};
 
 export type Feed = { posts: Post[]; stories: Story[]; me: { name: string; club: string } };
 
@@ -183,7 +197,7 @@ const likesFor = (seed: string, club: string, base = 900) => base + Math.round(r
 
 /* ---------- the feed ---------- */
 
-type MatchRow = { home_club: string; away_club: string; home_score: number | null; away_score: number | null; status: string; matchday: number };
+type MatchRow = { home_club: string; away_club: string; home_score: number | null; away_score: number | null; status: string; matchday: number; kickoff_at?: string | null };
 
 const dominant = (quotes: Quote[]): Tone => {
   const count: Record<string, number> = {};
@@ -603,23 +617,40 @@ export function buildFeed(input: FeedInput): Feed {
   }
   posts.push(...transferPosts);
 
+  /* Each post is dated by the round it talks about: the kickoff of that matchday, which is the
+     day the manager lived through. The feed screen reads a manager's own post and these as one
+     stream, so a press card from tonight never sits under a post from three weeks ago. */
+  const kickoffOf = (matchday: number): number | null => {
+    const row = matches.find((m) => m.matchday === matchday && m.kickoff_at);
+    const at = row?.kickoff_at ? Date.parse(row.kickoff_at) : NaN;
+    return Number.isFinite(at) ? at : null;
+  };
+  for (const post of posts) {
+    const at = kickoffOf(post.matchday);
+    if (at) post.at = at;
+  }
+
   posts.sort((a, b) => b.matchday - a.matchday || (a.order ?? 5) - (b.order ?? 5) || hash(a.id) - hash(b.id));
 
   /* stories */
   const has = (acc: string) => posts.some((p) => p.account === acc);
-  stories.push({ account: `m:${userId}`, name: "Your story", logo: logoOf(club), role: "you", fresh: has(`m:${userId}`) });
-  /* the terraces and the five journalists sit in the rail on every screen */
-  stories.push({ account: "u:oraultras", name: "OraUltras", logo: "/ultras/ora.webp", role: "ultras", fresh: true, fit: "contain" });
+  /* the newest post an account put up, which is what the ring is about: posts are newest first,
+     so the first one found is the one the rail should ask to be read */
+  const newestOf = (acc: string) => posts.find((p) => p.account === acc)?.id;
+  stories.push({ account: `m:${userId}`, name: "Your story", logo: logoOf(club), role: "you", fresh: has(`m:${userId}`), key: newestOf(`m:${userId}`) });
+  /* the terraces and the five journalists sit in the rail on every screen. An account is only
+     fresh when it has something this round; a fixed true left OraUltras blue for ever */
+  stories.push({ account: "u:oraultras", name: "OraUltras", logo: "/ultras/ora.webp", role: "ultras", fresh: has("u:oraultras"), key: newestOf("u:oraultras"), fit: "contain" });
   JOURNALIST_LIST.forEach((j) => {
-    stories.push({ account: `j:${j.id}`, name: j.name, logo: j.face, role: "journalist", fresh: posts.some((p) => p.account === `j:${j.id}`) });
+    stories.push({ account: `j:${j.id}`, name: j.name, logo: j.face, role: "journalist", fresh: has(`j:${j.id}`), key: newestOf(`j:${j.id}`) });
   });
   if (myNext) {
     const opp = myNext.home_club === club ? myNext.away_club : myNext.home_club;
-    stories.push({ account: `c:${opp}`, name: nameOf(opp), logo: logoOf(opp), role: "coach", fresh: true, label: "Next" });
+    stories.push({ account: `c:${opp}`, name: nameOf(opp), logo: logoOf(opp), role: "coach", fresh: has(`c:${opp}`), key: newestOf(`c:${opp}`), label: "Next" });
   }
   members
     .filter((m) => m.user_id !== userId)
-    .forEach((m) => stories.push({ account: `m:${m.user_id}`, name: m.name ?? "Manager", logo: logoOf(m.club_id), role: "manager", fresh: has(`m:${m.user_id}`) }));
+    .forEach((m) => stories.push({ account: `m:${m.user_id}`, name: m.name ?? "Manager", logo: logoOf(m.club_id), role: "manager", fresh: has(`m:${m.user_id}`), key: newestOf(`m:${m.user_id}`) }));
   const seen = new Set(stories.map((s) => s.account));
   faced.slice(1).forEach((m) => {
     const opp = m.home_club === club ? m.away_club : m.home_club;
