@@ -89,12 +89,13 @@ export async function POST(request: Request) {
     const manifest = await readRound(db, scope, matchday);
     const entry = manifest.clubs.find((candidate) => candidate.id === club.id);
     if (!entry) throw new Issue(403, "That club isn't in your room.");
+    /* The round's picture is frozen once it is taken, on the stand it was taken on: a tifo put up
+       afterwards belongs to a later round, so replacing the picture would rewrite what this round
+       looked like - and could show a tifo before the match it was prepared for. A club that already
+       has its picture is answered with that picture, whatever stand the caller asked for. */
+    if (entry.stored) return json({ capture: entry.capture, stored: false });
     const wanted = captureSection(entry.tifos);
     if (section !== wanted) throw new Issue(409, `This club is captured on its ${wanted.replace("_", " ")}.`);
-    /* The round's picture is frozen once it is taken: a tifo put up afterwards belongs to a later
-       round, so replacing the picture would rewrite what this round looked like - and could show
-       a tifo before the match it was prepared for. */
-    if (entry.stored) return json({ capture: entry.capture, stored: false });
 
     const bytes = await picture(request);
     uploaded = capturePath(scope.user);
@@ -136,4 +137,3 @@ export async function POST(request: Request) {
     return json({ error: "Couldn't store the round's picture. Try again." }, 503);
   }
 }
-
