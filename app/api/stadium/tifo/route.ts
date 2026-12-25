@@ -83,6 +83,20 @@ async function sign(db: SupabaseClient, row: Row): Promise<TifoImage> {
   return { section: row.section, version: row.version, imageUrl: artUrl(ART_BUCKETS.tifos, row.object_path), updatedAt: row.updated_at, style, size: clampTifoSize(style, row.size) };
 }
 const COMPETITIVE_TABLES = { league: "league_matches", cup: "cup_matches", euro: "euro_matches", continental: "continental_matches", shared: "caf_ties" } as const;
+
+/**
+ * Whether a round still needs this artwork.
+ *
+ * A round's stand picture is taken after the match from the tifo that was up at kickoff, which the
+ * round's snapshot points at. Replacing a tifo used to delete the file it replaced, which would
+ * leave that round's picture with nothing to render from. Artwork a snapshot points at stays.
+ * A read that fails keeps the file too: a deleted file cannot be brought back.
+ */
+async function stillNeeded(db: SupabaseClient, path: string): Promise<boolean> {
+  const { data, error } = await db.from("stadium_tifo_rounds").select("id").eq("object_path", path).limit(1);
+  if (error) return true;
+  return (data ?? []).length > 0;
+}
 async function matchArtwork(request: Request, db: SupabaseClient, scope: Scope) {
   const params = new URL(request.url).searchParams;
   const kind = params.get("competition") as keyof typeof COMPETITIVE_TABLES | null;
@@ -198,7 +212,7 @@ async function run(request: Request, action: "read" | "set" | "remove" | "style"
       throw new Issue(503, "Couldn't confirm the change. Refresh before retrying.");
     }
     const change = data as { previous_path: string | null; row: Row | null };
-    if (change.previous_path) {
+    if (change.previous_path && !(await stillNeeded(db, change.previous_path))) {
       const cleanup = await db.storage.from(BUCKET).remove([change.previous_path]);
       if (cleanup.error) console.warn("Stadium Display: previous image cleanup failed", cleanup.error.name);
     }
@@ -237,4 +251,3 @@ export const DELETE = (request: Request) => run(request, "remove");
 /* One verb for the two things the manager can change about a stand he has already filled. */
 export const PATCH = (request: Request) =>
   run(request, new URL(request.url).searchParams.has("size") ? "size" : "style");
-
