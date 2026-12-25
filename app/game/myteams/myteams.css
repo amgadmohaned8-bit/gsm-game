@@ -385,3 +385,7 @@
 .mtm-roomcups span { display: grid; min-width: 0; }
 .mtm-roomcups strong { font-size: 14px; font-weight: 800; }
 .mtm-roomcups small { color: var(--chalk-3); font-size: 11px; }
+
+/* his photo is a full-body shot in front of a building: the circle zooms onto his
+   face, the medal and the trophy instead of showing the whole frame as a stamp */
+.mtm-avatar img { object-position: 50% 52%; transform: scale(3.4); transform-origin: 52% 52%; }
