@@ -73,12 +73,12 @@ export default function PresidentNoticeBanner() {
 
   if (!list.length) return null;
   return (
-    <div className="fn" role="status" aria-live="polite">
+    <div className="fnotice" role="status" aria-live="polite">
       {list.map((n) => (
         <button
           key={n.id}
           type="button"
-          className="fn-card"
+          className="fnotice-card"
           onClick={() => setList((cur) => cur.filter((x) => x.id !== n.id))}
         >
           <b>قرار الاتحاد · {n.title}</b>
