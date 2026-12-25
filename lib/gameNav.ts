@@ -18,6 +18,7 @@ export const GAME_NAV: NavItem[] = [
   { icon: "star", label: "Specialists", note: "Captain, penalties, free kicks, corners", href: "/game/specialists" },
   { icon: "calendar", label: "Fixtures", note: "League and cup matches", href: "/game/fixtures" },
   { icon: "table", label: "League", note: "Table and form", href: "/game/standings" },
+  { icon: "star", label: "Awards", note: "The season's ceremony", href: "/game/awards" },
   { icon: "tactics", label: "Analyst", note: "Scout the next opponent", href: "/game/analyst" },
   { icon: "training", label: "Training", note: "Develop your players", href: "/game/training" },
   { icon: "ball", label: "Friendlies", note: "Five warm-up matches", href: "/game/friendlies" },
