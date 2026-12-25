@@ -251,3 +251,4 @@ export const DELETE = (request: Request) => run(request, "remove");
 /* One verb for the two things the manager can change about a stand he has already filled. */
 export const PATCH = (request: Request) =>
   run(request, new URL(request.url).searchParams.has("size") ? "size" : "style");
+
