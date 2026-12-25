@@ -224,6 +224,10 @@ function dividerSvg({ w, divider }) {
 async function renderCard(data, format) {
   const L = FORMATS[format];
   const { w, h } = L;
+  /* A fixtures card is the same card with nothing played yet: the round's matches and the
+     crests, no score and no dash in the middle - a dash between two clubs reads as a result
+     that is missing, and the kickoff is printed once under the title instead of ten times. */
+  const fixtures = data.kind === 'fixtures';
   const rows = data.matches.map((m) => ({
     home: { id: m.home, name: clubName(m.home), score: m.homeScore },
     away: { id: m.away, name: clubName(m.away), score: m.awayScore },
@@ -231,9 +235,9 @@ async function renderCard(data, format) {
 
   // Text runs first: their widths decide where the crests sit.
   const badgeText = `${data.league} ${data.season} · الجولة ${data.matchday} من ${data.matchdays}`;
-  const subtitle = `${data.matches.length} ماتشات · ${data.dateLabel}`;
+  const subtitle = `${data.matches.length} ماتشات · ${data.dateLabel}${data.timeLabel ? ` · ${data.timeLabel}` : ''}`;
   const badge = await textRun(badgeText, { size: L.badge.size, weight: 600, color: GOLD, tracking: L.badge.tracking, font: DISPLAY });
-  const title = await textRun(data.title ?? 'نتائج الجولة', {
+  const title = await textRun(data.title ?? (fixtures ? 'ماتشات الجولة' : 'نتائج الجولة'), {
     size: L.title.size, weight: 800, tracking: L.title.tracking, gradient: [GOLD_LIGHT, GOLD_DEEP], font: DISPLAY,
   });
   const sub = await textRun(subtitle, { size: L.subtitle.size, weight: 600, color: SUBTITLE, tracking: L.subtitle.tracking });
@@ -249,17 +253,17 @@ async function renderCard(data, format) {
       home: await textRun(r.home.name, {
         size: homeHi ? L.row.nameSize * 1.14 : L.row.nameSize,
         weight: homeHi ? 700 : 600,
-        color: hi ? '#ffffff' : (r.home.score > r.away.score ? CREAM : r.home.score < r.away.score ? DIM : CREAM),
+        color: hi ? '#ffffff' : fixtures ? CREAM : (r.home.score > r.away.score ? CREAM : r.home.score < r.away.score ? DIM : CREAM),
         tracking: homeHi ? 1.2 : 0,
       }),
       away: await textRun(r.away.name, {
         size: awayHi ? L.row.nameSize * 1.14 : L.row.nameSize,
         weight: awayHi ? 700 : 600,
-        color: hi ? '#ffffff' : (r.away.score > r.home.score ? CREAM : r.away.score < r.home.score ? DIM : CREAM),
+        color: hi ? '#ffffff' : fixtures ? CREAM : (r.away.score > r.home.score ? CREAM : r.away.score < r.home.score ? DIM : CREAM),
         tracking: awayHi ? 1.2 : 0,
       }),
-      homeScore: await textRun(String(r.home.score), { size: L.row.scoreSize, weight: 800, color: GOLD }),
-      awayScore: await textRun(String(r.away.score), { size: L.row.scoreSize, weight: 800, color: GOLD }),
+      homeScore: fixtures ? null : await textRun(String(r.home.score), { size: L.row.scoreSize, weight: 800, color: GOLD }),
+      awayScore: fixtures ? null : await textRun(String(r.away.score), { size: L.row.scoreSize, weight: 800, color: GOLD }),
     });
   }
 
@@ -337,7 +341,7 @@ async function renderCard(data, format) {
   <rect x="${badgeX}" y="${badgeY}" width="${badgeW}" height="${L.badge.h}" fill="rgba(9,14,22,0.55)" stroke="rgba(247,219,150,0.48)" stroke-width="1"/>
   ${highlight}
   ${sepRows.join('\n  ')}
-  ${rows.map((r, i) => {
+  ${fixtures ? '' : rows.map((r, i) => {
     const cy = L.rows.first + L.rows.pitch * i;
     return `<rect x="${L.row.dash - 4}" y="${cy - 1}" width="8" height="2" fill="${DIM}"/>`;
   }).join('\n  ')}
@@ -371,9 +375,11 @@ async function renderCard(data, format) {
     place(t.home, L.row.homeNameLeft, cy - t.home.h / 2);
     const homeCrestLeft = L.row.homeNameLeft + t.home.w + L.row.nameGap;
     composites.push({ input: crestBuffers.get(crests[i * 2].uri), left: Math.round(homeCrestLeft), top: Math.round(cy - L.row.crest / 2) });
-    // scores
-    place(t.awayScore, L.row.awayScore - t.awayScore.w / 2, cy - t.awayScore.h / 2);
-    place(t.homeScore, L.row.homeScore - t.homeScore.w / 2, cy - t.homeScore.h / 2);
+    // scores: a fixtures card has none to place
+    if (!fixtures) {
+      place(t.awayScore, L.row.awayScore - t.awayScore.w / 2, cy - t.awayScore.h / 2);
+      place(t.homeScore, L.row.homeScore - t.homeScore.w / 2, cy - t.homeScore.h / 2);
+    }
   });
 
   return sharp(Buffer.from(base)).composite(composites).png().toBuffer();
@@ -398,7 +404,7 @@ fs.mkdirSync(outDir, { recursive: true });
 for (const format of ['square', 'story']) {
   if (only && only !== format) continue;
   const png = await renderCard(data, format);
-  const file = path.join(outDir, `round-${data.matchday}-results-${format}.png`);
+  const file = path.join(outDir, `round-${data.matchday}-${data.kind === 'fixtures' ? 'fixtures' : 'results'}-${format}.png`);
   fs.writeFileSync(file, png);
   console.log(file);
 }
