@@ -226,3 +226,19 @@ html .gsm-teal > main.lg .lg-seat { padding: 0 4px; line-height: 1.15; }
 html .gsm-teal > main.lg .lg-bar { padding-block: 8px; }
 html .gsm-teal > main.lg .lg-bar-pick strong { font-size: 20px; }
 html .gsm-teal > main.lg .lg-stage { padding-bottom: 4px; }
+
+/* A phone in portrait scrolls the league picker as one column. Five cards, the
+   blurb and the bar cannot share one fixed stage: the rail was clipping the last
+   card under the bar. */
+@media (max-width: 860px) and (orientation: portrait) {
+  html .gsm-teal > main.lg {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow-y: auto !important;
+    overflow-x: clip !important;
+  }
+  html .gsm-teal > main.lg .lg-stage { flex: 0 0 auto; max-height: none !important; padding-bottom: 12px; }
+  html .gsm-teal > main.lg .lg-rail { height: auto !important; max-height: none !important; overflow: visible !important; }
+  html .gsm-teal > main.lg .lg-bar { position: static !important; }
+  html .gsm-teal > main.lg .lg-bar .gx-btn { min-width: 0; padding-inline: 8px; font-size: 15px; }
+}
