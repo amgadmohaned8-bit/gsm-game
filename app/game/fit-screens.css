@@ -242,3 +242,13 @@ html .gsm-teal > main.lg .lg-stage { padding-bottom: 4px; }
   html .gsm-teal > main.lg .lg-bar { position: static !important; }
   html .gsm-teal > main.lg .lg-bar .gx-btn { min-width: 0; padding-inline: 8px; font-size: 15px; }
 }
+
+/* The clip rule for the setup screens outranks a plain main.lg selector, so the phone
+   portrait override repeats the page class: the league picker scrolls instead of clipping
+   its last card and its bar. */
+@media (max-width: 860px) and (orientation: portrait) {
+  html .gsm-teal > main.lg.lg.lg { height: 100dvh !important; max-height: 100dvh !important; overflow-y: auto !important; overflow-x: clip !important; }
+  html .gsm-teal > main.lg.lg.lg .lg-stage { flex: 0 0 auto; max-height: none !important; padding-bottom: 12px; }
+  html .gsm-teal > main.lg.lg.lg .lg-rail { height: auto !important; max-height: none !important; overflow: visible !important; }
+  html .gsm-teal > main.lg.lg.lg .lg-bar { position: static !important; }
+}
