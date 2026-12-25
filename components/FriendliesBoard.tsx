@@ -68,6 +68,16 @@ export default function FriendliesBoard({
   const [picking, setPicking] = useState(false);
 
   const openSlot = slots.find((s) => !s.played);
+  /* His club on the left of every scoreboard, so a result reads the same way every time.
+     The opponent's name comes from the club when no manager name is known: "vs Friend"
+     told him nothing. */
+  const view = (p: PlayedSlot) => {
+    const mineHome = p.home === clubName;
+    return mineHome
+      ? { leftLogo: p.homeLogo, rightLogo: p.awayLogo, leftScore: p.hs, rightScore: p.as, opponent: p.away }
+      : { leftLogo: p.awayLogo, rightLogo: p.homeLogo, leftScore: p.as, rightScore: p.hs, opponent: p.home };
+  };
+
   const canPlay = !closed && !!openSlot && !busy;
   const rail = opponents.slice(0, 7);
 
@@ -136,17 +146,22 @@ export default function FriendliesBoard({
                     disabled={!slot.played.hasEvents}
                     aria-label={`Match details, ${slot.played.home} ${slot.played.hs} ${slot.played.as} ${slot.played.away}`}
                   >
-                    <span className="fmb-versus">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {slot.played.homeLogo && <img src={slot.played.homeLogo} alt="" />}
-                      <b>{slot.played.hs}<i>–</i>{slot.played.as}</b>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {slot.played.awayLogo && <img src={slot.played.awayLogo} alt="" />}
-                    </span>
-                    <span className={`fmb-out is-${slot.played.outcome}`}>{outcomeWord[slot.played.outcome]}</span>
-                    <small className="fmb-slot-who">
-                      {slot.played.oppManager ? `vs ${slot.played.oppManager}` : `${slot.played.home} v ${slot.played.away}`}
-                    </small>
+                    {(() => {
+                      const v = view(slot.played!);
+                      return (
+                        <>
+                          <span className="fmb-versus">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            {v.leftLogo && <img src={v.leftLogo} alt="" />}
+                            <b>{v.leftScore}<i>–</i>{v.rightScore}</b>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            {v.rightLogo && <img src={v.rightLogo} alt="" />}
+                          </span>
+                          <span className={`fmb-out is-${slot.played.outcome}`}>{outcomeWord[slot.played.outcome]}</span>
+                          <small className="fmb-slot-who">vs {slot.played.oppManager || v.opponent}</small>
+                        </>
+                      );
+                    })()}
                   </button>
                 ) : (
                   <button type="button" className="fmb-slot-body" onClick={() => canPlay && setPicking(true)} disabled={!canPlay} aria-label={`Fill friendly slot ${slot.n}`}>
