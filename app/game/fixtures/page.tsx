@@ -578,6 +578,10 @@ export default function FixturesPage() {
   async function closeMatch() {
     const played = playing?.mine?.match ?? null;
     setPlaying(null);
+    /* His round is played and the match screen is gone: this is the second place the round's
+       terraces get made. One stand, offscreen, in the background - the same single step the feed
+       does, so a manager who never opens the feed still helps fill the round. */
+    void import("@/lib/stadiumCapture").then((m) => m.captureStands(6)).catch(() => undefined);
     if (manager) {
       try {
         const fresh = await fetchMatches(userId, manager.selected_league, season);
