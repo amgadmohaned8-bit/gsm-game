@@ -1,0 +1,23 @@
+{
+  "kind": "fixtures",
+  "league": "الدوري المصري",
+  "season": "2026/2027",
+  "matchday": 28,
+  "matchdays": 38,
+  "dateLabel": "السبت، 26 ديسمبر",
+  "timeLabel": "7:00 م",
+  "footerLabel": "الجولة 29 · الأحد، 27 ديسمبر",
+  "highlightClub": "zed",
+  "matches": [
+    { "home": "national-bank", "away": "zed" },
+    { "home": "petrol-asyut", "away": "modern-sport" },
+    { "home": "al-masry", "away": "al-ahly" },
+    { "home": "al-ittihad", "away": "el-gouna" },
+    { "home": "pyramids", "away": "zamalek" },
+    { "home": "ceramica-cleopatra", "away": "ghazl-el-mahalla" },
+    { "home": "sharqia-enppi", "away": "canal" },
+    { "home": "petrojet", "away": "smouha" },
+    { "home": "abu-qir-fertilizers", "away": "arab-contractors" },
+    { "home": "tala3-el-gaish", "away": "wadi-degla" }
+  ]
+}
