@@ -7,7 +7,7 @@ import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { activeSeason } from "@/lib/football/season";
 import { kitOf } from "@/lib/football/kits";
 import { loadFeed, type Feed, type Post, type RoundTifos, type Slide, type Story } from "@/lib/football/social";
-import type { StadiumSection, StadiumTifos } from "@/lib/stadiumTifo";
+import { captureStands, capturedStands, readRound, standsMissing } from "@/lib/stadiumCapture";
 import type { Tone } from "@/lib/football/press";
 import {
   activityFor, addComment, ago, deleteComment, deletePost, emptySocial, loadSocial, setLike, MAX_COMMENT,
@@ -22,76 +22,8 @@ import GsmMark from "@/components/GsmMark";
 import "./social.css";
 import "@/app/game/scale.css";
 
-/** what /api/stadium/round answers: the round, the club captures that exist, and the stands
-    still to be rendered - the shape the page needs, without importing the server module */
-type RoundManifest = {
-  matchday: number;
-  season: string;
-  complete: boolean;
-  clubs: {
-    id: string;
-    name: string;
-    logo: string;
-    colors: [string, string];
-    hasTifo: boolean;
-    capture: { section: StadiumSection; url: string } | null;
-    need: { section: StadiumSection; tifo: { version: string; imageUrl: string | null; style: "cloth" | "cutout" } | null } | null;
-  }[];
-};
-
-/**
- * Renders the stands this round is still missing and sends them to the server.
- *
- * One stadium mount, one frame per club, then the scene is thrown away. It runs behind a feed
- * that is already on screen, so a slow phone pays nothing visible for it, and every other
- * manager in the room gets the stored picture instead of rendering anything.
- */
-async function captureStands(manifest: RoundManifest): Promise<boolean> {
-  const missing = manifest.clubs.filter((club) => club.need);
-  if (!missing.length) return false;
-  const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
-  if (nav.connection?.saveData || (nav.deviceMemory ?? 8) <= 2) return false;
-  const { data } = await supabase.auth.getSession();
-  const token = data.session?.access_token;
-  if (!token) return false;
-  const host = document.createElement("div");
-  host.setAttribute("aria-hidden", "true");
-  host.style.cssText = "position:fixed;left:-10000px;top:0;width:480px;height:320px;pointer-events:none;visibility:hidden";
-  document.body.appendChild(host);
-  let stored = false;
-  try {
-    const { mountStadiumDisplay } = await import("@/components/stadium/stadiumDisplayScene");
-    const view = await new Promise<ReturnType<typeof mountStadiumDisplay> | null>((resolve) => {
-      const timer = window.setTimeout(() => resolve(null), 20000);
-      const scene = mountStadiumDisplay(host, {
-        ready: () => { window.clearTimeout(timer); resolve(scene); },
-        unavailable: () => { window.clearTimeout(timer); resolve(null); },
-        artError: () => undefined,
-      });
-    });
-    if (!view) return false;
-    for (const club of missing) {
-      const need = club.need!;
-      const tifos: StadiumTifos = need.tifo
-        ? { [need.section]: { section: need.section, version: need.tifo.version, imageUrl: need.tifo.imageUrl, updatedAt: new Date().toISOString(), style: need.tifo.style } }
-        : {};
-      view.update({ colors: club.colors, tifos, focus: need.section });
-      // the camera settles and the print decodes before the frame is taken
-      await new Promise((settle) => window.setTimeout(settle, 1400));
-      const blob = await view.grab(need.section);
-      if (!blob) continue;
-      const sent = await fetch(`/api/stadium/round?matchday=${manifest.matchday}&club=${club.id}&section=${need.section}`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/octet-stream" },
-        body: blob,
-      });
-      if (sent.ok) stored = true;
-    }
-    view.destroy();
-  } catch { /* the feed reads fine without the picture; the next open tries again */ }
-  finally { host.remove(); }
-  return stored;
-}
+/* The round's terraces are rendered one stand at a time by lib/stadiumCapture: the stadium
+   can only be drawn where it is on screen, so the picture is made on a manager's device. */
 
 const toneName: Record<Tone, string> = { confident: "Confident", humble: "Humble", fiery: "Fiery", calm: "Calm", silent: "No comment" };
 /** which stand a capture was taken from, in the words the feed uses for it */
@@ -490,6 +422,8 @@ const tabs: { icon: IconName; label: string; href: string }[] = [
 export default function SocialPage() {
   const router = useRouter();
   const [feed, setFeed] = useState<Feed | null>(null);
+  /* bumped when a stand of the round has just been stored, so the feed reads the round again */
+  const [feedKey, setFeedKey] = useState(0);
   const [soc, setSoc] = useState<Social>(emptySocial);
   const [uid, setUid] = useState("");
   const [error, setError] = useState("");
@@ -571,27 +505,11 @@ export default function SocialPage() {
         /* the round's stand captures, one per club in the room, so the terraces recap is the
            stadium itself and not an uploaded picture pasted into a card */
         let roundTifos: RoundTifos | undefined;
-        let pending: RoundManifest | null = null;
+        let pending = false;
         try {
-          const { data: sess } = await supabase.auth.getSession();
-          const token = sess.session?.access_token;
-          if (token) {
-            const r = await fetch("/api/stadium/round", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
-            if (r.ok) {
-              const m = (await r.json()) as RoundManifest;
-              const done = m.clubs.filter((entry) => entry.capture?.url);
-              if (done.length) {
-                roundTifos = {
-                  matchday: m.matchday,
-                  clubs: done.map((entry) => ({
-                    id: entry.id, name: entry.name, logo: entry.logo,
-                    section: entry.capture!.section, url: entry.capture!.url, hasTifo: entry.hasTifo,
-                  })),
-                };
-              }
-              if (m.clubs.some((entry) => entry.need)) pending = m;
-            }
-          }
+          const m = await readRound();
+          roundTifos = capturedStands(m);
+          pending = standsMissing(m);
         } catch { /* a round with no pictures yet is not an error */ }
         const [f, sc, rc] = await Promise.all([
           loadFeed(supabase, data.user.id, { club: c.selected_club, league, season, name: c.manager_name ?? "Manager", roomId: c.room_id ?? null, roundTifos }),
@@ -602,14 +520,16 @@ export default function SocialPage() {
         setFeed(f);
         setSoc(sc);
         setReact(rc);
-        /* The round's pictures are made once, by the first manager who opens the feed after
-           the round: the stands that are still missing are rendered here, offscreen, and
-           stored, so everyone else gets the same file without rendering anything. */
+        /* One stand per visit. The round's pictures are made where the stadium can be drawn, so
+           they are made here, but a single stand at a time: a run that took all six lost the
+           other five the moment the manager left the screen, and the recap stayed half empty. */
         if (pending && !captured.current) {
           captured.current = true;
-          const work = pending;
           window.setTimeout(() => {
-            void captureStands(work).then((stored) => { if (stored && !off) void refresh(); });
+            void captureStands(1).then((stored) => {
+              // a new picture changes the round's post: read the feed again rather than leave it stale
+              if (stored && !off) setFeedKey((key) => key + 1);
+            });
           }, 1800);
         }
       } catch {
@@ -619,7 +539,7 @@ export default function SocialPage() {
     // other coaches post and reply while this page is open
     const timer = window.setInterval(() => { if (!document.hidden) refresh().catch(() => undefined); }, 25000);
     return () => { off = true; window.clearInterval(timer); };
-  }, [router, refresh]);
+  }, [router, refresh, feedKey]);
 
   const save = (m: Mine) => { setMine(m); writeMine(m); };
   const flash = (t: string) => { setToast(t); window.setTimeout(() => setToast(""), 2600); };
