@@ -1,0 +1,21 @@
+{
+  "league": "الدوري المصري",
+  "season": "2026/2027",
+  "matchday": 26,
+  "matchdays": 38,
+  "dateLabel": "الخميس، 24 ديسمبر",
+  "footerLabel": "الجولة 27 · الجمعة، 25 ديسمبر",
+  "highlightClub": "zed",
+  "matches": [
+    { "home": "pyramids", "away": "arab-contractors", "homeScore": 4, "awayScore": 0 },
+    { "home": "al-masry", "away": "smouha", "homeScore": 4, "awayScore": 1 },
+    { "home": "abu-qir-fertilizers", "away": "zed", "homeScore": 0, "awayScore": 3 },
+    { "home": "ceramica-cleopatra", "away": "modern-sport", "homeScore": 3, "awayScore": 1 },
+    { "home": "al-ahly", "away": "wadi-degla", "homeScore": 3, "awayScore": 0 },
+    { "home": "sharqia-enppi", "away": "national-bank", "homeScore": 0, "awayScore": 2 },
+    { "home": "al-ittihad", "away": "zamalek", "homeScore": 2, "awayScore": 4 },
+    { "home": "tala3-el-gaish", "away": "el-gouna", "homeScore": 3, "awayScore": 2 },
+    { "home": "petrol-asyut", "away": "canal", "homeScore": 1, "awayScore": 2 },
+    { "home": "petrojet", "away": "ghazl-el-mahalla", "homeScore": 2, "awayScore": 6 }
+  ]
+}
