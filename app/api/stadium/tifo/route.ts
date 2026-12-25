@@ -252,4 +252,3 @@ export const DELETE = (request: Request) => run(request, "remove");
 export const PATCH = (request: Request) =>
   run(request, new URL(request.url).searchParams.has("size") ? "size" : "style");
 
- 
