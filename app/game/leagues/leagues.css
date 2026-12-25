@@ -26,13 +26,15 @@
 .lg-shade { position: absolute; inset: 0; z-index: -5; background: linear-gradient(180deg, rgba(3, 5, 10, 0.6), rgba(3, 5, 10, 0) 30%, rgba(3, 5, 10, 0) 60%, rgba(3, 5, 10, 0.85)); }
 
 /* ---- layout ---- */
-.lg-stage { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: clamp(22px, 4vh, 44px); padding: clamp(20px, 4vh, 48px) clamp(18px, 5vw, 72px); width: min(1440px, 100%); margin: 0 auto; }
+.lg-stage { position: relative; z-index: 2; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: clamp(22px, 4vh, 44px); padding: clamp(20px, 4vh, 48px) clamp(18px, 5vw, 72px); width: min(1440px, 100%); margin: 0 auto; }
 .lg-title { display: grid; gap: 8px; }
 .lg-title h1 { margin: 0; font-family: var(--font-display); font-size: clamp(38px, 5vw, 76px); font-weight: 900; line-height: 0.9; text-transform: uppercase; text-shadow: 0 6px 40px rgba(0, 0, 0, 0.6); }
 .lg-title p { max-width: 460px; margin: 0; color: var(--chalk-2); font-size: 16px; line-height: 1.6; }
 
 /* ---- cards ---- */
-.lg-rail { display: flex; gap: clamp(14px, 1.8vw, 26px); align-items: stretch; height: clamp(400px, 54vh, 540px); }
+/* the rail takes the height the stage has left instead of a fixed height: a fixed one pushed the
+   cards under the sticky bar and the stage clipped them */
+.lg-rail { display: flex; gap: clamp(14px, 1.8vw, 26px); align-items: stretch; flex: 1 1 auto; min-height: 0; height: auto; max-height: clamp(400px, 54vh, 540px); }
 .lg-card { --r: 26px; position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 74px clamp(18px, 2vw, 28px) clamp(18px, 2vw, 28px); border: 1px solid color-mix(in srgb, var(--c1) 45%, rgba(255, 255, 255, 0.14)); border-radius: var(--r); overflow: hidden; text-align: left; color: #fff; cursor: pointer; font: inherit; background: linear-gradient(160deg, color-mix(in srgb, var(--c1) 82%, #05070d) 0%, color-mix(in srgb, var(--c1) 46%, #05070d) 48%, color-mix(in srgb, var(--c2) 38%, #05070d) 130%); box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.22); transition: flex-grow 0.7s var(--ease-out), transform 0.5s var(--ease-out), box-shadow 0.5s, filter 0.5s; }
 .lg-card.is-active { flex-grow: 1.7; transform: translateY(-8px); border-color: color-mix(in srgb, var(--c2) 75%, #fff); box-shadow: 0 40px 80px -20px color-mix(in srgb, var(--c1) 70%, #000), 0 0 0 1px color-mix(in srgb, var(--c2) 60%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
 .lg-card:not(.is-active) { filter: saturate(0.8) brightness(0.82); }
@@ -89,6 +91,8 @@
   .lg-card { flex: 0 0 min(78vw, 340px); scroll-snap-align: center; }
   .lg-card.is-active { flex-grow: 0; transform: none; }
   .lg-bar { position: sticky; bottom: 0; }
+  /* room for the bar at the end of the scroll, so no card ends behind it */
+  .lg-stage { padding-bottom: 84px; }
   .lg-bar .gx-btn { padding: 0 20px; font-size: 19px; }
   .lg-bar-pick strong { font-size: 24px; }
 }
