@@ -90,9 +90,9 @@
   .lg-rail::-webkit-scrollbar { display: none; }
   .lg-card { flex: 0 0 min(78vw, 340px); scroll-snap-align: center; }
   .lg-card.is-active { flex-grow: 0; transform: none; }
-  .lg-bar { position: sticky; bottom: 0; }
-  /* room for the bar at the end of the scroll, so no card ends behind it */
-  .lg-stage { padding-bottom: 84px; }
+  /* the bar is the last thing in the page, not a layer over it: sticky put it on top of the
+     last league card on a phone, and the card could not be scrolled clear of it */
+  .lg-bar { position: static; }
   .lg-bar .gx-btn { padding: 0 20px; font-size: 19px; }
   .lg-bar-pick strong { font-size: 24px; }
 }
