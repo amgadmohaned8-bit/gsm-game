@@ -48,6 +48,9 @@ export type SimContext = {
   /** every manager in the room with a club: what that club actually plays, by club id. A club with
       no entry here is a computer club and plays the way its style says. */
   plans?: Record<string, ClubPlan>;
+  /** the other managers' clubs in this room. Their fixtures are theirs to play: this client must not
+      decide them, so a manager never has a result written for him without pressing start himself. */
+  humans?: string[];
 };
 
 /** One manager's saved plan for the club he runs: the eleven he picked, how he set it up, and the
