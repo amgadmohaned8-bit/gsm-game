@@ -16,7 +16,8 @@
 }
 
 .film-wrap {
-  width: min(1000px, 100%);
+  /* the game shell scales its page, so the frame is sized off the height it is given, not the width */
+  width: min(1000px, 100%, calc((100dvh - 260px) * 1.6));
   display: flex;
   flex-direction: column;
   gap: clamp(12px, 2vw, 20px);
@@ -219,6 +220,51 @@
   }
 }
 
+
+/* a short viewport (the game shell scales its page, so a desktop is often 576 tall): the head folds to
+   one line so the film gets the room instead of the title */
+@media (max-height: 700px) and (orientation: landscape), (max-height: 640px) {
+  .film-page {
+    padding: 10px 16px;
+  }
+
+  .film-wrap {
+    width: min(1000px, 100%, calc((100dvh - 140px) * 1.6));
+    gap: 10px;
+  }
+
+  .film-head {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding-top: 0;
+  }
+
+  .film-title {
+    font-size: 20px;
+    margin: 0;
+  }
+
+  .film-mark {
+    font-size: 9px;
+  }
+
+  .film-bar {
+    padding: 6px 14px 6px 8px;
+  }
+
+  .film-disc-bar {
+    width: 36px;
+    height: 36px;
+  }
+
+  .film-disc-lg {
+    width: 58px;
+    height: 58px;
+  }
+}
+
 /* phone, landscape: no room for the head above the film, so it shrinks to a line */
 @media (max-height: 520px) and (orientation: landscape) {
   .film-page {
@@ -226,7 +272,7 @@
   }
 
   .film-wrap {
-    width: min(760px, 100%, calc((100dvh - 120px) * 1.6));
+    width: min(760px, 100%, calc((100dvh - 112px) * 1.6));
     gap: 8px;
   }
 
