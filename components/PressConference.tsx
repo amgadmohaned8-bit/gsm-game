@@ -122,7 +122,16 @@ export default function PressConference(props: {
             {quotes[quotes.length - 1]?.a}
           </blockquote>
         )}
-        <button type="button" className="pc-skip" onClick={() => onDone(quotes)}>Skip the press conference</button>
+        {/* A skip used to write nothing, so the feed lost the manager's voice for that round.
+            Skipping now says no comment for him: one silent quote, which is a post and not a
+            made-up answer, and the button says what it will do. */}
+        <button
+          type="button"
+          className="pc-skip"
+          onClick={() => onDone(quotes.length ? quotes : [{ q: round.question, a: "بدون تعليق", by: j.name, outlet: j.outlet, tone: "silent" }])}
+        >
+          {quotes.length ? "Skip the press conference" : "Skip and say no comment"}
+        </button>
       </div>
     </div>
   );
