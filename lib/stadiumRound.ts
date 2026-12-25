@@ -158,7 +158,12 @@ function tifosByClub(rows: TifoRow[]): Map<string, Partial<Record<StadiumSection
  * removed after it, does not change what the round looked like. A round played before the
  * snapshot existed has no rows here and falls back to the live tifos, exactly as it used to.
  */
-async function signedTifos(db: SupabaseClient, scope: RoundScope, clubIds: string[], matchday: number) {
+async function signedTifos(
+  db: SupabaseClient,
+  scope: RoundScope,
+  clubIds: string[],
+  matchday: number
+): Promise<{ art: Map<string, Partial<Record<StadiumSection, RoundTifoArt>>>; versions: Map<string, string> | null }> {
   let snapshot = db
     .from("stadium_tifo_rounds")
     .select("club_id,section,version,object_path,style,size")
@@ -170,7 +175,10 @@ async function signedTifos(db: SupabaseClient, scope: RoundScope, clubIds: strin
   const { data: frozen, error: frozenError } = await snapshot;
   /* The table arrives with its migration. A deploy that lands first, or a project that has not run
      it, falls through to the live rows instead of failing the round. */
-  if (!frozenError && frozen?.length) return tifosByClub(frozen as TifoRow[]);
+  if (!frozenError && frozen?.length) {
+    const rows = frozen as TifoRow[];
+    return { art: tifosByClub(rows), versions: new Map(rows.map((row) => [row.club_id, row.version])) };
+  }
 
   let query = db.from("stadium_tifos").select("club_id,section,version,object_path,style,size").eq("league_id", scope.league).in("club_id", clubIds);
   query = scope.room ? query.eq("room_id", scope.room) : query.is("room_id", null).eq("owner_user_id", scope.user);
@@ -180,7 +188,7 @@ async function signedTifos(db: SupabaseClient, scope: RoundScope, clubIds: strin
   query = query.or(`matchday.is.null,matchday.lte.${matchday}`);
   const { data, error } = await query;
   if (error) throw new Issue(503, "Couldn't read the room's tifos.");
-  return tifosByClub((data ?? []) as TifoRow[]);
+  return { art: tifosByClub((data ?? []) as TifoRow[]), versions: null };
 }
 
 /** The stand a club is shot on: its first filled one, or its goal end when it has no tifo. */
@@ -259,7 +267,7 @@ export async function roundComplete(db: SupabaseClient, scope: RoundScope, match
 export async function readRound(db: SupabaseClient, scope: RoundScope, matchday: number): Promise<RoundManifest> {
   const complete = await roundComplete(db, scope, matchday);
   const ids = scope.clubs.map((club) => club.id);
-  const [tifos, stored] = await Promise.all([
+  const [frozenTifos, stored] = await Promise.all([
     signedTifos(db, scope, ids, matchday),
     (async () => {
       let query = db.from("round_tifos").select("*").eq("league_id", scope.league).eq("season", scope.season).eq("matchday", matchday).in("club_id", ids);
@@ -270,6 +278,7 @@ export async function readRound(db: SupabaseClient, scope: RoundScope, matchday:
     })(),
   ]);
 
+  const tifos = frozenTifos.art;
   const clubs = await Promise.all(scope.clubs.map(async (club): Promise<RoundClub> => {
     const art = tifos.get(club.id) ?? {};
     /* One picture per club per round, on whichever stand it was first taken: a club that moves
@@ -277,11 +286,18 @@ export async function readRound(db: SupabaseClient, scope: RoundScope, matchday:
        round's recap, so the stored picture now decides the stand for the rest of the round. */
     const row = stored.find((item) => item.club_id === club.id);
     const section = row?.section ?? captureSection(art);
+    /* A picture belongs to the round only when it was taken of the tifo the round had up. The
+       round's snapshot names that tifo; a picture taken after it was replaced carries a different
+       version - a tifo put up for the next match, shot after this one was played - and is not this
+       round's stand at all, so it never reaches the recap. A round with no snapshot keeps every
+       picture it has, exactly as before. */
+    const laterTifo =
+      !!frozenTifos.versions && !!row && row.has_tifo && (!frozenTifos.versions.get(club.id) || row.tifo_version !== frozenTifos.versions.get(club.id));
     /* The round's picture is the one taken inside the stadium for this round, and it is frozen
        once it is taken. The uploaded artwork is never served as a round's picture: it may be a
        tifo put up for a match that has not been played yet, and handing it out is what showed an
        opponent the tifo before the match (and, through the feed, to the whole room). */
-    const capture = row
+    const capture = row && !laterTifo
       ? { section, url: artUrl(ART_BUCKETS.round, row.object_path), hasTifo: row.has_tifo }
       : null;
     return {
