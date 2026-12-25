@@ -139,7 +139,9 @@ export function activityFor(userId: string, posts: RPost[]): Activity[] {
       if (c.uid === userId) continue;
       const parent = c.parent ? p.comments.find((x) => x.id === c.parent) : null;
       if (p.uid === userId && !c.parent) out.push({ id: c.id, at: c.at, who: c.name, text: c.body, post: p.id, kind: "comment" });
-      else if (parent?.uid === userId || (c.parent && p.uid === userId)) out.push({ id: c.id, at: c.at, who: c.name, text: c.body, post: p.id, kind: "reply" });
+      /* a reply is news to him only when it answers him. A reply under somebody else's comment on
+         his post is those two talking, and it used to arrive as "replied to you" */
+      else if (parent?.uid === userId) out.push({ id: c.id, at: c.at, who: c.name, text: c.body, post: p.id, kind: "reply" });
     }
   }
   return out.sort((a, b) => b.at - a.at).slice(0, 30);
