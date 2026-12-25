@@ -27,13 +27,11 @@ export default function CeremonyFilmPage() {
   const video = useRef<HTMLVideoElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [at, setAt] = useState(0);
-  const [started, setStarted] = useState(false);
 
   const toggle = useCallback(() => {
     const el = video.current;
     if (!el) return;
     if (el.paused) {
-      setStarted(true);
       void el.play();
     } else {
       el.pause();
@@ -92,7 +90,7 @@ export default function CeremonyFilmPage() {
           <video
             ref={video}
             className="film-video"
-            src={started ? SRC : undefined}
+            src={SRC}
             poster={POSTER}
             preload="none"
             playsInline
