@@ -101,7 +101,9 @@
   border-radius: 50%; display: grid; place-items: center; overflow: hidden;
   background: var(--chip); border: 1px solid var(--line);
 }
-.mtm-avatar img { width: 72%; height: 72%; object-fit: contain; }
+/* his picture fills the circle and is cropped, instead of being shrunk to a stamp inside it:
+   a tall photo used to show only the top of the frame (a building) in a 60px circle */
+.mtm-avatar img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
 .mtm-avatar b { font-size: clamp(15px, 4.4vw, 22px); font-weight: 800; }
 .mtm-me h1 {
   font-size: clamp(13px, 4.2vw, 18px); font-weight: 800; letter-spacing: -.01em;
