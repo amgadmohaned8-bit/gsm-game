@@ -1,101 +1,124 @@
 "use client";
 
 /**
- * The awards ceremony of one league and one season.
+ * The awards ceremony, as a film.
  *
- * The page only finds out which career and season it is presenting and hands that to the
- * ceremony; the stage, the running order and the controls live in components/awards3d.
- * Nothing here writes: the official results are the ones the game already saved.
+ * The stage that used to run here is still in components/awards3d, but the screen he opens is the
+ * broadcast cut: one frame, one play disc, nothing sitting on the film. The file is served from
+ * /film with an immutable cache header and is not fetched until he presses play, so opening the
+ * screen costs a poster, not twenty megabytes.
  */
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { supabase } from "@/lib/supabase";
-import { activeSeason } from "@/lib/football/season";
-import { emptyCeremony, loadCeremony, type Ceremony } from "@/lib/football/awardsCeremony";
-import AwardsCeremony from "@/components/awards3d/AwardsCeremony";
-import type { Phase } from "@/components/awards3d/director";
-import GsmMark from "@/components/GsmMark";
+import "./film.css";
 
-type Loaded = { ceremony: Ceremony; preview: boolean };
+const SRC = "/film/gsm-awards-ceremony.mp4";
+const POSTER = "/film/gsm-awards-ceremony.jpg";
+const NAME = "The Ceremony";
+const LENGTH = 54;
 
-export default function CeremonyPage() {
-  const router = useRouter();
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const [auto, setAuto] = useState<Phase | undefined>(undefined);
-  const [error, setError] = useState("");
+const clock = (s: number) => {
+  const t = Math.max(0, Math.min(LENGTH, Math.floor(s)));
+  return `0:${String(t).padStart(2, "0")}`;
+};
+
+export default function CeremonyFilmPage() {
+  const video = useRef<HTMLVideoElement | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [at, setAt] = useState(0);
+  const [started, setStarted] = useState(false);
+
+  const toggle = useCallback(() => {
+    const el = video.current;
+    if (!el) return;
+    if (el.paused) {
+      setStarted(true);
+      void el.play();
+    } else {
+      el.pause();
+    }
+  }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const params = new URLSearchParams(window.location.search);
-      const asked = params.get("season");
-
-      /* A design pass of the stage with no career behind it. It is compiled out of a
-         production build, so no screen in the game can show invented awards. */
-      if (process.env.NODE_ENV !== "production" && params.has("stage")) {
-        const at = params.get("auto");
-        if (!cancelled) {
-          setAuto(at ? (at as Phase) : undefined);
-          setLoaded({ ceremony: emptyCeremony("premier-league", asked ?? ""), preview: true });
-        }
-        return;
-      }
-
-      try {
-        const { data: auth, error: authError } = await supabase.auth.getUser();
-        if (authError || !auth.user) {
-          router.replace("/");
-          return;
-        }
-        const uid = auth.user.id;
-        const { data: contract } = await supabase
-          .from("manager_contracts")
-          .select("selected_club, selected_league, signed_at, room_id")
-          .eq("user_id", uid)
-          .maybeSingle();
-        if (!contract?.signed_at || !contract.selected_club) {
-          router.replace("/game/contract");
-          return;
-        }
-        const leagueId = (contract.selected_league as string) || "premier-league";
-        const clubId = contract.selected_club as string;
-        const season = asked || (await activeSeason(supabase, uid, leagueId));
-
-        const ceremony = season
-          ? await loadCeremony(supabase, { userId: uid, leagueId, clubId, season, roomId: (contract.room_id as string | null) ?? null })
-          : emptyCeremony(leagueId, "", clubId);
-
-        if (!cancelled) setLoaded({ ceremony, preview: false });
-      } catch (e) {
-        console.error("Ceremony error:", e);
-        if (!cancelled) setError("Could not open the ceremony.");
-      }
-    })();
-    return () => {
-      cancelled = true;
+    const el = video.current;
+    if (!el) return;
+    const onPlay = () => setPlaying(true);
+    const onPause = () => setPlaying(false);
+    const onTime = () => setAt(el.currentTime);
+    const onEnd = () => {
+      setPlaying(false);
+      setAt(0);
     };
-  }, [router]);
+    el.addEventListener("play", onPlay);
+    el.addEventListener("pause", onPause);
+    el.addEventListener("timeupdate", onTime);
+    el.addEventListener("ended", onEnd);
+    return () => {
+      el.removeEventListener("play", onPlay);
+      el.removeEventListener("pause", onPause);
+      el.removeEventListener("timeupdate", onTime);
+      el.removeEventListener("ended", onEnd);
+    };
+  }, []);
 
-  if (error) {
-    return (
-      <main className="fx-loading">
-        <GsmMark size={54} />
-        <p>{error}</p>
-        <Link href="/game/awards">Back to the awards</Link>
-      </main>
-    );
-  }
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === "Space" || e.key === "Enter") {
+        const el = video.current;
+        if (!el) return;
+        const tag = (e.target as HTMLElement | null)?.tagName ?? "";
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+        e.preventDefault();
+        toggle();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [toggle]);
 
-  if (!loaded) {
-    return (
-      <main className="fx-loading">
-        <GsmMark size={60} />
-        <p>Setting the stage...</p>
-      </main>
-    );
-  }
+  return (
+    <main className="film-page">
+      <div className="film-wrap">
+        <header className="film-head">
+          <Link className="film-back" href="/game/awards" aria-label="Back to the awards">
+            ‹
+          </Link>
+          <p className="film-mark">GSM</p>
+          <h1 className="film-title">AWARDS</h1>
+        </header>
 
-  return <AwardsCeremony ceremony={loaded.ceremony} preview={loaded.preview} auto={auto} />;
+        <section className="film-frame" data-playing={playing ? "1" : "0"}>
+          <video
+            ref={video}
+            className="film-video"
+            src={started ? SRC : undefined}
+            poster={POSTER}
+            preload="none"
+            playsInline
+            onClick={toggle}
+          />
+          {!playing && (
+            <button type="button" className="film-veil" onClick={toggle} aria-label="Play the ceremony">
+              <span className="film-disc film-disc-lg" aria-hidden="true" />
+            </button>
+          )}
+        </section>
+
+        <div className="film-bar">
+          <button
+            type="button"
+            className="film-disc film-disc-bar"
+            data-playing={playing ? "1" : "0"}
+            onClick={toggle}
+            aria-label={playing ? "Pause" : "Play the ceremony"}
+          />
+          <div className="film-meta">
+            <strong>{NAME}</strong>
+            <span>{playing ? `${clock(at)} / ${clock(LENGTH)}` : clock(LENGTH)}</span>
+          </div>
+        </div>
+      </div>
+    </main>
+  );
 }
