@@ -158,7 +158,7 @@ export default function FriendliesBoard({
                             {v.rightLogo && <img src={v.rightLogo} alt="" />}
                           </span>
                           <span className={`fmb-out is-${slot.played.outcome}`}>{outcomeWord[slot.played.outcome]}</span>
-                          <small className="fmb-slot-who">vs {slot.played.oppManager || v.opponent}</small>
+                          <small className="fmb-slot-who">vs {slot.played.oppManager && !/^friend$/i.test(slot.played.oppManager.trim()) ? slot.played.oppManager : v.opponent}</small>
                         </>
                       );
                     })()}
