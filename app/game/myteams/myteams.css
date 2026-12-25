@@ -389,3 +389,6 @@
 /* his photo is a full-body shot in front of a building: the circle zooms onto his
    face, the medal and the trophy instead of showing the whole frame as a stamp */
 .mtm-avatar img { object-position: 50% 52%; transform: scale(3.4); transform-origin: 52% 52%; }
+
+/* the zoom is aimed at his face and the trophy, not the wall behind him */
+.mtm-avatar img { transform-origin: 44% 57%; }
