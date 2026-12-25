@@ -739,7 +739,7 @@ export default function DashboardPage() {
           oppClub={nextMatch.opponent}
           cup={!!nextMatch.cup}
           home={nextMatch.home}
-          seed={`${userId}|${season}|league|${nextMatch.matchday}`}
+          seed={`${userId}|${season}|${nextMatch.cup ? "cup" : "league"}|${nextMatch.matchday}`}
           label={nextMatch.cup ? `${cupTitle(manager.selected_league)} · Round ${nextMatch.cup.round + 1}` : nextMatch.cont ? sharedCompName(nextMatch.cont.comp) : `Matchday ${nextMatch.matchday}`}
           onDone={async (quotes: Quote[]) => {
             setPressOpen(false);
@@ -753,7 +753,9 @@ export default function DashboardPage() {
                   club_id: club.id,
                   opponent_id: nextMatch.opponent,
                   season,
-                  kind: "league",
+                  /* a cup conference is not a league round: writing it as "league" put it on the
+                     league matchday's post and overwrote whatever he had said about that round */
+                  kind: nextMatch.cup ? "cup" : "league",
                   matchday: nextMatch.matchday,
                   quotes,
                 },
