@@ -163,21 +163,47 @@ export function captureSection(tifos: Partial<Record<StadiumSection, RoundTifoAr
   return CAPTURE_ORDER.find((section) => !!tifos?.[section]) ?? "goal_end";
 }
 
+/**
+ * The results the room already holds for this season, by round, as "home|away".
+ *
+ * Since every manager plays his own fixture, one manager's own copy of the round keeps the other
+ * managers' fixtures unplayed for ever: his row for a match between two other managers is theirs
+ * to play, and he never writes it. The round is over for the room when the room holds every
+ * result, so this is what the two checks below read next to his own rows.
+ */
+async function roomResults(db: SupabaseClient, scope: RoundScope): Promise<Map<number, Set<string>>> {
+  const out = new Map<number, Set<string>>();
+  if (!scope.room) return out;
+  const { data, error } = await db
+    .from("room_results")
+    .select("matchday,home_club,away_club")
+    .eq("room_id", scope.room)
+    .eq("season", scope.season);
+  if (error) throw new Issue(503, "Couldn't check the round.");
+  for (const row of (data ?? []) as { matchday: number; home_club: string; away_club: string }[]) {
+    const set = out.get(row.matchday) ?? new Set<string>();
+    set.add(`${row.home_club}|${row.away_club}`);
+    out.set(row.matchday, set);
+  }
+  return out;
+}
+
 /** The newest round with every match played: what the feed is talking about. */
 export async function latestRound(db: SupabaseClient, scope: RoundScope): Promise<number> {
   const { data, error } = await db
     .from("league_matches")
-    .select("matchday,status,home_score")
+    .select("matchday,home_club,away_club,status,home_score")
     .eq("user_id", scope.user)
     .eq("league_id", scope.league)
     .eq("season", scope.season);
   if (error) throw new Issue(503, "Couldn't check the round.");
-  const byRound = new Map<number, { status: string; home_score: number | null }[]>();
-  for (const row of (data ?? []) as { matchday: number; status: string; home_score: number | null }[]) {
-    byRound.set(row.matchday, [...(byRound.get(row.matchday) ?? []), row]);
-  }
+  const rows = (data ?? []) as { matchday: number; home_club: string; away_club: string; status: string; home_score: number | null }[];
+  const room = await roomResults(db, scope);
+  const byRound = new Map<number, typeof rows>();
+  for (const row of rows) byRound.set(row.matchday, [...(byRound.get(row.matchday) ?? []), row]);
   const done = [...byRound.entries()]
-    .filter(([, rows]) => rows.length > 0 && rows.every((row) => row.status === "completed" && row.home_score != null))
+    .filter(([matchday, list]) => list.length > 0 && list.every((row) =>
+      (row.status === "completed" && row.home_score != null) || room.get(matchday)?.has(`${row.home_club}|${row.away_club}`)))
     .map(([matchday]) => matchday);
   return done.length ? Math.max(...done) : 0;
 }
@@ -186,14 +212,19 @@ export async function latestRound(db: SupabaseClient, scope: RoundScope): Promis
 export async function roundComplete(db: SupabaseClient, scope: RoundScope, matchday: number): Promise<boolean> {
   const { data, error } = await db
     .from("league_matches")
-    .select("status,home_score")
+    .select("home_club,away_club,status,home_score")
     .eq("user_id", scope.user)
     .eq("league_id", scope.league)
     .eq("season", scope.season)
     .eq("matchday", matchday);
   if (error) throw new Issue(503, "Couldn't check the round.");
-  const rows = (data ?? []) as { status: string; home_score: number | null }[];
-  return rows.length > 0 && rows.every((row) => row.status === "completed" && row.home_score != null);
+  const rows = (data ?? []) as { home_club: string; away_club: string; status: string; home_score: number | null }[];
+  if (!rows.length) return false;
+  const open = rows.filter((row) => !(row.status === "completed" && row.home_score != null));
+  if (!open.length) return true;
+  const room = await roomResults(db, scope);
+  const played = room.get(matchday) ?? new Set<string>();
+  return open.every((row) => played.has(`${row.home_club}|${row.away_club}`));
 }
 
 /**
@@ -216,8 +247,11 @@ export async function readRound(db: SupabaseClient, scope: RoundScope, matchday:
 
   const clubs = await Promise.all(scope.clubs.map(async (club): Promise<RoundClub> => {
     const art = tifos.get(club.id) ?? {};
-    const section = captureSection(art);
-    const row = stored.find((item) => item.club_id === club.id && item.section === section);
+    /* One picture per club per round, on whichever stand it was first taken: a club that moves
+       its tifo to another stand mid-round used to gain a second picture and appear twice in the
+       round's recap, so the stored picture now decides the stand for the rest of the round. */
+    const row = stored.find((item) => item.club_id === club.id);
+    const section = row?.section ?? captureSection(art);
     /* The round's picture is the one taken inside the stadium for this round, and it is frozen
        once it is taken. The uploaded artwork is never served as a round's picture: it may be a
        tifo put up for a match that has not been played yet, and handing it out is what showed an
@@ -250,4 +284,3 @@ export const capturePath = (user: string) => `${user}/${randomUUID()}.webp`;
 export const scopeKey = (scope: RoundScope) =>
   createHash("sha256").update(JSON.stringify([scope.user, scope.league, scope.room])).digest("hex");
 export { SECTIONS };
-
