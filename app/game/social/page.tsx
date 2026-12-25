@@ -297,9 +297,9 @@ function PostCard({
       </div>
 
       {!post.hideLikes && <p className="sc-likes">{(post.likes + (react ? react.likes : liked ? 1 : 0)).toLocaleString("en")} likes</p>}
-      {/* a card with no invented number still says when somebody has liked it: the like button
-          works, so the count it writes is shown rather than the button looking inert */}
-      {post.hideLikes && (react?.likes ?? 0) > 0 && <p className="sc-likes">{react!.likes.toLocaleString("en")} {react!.likes === 1 ? "like" : "likes"}</p>}
+      {/* A card with no invented number still shows the count its own like button writes: the
+          button never sits there with nothing to say, and the number is real, not a flourish. */}
+      {post.hideLikes && <p className="sc-likes">{(react?.likes ?? 0).toLocaleString("en")} {(react?.likes ?? 0) === 1 ? "like" : "likes"}</p>}
       <p className="sc-caption" dir="auto"><b>{post.handle}</b> {post.caption}</p>
       {post.captionEn && <p className="sc-caption-en" dir="ltr">{post.captionEn}</p>}
       {all.length > 2 && !open && <button type="button" className="sc-more" onClick={() => setOpen(true)}>View all {all.length} comments</button>}
