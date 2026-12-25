@@ -89,6 +89,9 @@ export default function SquadTable({ squad, stats, onOpen, value, action, groups
                       <span className="cl-nums">
                         {cells.map(([key, num]) => (
                           <span key={key} className={`cl-cell is-${key}`}>
+                            {/* the label rides in the cell: on a phone the header row is gone and
+                                each number says what it is */}
+                            <small>{heads.find(([k]) => k === key)?.[1] ?? key}</small>
                             {key === "cards" ? (
                               <span className="cl-cards" title={`${st?.yellow ?? 0} yellow, ${st?.red ?? 0} red this season`}>
                                 <i className="is-y">{st?.yellow ?? 0}</i>
