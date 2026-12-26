@@ -243,7 +243,11 @@
   html .gsm-teal > main.sc > .sc-col {
     flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   }
-  html .gsm-teal > main.sc > .sc-tabs {
-    position: static; translate: none; flex: 0 0 auto; width: min(480px, 100%); margin-inline: auto;
-  }
+  /* the phone's bottom tab bar belongs on a phone: on the stage the game menu already navigates,
+     and it was the one screen showing a mobile bar on a desktop */
+  html .gsm-teal > main.sc > .sc-tabs { display: none; }
+  /* the feed uses the room it has instead of a phone column inside two black bands */
+  html .gsm-teal > main.sc > .sc-col { width: min(720px, 100%); }
+  /* and the story row stops being sliced at the right edge: it wraps instead of scrolling */
+  html .gsm-teal > main.sc .sc-stories { flex-wrap: wrap; overflow: visible; padding-right: 0; -webkit-mask-image: none; mask-image: none; row-gap: 10px; }
 }

@@ -289,6 +289,21 @@ export default function DashboardPage() {
             boardStart(supabase, authData.user.id, (data as { club_appointed_at?: string | null }).club_appointed_at, data.room_id ?? null),
           ]);
           currentSeason = season;
+          // the trophy shelf and the cup read tables the transfer branch never touches:
+          // they leave with it, so the page does not wait for them after the money
+          const shelfPromise = Promise.all([
+            supabase.from("trophies").select("kind, season, league_id").eq("user_id", authData.user.id),
+            supabase
+              .from("cup_matches")
+              .select("id, home_club, away_club, round_no, kickoff_at")
+              .eq("user_id", authData.user.id)
+              .eq("status", "scheduled")
+              // this career's own cup: without the season and the league an old season's tie could be read as the next match
+              .eq("season", season)
+              .eq("league_id", data.selected_league || "premier-league")
+              .order("round_no", { ascending: true })
+              .limit(40),
+          ]);
           const { data: matchData } = await seasonMatchRows(
             supabase,
             authData.user.id,
@@ -346,19 +361,7 @@ export default function DashboardPage() {
 
           // the tail of the load: the trophy shelf, the cup, the continental tie and the
           // qualification checks read different tables, so they go out together
-          const [wonRes, cupData] = await Promise.all([
-            supabase.from("trophies").select("kind, season, league_id").eq("user_id", authData.user.id),
-            supabase
-              .from("cup_matches")
-              .select("id, home_club, away_club, round_no, kickoff_at")
-              .eq("user_id", authData.user.id)
-              .eq("status", "scheduled")
-              // this career's own cup: without the season and the league an old season's tie could be read as the next match
-              .eq("season", season)
-              .eq("league_id", data.selected_league || "premier-league")
-              .order("round_no", { ascending: true })
-              .limit(40),
-          ]);
+          const [wonRes, cupData] = await shelfPromise;
           const won = wonRes.data;
           const saved = new Set((won ?? []).map((t: { kind: string; season: string; league_id?: string | null }) => `${t.kind}|${t.season}|${t.league_id ?? "premier-league"}`));
           for (const t of won ?? []) {

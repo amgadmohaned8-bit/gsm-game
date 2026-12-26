@@ -57,9 +57,9 @@ export default function FriendNotices() {
 
   if (!list.length) return null;
   return (
-    <div className="fn" role="status" aria-live="polite">
+    <div className="fnotice" role="status" aria-live="polite">
       {list.map((n) => (
-        <button key={n.id} type="button" className="fn-card" onClick={() => setList((cur) => cur.filter((x) => x.id !== n.id))}>
+        <button key={n.id} type="button" className="fnotice-card" onClick={() => setList((cur) => cur.filter((x) => x.id !== n.id))}>
           {n.kind === "offer" ? (
             <>
               <b>{n.from_name || "A manager"}</b>

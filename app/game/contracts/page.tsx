@@ -14,6 +14,9 @@ import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
 import { failureText } from "@/lib/football/errorText";
 import "./contracts.css";
+/** every figure on this screen is in millions, written the way the rest of the game writes money */
+const money = (millions: number, dp = 2) => `€${millions.toFixed(dp)}M`;
+
 import "@/app/game/scale.css";
 
 type Filter = "ALL" | "EXPIRING" | "SAFE";
@@ -77,7 +80,7 @@ export default function ContractsPage() {
         return;
       }
       if (served) {
-        setNote(`${open.name} signed for ${years} ${years === 1 ? "year" : "years"} at ${served.wage.toFixed(2)}M a year.`);
+        setNote(`${open.name} signed for ${years} ${years === 1 ? "year" : "years"} at ${money(served.wage)} a year.`);
         setOpen(null);
         await reload();
         return;
@@ -92,7 +95,7 @@ export default function ContractsPage() {
         fee,
       });
       if (e) throw e;
-      setNote(`${open.name} signed for ${years} ${years === 1 ? "year" : "years"} at ${wage.toFixed(2)}M a year. Fee ${fee.toFixed(2)}M.`);
+      setNote(`${open.name} signed for ${years} ${years === 1 ? "year" : "years"} at ${money(wage)} a year. Fee ${money(fee)}.`);
       setOpen(null);
       await reload();
     } catch (err) {
@@ -129,9 +132,9 @@ export default function ContractsPage() {
           </div>
           <div className={`ct-bill ${over ? "is-over" : ""}`}>
             <span>Wage bill</span>
-            <b>{bill.toFixed(1)}M</b>
+            <b>{money(bill, 1)}</b>
             <em><i style={{ width: `${Math.min(100, (bill / budget) * 100)}%` }} /></em>
-            <small>{over ? `${(bill - budget).toFixed(1)}M over` : `${(budget - bill).toFixed(1)}M under`} the {budget}M a club your size can carry</small>
+            <small>{over ? `${money(bill - budget, 1)} over` : `${money(budget - bill, 1)} under`} the {money(budget, 0)} a club your size can carry</small>
           </div>
         </header>
 
@@ -148,7 +151,7 @@ export default function ContractsPage() {
             <li key={p.id} style={{ animationDelay: `${Math.min(i, 20) * 16}ms` }} className={left <= 1 ? "is-exp" : ""}>
               <b>{p.rating}</b>
               <div><strong><Flag code={p.nationality} />{p.name}</strong><small>{p.position} · {p.age} yrs</small></div>
-              <span className="ct-wage">{c.wage.toFixed(2)}M<small>a year</small></span>
+              <span className="ct-wage">{money(c.wage)}<small>a year</small></span>
               <span className={`ct-left ${left <= 1 ? "is-exp" : ""}`}>{left <= 1 ? "Last season" : `${left} seasons`}<small>until {c.endYear + 1}</small></span>
               <button type="button" className="ct-renew" onClick={() => start(p)}>Renew</button>
             </li>
@@ -168,10 +171,10 @@ export default function ContractsPage() {
                 ))}
               </span>
             </label>
-            <label>Wage a year: <b>{offer.toFixed(2)}M</b> (he asks {ask.wage.toFixed(2)}M)
+            <label>Wage a year: <b>{money(offer)}</b> (he asks {money(ask.wage)})
               <input type="range" min={Math.round(ask.wage * 0.7 * 100) / 100} max={Math.round(ask.wage * 1.3 * 100) / 100} step={0.01} value={offer} onChange={(e) => setOffer(Number(e.target.value))} />
             </label>
-            <small>Signing fee {feeFor(offer).toFixed(2)}M. Balance {ctx.balanceM.toFixed(1)}M.</small>
+            <small>Signing fee {money(feeFor(offer))}. Balance {money(ctx.balanceM, 1)}.</small>
             {reply && <p className="ct-reply" role="status">{reply}</p>}
             <div className="ct-actions">
               <button type="button" className="ct-ghost" onClick={() => setOpen(null)}>Cancel</button>

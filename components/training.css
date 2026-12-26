@@ -317,12 +317,20 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 4px 10px;
   padding: 0 2px;
+  min-width: 0;
   color: var(--chalk-3);
   font: 700 8px/1 var(--font-display);
   letter-spacing: 0.16em;
   text-transform: uppercase;
+}
+/* on a narrow stage the two halves of the key are wider than the row: let them wrap instead of
+   being sliced at both edges */
+.tcg-foot > span { min-width: 0; }
+@media (max-width: 620px) {
+  .tcg-foot { font-size: 7px; letter-spacing: 0.1em; justify-content: center; }
 }
 .tcg-key { display: inline-flex; align-items: center; gap: 5px; }
 .tcg-key i { width: 13px; height: 5px; border-radius: 2px; display: inline-block; }
