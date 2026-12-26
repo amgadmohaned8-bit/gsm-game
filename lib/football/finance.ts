@@ -280,11 +280,13 @@ export function buildFinance(
   };
 }
 
-/** 250000000 -> "€250.0M", 850000 -> "€850K", -1200000 -> "-€1.2M" */
-export function formatMoney(value: number, showSign = false): string {
+/** 250000000 -> "€250.0M", 850000 -> "€850K", -1200000 -> "-€1.2M".
+ *  `decimals` is for a column whose numbers have to add up on screen: at one decimal, three
+ *  figures rounded apart can miss each other by 0.1M, and the row then looks like a mistake. */
+export function formatMoney(value: number, showSign = false, decimals = 1): string {
   const abs = Math.abs(value);
   const sign = value < 0 ? "-" : showSign && value > 0 ? "+" : "";
-  if (abs >= 1_000_000) return `${sign}€${(abs / 1_000_000).toFixed(1)}M`;
+  if (abs >= 1_000_000) return `${sign}€${(abs / 1_000_000).toFixed(decimals)}M`;
   if (abs >= 1_000) return `${sign}€${Math.round(abs / 1_000)}K`;
   return `${sign}€${abs}`;
 }
