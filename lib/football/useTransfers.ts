@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { loadEffects, QUIET_REFRESH_FAILED } from "@/lib/football/refreshOutcome";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { activeSeason } from "@/lib/football/season";
@@ -68,18 +69,22 @@ export function forgetTransferContext() {
   keptCtx = null;
 }
 
+
 export function useTransfers() {
   const router = useRouter();
   const [ctx, setCtx] = useState<TransferContext | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  /* a refresh that failed after a successful save: the screen stays, with a line that says so */
+  const [refreshError, setRefreshError] = useState("");
 
   const load = useCallback(async (options?: { fresh?: boolean; quiet?: boolean }) => {
     /* a quiet load is the refresh a screen asks for after it saved something: the screen stays
        where it is and the numbers change under it, instead of being unmounted and rebuilt */
     const quiet = !!options?.quiet;
     let failed = false;
-    if (!quiet) setLoading(true);
+    if (quiet) setRefreshError("");
+    else { setLoading(true); setError(""); }
     try {
       // the server settling due sales needs nothing from the contract or the season, so it starts
       // here and runs under everything else: it used to be one more wait in the middle of the chain
@@ -165,15 +170,17 @@ export function useTransfers() {
     } catch (err) {
       failed = true;
       console.error("Transfer load error:", err);
-      setError(
+      /* a quiet refresh follows a save that already worked: it says the screen is behind, it never
+         says the change failed and never offers to try the change again */
+      if (quiet) setRefreshError(QUIET_REFRESH_FAILED);
+      else setError(
         err instanceof Error && /timeout/i.test(err.message)
           ? "The club took too long to load. Check your connection and try again."
           : "Could not load the transfer market. Run supabase/004_transfers.sql first, then try again.",
       );
     } finally {
-      /* a quiet refresh that failed must not leave a screen that looks saved: the error shows */
-      if (!quiet) setLoading(false);
-      else if (failed) setLoading(true);
+      const effects = loadEffects({ quiet, ok: !failed });
+      if (effects.showLoading) setLoading(false);
     }
   }, [router]);
 
@@ -195,5 +202,5 @@ export function useTransfers() {
     await load({ fresh: true, quiet: options?.quiet });
   }, [load]);
 
-  return { ctx, loading, error, reload };
+  return { ctx, loading, error, refreshError, reload };
 }
