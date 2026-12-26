@@ -86,8 +86,13 @@ export function mountCairoDisplay(
   art.colorSpace = T.SRGBColorSpace;
   art.anisotropy = 4;
 
-  /* the two-tier print, drawn once into a canvas and sampled per seat */
-  (function buildDesign() {
+  /* The mosaic's design. The bundled artwork is drawn as its two bands, the way it was approved.
+     A saved upload is drawn whole across the mosaic, so the manager sees the tifo he actually set
+     rather than the bundled one. */
+  let designUrl = "";
+  function buildDesign(url: string) {
+    if (designUrl === url) return;
+    designUrl = url;
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => {
@@ -99,25 +104,23 @@ export function mountCairoDisplay(
       if (!g) return;
       g.fillStyle = "#1f6a2a";
       g.fillRect(0, 0, W, H);
-      const half = H / 2;
-      g.drawImage(img, WHITE_BAND.sx, WHITE_BAND.sy, WHITE_BAND.sw, WHITE_BAND.sh, W * 0.18, 0, W * 0.64, half);
-      g.drawImage(img, YELLOW_BAND.sx, YELLOW_BAND.sy, YELLOW_BAND.sw, YELLOW_BAND.sh, W * 0.23, half, W * 0.54, half);
-      /* the cut-out board takes the game's background removal, not the raw artwork */
-      const keyed = cutoutTexture(img);
-      if (keyed) {
-        keyed.texture.colorSpace = T.SRGBColorSpace;
-        boardMat.uniforms.surface.value = keyed.texture;
-        boardBackMat.uniforms.surface.value = keyed.texture;
-        host.dataset.cairoCutout = keyed.cutout ? "cut" : "whole";
-        invalidate();
+      if (url === ART) {
+        const half = H / 2;
+        g.drawImage(img, WHITE_BAND.sx, WHITE_BAND.sy, WHITE_BAND.sw, WHITE_BAND.sh, W * 0.18, 0, W * 0.64, half);
+        g.drawImage(img, YELLOW_BAND.sx, YELLOW_BAND.sy, YELLOW_BAND.sw, YELLOW_BAND.sh, W * 0.23, half, W * 0.54, half);
+      } else {
+        const scale = Math.min(W / img.width, H / img.height);
+        const dw = img.width * scale, dh = img.height * scale;
+        g.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
       }
       design.canvas = c;
       design.ready = true;
       paintSheets();
       draw();
     };
-    img.src = ART;
-  })();
+    img.src = url;
+  }
+  buildDesign(ART);
 
   const sheetGeo = new T.PlaneGeometry(0.40, 0.30);
   const sheetMat = new T.MeshStandardMaterial({ roughness: 0.36, metalness: 0.04, side: T.DoubleSide });
@@ -227,20 +230,53 @@ export function mountCairoDisplay(
   }
 
   for (const section of SECTIONS) {
-    const cloth = new T.Mesh(clothGeometry(section, 1), clothMat);
+    /* each stand carries its own artwork, so its materials cannot be shared */
+    const cloth = new T.Mesh(clothGeometry(section, 1), clothMat.clone());
     cloth.renderOrder = 900;
     cloth.visible = false;
     scene.add(cloth);
     cloths.set(section, cloth);
 
-    const board = new T.Mesh(boardGeometry(), boardMat);
+    const board = new T.Mesh(boardGeometry(), printMaterial(6, art));
     board.renderOrder = 901;
-    const back = new T.Mesh(boardGeometry(), boardBackMat);
+    const back = new T.Mesh(boardGeometry(), printMaterial(7, art));
     back.renderOrder = 899;
     board.visible = back.visible = false;
     scene.add(board, back);
     boards.set(section, board);
     backs.set(section, back);
+  }
+
+  /* The stand shows the artwork the manager actually saved for it. Without this the scene drew
+     the bundled artwork on every stand, which is the bug he hit: he set one tifo and the green
+     print appeared instead. The image is loaded once per URL, the cloth takes it as its map and
+     the cut-out runs it through the game's background removal. */
+  const artLoaded = new Set<string>();
+  function applyArt(section: StadiumSection, url: string) {
+    const tag = `${section}:${url}`;
+    if (artLoaded.has(tag)) return;
+    artLoaded.add(tag);
+    const tex = new T.TextureLoader().load(url, () => invalidate());
+    tex.colorSpace = T.SRGBColorSpace;
+    tex.anisotropy = 4;
+    const cloth = cloths.get(section);
+    if (cloth) {
+      const material = cloth.material as T.MeshStandardMaterial;
+      material.map = tex;
+      material.needsUpdate = true;
+    }
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const keyed = cutoutTexture(img);
+      if (!keyed) return;
+      keyed.texture.colorSpace = T.SRGBColorSpace;
+      const board = boards.get(section), back = backs.get(section);
+      if (board) (board.material as T.ShaderMaterial).uniforms.surface.value = keyed.texture;
+      if (back) (back.material as T.ShaderMaterial).uniforms.surface.value = keyed.texture;
+      invalidate();
+    };
+    img.src = url;
   }
 
   function sizeCloth(section: StadiumSection, size: number) {
@@ -416,7 +452,11 @@ export function mountCairoDisplay(
           if (back) back.visible = false;
           continue;
         }
-        if (style === "sheets") anySheets = true;
+        if (art2?.imageUrl) applyArt(section, art2.imageUrl);
+        if (style === "sheets") {
+          anySheets = true;
+          if (art2?.imageUrl) buildDesign(art2.imageUrl);
+        }
         if (cloth) {
           if (style === "cloth") sizeCloth(section, size);
           cloth.visible = style === "cloth";
