@@ -36,6 +36,8 @@ type Mine = { liked: string[]; saved: string[]; comments: Record<string, string[
 /* a generated post nobody has reacted to yet still reads and writes the shared reactions */
 const NO_REACTIONS: PostReactions = { likes: 0, liked: false, comments: [] };
 const KEY = "gsm-social";
+/* the last feed this device read: the screen paints it at once and swaps in the fresh one */
+const FEED_KEY = "gsm-social-feed";
 function readMine(): Mine {
   try { return { liked: [], saved: [], comments: {}, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return { liked: [], saved: [], comments: {} }; }
 }
@@ -481,6 +483,15 @@ export default function SocialPage() {
     try { setSeen(JSON.parse(localStorage.getItem("gsm-social-seen") || "[]")); } catch { /* ignore */ }
     try { setSeenStories(JSON.parse(localStorage.getItem("gsm-story-seen") || "[]")); } catch { /* ignore */ }
     try { setLastLook(Number(localStorage.getItem("gsm-social-look") || "0")); } catch { /* ignore */ }
+    /* the last feed this device read is painted now, so coming back to the screen shows posts
+       instead of the loading line; the fresh feed replaces it when it arrives */
+    try {
+      const cached = sessionStorage.getItem(FEED_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached) as Feed;
+        if (parsed && Array.isArray(parsed.posts) && parsed.posts.length) setFeed(parsed);
+      }
+    } catch { /* a broken or full store just means no head start */ }
     let off = false;
     (async () => {
       try {
@@ -533,6 +544,7 @@ export default function SocialPage() {
         setFeed(f);
         setSoc(sc);
         setReact(rc);
+        try { sessionStorage.setItem(FEED_KEY, JSON.stringify(f)); } catch { /* too big to keep */ }
         /* One stand per visit. The round's pictures are made where the stadium can be drawn, so
            they are made here, but a single stand at a time: a run that took all six lost the
            other five the moment the manager left the screen, and the recap stayed half empty. */
