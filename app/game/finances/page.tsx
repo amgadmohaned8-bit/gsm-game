@@ -356,12 +356,12 @@ export default function FinancesPage() {
                             </em>
                           </div>
                         </td>
-                        <td className="is-up">{formatMoney(entry.totalIncome, true)}</td>
-                        <td className="is-down">-{formatMoney(entry.totalExpenses).replace("-", "")}</td>
+                        <td className="is-up">{formatMoney(entry.totalIncome, true, 2)}</td>
+                        <td className="is-down">-{formatMoney(entry.totalExpenses, false, 2).replace("-", "")}</td>
                         <td className={entry.net >= 0 ? "is-up" : "is-down"}>
-                          {formatMoney(entry.net, true)}
+                          {formatMoney(entry.net, true, 2)}
                         </td>
-                        <td className="fn-bal">{formatMoney(entry.balanceAfter)}</td>
+                        <td className="fn-bal">{formatMoney(entry.balanceAfter, false, 2)}</td>
                       </tr>
                     );
                   })}
