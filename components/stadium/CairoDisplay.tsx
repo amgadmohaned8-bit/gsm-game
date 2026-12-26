@@ -57,7 +57,7 @@ export default function CairoDisplay() {
       [section]: {
         section,
         version: "test-1",
-        imageUrl: ART,
+        imageUrl: (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tifo")) || ART,
         updatedAt: new Date().toISOString(),
         style: style === "sheets" ? "cloth" : style,
         size,
