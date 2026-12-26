@@ -66,7 +66,7 @@ export function NegotiationsPanel({ onClose, onDone }: { onClose: () => void; on
         </button>
 
         <header className="bk-mh">
-          <h2>المفاوضات والعروض الجارية</h2>
+          <h2 className="ar">المفاوضات والعروض الجارية</h2>
         </header>
 
         <div className="tb-stage" style={{ padding: "20px", maxHeight: "400px", overflowY: "auto" }}>
@@ -81,10 +81,10 @@ export function NegotiationsPanel({ onClose, onDone }: { onClose: () => void; on
                     <p style={{ color: "#fff", marginBottom: "6px" }}>
                       <strong>{isSeller ? "عرض وارد من مدرب آخر" : "عرض مرسل من قبلك"}</strong>
                     </p>
-                    <p style={{ color: "#d4af37", fontSize: "1.1rem", marginBottom: "10px" }}>
+                    <p className="ar" style={{ color: "#d4af37", fontSize: "1.1rem", marginBottom: "10px" }}>
                       المبلغ: {fm(offer.amount)} {offer.counter ? `(عرض مضاد: ${fm(offer.counter)})` : ""}
                     </p>
-                    <p style={{ color: "#888", fontSize: "0.85rem", marginBottom: "15px" }}>
+                    <p className="ar" style={{ color: "#888", fontSize: "0.85rem", marginBottom: "15px" }}>
                       الحالة: {offer.status}
                     </p>
 

@@ -334,3 +334,8 @@ button {
 /* options from the settings page */
 html[data-font="large"] { font-size: 112.5%; }
 html[data-motion="calm"] *, html[data-motion="calm"] *::before, html[data-motion="calm"] *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+
+/* An Arabic line inside a left-to-right page. The line takes its direction from its first
+   strong letter, so a Latin club name, a price or a number keeps its place inside the sentence
+   ("0 من 5", not "0 5 من"), and it sits on the right edge where Arabic reads from. */
+.ar { direction: rtl; unicode-bidi: plaintext; text-align: right; }
