@@ -46,7 +46,7 @@ export function ClubSquadModal({ club, squad, onClose }: { club: any; squad: any
         </button>
 
         <header className="bk-mh">
-          <h2>قائمة لاعبي نادي {club.name}</h2>
+          <h2 className="ar">قائمة لاعبي نادي {club.name}</h2>
         </header>
 
         <div className="tb-stage" style={{ padding: "20px", maxHeight: "450px", overflowY: "auto" }}>
@@ -80,7 +80,7 @@ export function ClubSquadModal({ club, squad, onClose }: { club: any; squad: any
 
           {selectedPlayer && (
             <div style={{ marginTop: "20px", background: "#111", padding: "15px", borderRadius: "6px", border: "1px solid #d4af37" }}>
-              <h3 style={{ color: "#fff", marginBottom: "10px" }}>تقديم عرض لشراء {selectedPlayer.name}</h3>
+              <h3 className="ar" style={{ color: "#fff", marginBottom: "10px" }}>تقديم عرض لشراء {selectedPlayer.name}</h3>
               <input 
                 type="number" 
                 value={offerAmount} 
