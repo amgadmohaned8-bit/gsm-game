@@ -222,7 +222,7 @@ export default function TransfersPage() {
       settling.current.add(l.id);
       sellToComputer(supabase, l.id, sale.club, sale.fee, ctx.season, ctx.matchday ?? 0)
         .then(async () => {
-          await reload();
+          await reload({ quiet: true });
           await refreshShared(ctx.userId, roomId);
         })
         .catch((err) => { console.error("Computer sale failed (run 038_sell_listing_to_computer.sql?):", err); }); // not retried until the page is opened again
@@ -322,7 +322,7 @@ export default function TransfersPage() {
     setGood("");
     try {
       const done = await work();
-      await reload();
+      await reload({ quiet: true });
       await refreshShared(ctx!.userId, roomId);
       if (done) setGood(done);
     } catch (err) {
@@ -383,7 +383,7 @@ export default function TransfersPage() {
     const fb = foreignBlock(ctx!.clubId, mine, player);
     if (fb) throw new Error(fb);
     const paid = await signFromClubPriced(supabase, dctx, player, fee);
-    await reload();
+    await reload({ quiet: true });
     await refreshShared(ctx!.userId, roomId);
     void presentSigningFor(player);
     return paid;
@@ -425,7 +425,7 @@ export default function TransfersPage() {
     }
     const { error: e } = await supabase.from("transfer_listings").insert({ league_id: ctx!.leagueId, user_id: ctx!.userId, season: ctx!.season, player_id: player.id, asking, listed_matchday: ctx!.matchday ?? 0 });
     if (e) throw e;
-    await reload();
+    await reload({ quiet: true });
   }
 
   function withdraw(player: Player) {
