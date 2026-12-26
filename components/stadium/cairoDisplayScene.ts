@@ -25,12 +25,14 @@ const ARC: Record<StadiumSection, [number, number]> = {
   right_sideline: [-2.45, -1.19],
 };
 /** eye, then the point it looks at, per stand */
+/* Straight on and level, from the pitch side of the stand he picked: an off-centre eye and a wide
+   lens are what made the stands look crooked. */
 const SHOT: Record<StadiumSection, [number, number, number, number, number, number]> = {
-  goal_end: [-27, 11, 0, 60, 19, 0],
-  left_sideline: [0, 12, -42, 0, 19, 52],
-  right_sideline: [0, 12, 42, 0, 19, -52],
+  goal_end: [3, 17, 0, 60, 17, 0],
+  left_sideline: [0, 17, -3, 0, 17, 52],
+  right_sideline: [0, 17, 3, 0, 17, -52],
 };
-const DEFAULT_SHOT: [number, number, number, number, number, number] = [-27, 11, 0, 60, 19, 0];
+const DEFAULT_SHOT: [number, number, number, number, number, number] = [3, 17, 0, 60, 17, 0];
 
 /* ?art=fixture swaps in a padded copy of the artwork, so the game's background removal can be
    seen working on something it is meant to key */
@@ -116,19 +118,21 @@ export function mountCairoDisplay(
     img.src = url;
   }
 
-  const sheetGeo = new T.PlaneGeometry(0.40, 0.30);
-  /* Held-up sheets are printed plastic under the floodlights, so they show their own colour
-     instead of being shaded like the seats around them. */
-  const sheetMat = new T.MeshBasicMaterial({ side: T.DoubleSide });
-  /* the print keeps the colours he saved: the screen's film tone-mapping is what turned the sheets
-     grey, and a card held under floodlight is not a dimmed copy of the artwork */
-  sheetMat.toneMapped = false;
-  const sheets = new T.InstancedMesh(sheetGeo, sheetMat, Math.max(1, seats.length));
-  sheets.instanceColor = new T.InstancedBufferAttribute(new Float32Array(Math.max(1, seats.length) * 3), 3);
-  sheets.count = 0;
-  sheets.visible = false;
-  sheets.frustumCulled = false;
-  scene.add(sheets);
+  /* Each held-up sheet carries its own piece of the print rather than one flat colour: at one
+     seat per sheet a flat mosaic is 45 rows of pixels, which loses the character and the lettering.
+     With the artwork on the sheets themselves the banner reads as the print he saved, seat by seat,
+     and the gaps between the sheets still show the stand. */
+  const mosaics = new Map<StadiumSection, T.Mesh>();
+  for (const section of SECTIONS) {
+    const mat = new T.MeshBasicMaterial({ side: T.DoubleSide });
+    /* printed plastic under the floodlights keeps the colours he saved */
+    mat.toneMapped = false;
+    const mesh = new T.Mesh(new T.BufferGeometry(), mat);
+    mesh.visible = false;
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    mosaics.set(section, mesh);
+  }
 
   /* the crowd: a dark figure on every seat, every third one standing proud */
   const crowdGeo = new T.SphereGeometry(0.30, 6, 5);
@@ -319,16 +323,14 @@ export function mountCairoDisplay(
   }
 
   /* ------------------------------------------------------- the seat paint */
-  /* The print lies on the stand: every seat inside the banner takes the artwork's colour and the
-     seats around it keep the stand's own colours, so the tifo reads as a banner on the stand and
-     not as a wash over the whole bowl. Each stand paints its own print, at the size he chose. */
+  /* The print lies on the stand: the seats inside the banner carry the artwork, the seats around
+     them keep the stand's own colours, and each stand paints its own print at the size he chose. */
   function paintSheets() {
-    const d = new T.Object3D();
-    const col = new T.Color();
-    let n = 0;
     for (const section of SECTIONS) {
+      const mesh = mosaics.get(section);
+      if (!mesh) continue;
       const design = designs.get(section);
-      if (!design?.canvas || styleOf(section) !== "sheets") continue;
+      if (!design?.canvas || styleOf(section) !== "sheets") { mesh.visible = false; continue; }
       const rows = rowsOf(section);
       const [a0, a1] = ARC[section];
       const mid = (a0 + a1) / 2;
@@ -338,10 +340,11 @@ export function mountCairoDisplay(
       const rank = new Map<number, number>();
       use.forEach((row, k) => rank.set(row.y, k));
       const half = banner.width / radius / 2;
-
-      const W = design.canvas.width, H = design.canvas.height;
-      const px = design.canvas.getContext("2d", { willReadFrequently: true })?.getImageData(0, 0, W, H).data;
-      if (!px) continue;
+      /* how much of the print one seat covers */
+      const du = 1 / Math.max(1, Math.round(banner.width / 0.52));
+      const dv = 1 / Math.max(1, banner.rows);
+      const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+      let n = 0;
       for (let i = 0; i < seats.length; i++) {
         const s = seats[i];
         const k = rank.get(s.y);
@@ -350,22 +353,42 @@ export function mountCairoDisplay(
         if (th < mid - half || th > mid + half) continue;
         const u = (th - (mid - half)) / Math.max(0.0001, 2 * half);
         const v = banner.rows > 1 ? k / (banner.rows - 1) : 0.5;
-        const sx = Math.min(W - 1, Math.max(0, Math.floor(u * (W - 1))));
-        const sy = Math.min(H - 1, Math.max(0, Math.floor((1 - v) * (H - 1))));
-        const o = (sy * W + sx) * 4;
-        d.position.set(s.x + Math.sin(s.yaw) * 0.02, s.y + 1.06, s.z + Math.cos(s.yaw) * 0.02);
-        d.rotation.set(0, s.yaw + (((i * 71) % 17) - 8) * 0.012, 0);
-        d.scale.setScalar(1.3 + ((i * 29) % 9) * 0.014);
-        d.updateMatrix();
-        sheets.setMatrixAt(n, d.matrix);
-        col.setRGB(px[o] / 255, px[o + 1] / 255, px[o + 2] / 255).convertSRGBToLinear();
-        sheets.setColorAt(n, col);
+        /* every sheet is a hand's width of plastic, so they are not all perfectly level */
+        const wobble = 1 + (((i * 29) % 9) - 4) * 0.012;
+        const w = 0.50 * wobble, h = 0.38 * wobble;
+        const cx = s.x + Math.sin(s.yaw) * 0.02;
+        const cy = s.y + 1.06 + (((i * 17) % 5) - 2) * 0.014;
+        const cz = s.z + Math.cos(s.yaw) * 0.02;
+        const rx = Math.cos(s.yaw), rz = -Math.sin(s.yaw);
+        pos.push(cx - rx * w / 2, cy - h / 2, cz - rz * w / 2);
+        pos.push(cx + rx * w / 2, cy - h / 2, cz + rz * w / 2);
+        pos.push(cx + rx * w / 2, cy + h / 2, cz + rz * w / 2);
+        pos.push(cx - rx * w / 2, cy + h / 2, cz - rz * w / 2);
+        const u0 = Math.max(0, u - du / 2), u1 = Math.min(1, u + du / 2);
+        const v0 = Math.max(0, v - dv / 2), v1 = Math.min(1, v + dv / 2);
+        uv.push(u0, v0, u1, v0, u1, v1, u0, v1);
+        const b = n * 4;
+        idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
         n++;
       }
+      const g = new T.BufferGeometry();
+      g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+      g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+      g.setIndex(idx);
+      mesh.geometry.dispose();
+      mesh.geometry = g;
+      const mat = mesh.material as T.MeshBasicMaterial;
+      if (mat.userData.canvas !== design.canvas) {
+        mat.userData.canvas = design.canvas;
+        const tex = new T.CanvasTexture(design.canvas);
+        tex.colorSpace = T.SRGBColorSpace;
+        tex.anisotropy = 4;
+        mat.map?.dispose();
+        mat.map = tex;
+        mat.needsUpdate = true;
+      }
+      mesh.visible = n > 0;
     }
-    sheets.count = Math.min(n, sheets.instanceMatrix.count);
-    sheets.instanceMatrix.needsUpdate = true;
-    if (sheets.instanceColor) sheets.instanceColor.needsUpdate = true;
   }
 
   /* -------------------------------------------------------------- camera */
@@ -404,10 +427,10 @@ export function mountCairoDisplay(
       renderer.render(scene, camera);
       return;
     }
-    camera.fov = portrait ? 88 : 58;
-    const r = portrait ? radius * 0.85 : radius;
-    camera.position.set(Math.cos(angle) * r, portrait ? altitude * 0.72 : altitude, Math.sin(angle) * r);
-    camera.lookAt(portrait ? new T.Vector3(aim.x, 6, aim.z) : aim);
+    camera.fov = portrait ? 74 : 52;
+    const r = portrait ? radius * 0.9 : radius;
+    camera.position.set(Math.cos(angle) * r, altitude, Math.sin(angle) * r);
+    camera.lookAt(aim);
     camera.updateProjectionMatrix();
     try {
       renderer.render(scene, camera);
@@ -459,7 +482,6 @@ export function mountCairoDisplay(
       radius = Math.hypot(s[0], s[2]);
       aim.set(s[3], s[4], s[5]);
 
-      let anySheets = false;
       for (const section of SECTIONS) {
         const art2 = next.tifos[section];
         const style: Style = next.sheets ? "sheets" : ((art2?.style as Style) ?? "cloth");
@@ -473,7 +495,6 @@ export function mountCairoDisplay(
         }
         if (art2?.imageUrl) applyArt(section, art2.imageUrl);
         if (style === "sheets") {
-          anySheets = true;
           if (art2?.imageUrl) buildDesign(section, art2.imageUrl);
         }
         if (cloth) {
@@ -485,8 +506,7 @@ export function mountCairoDisplay(
           board.visible = back.visible = style === "cutout";
         }
       }
-      sheets.visible = anySheets;
-      if (anySheets) paintSheets();
+      paintSheets();
       invalidate();
     },
     /* the entrance's director: a frame at a given point in the match sequence */
