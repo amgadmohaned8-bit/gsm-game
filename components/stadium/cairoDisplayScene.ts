@@ -125,8 +125,10 @@ export function mountCairoDisplay(
   const mosaics = new Map<StadiumSection, T.Mesh>();
   for (const section of SECTIONS) {
     const mat = new T.MeshBasicMaterial({ side: T.DoubleSide });
-    /* printed plastic under the floodlights keeps the colours he saved */
+    /* printed plastic under the floodlights keeps the colours he saved, lifted a little so a dark
+       artwork still reads across the stand at night */
     mat.toneMapped = false;
+    mat.color.setRGB(1.5, 1.5, 1.5);
     const mesh = new T.Mesh(new T.BufferGeometry(), mat);
     mesh.visible = false;
     mesh.frustumCulled = false;
