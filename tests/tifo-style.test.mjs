@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const lib = new URL('../lib/stadiumTifo.ts', import.meta.url);
-const { TIFO_STYLES, TIFO_SIZES, TIFO_SIZE_FLOOR, TIFO_STYLE_FLOOR, clampTifoSize, isTifoStyle, isTifoSize, tifoSizeLabel } =
+const { TIFO_STYLES, TIFO_SIZES, TIFO_SIZE_FLOOR, TIFO_STYLE_FLOOR, clampTifoSize, isTifoStyle, isTifoSize, tifoSizeLabel, sheetBanner } =
   await import(lib);
 
 test('the two existing styles are still accepted', () => {
@@ -64,4 +64,24 @@ test('the size check still rejects what it always rejected', () => {
   assert.equal(isTifoSize(1.2), false);
   assert.equal(isTifoSize('0.8'), false);
   assert.equal(isTifoSize(NaN), false);
+});
+
+test('the sheets banner keeps the print in shape and grows with the size', () => {
+  const rows = Array.from({ length: 45 }, (_, k) => ({ y: k < 24 ? 1.1 + (9.4 * k) / 23 : 12.6 + (15.4 * (k - 24)) / 20 }));
+  const tall = 28 - 1.1;
+  // 100% covers the whole stand, and the print keeps its own shape
+  const full = sheetBanner(rows, 1, 4 / 3, 166);
+  assert.equal(full.rows, 45);
+  assert.ok(Math.abs(full.height - tall) < 0.01, 'the banner runs the height of the stand');
+  assert.ok(Math.abs(full.width - tall * (4 / 3)) < 0.01, 'the width follows the artwork, not the bowl');
+  assert.ok(Math.abs(full.aspect - 4 / 3) < 1e-6, 'the print is never pulled out of shape');
+  // half the size is a smaller banner, not a squashed one
+  const half = sheetBanner(rows, 0.5, 4 / 3, 166);
+  assert.equal(half.rows, 23);
+  assert.ok(half.height < full.height && half.width < full.width);
+  assert.ok(Math.abs(half.aspect - 4 / 3) < 1e-6);
+  // a print wider than the stand is cropped to the stand, never stretched past it
+  const wide = sheetBanner(rows, 1, 6, 166);
+  assert.ok(wide.width <= 166 + 1e-6);
+  assert.ok(wide.aspect > 4 / 3, 'a wide print fills the stand and shows its middle');
 });
