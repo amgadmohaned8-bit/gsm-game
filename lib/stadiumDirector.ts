@@ -50,7 +50,7 @@ const shots=(portrait:boolean)=>{
     AGOAL_IN:{eye:[-34,38,16] as XYZ,look:[46,-10,-4] as XYZ,fov:78},
     AGOAL:{eye:[-14,30,2] as XYZ,look:[58,-14,0] as XYZ,fov:80},
   } : { AGOAL_IN:flip(mine.GOAL_IN), AGOAL:flip(mine.GOAL) };
-  return {
+  const all = {
     ...mine,
     ...awayGoal,
     ALEFT_IN:flip(mine.LEFT_IN),
@@ -58,6 +58,10 @@ const shots=(portrait:boolean)=>{
     ARIGHT_IN:flip(mine.RIGHT_IN),
     ARIGHT:flip(mine.RIGHT),
   };
+  /* The stands that carry the prints are the +x goal end and the two long stands either side of
+     it, so every beat is turned half a ground: his goal end is the one his tifo hangs on, and the
+     opponent's end is the one behind it. */
+  return Object.fromEntries(Object.entries(all).map(([k, v]) => [k, flip(v as Key)])) as typeof all;
 };
 /* Each stand gets a short travel and then holds, so the print is settled before the cut. */
 const settle=(from:Key,to:Key,into:number,travel:number)=>({...mix(from,to,ease(Math.min(1,into/travel)))});
