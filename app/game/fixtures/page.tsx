@@ -1093,7 +1093,7 @@ export default function FixturesPage() {
             teamRatings={{ home: playing.mine.match.home_club === myClub ? myRating : undefined, away: playing.mine.match.away_club === myClub ? myRating : undefined }}
             press={{ userId, season: playing.mine.match.season, matchday: playing.mine.match.matchday, kind: "league", roomId: manager?.room_id, managerName: manager?.manager_name }}
             halftime={halftimeProps(playing.mine.match)}
-            othersTitle={`Other results, الجولة ${playing.mine.match.matchday}`}
+            othersTitle={`Other results, \u2067الجولة ${playing.mine.match.matchday}\u2069`}
             others={playing.others.map(({ match }) => match)}
             closeLabel="Back to match centre"
             onClose={closeMatch}
