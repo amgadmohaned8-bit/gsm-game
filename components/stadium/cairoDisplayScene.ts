@@ -28,11 +28,11 @@ const ARC: Record<StadiumSection, [number, number]> = {
 /* Straight on and level, from the pitch side of the stand he picked: an off-centre eye and a wide
    lens are what made the stands look crooked. */
 const SHOT: Record<StadiumSection, [number, number, number, number, number, number]> = {
-  goal_end: [3, 17, 0, 60, 17, 0],
+  goal_end: [-24, 17, 0, 60, 17, 0],
   left_sideline: [0, 17, -3, 0, 17, 52],
   right_sideline: [0, 17, 3, 0, 17, -52],
 };
-const DEFAULT_SHOT: [number, number, number, number, number, number] = [3, 17, 0, 60, 17, 0];
+const DEFAULT_SHOT: [number, number, number, number, number, number] = [-24, 17, 0, 60, 17, 0];
 
 /* ?art=fixture swaps in a padded copy of the artwork, so the game's background removal can be
    seen working on something it is meant to key */
@@ -427,7 +427,7 @@ export function mountCairoDisplay(
       renderer.render(scene, camera);
       return;
     }
-    camera.fov = portrait ? 74 : 52;
+    camera.fov = portrait ? 72 : 50;
     const r = portrait ? radius * 0.9 : radius;
     camera.position.set(Math.cos(angle) * r, altitude, Math.sin(angle) * r);
     camera.lookAt(aim);
