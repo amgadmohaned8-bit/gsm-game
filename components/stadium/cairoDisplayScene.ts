@@ -1,0 +1,476 @@
+"use client";
+
+/**
+ * The Cairo stadium on the Stadium Display screen.
+ *
+ * Same contract as stadiumDisplayScene: mount(host) returns update/grab/destroy,
+ * so the screen does not care which stadium is behind it. The difference is the
+ * third tifo mode: cloth and cut-out hang one print in the stand the way the game
+ * already does, and "sheets" paints the print seat by seat, one plastic sheet per
+ * seat, held up by the crowd.
+ */
+
+import * as T from "three";
+import { cutoutTexture, printMaterial } from "./cairoTifoPrint";
+import { stadiumShot } from "@/lib/stadiumDirector";
+import { buildCairoBowl, type CairoBowl, type CairoRow } from "./cairoBowl";
+import { clampTifoSize, type StadiumSection, type StadiumTifos } from "@/lib/stadiumTifo";
+
+type View = { colors: [string, string]; tifos: StadiumTifos; focus: StadiumSection | null; sheets?: boolean };
+
+const SECTIONS: StadiumSection[] = ["goal_end", "left_sideline", "right_sideline"];
+const ARC: Record<StadiumSection, [number, number]> = {
+  goal_end: [-1.19, 1.19],
+  left_sideline: [1.19, 2.45],
+  right_sideline: [-2.45, -1.19],
+};
+/** eye, then the point it looks at, per stand */
+const SHOT: Record<StadiumSection, [number, number, number, number, number, number]> = {
+  goal_end: [-27, 11, 0, 60, 19, 0],
+  left_sideline: [0, 12, -42, 0, 19, 52],
+  right_sideline: [0, 12, 42, 0, 19, -52],
+};
+const DEFAULT_SHOT: [number, number, number, number, number, number] = [-27, 11, 0, 60, 19, 0];
+
+/* ?art=fixture swaps in a padded copy of the artwork, so the game's background removal can be
+   seen working on something it is meant to key */
+const ART = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("art") === "fixture"
+  ? "/cairo-fixture.png"
+  : "/cairo-tifo.jpg";
+/** the two lines in the artwork, as fractions of the image */
+const WHITE_BAND = { sx: 0, sy: 110, sw: 1672, sh: 400 };
+const YELLOW_BAND = { sx: 0, sy: 440, sw: 1672, sh: 420 };
+
+type Style = "cloth" | "cutout" | "sheets";
+
+export function mountCairoDisplay(
+  host: HTMLDivElement,
+  callbacks: { ready: () => void; unavailable: () => void }
+) {
+  let alive = true;
+  let ready = false;
+
+  const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputColorSpace = T.SRGBColorSpace;
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.32;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.domElement.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block";
+  host.appendChild(renderer.domElement);
+
+  const scene = new T.Scene();
+  const camera = new T.PerspectiveCamera(58, 1, 0.5, 4000);
+
+  let bowl: CairoBowl;
+  try {
+    bowl = buildCairoBowl();
+  } catch {
+    callbacks.unavailable();
+    return null as never;
+  }
+  scene.add(bowl.group);
+
+  /* The bowl's sun is behind the far stand, so the end the tifo hangs on sits in its own
+     shadow. A soft fill from the pitch side lifts the stand and the seat mosaic without
+     touching the roof line. */
+  const goalEndFill = new T.DirectionalLight(0xdfe8ff, 0.85);
+  goalEndFill.position.set(30, 26, 120);
+  scene.add(goalEndFill);
+
+  /* ---------------------------------------------------------------- tifo */
+  const seats = bowl.seats;
+  const design = { canvas: document.createElement("canvas"), ready: false };
+  const art = new T.TextureLoader().load(ART);
+  art.colorSpace = T.SRGBColorSpace;
+  art.anisotropy = 4;
+
+  /* the two-tier print, drawn once into a canvas and sampled per seat */
+  (function buildDesign() {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const W = 1024;
+      const H = Math.round(W * 0.42);
+      const c = document.createElement("canvas");
+      c.width = W; c.height = H;
+      const g = c.getContext("2d", { willReadFrequently: true });
+      if (!g) return;
+      g.fillStyle = "#1f6a2a";
+      g.fillRect(0, 0, W, H);
+      const half = H / 2;
+      g.drawImage(img, WHITE_BAND.sx, WHITE_BAND.sy, WHITE_BAND.sw, WHITE_BAND.sh, W * 0.18, 0, W * 0.64, half);
+      g.drawImage(img, YELLOW_BAND.sx, YELLOW_BAND.sy, YELLOW_BAND.sw, YELLOW_BAND.sh, W * 0.23, half, W * 0.54, half);
+      /* the cut-out board takes the game's background removal, not the raw artwork */
+      const keyed = cutoutTexture(img);
+      if (keyed) {
+        keyed.texture.colorSpace = T.SRGBColorSpace;
+        boardMat.uniforms.surface.value = keyed.texture;
+        boardBackMat.uniforms.surface.value = keyed.texture;
+        host.dataset.cairoCutout = keyed.cutout ? "cut" : "whole";
+        invalidate();
+      }
+      design.canvas = c;
+      design.ready = true;
+      paintSheets();
+      draw();
+    };
+    img.src = ART;
+  })();
+
+  const sheetGeo = new T.PlaneGeometry(0.40, 0.30);
+  const sheetMat = new T.MeshStandardMaterial({ roughness: 0.36, metalness: 0.04, side: T.DoubleSide });
+  const sheets = new T.InstancedMesh(sheetGeo, sheetMat, Math.max(1, seats.length));
+  sheets.instanceColor = new T.InstancedBufferAttribute(new Float32Array(Math.max(1, seats.length) * 3), 3);
+  sheets.count = 0;
+  sheets.visible = false;
+  sheets.frustumCulled = false;
+  scene.add(sheets);
+
+  /* the crowd: a dark figure on every seat, every third one standing proud */
+  const crowdGeo = new T.SphereGeometry(0.30, 6, 5);
+  const crowdMat = new T.MeshStandardMaterial({ roughness: 0.9 });
+  const crowd = new T.InstancedMesh(crowdGeo, crowdMat, Math.max(1, seats.length));
+  crowd.instanceColor = new T.InstancedBufferAttribute(new Float32Array(Math.max(1, seats.length) * 3), 3);
+  crowd.frustumCulled = false;
+  scene.add(crowd);
+  (function buildCrowd() {
+    const d = new T.Object3D();
+    const col = new T.Color();
+    for (let k = 0; k < seats.length; k++) {
+      const s = seats[k];
+      const rr = Math.hypot(s.x, s.z) || 1;
+      const proud = k % 3 === 0 ? -0.55 : 0.1;
+      d.position.set(s.x + (s.x / rr) * proud, s.y + 0.72, s.z + (s.z / rr) * proud);
+      d.rotation.set(0, s.yaw, 0);
+      d.scale.setScalar(0.92 + ((k * 37) % 11) * 0.02);
+      d.updateMatrix();
+      crowd.setMatrixAt(k, d.matrix);
+      const v = 0.03 + ((k * 53) % 13) * 0.008;
+      col.setRGB(v * 0.6, v, v * 0.55);
+      crowd.setColorAt(k, col);
+    }
+    crowd.instanceMatrix.needsUpdate = true;
+    if (crowd.instanceColor) crowd.instanceColor.needsUpdate = true;
+  })();
+
+  /* Cloth keeps the approved mockup look: a lit cloth surface, not the game's print curve.
+     Cut-out and its board back keep the game's own print materials. */
+  const clothMat = new T.MeshStandardMaterial({ map: art, roughness: 0.88, metalness: 0.02, side: T.DoubleSide });
+  const boardMat = printMaterial(6, art);
+  const boardBackMat = printMaterial(7, art);
+
+  const cloths = new Map<StadiumSection, T.Mesh>();
+  const boards = new Map<StadiumSection, T.Mesh>();
+  const backs = new Map<StadiumSection, T.Mesh>();
+
+  function rowsOf(section: StadiumSection): CairoRow[] {
+    return [...bowl.lowerRows, ...bowl.upperRows];
+  }
+
+  /** the print keeps the artwork's proportions, hung from the foot of the stand */
+  function clothGeometry(section: StadiumSection, share: number) {
+    const rows = rowsOf(section);
+    const keep = Math.max(2, Math.round(rows.length * share));
+    const use = rows.slice(0, keep);
+    const [a0, a1] = ARC[section];
+    const yLo = use[0].y, yHi = use[use.length - 1].y;
+    const span = Math.max(0.001, yHi - yLo);
+    const mid = (a0 + a1) / 2;
+    const radius = Math.max(1, (70 - 1.15) * Math.abs(Math.cos(mid)) + (52 - 1.15) * Math.abs(Math.sin(mid)));
+    const aspect = 1672 / 941;
+    const half = Math.min((a1 - a0) / 2, (span * aspect) / (2 * radius)) * share;
+    const cols = 96;
+    const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+    for (let r = 0; r < use.length; r++) {
+      const row = use[r];
+      for (let c = 0; c <= cols; c++) {
+        const t = mid - half + (2 * half * c) / cols;
+        pos.push((row.a - 1.15) * Math.cos(t), row.y + 1.12, (row.b - 1.15) * Math.sin(t));
+        uv.push(c / cols, (row.y - yLo) / span);
+      }
+    }
+    for (let r = 0; r < use.length - 1; r++) {
+      for (let c = 0; c < cols; c++) {
+        const i = r * (cols + 1) + c;
+        idx.push(i, i + 1, i + cols + 1, i + 1, i + cols + 2, i + cols + 1);
+      }
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  }
+
+  function boardGeometry() {
+    const cols = 24;
+    const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+    for (let c = 0; c <= cols; c++) {
+      const u = c / cols, x = u - 0.5;
+      const bow = 0.06 * (2 * u - 1) ** 2;
+      pos.push(x, 0, bow, x, 1, bow);
+      uv.push(u, 0, u, 1);
+    }
+    for (let k = 0; k < cols; k++) {
+      const a = k * 2;
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  }
+
+  for (const section of SECTIONS) {
+    const cloth = new T.Mesh(clothGeometry(section, 1), clothMat);
+    cloth.renderOrder = 900;
+    cloth.visible = false;
+    scene.add(cloth);
+    cloths.set(section, cloth);
+
+    const board = new T.Mesh(boardGeometry(), boardMat);
+    board.renderOrder = 901;
+    const back = new T.Mesh(boardGeometry(), boardBackMat);
+    back.renderOrder = 899;
+    board.visible = back.visible = false;
+    scene.add(board, back);
+    boards.set(section, board);
+    backs.set(section, back);
+  }
+
+  function sizeCloth(section: StadiumSection, size: number) {
+    const cloth = cloths.get(section);
+    if (!cloth) return;
+    cloth.geometry.dispose();
+    cloth.geometry = clothGeometry(section, size);
+  }
+
+  function placeBoard(section: StadiumSection, size: number) {
+    const board = boards.get(section), back = backs.get(section);
+    if (!board || !back) return;
+    const aspect = 1672 / 941;
+    const span = section === "goal_end" ? 74 : 60;
+    const h = Math.min(26, span / Math.max(0.2, aspect)) * size;
+    const w = h * aspect;
+    const [a0, a1] = ARC[section];
+    const mid = (a0 + a1) / 2;
+    const x = (70 - 10) * Math.cos(mid);
+    const z = (52 - 10) * Math.sin(mid);
+    const yaw = section === "goal_end" ? (mid >= 0 ? -Math.PI / 2 : Math.PI / 2) : mid >= 0 ? 0 : Math.PI;
+    for (const m of [board, back]) {
+      m.scale.set(w, h, 1);
+      m.position.set(x, 1.6, z);
+      m.rotation.set(0, yaw, section === "goal_end" ? -0.12 : 0);
+      if (section !== "goal_end") m.rotation.x = mid >= 0 ? -0.24 : 0.24;
+    }
+    if (section === "goal_end") back.position.x += 0.45;
+    else back.position.z += mid >= 0 ? 0.45 : -0.45;
+  }
+
+  /* ------------------------------------------------------- the seat paint */
+  function paintSheets() {
+    if (!design.ready) return;
+    const W = design.canvas.width, H = design.canvas.height;
+    const g = design.canvas.getContext("2d", { willReadFrequently: true });
+    if (!g) return;
+    const px = g.getImageData(0, 0, W, H).data;
+    const [a0, a1] = ARC[view.focus ?? "goal_end"];
+    const yLo = Math.min(bowl.lowerRows[0].y, bowl.upperRows[0].y) + 1.12;
+    const yHi = bowl.upperRows[bowl.upperRows.length - 1].y + 1.12;
+    const d = new T.Object3D();
+    const col = new T.Color();
+    let n = 0;
+    for (let i = 0; i < seats.length; i++) {
+      const s = seats[i];
+      const th = Math.atan2(s.z, s.x);
+      if (th < a0 || th > a1) continue;
+      const u = (th - a0) / Math.max(0.0001, a1 - a0);
+      const v = (s.y + 1.12 - yLo) / Math.max(0.001, yHi - yLo);
+      const sx = Math.min(W - 1, Math.max(0, Math.floor(u * (W - 1))));
+      const sy = Math.min(H - 1, Math.max(0, Math.floor((1 - v) * (H - 1))));
+      const o = (sy * W + sx) * 4;
+      let r = px[o], gg = px[o + 1], b = px[o + 2];
+      /* the field reads dark so the ink is what the eye catches */
+      if (gg > r && gg > b && gg < 190) {
+        r = Math.round(r * 0.62); gg = Math.round(gg * 0.7); b = Math.round(b * 0.62);
+      }
+      d.position.set(s.x + Math.sin(s.yaw) * 0.02, s.y + 1.06, s.z + Math.cos(s.yaw) * 0.02);
+      d.rotation.set(0, s.yaw + (((i * 71) % 17) - 8) * 0.012, 0);
+      d.scale.setScalar(1.3 + ((i * 29) % 9) * 0.014);
+      d.updateMatrix();
+      sheets.setMatrixAt(n, d.matrix);
+      col.setRGB(r / 255, gg / 255, b / 255).convertSRGBToLinear();
+      sheets.setColorAt(n, col);
+      n++;
+    }
+    sheets.count = n;
+    sheets.instanceMatrix.needsUpdate = true;
+    if (sheets.instanceColor) sheets.instanceColor.needsUpdate = true;
+  }
+
+  /* -------------------------------------------------------------- camera */
+  let view: View = { colors: ["#178958", "#ffffff"], tifos: {}, focus: null };
+  let shot = DEFAULT_SHOT.slice() as [number, number, number, number, number, number];
+  let cinemaMs: number | null = null;
+  let angle = Math.atan2(shot[2], shot[0]);
+  let altitude = shot[1];
+  let radius = Math.hypot(shot[0], shot[2]);
+  const aim = new T.Vector3(shot[3], shot[4], shot[5]);
+
+  let request = 0;
+  const invalidate = () => {
+    if (!request && alive) request = requestAnimationFrame(draw);
+  };
+
+  function draw() {
+    request = 0;
+    if (!alive) return;
+    const w = host.clientWidth || 640, h = host.clientHeight || 360;
+    if (renderer.domElement.width !== Math.round(w * renderer.getPixelRatio())) {
+      renderer.setSize(w, h, false);
+    }
+    camera.aspect = w / h;
+    /* a portrait screen has no room either side of the goal end, so it looks level at the
+       stand instead of up over the roof, which is what the fixed shot did on a phone */
+    const portrait = w < h;
+    if (cinemaMs !== null) {
+      /* the match entrance drives the same director the live scene uses: a beat per stand */
+      const s = stadiumShot(cinemaMs, portrait);
+      camera.fov = s.fov;
+      camera.aspect = w / h;
+      camera.position.set(s.eye[0], s.eye[1], s.eye[2]);
+      camera.lookAt(new T.Vector3(s.look[0], s.look[1], s.look[2]));
+      camera.updateProjectionMatrix();
+      renderer.render(scene, camera);
+      return;
+    }
+    camera.fov = portrait ? 88 : 58;
+    const r = portrait ? radius * 0.85 : radius;
+    camera.position.set(Math.cos(angle) * r, portrait ? altitude * 0.72 : altitude, Math.sin(angle) * r);
+    camera.lookAt(portrait ? new T.Vector3(aim.x, 6, aim.z) : aim);
+    camera.updateProjectionMatrix();
+    try {
+      renderer.render(scene, camera);
+    } catch {
+      callbacks.unavailable();
+      return;
+    }
+    if (!ready) {
+      ready = true;
+      callbacks.ready();
+    }
+  }
+
+  const onResize = () => invalidate();
+  window.addEventListener("resize", onResize);
+
+  /* drag to orbit, like the display screen */
+  let drag: { id: number; x: number; y: number } | null = null;
+  const down = (e: PointerEvent) => {
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    host.setPointerCapture(e.pointerId);
+  };
+  const move = (e: PointerEvent) => {
+    if (!drag || drag.id !== e.pointerId) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag.x = e.clientX; drag.y = e.clientY;
+    angle -= dx * 0.005;
+    altitude = Math.max(3, Math.min(90, altitude + dy * 0.08));
+    invalidate();
+  };
+  const up = (e: PointerEvent) => {
+    if (drag?.id === e.pointerId) drag = null;
+  };
+  host.addEventListener("pointerdown", down);
+  host.addEventListener("pointermove", move);
+  host.addEventListener("pointerup", up);
+  host.addEventListener("pointercancel", up);
+
+  invalidate();
+
+  return {
+    update(next: View) {
+      view = next;
+      const focus = next.focus;
+      const s = focus ? SHOT[focus] : DEFAULT_SHOT;
+      shot = s.slice() as typeof shot;
+      angle = Math.atan2(s[2], s[0]);
+      altitude = s[1];
+      radius = Math.hypot(s[0], s[2]);
+      aim.set(s[3], s[4], s[5]);
+
+      let anySheets = false;
+      for (const section of SECTIONS) {
+        const art2 = next.tifos[section];
+        const style: Style = next.sheets ? "sheets" : ((art2?.style as Style) ?? "cloth");
+        const size = clampTifoSize(style === "cutout" ? "cutout" : "cloth", art2?.size ?? 1);
+        const cloth = cloths.get(section), board = boards.get(section), back = backs.get(section);
+        if (!art2) {
+          if (cloth) cloth.visible = false;
+          if (board) board.visible = false;
+          if (back) back.visible = false;
+          continue;
+        }
+        if (style === "sheets") anySheets = true;
+        if (cloth) {
+          if (style === "cloth") sizeCloth(section, size);
+          cloth.visible = style === "cloth";
+        }
+        if (board && back) {
+          placeBoard(section, size);
+          board.visible = back.visible = style === "cutout";
+        }
+      }
+      sheets.visible = anySheets;
+      if (anySheets) paintSheets();
+      invalidate();
+    },
+    /* the entrance's director: a frame at a given point in the match sequence */
+    cinematicFrame(ms: number) {
+      cinemaMs = ms;
+      draw();
+    },
+    /* one frame at a fixed size, for the round's recap picture */
+    async grab(section?: StadiumSection, width = 1440, height = 960): Promise<Blob | null> {
+      if (!alive) return null;
+      const s = section ? SHOT[section] : shot;
+      const prev = { w: host.clientWidth, h: host.clientHeight };
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      camera.fov = 58;
+      camera.position.set(Math.cos(Math.atan2(s[2], s[0])) * Math.hypot(s[0], s[2]), s[1], Math.sin(Math.atan2(s[2], s[0])) * Math.hypot(s[0], s[2]));
+      camera.lookAt(new T.Vector3(s[3], s[4], s[5]));
+      camera.updateProjectionMatrix();
+      renderer.render(scene, camera);
+      const blob = await new Promise<Blob | null>((resolve) => {
+        if (typeof renderer.domElement.toBlob !== "function") return resolve(null);
+        renderer.domElement.toBlob((b) => resolve(b), "image/webp", 0.82);
+      });
+      renderer.setSize(prev.w || 640, prev.h || 360, false);
+      invalidate();
+      return blob;
+    },
+    destroy() {
+      alive = false;
+      cancelAnimationFrame(request);
+      window.removeEventListener("resize", onResize);
+      host.removeEventListener("pointerdown", down);
+      host.removeEventListener("pointermove", move);
+      host.removeEventListener("pointerup", up);
+      host.removeEventListener("pointercancel", up);
+      scene.traverse((o) => {
+        const m = o as unknown as { geometry?: { dispose(): void }; material?: unknown };
+        m.geometry?.dispose();
+        const mats = Array.isArray(m.material) ? m.material : m.material ? [m.material] : [];
+        for (const mat of mats as { dispose(): void }[]) mat.dispose();
+      });
+      renderer.dispose();
+      renderer.domElement.remove();
+    },
+  };
+}
