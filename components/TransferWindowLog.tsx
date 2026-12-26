@@ -28,7 +28,7 @@ export function TransferWindowLog() {
   return (
     <div className="tr-container" style={{ padding: "20px" }}>
       <header className="tr-header">
-        <h1 style={{ color: "#d4af37", marginBottom: "15px" }}>سجل انتقالات الدوري</h1>
+        <h1 className="ar" style={{ color: "#d4af37", marginBottom: "15px" }}>سجل انتقالات الدوري</h1>
       </header>
 
       <table className="tr-table" style={{ width: "100%", color: "#fff" }}>
@@ -55,7 +55,7 @@ export function TransferWindowLog() {
                 <td>{deal.from_club}</td>
                 <td>{deal.to_club}</td>
                 <td className="is-gold">{fm(deal.fee)}</td>
-                <td>الجولة {deal.matchday}</td>
+                <td className="ar">الجولة {deal.matchday}</td>
               </tr>
             ))
           )}
