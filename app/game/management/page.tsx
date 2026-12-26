@@ -297,7 +297,7 @@ export default function ManagementPage() {
         <div className="mg-overlay" role="dialog" aria-modal="true" aria-labelledby="resign-title" onClick={() => !resigning && setResignModal(false)}>
           <div className="mg-modal" onClick={(event) => event.stopPropagation()}>
             <div className="mg-modal-icon"><Icon name="warning" size={24} /></div>
-            <h2 id="resign-title" className="ar">تستقيل من {club.name}؟</h2>
+            <h2 id="resign-title">تستقيل من {club.name}؟</h2>
             <p dir="auto">هل أنت متأكد إنك عايز تقدم استقالتك من تدريب {club.name}؟</p>
             <p className="mg-modal-warning" dir="auto">الاستقالة هتنهي الفريق ده بس (موسمه وصفقاته). باقي الفرق اللي بتدربها زي ما هي.</p>
             {resignError && <p className="mg-modal-error" role="alert">{resignError}</p>}
