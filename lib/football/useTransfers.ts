@@ -74,8 +74,12 @@ export function useTransfers() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const load = useCallback(async (options?: { fresh?: boolean }) => {
-    setLoading(true);
+  const load = useCallback(async (options?: { fresh?: boolean; quiet?: boolean }) => {
+    /* a quiet load is the refresh a screen asks for after it saved something: the screen stays
+       where it is and the numbers change under it, instead of being unmounted and rebuilt */
+    const quiet = !!options?.quiet;
+    let failed = false;
+    if (!quiet) setLoading(true);
     try {
       // the server settling due sales needs nothing from the contract or the season, so it starts
       // here and runs under everything else: it used to be one more wait in the middle of the chain
@@ -159,6 +163,7 @@ export function useTransfers() {
       setCtx(built);
       setError("");
     } catch (err) {
+      failed = true;
       console.error("Transfer load error:", err);
       setError(
         err instanceof Error && /timeout/i.test(err.message)
@@ -166,7 +171,9 @@ export function useTransfers() {
           : "Could not load the transfer market. Run supabase/004_transfers.sql first, then try again.",
       );
     } finally {
-      setLoading(false);
+      /* a quiet refresh that failed must not leave a screen that looks saved: the error shows */
+      if (!quiet) setLoading(false);
+      else if (failed) setLoading(true);
     }
   }, [router]);
 
@@ -183,7 +190,10 @@ export function useTransfers() {
 
   // a screen that changed something (a transfer, a lineup, a loan) must see the change: reload
   // drops the kept context and reads the whole chain again
-  const reload = useCallback(async () => { forgetTransferContext(); await load({ fresh: true }); }, [load]);
+  const reload = useCallback(async (options?: { quiet?: boolean }) => {
+    forgetTransferContext();
+    await load({ fresh: true, quiet: options?.quiet });
+  }, [load]);
 
   return { ctx, loading, error, reload };
 }
