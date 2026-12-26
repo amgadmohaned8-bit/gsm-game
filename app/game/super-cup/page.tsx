@@ -363,12 +363,12 @@ export default function SuperCupPage() {
           <h1 className="sc-title">Super Cup</h1>
           <p className="sc-sub">
             The top four of the final table play 1v4 and 2v3, then the final. The two beaten semi-finalists
-            play for third place. Three matches, when the league season is done. Prize money: €20M to the
+            play for third place. Four matches, when the league season is done. Prize money: €20M to the
             winner, €10M to the runners-up, €5M to third place.
           </p>
           {winnerClub && <p className="sc-lock" role="status">Won by {winnerClub}.</p>}
           {!winnerClub && !room.seasonOver && (
-            <p className="sc-lock" role="status">Not opened yet. The three matches are played when the league season ends.</p>
+            <p className="sc-lock" role="status">Not opened yet. The four matches are played when the league season ends.</p>
           )}
           {!winnerClub && room.seasonOver && !room.seeded && (
             <p className="sc-lock" role="status">The four are seeded from the final table, once the last matchday is played.</p>
@@ -485,12 +485,12 @@ export default function SuperCupPage() {
         <h1 className="sc-title">Super Cup</h1>
         <p className="sc-sub">
           The top four of the final table play 1v4 and 2v3, then the final. The two beaten semi-finalists
-          play for third place. Three matches, when the league season is done. Prize money: €20M to the
+          play for third place. Four matches, when the league season is done. Prize money: €20M to the
           winner, €10M to the runners-up, €5M to third place.
         </p>
         {view.open ? null : (
           <p className="sc-lock" role="status">
-            Not opened yet. The three matches are played when the league season ends.
+            Not opened yet. The four matches are played when the league season ends.
           </p>
         )}
       </section>
