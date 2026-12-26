@@ -427,6 +427,9 @@ export default function SocialPage() {
   const [soc, setSoc] = useState<Social>(emptySocial);
   const [uid, setUid] = useState("");
   const [error, setError] = useState("");
+  /* the feed arrives after the account, the room and the season are read: until it does the
+     screen must not claim that nothing has been posted */
+  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<string | null>(null);
   const [mine, setMine] = useState<Mine>({ liked: [], saved: [], comments: {} });
   const [react, setReact] = useState<Record<string, PostReactions>>({});
@@ -489,6 +492,7 @@ export default function SocialPage() {
           setUid("demo");
           setFeed(demoFeed());
           setSoc(demoSocial);
+          setLoading(false);
           return;
         }
         const { data } = await supabase.auth.getUser();
@@ -520,6 +524,7 @@ export default function SocialPage() {
         setFeed(f);
         setSoc(sc);
         setReact(rc);
+        setLoading(false);
         /* One stand per visit. The round's pictures are made where the stadium can be drawn, so
            they are made here, but a single stand at a time: a run that took all six lost the
            other five the moment the manager left the screen, and the recap stayed half empty. */
@@ -533,7 +538,10 @@ export default function SocialPage() {
           }, 1800);
         }
       } catch {
-        if (!off) setError("Could not load the feed. Check your connection and try again.");
+        if (!off) {
+          setError("Could not load the feed. Check your connection and try again.");
+          setLoading(false);
+        }
       }
     })();
     // other coaches post and reply while this page is open
@@ -722,7 +730,9 @@ export default function SocialPage() {
               {filter && (
                 <button type="button" className="sx-clear" onClick={() => setFilter(null)}>Showing one account. Show everything</button>
               )}
-              {stream.length === 0 ? (
+              {loading ? (
+                <div className="sc-state is-loading" role="status">Loading the feed…</div>
+              ) : stream.length === 0 ? (
                 <div className="sc-state">Nothing posted here yet. Share your first post, or play a match and face the press.</div>
               ) : (
                 stream.map((item) => item.kind === "real" ? (
