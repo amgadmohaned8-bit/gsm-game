@@ -14,7 +14,7 @@ import * as T from "three";
 import { cutoutTexture, printMaterial } from "./cairoTifoPrint";
 import { stadiumShot } from "@/lib/stadiumDirector";
 import { buildCairoBowl, type CairoBowl, type CairoRow } from "./cairoBowl";
-import { clampTifoSize, type StadiumSection, type StadiumTifos } from "@/lib/stadiumTifo";
+import { clampTifoSize, sheetBanner, type StadiumSection, type StadiumTifos } from "@/lib/stadiumTifo";
 
 type View = { colors: [string, string]; tifos: StadiumTifos; focus: StadiumSection | null; sheets?: boolean };
 
@@ -37,10 +37,6 @@ const DEFAULT_SHOT: [number, number, number, number, number, number] = [-27, 11,
 const ART = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("art") === "fixture"
   ? "/cairo-fixture.png"
   : "/cairo-tifo.jpg";
-/** the two lines in the artwork, as fractions of the image */
-const WHITE_BAND = { sx: 0, sy: 110, sw: 1672, sh: 400 };
-const YELLOW_BAND = { sx: 0, sy: 440, sw: 1672, sh: 420 };
-
 type Style = "cloth" | "cutout" | "sheets";
 
 export function mountCairoDisplay(
@@ -81,46 +77,44 @@ export function mountCairoDisplay(
 
   /* ---------------------------------------------------------------- tifo */
   const seats = bowl.seats;
-  const design = { canvas: document.createElement("canvas"), ready: false };
   const art = new T.TextureLoader().load(ART);
   art.colorSpace = T.SRGBColorSpace;
   art.anisotropy = 4;
 
-  /* The mosaic's design. The bundled artwork is drawn as its two bands, the way it was approved.
-     A saved upload is drawn whole across the mosaic, so the manager sees the tifo he actually set
-     rather than the bundled one. */
-  let designUrl = "";
-  function buildDesign(url: string) {
-    if (designUrl === url) return;
-    designUrl = url;
+  /* The mosaic's design: the artwork the manager saved for that stand, drawn at its own shape.
+     Each stand keeps its own, because two stands can carry different prints. Nothing is painted
+     behind it: the seats outside the banner keep the stand's own colours, so the print reads as
+     a banner lying on the stand instead of a green field over the whole bowl. */
+  type Design = { url: string; canvas: HTMLCanvasElement | null; aspect: number };
+  const designs = new Map<StadiumSection, Design>();
+  function designFor(section: StadiumSection): Design {
+    let design = designs.get(section);
+    if (!design) { design = { url: "", canvas: null, aspect: 1 }; designs.set(section, design); }
+    return design;
+  }
+  function buildDesign(section: StadiumSection, url: string) {
+    const design = designFor(section);
+    if (design.url === url && design.canvas) return;
+    design.url = url;
+    design.canvas = null;
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => {
-      const W = 1024;
-      const H = Math.round(W * 0.42);
+      if (design.url !== url) return;
+      const W = Math.max(64, Math.min(1024, img.width || 1024));
+      const H = Math.max(1, Math.round((W * (img.height || 768)) / (img.width || 1024)));
       const c = document.createElement("canvas");
       c.width = W; c.height = H;
       const g = c.getContext("2d", { willReadFrequently: true });
       if (!g) return;
-      g.fillStyle = "#1f6a2a";
-      g.fillRect(0, 0, W, H);
-      if (url === ART) {
-        const half = H / 2;
-        g.drawImage(img, WHITE_BAND.sx, WHITE_BAND.sy, WHITE_BAND.sw, WHITE_BAND.sh, W * 0.18, 0, W * 0.64, half);
-        g.drawImage(img, YELLOW_BAND.sx, YELLOW_BAND.sy, YELLOW_BAND.sw, YELLOW_BAND.sh, W * 0.23, half, W * 0.54, half);
-      } else {
-        const scale = Math.min(W / img.width, H / img.height);
-        const dw = img.width * scale, dh = img.height * scale;
-        g.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
-      }
+      g.drawImage(img, 0, 0, W, H);
       design.canvas = c;
-      design.ready = true;
+      design.aspect = W / H;
       paintSheets();
       draw();
     };
     img.src = url;
   }
-  buildDesign(ART);
 
   const sheetGeo = new T.PlaneGeometry(0.40, 0.30);
   const sheetMat = new T.MeshStandardMaterial({ roughness: 0.36, metalness: 0.04, side: T.DoubleSide });
@@ -171,6 +165,17 @@ export function mountCairoDisplay(
   function rowsOf(section: StadiumSection): CairoRow[] {
     return [...bowl.lowerRows, ...bowl.upperRows];
   }
+
+  /* the bowl's own radius at an angle, which is how an angle becomes metres of stand */
+  function standRadius(mid: number) {
+    return Math.max(1, (70 - 1.15) * Math.abs(Math.cos(mid)) + (52 - 1.15) * Math.abs(Math.sin(mid)));
+  }
+
+  /* how a stand is shown right now: the screen can force sheets on every stand, otherwise each
+     stand keeps the style and size saved with its own artwork */
+  const styleOf = (section: StadiumSection): Style =>
+    view.sheets ? "sheets" : ((view.tifos[section]?.style as Style) ?? "cloth");
+  const sizeOf = (section: StadiumSection) => clampTifoSize(styleOf(section), view.tifos[section]?.size ?? 1);
 
   /** the print keeps the artwork's proportions, hung from the foot of the stand */
   function clothGeometry(section: StadiumSection, share: number) {
@@ -309,42 +314,54 @@ export function mountCairoDisplay(
   }
 
   /* ------------------------------------------------------- the seat paint */
+  /* The print lies on the stand: every seat inside the banner takes the artwork's colour and the
+     seats around it keep the stand's own colours, so the tifo reads as a banner on the stand and
+     not as a wash over the whole bowl. Each stand paints its own print, at the size he chose. */
   function paintSheets() {
-    if (!design.ready) return;
-    const W = design.canvas.width, H = design.canvas.height;
-    const g = design.canvas.getContext("2d", { willReadFrequently: true });
-    if (!g) return;
-    const px = g.getImageData(0, 0, W, H).data;
-    const [a0, a1] = ARC[view.focus ?? "goal_end"];
-    const yLo = Math.min(bowl.lowerRows[0].y, bowl.upperRows[0].y) + 1.12;
-    const yHi = bowl.upperRows[bowl.upperRows.length - 1].y + 1.12;
     const d = new T.Object3D();
     const col = new T.Color();
     let n = 0;
-    for (let i = 0; i < seats.length; i++) {
-      const s = seats[i];
-      const th = Math.atan2(s.z, s.x);
-      if (th < a0 || th > a1) continue;
-      const u = (th - a0) / Math.max(0.0001, a1 - a0);
-      const v = (s.y + 1.12 - yLo) / Math.max(0.001, yHi - yLo);
-      const sx = Math.min(W - 1, Math.max(0, Math.floor(u * (W - 1))));
-      const sy = Math.min(H - 1, Math.max(0, Math.floor((1 - v) * (H - 1))));
-      const o = (sy * W + sx) * 4;
-      let r = px[o], gg = px[o + 1], b = px[o + 2];
-      /* the field reads dark so the ink is what the eye catches */
-      if (gg > r && gg > b && gg < 190) {
-        r = Math.round(r * 0.62); gg = Math.round(gg * 0.7); b = Math.round(b * 0.62);
+    for (const section of SECTIONS) {
+      const design = designs.get(section);
+      if (!design?.canvas || styleOf(section) !== "sheets") continue;
+      const rows = rowsOf(section);
+      const [a0, a1] = ARC[section];
+      const mid = (a0 + a1) / 2;
+      const radius = standRadius(mid);
+      const banner = sheetBanner(rows, sizeOf(section), design.aspect, (a1 - a0) * radius);
+      const use = rows.slice(0, banner.rows);
+      const rank = new Map<number, number>();
+      use.forEach((row, k) => rank.set(row.y, k));
+      const half = banner.width / radius / 2;
+      const W = design.canvas.width, H = design.canvas.height;
+      const px = design.canvas.getContext("2d", { willReadFrequently: true })?.getImageData(0, 0, W, H).data;
+      if (!px) continue;
+      /* The banner is the artwork's own shape, so the print is shown whole; when the stand is wider
+         than the artwork the middle of the print is what shows, never a stretched copy of it. */
+      const spanX = Math.min(W, H * banner.aspect), spanY = Math.min(H, W / banner.aspect);
+      const left = (W - spanX) / 2, top = (H - spanY) / 2;
+      for (let i = 0; i < seats.length; i++) {
+        const s = seats[i];
+        const k = rank.get(s.y);
+        if (k === undefined) continue;
+        const th = Math.atan2(s.z, s.x);
+        if (th < mid - half || th > mid + half) continue;
+        const u = (th - (mid - half)) / Math.max(0.0001, 2 * half);
+        const v = banner.rows > 1 ? k / (banner.rows - 1) : 0.5;
+        const sx = Math.min(W - 1, Math.max(0, Math.floor(left + u * (spanX - 1))));
+        const sy = Math.min(H - 1, Math.max(0, Math.floor(top + (1 - v) * (spanY - 1))));
+        const o = (sy * W + sx) * 4;
+        d.position.set(s.x + Math.sin(s.yaw) * 0.02, s.y + 1.06, s.z + Math.cos(s.yaw) * 0.02);
+        d.rotation.set(0, s.yaw + (((i * 71) % 17) - 8) * 0.012, 0);
+        d.scale.setScalar(1.3 + ((i * 29) % 9) * 0.014);
+        d.updateMatrix();
+        sheets.setMatrixAt(n, d.matrix);
+        col.setRGB(px[o] / 255, px[o + 1] / 255, px[o + 2] / 255).convertSRGBToLinear();
+        sheets.setColorAt(n, col);
+        n++;
       }
-      d.position.set(s.x + Math.sin(s.yaw) * 0.02, s.y + 1.06, s.z + Math.cos(s.yaw) * 0.02);
-      d.rotation.set(0, s.yaw + (((i * 71) % 17) - 8) * 0.012, 0);
-      d.scale.setScalar(1.3 + ((i * 29) % 9) * 0.014);
-      d.updateMatrix();
-      sheets.setMatrixAt(n, d.matrix);
-      col.setRGB(r / 255, gg / 255, b / 255).convertSRGBToLinear();
-      sheets.setColorAt(n, col);
-      n++;
     }
-    sheets.count = n;
+    sheets.count = Math.min(n, sheets.instanceMatrix.count);
     sheets.instanceMatrix.needsUpdate = true;
     if (sheets.instanceColor) sheets.instanceColor.needsUpdate = true;
   }
@@ -444,7 +461,7 @@ export function mountCairoDisplay(
       for (const section of SECTIONS) {
         const art2 = next.tifos[section];
         const style: Style = next.sheets ? "sheets" : ((art2?.style as Style) ?? "cloth");
-        const size = clampTifoSize(style === "cutout" ? "cutout" : "cloth", art2?.size ?? 1);
+        const size = clampTifoSize(style, art2?.size ?? 1);
         const cloth = cloths.get(section), board = boards.get(section), back = backs.get(section);
         if (!art2) {
           if (cloth) cloth.visible = false;
@@ -455,7 +472,7 @@ export function mountCairoDisplay(
         if (art2?.imageUrl) applyArt(section, art2.imageUrl);
         if (style === "sheets") {
           anySheets = true;
-          if (art2?.imageUrl) buildDesign(art2.imageUrl);
+          if (art2?.imageUrl) buildDesign(section, art2.imageUrl);
         }
         if (cloth) {
           if (style === "cloth") sizeCloth(section, size);
