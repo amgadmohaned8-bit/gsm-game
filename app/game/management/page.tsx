@@ -199,10 +199,12 @@ export default function ManagementPage() {
 
   const seasonProgress = currentMatchday / totalMatchdays;
 
+  /* The run-in starts at 30 rounds left, not at the last tenth: a manager on matchday 27 of 38
+     is in the final stretch, and calling that "mid-season" reads as if nobody looked. */
   const seasonStage =
-    seasonProgress >= 0.9
+    seasonProgress >= 0.7
       ? "end"
-      : seasonProgress >= 0.45
+      : seasonProgress >= 0.35
         ? "middle"
         : "start";
 
