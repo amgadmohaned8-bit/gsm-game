@@ -117,7 +117,12 @@ export function mountCairoDisplay(
   }
 
   const sheetGeo = new T.PlaneGeometry(0.40, 0.30);
-  const sheetMat = new T.MeshStandardMaterial({ roughness: 0.36, metalness: 0.04, side: T.DoubleSide });
+  /* Held-up sheets are printed plastic under the floodlights, so they show their own colour
+     instead of being shaded like the seats around them. */
+  const sheetMat = new T.MeshBasicMaterial({ side: T.DoubleSide });
+  /* the print keeps the colours he saved: the screen's film tone-mapping is what turned the sheets
+     grey, and a card held under floodlight is not a dimmed copy of the artwork */
+  sheetMat.toneMapped = false;
   const sheets = new T.InstancedMesh(sheetGeo, sheetMat, Math.max(1, seats.length));
   sheets.instanceColor = new T.InstancedBufferAttribute(new Float32Array(Math.max(1, seats.length) * 3), 3);
   sheets.count = 0;
@@ -328,18 +333,15 @@ export function mountCairoDisplay(
       const [a0, a1] = ARC[section];
       const mid = (a0 + a1) / 2;
       const radius = standRadius(mid);
-      const banner = sheetBanner(rows, sizeOf(section), design.aspect, (a1 - a0) * radius);
+      const banner = sheetBanner(rows, sizeOf(section), (a1 - a0) * radius);
       const use = rows.slice(0, banner.rows);
       const rank = new Map<number, number>();
       use.forEach((row, k) => rank.set(row.y, k));
       const half = banner.width / radius / 2;
+
       const W = design.canvas.width, H = design.canvas.height;
       const px = design.canvas.getContext("2d", { willReadFrequently: true })?.getImageData(0, 0, W, H).data;
       if (!px) continue;
-      /* The banner is the artwork's own shape, so the print is shown whole; when the stand is wider
-         than the artwork the middle of the print is what shows, never a stretched copy of it. */
-      const spanX = Math.min(W, H * banner.aspect), spanY = Math.min(H, W / banner.aspect);
-      const left = (W - spanX) / 2, top = (H - spanY) / 2;
       for (let i = 0; i < seats.length; i++) {
         const s = seats[i];
         const k = rank.get(s.y);
@@ -348,8 +350,8 @@ export function mountCairoDisplay(
         if (th < mid - half || th > mid + half) continue;
         const u = (th - (mid - half)) / Math.max(0.0001, 2 * half);
         const v = banner.rows > 1 ? k / (banner.rows - 1) : 0.5;
-        const sx = Math.min(W - 1, Math.max(0, Math.floor(left + u * (spanX - 1))));
-        const sy = Math.min(H - 1, Math.max(0, Math.floor(top + (1 - v) * (spanY - 1))));
+        const sx = Math.min(W - 1, Math.max(0, Math.floor(u * (W - 1))));
+        const sy = Math.min(H - 1, Math.max(0, Math.floor((1 - v) * (H - 1))));
         const o = (sy * W + sx) * 4;
         d.position.set(s.x + Math.sin(s.yaw) * 0.02, s.y + 1.06, s.z + Math.cos(s.yaw) * 0.02);
         d.rotation.set(0, s.yaw + (((i * 71) % 17) - 8) * 0.012, 0);
