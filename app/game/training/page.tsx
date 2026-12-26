@@ -21,7 +21,7 @@ import "@/app/game/scale.css";
 
 export default function TrainingPage() {
   const router = useRouter();
-  const { ctx, loading, error, reload } = useTransfers();
+  const { ctx, loading, error, refreshError, reload } = useTransfers();
   const [level, setLevel] = useState(1);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
@@ -58,7 +58,7 @@ export default function TrainingPage() {
   const wasCount = useRef(0);
   useEffect(() => {
     // someone just finished while the page is open: load the new ratings
-    if (running.length < wasCount.current) void reload();
+    if (running.length < wasCount.current) void reload({ quiet: true });
     wasCount.current = running.length;
   }, [running.length, reload]);
 
@@ -103,7 +103,7 @@ export default function TrainingPage() {
       }
       void alertAt(40 + running.length, nowMs() + TRAIN_MS, "Training finished", `${p.name} finished training.`);
       setResult({ name: p.name, gain: gained });
-      await reload();
+      await reload({ quiet: true });
     } catch (err) {
       console.error("Training error:", err);
       setProblem(failureText(err, "The session did not save", { missingTable: "supabase/010_training.sql", missingColumn: "supabase/015_training_cooldown.sql" }));
@@ -123,7 +123,7 @@ export default function TrainingPage() {
       level={level}
       now={now}
       busy={busy}
-      problem={problem}
+      problem={problem || refreshError}
       result={result}
       seasonText={ctx.season ? seasonLabel(ctx.season) : undefined}
       clubName={club?.name}
