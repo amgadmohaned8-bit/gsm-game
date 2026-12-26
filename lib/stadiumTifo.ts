@@ -32,7 +32,7 @@ export const isStadiumSection = (value: unknown): value is StadiumSection => SEC
     It hangs from the foot of the stand and covers the stand face, because a tifo is painted to the
     stand: at 100% it runs the whole tier and most of the stand's width, and a smaller size shrinks
     the same banner around the middle of the stand. */
-export const SHEET_BANNER_WIDTH = 0.34;
+export const SHEET_BANNER_WIDTH = 1;
 export function sheetBanner(rows: { y: number }[], size: number, arcWidth: number) {
   const total = rows.length;
   const keep = Math.max(2, Math.min(total, Math.round(total * size)));
