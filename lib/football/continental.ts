@@ -515,7 +515,7 @@ export async function recordContWin(client: SupabaseClient, userId: string, setu
 
 /** Where the manager stands. */
 export function contStatus(rows: ContMatch[], myClub: string, groups: string[][], compId?: string) {
-  // three matches decide the Egyptian Super Cup: the semis, the final and the third-place match
+  // four matches decide the Egyptian Super Cup: two semi-finals, the final and the third-place match
   if (compId === EGYPT_SUPER_ID) {
     const mine = rows.filter((m) => m.home_club === myClub || m.away_club === myClub);
     const next = mine.find((m) => m.status === "scheduled") ?? null;
