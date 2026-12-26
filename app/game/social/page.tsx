@@ -466,10 +466,13 @@ export default function SocialPage() {
   };
 
   const refresh = useCallback(async () => {
-    const { data } = await supabase.auth.getUser();
-    if (data.user) {
-      setSoc(await loadSocial(supabase, data.user.id));
-      setReact(await loadReactions(supabase, data.user.id));
+    /* the session is in the browser already, so this costs no round trip */
+    const { data } = await supabase.auth.getSession();
+    const user = data.session?.user;
+    if (user) {
+      const [sc, rc] = await Promise.all([loadSocial(supabase, user.id), loadReactions(supabase, user.id)]);
+      setSoc(sc);
+      setReact(rc);
     }
   }, []);
 
@@ -491,30 +494,40 @@ export default function SocialPage() {
           setSoc(demoSocial);
           return;
         }
-        const { data } = await supabase.auth.getUser();
-        if (!data.user) return router.replace("/");
-        setUid(data.user.id);
+        /* the session is in the browser already: reading it here saves a round trip to the auth
+           server before the feed can even start */
+        const { data: sess } = await supabase.auth.getSession();
+        const user = sess.session?.user;
+        if (!user) return router.replace("/");
+        setUid(user.id);
+        /* the round's pictures are read from the device, and the room's posts do not depend on the
+           contract, so both start now instead of queueing behind it */
+        const roundRead = readRound().catch(() => null);
+        const socialP = loadSocial(supabase, user.id).catch(() => emptySocial);
+        const reactP = loadReactions(supabase, user.id).catch(() => ({} as Record<string, PostReactions>));
         const { data: c } = await supabase
           .from("manager_contracts")
           .select("manager_name, selected_club, selected_league, room_id")
-          .eq("user_id", data.user.id)
+          .eq("user_id", user.id)
           .maybeSingle();
         if (!c?.selected_club) return router.replace("/game/dashboard");
         const league = c.selected_league || "premier-league";
-        const season = await activeSeason(supabase, data.user.id, league);
+        const season = await activeSeason(supabase, user.id, league);
         /* the round's stand captures, one per club in the room, so the terraces recap is the
            stadium itself and not an uploaded picture pasted into a card */
         let roundTifos: RoundTifos | undefined;
         let pending = false;
         try {
-          const m = await readRound();
-          roundTifos = capturedStands(m);
-          pending = standsMissing(m);
+          const m = await roundRead;
+          if (m) {
+            roundTifos = capturedStands(m);
+            pending = standsMissing(m);
+          }
         } catch { /* a round with no pictures yet is not an error */ }
         const [f, sc, rc] = await Promise.all([
-          loadFeed(supabase, data.user.id, { club: c.selected_club, league, season, name: c.manager_name ?? "Manager", roomId: c.room_id ?? null, roundTifos }),
-          loadSocial(supabase, data.user.id),
-          loadReactions(supabase, data.user.id),
+          loadFeed(supabase, user.id, { club: c.selected_club, league, season, name: c.manager_name ?? "Manager", roomId: c.room_id ?? null, roundTifos }),
+          socialP,
+          reactP,
         ]);
         if (off) return;
         setFeed(f);
