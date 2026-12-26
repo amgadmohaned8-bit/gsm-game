@@ -40,3 +40,9 @@
 .bd-note { margin: 6px 0 0; color: var(--chalk-3); font-size: 10.5px; line-height: 1.45; max-width: 900px; }
 @media (max-width: 820px) { .bd-grid { grid-template-columns: 1fr; } .bd-confidence { grid-template-columns: 104px minmax(0, 1fr); gap: 10px; } .bd-confidence svg:first-child { width: 104px; } }
 @media (prefers-reduced-motion: reduce) { .bd-fill, .bd-warn, .bd-form li, .bd-objectives li { animation: none; } }
+
+/* The board's objectives are Arabic. Each line takes its direction from its first strong
+   letter, so a number beside an Arabic word keeps its place ("0 من 5", not "0 5 من"), and the
+   sentence still reads right to left when it carries a number, a bracket or a club's name. */
+.bd-objectives h2, .bd-objectives strong, .bd-objectives small,
+.bd-objectives .bd-val, .bd-progress, .bd-runin, .bd-note { direction: rtl; unicode-bidi: plaintext; text-align: right; }
