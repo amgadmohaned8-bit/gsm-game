@@ -85,7 +85,7 @@ const dateOf = (iso: string) => { const d = new Date(iso); return Number.isNaN(d
 
 export default function TransfersPage() {
   const router = useRouter();
-  const { ctx, loading, error, reload } = useTransfers();
+  const { ctx, loading, error, refreshError, reload } = useTransfers();
   const [tab, setTab] = useState<Tab>("market");
   const [view, setView] = useState<MView>("sale");
   const [pos, setPos] = useState<Pos>("ALL");
@@ -615,9 +615,9 @@ export default function TransfersPage() {
           </p>
         )}
 
-        {(notice || good) && (
-          <div className={`tx-toast ${notice ? "is-warn" : "is-good"}`} role={notice ? "alert" : "status"} aria-live={notice ? "assertive" : "polite"}>
-            <p>{notice || good}</p>
+        {(notice || good || refreshError) && (
+          <div className={`tx-toast ${notice || refreshError ? "is-warn" : "is-good"}`} role={notice || refreshError ? "alert" : "status"} aria-live={notice || refreshError ? "assertive" : "polite"}>
+            <p>{notice || refreshError || good}</p>
             <button type="button" aria-label="Close message" onClick={() => { setNotice(""); setGood(""); }}>Close</button>
           </div>
         )}
