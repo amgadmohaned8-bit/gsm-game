@@ -3,9 +3,9 @@ export type StadiumSection = (typeof SECTIONS)[number];
 export const SECTION_NAMES: Record<StadiumSection, string> = { goal_end: "Behind the goal", left_sideline: "Left stand", right_sideline: "Right stand" };
 export const MAX_TIFO_UPLOAD = 4_000_000;
 export type StadiumClub = { id: string; name: string; logo: string; colors: [string, string] };
-export type TifoStyle = "cloth" | "cutout";
-export const TIFO_STYLES: TifoStyle[] = ["cloth", "cutout"];
-export const isTifoStyle = (value: unknown): value is TifoStyle => value === "cloth" || value === "cutout";
+export type TifoStyle = "cloth" | "cutout" | "sheets";
+export const TIFO_STYLES: TifoStyle[] = ["cloth", "cutout", "sheets"];
+export const isTifoStyle = (value: unknown): value is TifoStyle => value === "cloth" || value === "cutout" || value === "sheets";
 /* How much of the tier the print covers. 1 is the size every tifo had before the control existed:
    the cloth spans the whole tier and the cut-out is scaled to the stand, so 1 never moves anything. */
 export const TIFO_SIZE_MAX = 1;
@@ -14,7 +14,7 @@ export const TIFO_SIZE_FLOOR = 0.35;
 /** The five stops the manager picks between, as a fraction of the tier. */
 export const TIFO_SIZES = [0.5, 0.65, 0.8, 0.9, 1] as const;
 /** The smallest each style can bear: a cloth under half reads as a sheet, a board still reads at 0.35. */
-export const TIFO_STYLE_FLOOR: Record<TifoStyle, number> = { cloth: 0.5, cutout: TIFO_SIZE_FLOOR };
+export const TIFO_STYLE_FLOOR: Record<TifoStyle, number> = { cloth: 0.5, cutout: TIFO_SIZE_FLOOR, sheets: 0.5 };
 export const tifoSizeLabel = (size: number) => `${Math.round(size * 100)}%`;
 /** The size a stand actually shows: the stored one, inside the style's floor and the database's. */
 export const clampTifoSize = (style: TifoStyle, size: unknown): number => {

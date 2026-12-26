@@ -77,7 +77,8 @@ async function sign(db: SupabaseClient, row: Row): Promise<TifoImage> {
   /* The address is the same on every request and never points at different bytes, so the phone
      keeps the picture instead of downloading it again on each visit. */
   void db;
-  const style: TifoStyle = row.style === "cutout" ? "cutout" : "cloth";
+  /* every style the column accepts reads back as itself; anything else falls back to cloth */
+  const style: TifoStyle = row.style === "cutout" ? "cutout" : row.style === "sheets" ? "sheets" : "cloth";
   /* The size is stored once per stand and read back inside the style's own floor, so a stand that
      dropped to 0.35 as a board and is switched back to a cloth shows the smallest cloth it can. */
   return { section: row.section, version: row.version, imageUrl: artUrl(ART_BUCKETS.tifos, row.object_path), updatedAt: row.updated_at, style, size: clampTifoSize(style, row.size) };
@@ -168,7 +169,7 @@ async function run(request: Request, action: "read" | "set" | "remove" | "style"
     if (request.headers.get("x-stadium-scope") !== scope.key) throw new Issue(409, "Your active career changed. Refresh Stadium Display before editing.");
     if (action === "style") {
       const style = url.searchParams.get("style");
-      if (!isTifoStyle(style)) throw new Issue(400, "Pick cloth or cut-out for this stand.");
+      if (!isTifoStyle(style)) throw new Issue(400, "Pick cloth, cut-out or sheets for this stand.");
       // authorize() has already proved this club is the caller's in this career; the service role
       // writes only the row that belongs to it, and the version keeps two tabs from fighting.
       let update = db.from("stadium_tifos").update({ style, updated_at: new Date().toISOString(), updated_by: scope.user })
@@ -251,4 +252,3 @@ export const DELETE = (request: Request) => run(request, "remove");
 /* One verb for the two things the manager can change about a stand he has already filled. */
 export const PATCH = (request: Request) =>
   run(request, new URL(request.url).searchParams.has("size") ? "size" : "style");
-

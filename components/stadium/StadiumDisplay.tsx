@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import { clampTifoSize, MAX_TIFO_UPLOAD, SECTIONS, SECTION_NAMES, TIFO_SIZES, tifoSizeLabel, type StadiumManifest, type StadiumSection, type TifoImage, type TifoStyle } from "@/lib/stadiumTifo";
-import type { mountStadiumDisplay } from "./stadiumDisplayScene";
+import type { mountStadiumDisplay } from "./cairoSceneAdapter";
 
 type Scene = ReturnType<typeof mountStadiumDisplay>;
 const API = "/api/stadium/tifo";
@@ -92,7 +92,7 @@ export default function StadiumDisplay() {
     if(!el)return;
     let active=true;
     const fallback=()=>{if(active){setReady(false);setSceneUnavailable(true);}};
-    void import("./stadiumDisplayScene").then(({ mountStadiumDisplay })=>{
+    void import("./cairoSceneAdapter").then(({ mountStadiumDisplay })=>{
       if(!active)return;
       scene.current=mountStadiumDisplay(el,{ready:()=>{if(active)setReady(true);},unavailable:fallback, artError:()=>{if(active)setNotice("A saved image couldn't load. Refresh to try again.");}});
       scene.current.update(latestView.current);
@@ -168,7 +168,7 @@ export default function StadiumDisplay() {
         if(tifo)tifos[section]=tifo;
         return {...last,tifos};
       });
-      setNotice(next==="cutout"?"This stand now shows a cut-out.":"This stand now shows a cloth.");
+      setNotice(next==="cutout"?"This stand now shows a cut-out.":next==="sheets"?"This stand is now held up as sheets.":"This stand now shows a cloth.");
     }catch(error){
       setNotice(error instanceof Error?error.message:"That stand couldn't be changed.");
       if(error instanceof FetchIssue && [401,403,409].includes(error.status))void refresh(undefined,true);
@@ -232,6 +232,7 @@ export default function StadiumDisplay() {
       {selected&&<div className="stadium-display-style" role="group" aria-label={`How the ${SECTION_NAMES[section].toLowerCase()} tifo is shown`}>
         <button type="button" aria-pressed={(selected.style??"cloth")==="cloth"} disabled={busy||styleBusy} onClick={()=>void chooseStyle("cloth")}>Cloth</button>
         <button type="button" aria-pressed={selected.style==="cutout"} disabled={busy||styleBusy} onClick={()=>void chooseStyle("cutout")}>Cut-out</button>
+        <button type="button" aria-pressed={selected.style==="sheets"} disabled={busy||styleBusy} onClick={()=>void chooseStyle("sheets")}>Sheets</button>
       </div>}
       {selected&&<div className="stadium-display-size" role="group" aria-label={`How much of the ${SECTION_NAMES[section].toLowerCase()} tier the tifo covers`}>
         <span className="stadium-display-size-label">Size</span>

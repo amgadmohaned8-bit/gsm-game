@@ -8,7 +8,7 @@ import { type EntranceFixture } from "@/lib/stadiumEntrance";
 import { createKickoffGate } from "@/lib/stadiumKickoffGate.mjs";
 import { BEAT_MINE_GOAL, BEAT_MINE_LEFT, BEAT_MINE_RIGHT, BEAT_AWAY_GOAL, BEAT_AWAY_LEFT, BEAT_AWAY_RIGHT, SEQUENCE_MS } from "@/lib/stadiumDirector";
 import { SECTIONS, type StadiumClub, type StadiumTifos } from "@/lib/stadiumTifo";
-import type { mountStadiumDisplay } from "./stadiumDisplayScene";
+import type { mountStadiumDisplay } from "./cairoSceneAdapter";
 import "./stadiumEntrance.css";
 
 type Renderer=ReturnType<typeof mountStadiumDisplay>;
@@ -170,7 +170,7 @@ export function StadiumEntranceProvider({children}:{children:ReactNode}) {
       ready.current=false;
       if(activeRef.current) setFallback(true);
     };
-    void import("./stadiumDisplayScene").then(({mountStadiumDisplay})=>{
+    void import("./cairoSceneAdapter").then(({mountStadiumDisplay})=>{
       if(epoch!==loadEpoch.current || !enabled.current)return;
       core.current=mountStadiumDisplay(node,{ready:()=>{if(epoch!==loadEpoch.current)return;ready.current=true;if(activeRef.current)setFallback(false);},unavailable:failed,artError:()=>{}},true);
       core.current.cinematicFrame(0);

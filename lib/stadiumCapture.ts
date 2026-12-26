@@ -112,7 +112,7 @@ async function captureOne(
   host.style.cssText = "position:fixed;left:-10000px;top:0;width:480px;height:320px;pointer-events:none;visibility:hidden";
   document.body.appendChild(host);
   try {
-    const { mountStadiumDisplay } = await import("@/components/stadium/stadiumDisplayScene");
+    const { mountStadiumDisplay } = await import("@/components/stadium/cairoSceneAdapter");
     const view = await new Promise<ReturnType<typeof mountStadiumDisplay> | null>((resolve) => {
       const timer = window.setTimeout(() => resolve(null), 20000);
       const scene = mountStadiumDisplay(host, {
