@@ -21,7 +21,7 @@ import "@/app/game/scale.css";
 
 export default function TrainingPage() {
   const router = useRouter();
-  const { ctx, loading, error, reload } = useTransfers();
+  const { ctx, loading, error, refreshError, reload } = useTransfers();
   const [level, setLevel] = useState(1);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
@@ -123,7 +123,7 @@ export default function TrainingPage() {
       level={level}
       now={now}
       busy={busy}
-      problem={problem}
+      problem={problem || refreshError}
       result={result}
       seasonText={ctx.season ? seasonLabel(ctx.season) : undefined}
       clubName={club?.name}
