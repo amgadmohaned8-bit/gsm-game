@@ -28,3 +28,15 @@ export type TifoImage = { section: StadiumSection; version: string; imageUrl: st
 export type StadiumTifos = Partial<Record<StadiumSection, TifoImage>>;
 export type StadiumManifest = { club: StadiumClub; mode: "room" | "solo"; scopeKey: string; tifos: StadiumTifos };
 export const isStadiumSection = (value: unknown): value is StadiumSection => SECTIONS.some((section) => value === section);
+/** Where the sheets banner sits on one stand: the rows it covers, how large it is in metres, and
+    the shape the artwork is shown at. It hangs from the foot of the stand, keeps the artwork's own
+    shape, and is as large as the chosen size allows, so 100% is the biggest print that stand can
+    carry without the artwork being pulled out of shape. */
+export function sheetBanner(rows: { y: number }[], size: number, aspect: number, arcWidth: number) {
+  const total = rows.length;
+  const keep = Math.max(2, Math.min(total, Math.round(total * size)));
+  const used = rows.slice(0, keep);
+  const height = Math.max(0.001, used[used.length - 1].y - used[0].y);
+  const width = Math.max(0.001, Math.min(arcWidth, height * (aspect > 0 ? aspect : 1)));
+  return { rows: keep, height, width, aspect: width / height };
+}
