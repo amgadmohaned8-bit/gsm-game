@@ -20,7 +20,27 @@
 /** Where a cup tie's friendlies start: 100 + the round. */
 export const FRIENDLY_CUP_BASE = 100;
 
+/** How long a round stays open after its kickoff before the calendar moves past it. */
+const ROUND_STAYS_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The league matchday that is open now, by the calendar. A fixture nobody ever played stays
+ * "scheduled" for ever, so the lowest scheduled matchday alone held the five on an old round.
+ * When every date has passed, the latest one left is the open round.
+ */
+export function openLeagueSlot(rows: readonly { matchday: number; status: string; kickoff_at?: string | null }[], now: number): number | null {
+  const open = rows.filter((m) => m.status === "scheduled");
+  if (!open.length) return rows.length ? null : 1;
+  const current = open.filter((m) => {
+    const when = Date.parse(m.kickoff_at ?? "");
+    return !when || when + ROUND_STAYS_MS > now;
+  });
+  return current.length ? Math.min(...current.map((m) => m.matchday)) : Math.max(...open.map((m) => m.matchday));
+}
+
 export type FriendlyRoundInput = {
+  /** the time now, in ms: a cup tie whose day has passed no longer holds the round */
+  now?: number;
   /** the next league matchday still to be played, or null when the season is over */
   leagueSlot: number | null;
   /** when that league match kicks off, in ms; null when the calendar has no date for it */
@@ -41,6 +61,7 @@ export function friendlyRound(input: FriendlyRoundInput): number | null {
   const { leagueSlot, nextLeagueKickoff, cup } = input;
   if (leagueSlot === null) return null;
   if (!cup) return leagueSlot;
+  if (input.now && cup.kickoff && cup.kickoff + ROUND_STAYS_MS <= input.now) return leagueSlot;
   const leagueWhen = nextLeagueKickoff ?? 0;
   const tieWhen = cup.kickoff ?? 0;
   if (!leagueWhen || !tieWhen) return leagueSlot;

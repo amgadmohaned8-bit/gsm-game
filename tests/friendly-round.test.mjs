@@ -8,7 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const shared = new URL('../supabase/functions/_shared/src/lib/football/', import.meta.url);
-const { friendlyRound, friendlyDayOf, FRIENDLY_CUP_BASE } = await import(new URL('friendlyRound.ts', shared));
+const { openLeagueSlot, friendlyRound, friendlyDayOf, FRIENDLY_CUP_BASE } = await import(new URL('friendlyRound.ts', shared));
 
 const at = (day) => Date.UTC(2026, 8, day, 17, 0);
 const league25 = at(25);
@@ -59,4 +59,15 @@ test('a cup round counts at its own place in the season for fitness and bans', (
   assert.equal(friendlyDayOf(FRIENDLY_CUP_BASE + 2, cupDays), 18);
   assert.equal(friendlyDayOf(25, cupDays), 25);
   assert.equal(friendlyDayOf(FRIENDLY_CUP_BASE + 9, cupDays), 1);
+});
+
+const row = (matchday, day, status = 'scheduled') => ({ matchday, status, kickoff_at: new Date(at(day)).toISOString() });
+
+test('an old match nobody played does not hold the round', () => {
+  assert.equal(openLeagueSlot([row(3, 3), row(25, 25), row(26, 26)], at(25)), 25);
+  assert.equal(openLeagueSlot([row(3, 3), row(25, 25), row(26, 26)], at(26)), 26);
+});
+
+test('a cup tie whose day has passed gives the round back to the league', () => {
+  assert.equal(friendlyRound({ now: at(27), leagueSlot: 27, nextLeagueKickoff: at(27), cup: { roundNo: 3, kickoff: cupBefore } }), 27);
 });

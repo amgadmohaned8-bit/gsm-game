@@ -10,7 +10,7 @@ import { getTier } from "@/lib/football/finance";
 import { activeSeason, seasonLabel } from "@/lib/football/season";
 import { readResults } from "@/lib/football/results";
 import { type SimulationResult } from "@/lib/football/matchSim";
-import { FRIENDLIES_PER_ROUND, FRIENDLY_SLOT_BASE, friendlyRound, loadFriendlies, pendingCupTie, sendFriendNotice, type Friendly, type PendingTie } from "@/lib/football/friendlies";
+import { FRIENDLIES_PER_ROUND, FRIENDLY_SLOT_BASE, friendlyRound, loadFriendlies, openLeagueSlot, pendingCupTie, sendFriendNotice, type Friendly, type PendingTie } from "@/lib/football/friendlies";
 import { myRoom } from "@/lib/football/rooms";
 import { friendlyOnServer, ownPrefs } from "@/lib/football/serverPlay";
 import { currentLineup, withTimeout } from "@/lib/football/strength";
@@ -95,10 +95,9 @@ export default function FriendliesPage() {
       // the league's own read, so the round this screen calls "next" is the round every other screen calls next
       const { data: rows } = await readResults(supabase, { userId: user.id, leagueId, season: s });
       const list = (rows ?? []) as { home_club: string; away_club: string; matchday: number; status: string; kickoff_at?: string | null }[];
-      const open = list.filter((m) => m.status === "scheduled").map((m) => m.matchday);
       // the club of the next league match is not a friendly opponent
-      const nextDay = open.length ? Math.min(...open) : null;
-      const nextMatch = nextDay === null ? undefined : list.find((m) => m.matchday === nextDay && (m.home_club === contract.selected_club || m.away_club === contract.selected_club));
+      const nextDay = openLeagueSlot(list, Date.now());
+      const nextMatch = nextDay === null ? undefined : list.find((m) => m.matchday === nextDay && m.status === "scheduled" && (m.home_club === contract.selected_club || m.away_club === contract.selected_club));
       const nextOpp = nextMatch ? (nextMatch.home_club === contract.selected_club ? nextMatch.away_club : nextMatch.home_club) : "";
       const ids = [...new Set(list.flatMap((m) => [m.home_club, m.away_club]))].filter((id) => id !== contract.selected_club && id !== nextOpp);
       const fallback = clubsOfLeague(leagueId).filter((c) => c.id !== contract.selected_club && c.id !== nextOpp).map((c) => c.id);
@@ -118,7 +117,7 @@ export default function FriendliesPage() {
       setUserId(user.id);
       setMyClub(contract.selected_club);
       setSeason(s);
-      setLeagueSlot(open.length ? Math.min(...open) : list.length === 0 ? 1 : null);
+      setLeagueSlot(nextDay);
       // a cup tie that comes before that league match is the next match he plays: the five
       // friendlies belong to it, counted in its own band, not to the league round behind it
       const leagueWhen = nextMatch?.kickoff_at ? Date.parse(nextMatch.kickoff_at) || null : null;
@@ -158,7 +157,7 @@ export default function FriendliesPage() {
      it played, which wins: a page a build behind then still shows the slot it filled. */
   /* One rule, shared with the server (lib/football/friendlyRound.ts): the league round, unless a
      cup tie is known to come before it. The server sends back the round it played, which wins. */
-  const slot = playedRound ?? friendlyRound({ leagueSlot, nextLeagueKickoff: nextLeagueWhen, cup: cupNext ? { roundNo: cupNext.roundNo, kickoff: cupNext.when || null } : null });
+  const slot = playedRound ?? friendlyRound({ now: Date.now(), leagueSlot, nextLeagueKickoff: nextLeagueWhen, cup: cupNext ? { roundNo: cupNext.roundNo, kickoff: cupNext.when || null } : null });
   const inRound = slot === null ? [] : history.filter((f) => f.after_matchday === slot);
   const count = inRound.length;
   const used = slot !== null && count >= FRIENDLIES_PER_ROUND;
