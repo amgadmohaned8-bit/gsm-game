@@ -109,6 +109,8 @@ export function mountCairoDisplay(
       c.width = W; c.height = H;
       const g = c.getContext("2d", { willReadFrequently: true });
       if (!g) return;
+      // glazed paper colours: stronger than the upload, so the print carries across the ground
+      g.filter = "saturate(1.45) contrast(1.15)";
       g.drawImage(img, 0, 0, W, H);
       design.canvas = c;
       design.aspect = W / H;
@@ -125,10 +127,11 @@ export function mountCairoDisplay(
   const mosaics = new Map<StadiumSection, T.Mesh>();
   for (const section of SECTIONS) {
     const mat = new T.MeshBasicMaterial({ side: T.DoubleSide });
-    /* printed plastic under the floodlights keeps the colours he saved, lifted a little so a dark
-       artwork still reads across the stand at night */
+    /* glossy paper under the floodlights keeps the colours he saved; the small shine differences
+       from sheet to sheet are in the vertex colours */
     mat.toneMapped = false;
-    mat.color.setRGB(1.5, 1.5, 1.5);
+    mat.vertexColors = true;
+    mat.color.setRGB(1.15, 1.15, 1.15);
     const mesh = new T.Mesh(new T.BufferGeometry(), mat);
     mesh.visible = false;
     mesh.frustumCulled = false;
@@ -345,7 +348,7 @@ export function mountCairoDisplay(
       /* how much of the print one seat covers */
       const du = 1 / Math.max(1, Math.round(banner.width / 0.52));
       const dv = 1 / Math.max(1, banner.rows);
-      const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+      const pos: number[] = [], uv: number[] = [], idx: number[] = [], shine: number[] = [];
       let n = 0;
       for (let i = 0; i < seats.length; i++) {
         const s = seats[i];
@@ -355,12 +358,13 @@ export function mountCairoDisplay(
         if (th < mid - half || th > mid + half) continue;
         const u = (th - (mid - half)) / Math.max(0.0001, 2 * half);
         const v = banner.rows > 1 ? k / (banner.rows - 1) : 0.5;
-        /* every sheet is a hand's width of plastic, so they are not all perfectly level */
-        const wobble = 1 + (((i * 29) % 9) - 4) * 0.012;
-        const w = 0.50 * wobble, h = 0.38 * wobble;
-        const cx = s.x + Math.sin(s.yaw) * 0.02;
-        const cy = s.y + 1.06 + (((i * 17) % 5) - 2) * 0.014;
-        const cz = s.z + Math.cos(s.yaw) * 0.02;
+        /* each sheet covers its seat and the climb to the next row, so no stand shows between
+           them, and it is held out in front of the heads so no figure breaks up the print */
+        const step = k > 0 ? use[k].y - use[k - 1].y : use.length > 1 ? use[1].y - use[0].y : 0.5;
+        const w = 0.55, h = Math.min(1.2, Math.max(0.55, step + 0.2));
+        const cx = s.x + Math.sin(s.yaw) * 0.95;
+        const cy = s.y + 1.06;
+        const cz = s.z + Math.cos(s.yaw) * 0.95;
         const rx = Math.cos(s.yaw), rz = -Math.sin(s.yaw);
         pos.push(cx - rx * w / 2, cy - h / 2, cz - rz * w / 2);
         pos.push(cx + rx * w / 2, cy - h / 2, cz + rz * w / 2);
@@ -369,6 +373,8 @@ export function mountCairoDisplay(
         const u0 = Math.max(0, u - du / 2), u1 = Math.min(1, u + du / 2);
         const v0 = Math.max(0, v - dv / 2), v1 = Math.min(1, v + dv / 2);
         uv.push(u0, v0, u1, v0, u1, v1, u0, v1);
+        const gloss = 0.92 + ((i * 29) % 9) * 0.02, top = gloss * 1.08;
+        shine.push(gloss, gloss, gloss, gloss, gloss, gloss, top, top, top, top, top, top);
         const b = n * 4;
         idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
         n++;
@@ -376,6 +382,7 @@ export function mountCairoDisplay(
       const g = new T.BufferGeometry();
       g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
       g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+      g.setAttribute("color", new T.Float32BufferAttribute(shine, 3));
       g.setIndex(idx);
       mesh.geometry.dispose();
       mesh.geometry = g;
