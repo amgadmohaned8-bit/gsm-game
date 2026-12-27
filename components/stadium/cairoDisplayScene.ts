@@ -316,7 +316,8 @@ export function mountCairoDisplay(
     for (const m of [board, back]) {
       m.scale.set(w, h, 1);
       m.position.set(x, 1.6, z);
-      m.rotation.set(0, yaw, section === "goal_end" ? -0.12 : 0);
+      // no z turn: after the yaw it rolls the board in its own plane and the print hangs crooked
+      m.rotation.set(0, yaw, 0);
       if (section !== "goal_end") m.rotation.x = mid >= 0 ? -0.24 : 0.24;
     }
     if (section === "goal_end") back.position.x += 0.45;
