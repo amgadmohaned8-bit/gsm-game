@@ -87,7 +87,8 @@ async function handle(req: Request): Promise<Response> {
   if (playedByRoom.size) {
     for (const m of list) if (m.status === "scheduled" && playedByRoom.has(`${m.matchday}|${m.home_club}|${m.away_club}`)) m.status = "completed";
   }
-  const leagueSlot = openLeagueSlot(list, Date.now());
+  // his own club's matches only: another club's unplayed fixture must not hold his round
+  const leagueSlot = openLeagueSlot(list.filter((m) => m.home_club === myClub || m.away_club === myClub), Date.now());
 
   /* The five friendlies belong to the next match he plays. A cup tie that comes before the next
      league match is that match, and it counts in a band of its own (100 + the round, the band the

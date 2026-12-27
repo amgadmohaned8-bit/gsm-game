@@ -96,7 +96,8 @@ export default function FriendliesPage() {
       const { data: rows } = await readResults(supabase, { userId: user.id, leagueId, season: s });
       const list = (rows ?? []) as { home_club: string; away_club: string; matchday: number; status: string; kickoff_at?: string | null }[];
       // the club of the next league match is not a friendly opponent
-      const nextDay = openLeagueSlot(list, Date.now());
+      // his own club's matches only: another club's unplayed fixture must not hold his round
+      const nextDay = openLeagueSlot(list.filter((m) => m.home_club === contract.selected_club || m.away_club === contract.selected_club), Date.now());
       const nextMatch = nextDay === null ? undefined : list.find((m) => m.matchday === nextDay && m.status === "scheduled" && (m.home_club === contract.selected_club || m.away_club === contract.selected_club));
       const nextOpp = nextMatch ? (nextMatch.home_club === contract.selected_club ? nextMatch.away_club : nextMatch.home_club) : "";
       const ids = [...new Set(list.flatMap((m) => [m.home_club, m.away_club]))].filter((id) => id !== contract.selected_club && id !== nextOpp);
