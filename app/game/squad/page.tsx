@@ -132,7 +132,7 @@ export default function SquadPage() {
       let yc = 0;
       try {
         out = absenceAt ? absenceOn(ctx.roomId ?? ctx.userId, ctx.season, p.id, absenceAt) : null;
-        yc = yellowsOf(p.id, ctx.season);
+        yc = yellowsOf(p.id, ctx.season, ctx.matchday ?? 1);
       } catch { /* no status */ }
       m.set(p.id, { out, yc });
     }
@@ -360,7 +360,7 @@ export default function SquadPage() {
     return (
       <span className={`${cls}-flags`}>
         {a && <i className={`${cls}-out is-${a.kind}`} title={a.label}>{a.kind === "ban" ? "BAN" : "INJ"}</i>}
-        {y > 0 && <i className={`${cls}-yc ${y >= YELLOWS_FOR_BAN - 1 ? "is-warn" : ""}`} title={`${y} yellow card${y === 1 ? "" : "s"} this season. ${YELLOWS_FOR_BAN} means a ban.`}>{y}</i>}
+        {y > 0 && <i className={`${cls}-yc ${y >= YELLOWS_FOR_BAN - 1 ? "is-warn" : ""}`} title={`${y} yellow card${y === 1 ? "" : "s"}. Wiped after two matches without another; ${YELLOWS_FOR_BAN} means a ban.`}>{y}</i>}
       </span>
     );
   };

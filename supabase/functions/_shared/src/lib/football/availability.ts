@@ -62,6 +62,8 @@ export function absences(key: string, season: string, playerId: string): Absence
 type Card = { id: string; season: string; matchday: number; kind: "red" | "yellow" };
 const DISCIPLINE = "gsm-discipline";
 export const YELLOWS_FOR_BAN = 5;
+/** A yellow stays for this many matchdays; with no other one in that time it is wiped. */
+export const YELLOW_STAYS = 2;
 
 /** Cards read from the room and handed in before a match is simulated (the server has no browser storage). */
 let injectedCards: Card[] | null = null;
@@ -96,15 +98,27 @@ function banDays(playerId: string, season: string): number[] {
   const cards = readCards().filter((c) => c.id === playerId && c.season === season).sort((a, b) => a.matchday - b.matchday);
   const days: number[] = [];
   let yellows = 0;
+  let last = -Infinity;
   for (const c of cards) {
-    if (c.kind === "red") days.push(c.matchday + 1);
-    else if (++yellows % YELLOWS_FOR_BAN === 0) days.push(c.matchday + 1);
+    if (c.kind === "red") { days.push(c.matchday + 1); continue; }
+    yellows = c.matchday - last > YELLOW_STAYS ? 1 : yellows + 1;
+    last = c.matchday;
+    if (yellows % YELLOWS_FOR_BAN === 0) days.push(c.matchday + 1);
   }
   return days;
 }
 
-/** Yellow cards a player has this season (for the squad list). */
-export const yellowsOf = (playerId: string, season: string) => readCards().filter((c) => c.id === playerId && c.season === season && c.kind === "yellow").length;
+/** Yellow cards still on a player at `matchday` (for the squad list). */
+export function yellowsOf(playerId: string, season: string, matchday: number): number {
+  const days = readCards().filter((c) => c.id === playerId && c.season === season && c.kind === "yellow" && c.matchday < matchday).map((c) => c.matchday).sort((a, b) => a - b);
+  let count = 0;
+  let last = -Infinity;
+  for (const day of days) {
+    count = day - last > YELLOW_STAYS ? 1 : count + 1;
+    last = day;
+  }
+  return matchday - last > YELLOW_STAYS ? 0 : count;
+}
 
 /**
  * Called once a match of the manager's club is played: its cards become real.
