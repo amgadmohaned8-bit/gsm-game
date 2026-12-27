@@ -48,11 +48,9 @@ export function tifoCutoutGeometry(section: StadiumSection) {
   const columns = 16;
   for (let col = 0; col <= columns; col++) {
     const u = col / columns, x = u - .5;
-    // A gentle bow across the board so it does not read as a flat billboard.
-    const bow = .06 * (2 * u - 1) ** 2;
     /* Seen from the pitch, screen-right at the goal end is -z, so u has to run from +z to -z
        or the print comes out mirrored. The side stands already run the right way. */
-    const [px, pz] = section === "goal_end" ? [-bow, -x] : [x, bow];
+    const [px, pz] = section === "goal_end" ? [0, -x] : [x, 0];
     const [nx, nz] = section === "goal_end" ? [1, 0] : section === "left_sideline" ? [0, 1] : [0, -1];
     positions.push(px, 0, pz, px, 1, pz);
     normals.push(nx, 0, nz, nx, 0, nz);

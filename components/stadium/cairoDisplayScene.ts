@@ -229,8 +229,7 @@ export function mountCairoDisplay(
     const pos: number[] = [], uv: number[] = [], idx: number[] = [];
     for (let c = 0; c <= cols; c++) {
       const u = c / cols, x = u - 0.5;
-      const bow = 0.06 * (2 * u - 1) ** 2;
-      pos.push(x, 0, bow, x, 1, bow);
+      pos.push(x, 0, 0, x, 1, 0);
       uv.push(u, 0, u, 1);
     }
     for (let k = 0; k < cols; k++) {
