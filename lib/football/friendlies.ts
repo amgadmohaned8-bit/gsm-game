@@ -137,7 +137,7 @@ export type PendingTie = { label: string; roundNo: number; when: number };
 
 /** The round the five belong to: the league matchday, or the cup's own band. One rule, read by the
     page and by the server, so the two can never count different rounds. */
-export { friendlyRound, FRIENDLY_CUP_BASE, type FriendlyRoundInput } from "@/lib/football/friendlyRound";
+export { friendlyRound, openLeagueSlot, FRIENDLY_CUP_BASE, type FriendlyRoundInput } from "@/lib/football/friendlyRound";
 
 export async function pendingCupTie(
   client: SupabaseClient,
