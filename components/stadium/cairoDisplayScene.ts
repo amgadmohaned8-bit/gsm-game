@@ -404,6 +404,27 @@ export function mountCairoDisplay(
   let altitude = shot[1];
   let radius = Math.hypot(shot[0], shot[2]);
   const aim = new T.Vector3(shot[3], shot[4], shot[5]);
+  /* which stand the base shot is framed on, so a size or style change does not re-seat the camera */
+  let framedOn: StadiumSection | null = null;
+
+  /* Standing this close filled the frame with one stand and cropped the roof and both ends. The
+     screen shows the whole ground instead: the eye sits back and up from the stand he picked, and
+     a phone, which crops the sides, stands further back again and opens its lens. */
+  const PULL = 2.2;
+  const LIFT = 1.6;
+  const PULL_PORTRAIT = 1.15;
+  const LIFT_PORTRAIT = 1.25;
+
+  /* The screen is not a still. The camera drifts: a slow orbit round the bowl, a push in on the
+     stand he is looking at, and a climb across the tiers, on three periods that do not line up,
+     so it never reads as a loop. The aim stays on that stand, so the tifo never leaves the frame.
+     It holds still while he drags, and for a moment after, so the two do not fight. */
+  const MOTION = { orbit: 0.17, orbitPeriod: 47, push: 0.07, pushPeriod: 31, climb: 1.9, climbPeriod: 59, rise: 1.2, risePeriod: 41 };
+  const TAU = Math.PI * 2;
+  const reducedMotion = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  let phase = 0;
+  let lastFrame = 0;
+  let holdUntil = 0;
 
   let request = 0;
   const invalidate = () => {
@@ -436,10 +457,18 @@ export function mountCairoDisplay(
       }
       return;
     }
-    camera.fov = portrait ? 84 : 56;
-    const r = portrait ? radius * 0.9 : radius;
-    camera.position.set(Math.cos(angle) * r, altitude, Math.sin(angle) * r);
-    camera.lookAt(aim);
+    const now = performance.now();
+    if (!reducedMotion && now > holdUntil && lastFrame) phase += Math.min(0.2, (now - lastFrame) / 1000);
+    lastFrame = now;
+    /* ease the drift in over the first seconds, so the screen settles rather than starts */
+    const fade = Math.min(1, phase / 3);
+    const a = angle + Math.sin((phase / MOTION.orbitPeriod) * TAU) * MOTION.orbit * fade;
+    const r = radius * PULL * (portrait ? PULL_PORTRAIT : 1) * (1 + Math.sin((phase / MOTION.pushPeriod) * TAU + 1.2) * MOTION.push * fade);
+    const y = altitude * LIFT * (portrait ? LIFT_PORTRAIT : 1) + Math.sin((phase / MOTION.climbPeriod) * TAU + 2.1) * MOTION.climb * fade;
+    const rise = Math.sin((phase / MOTION.risePeriod) * TAU + 0.6) * MOTION.rise * fade;
+    camera.fov = portrait ? 90 : 56;
+    camera.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+    camera.lookAt(aim.x, aim.y + rise, aim.z);
     camera.updateProjectionMatrix();
     try {
       renderer.render(scene, camera);
@@ -447,6 +476,8 @@ export function mountCairoDisplay(
       callbacks.unavailable();
       return;
     }
+    /* the drift is a loop of its own; the entrance's beats take the camera over when they run */
+    if (!reducedMotion && cinemaMs === null) request = requestAnimationFrame(draw);
     if (!ready && modelReady) {
       ready = true;
       callbacks.ready();
@@ -460,6 +491,7 @@ export function mountCairoDisplay(
   let drag: { id: number; x: number; y: number } | null = null;
   const down = (e: PointerEvent) => {
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    holdUntil = performance.now() + 2_500;
     host.setPointerCapture(e.pointerId);
   };
   const move = (e: PointerEvent) => {
@@ -468,6 +500,7 @@ export function mountCairoDisplay(
     drag.x = e.clientX; drag.y = e.clientY;
     angle -= dx * 0.005;
     altitude = Math.max(3, Math.min(90, altitude + dy * 0.08));
+    holdUntil = performance.now() + 2_500;
     invalidate();
   };
   const up = (e: PointerEvent) => {
@@ -484,12 +517,17 @@ export function mountCairoDisplay(
     update(next: View) {
       view = next;
       const focus = next.focus;
-      const s = focus ? SHOT[focus] : DEFAULT_SHOT;
-      shot = s.slice() as typeof shot;
-      angle = Math.atan2(s[2], s[0]);
-      altitude = s[1];
-      radius = Math.hypot(s[0], s[2]);
-      aim.set(s[3], s[4], s[5]);
+      /* re-frame only when he moves to another stand: changing a size or a style repaints the
+         print, it does not throw the camera back to the start of its drift */
+      if (focus !== framedOn) {
+        framedOn = focus;
+        const s = focus ? SHOT[focus] : DEFAULT_SHOT;
+        shot = s.slice() as typeof shot;
+        angle = Math.atan2(s[2], s[0]);
+        altitude = s[1];
+        radius = Math.hypot(s[0], s[2]);
+        aim.set(s[3], s[4], s[5]);
+      }
 
       for (const section of SECTIONS) {
         const art2 = next.tifos[section];
