@@ -171,8 +171,14 @@ export function mountCairoDisplay(
           tifo?.imageUrl ? { url: tifo.imageUrl, style, size: Math.max(0.5, Math.min(1, tifo.size ?? 1)) } : null
         );
       }
+      /* When he has not picked a stand yet, look at the one his print is on, so the pitch and
+         air shots turn toward the print instead of away from it. */
+      const printed = (["goal_end", "left_sideline", "right_sideline"] as StadiumSection[]).find(
+        (section) => !!next.tifos[section]?.imageUrl
+      );
+      const focus = next.focus ?? printed ?? null;
       const view = next.view ?? (next.focus ? "stand" : "pitch");
-      const pose = poseFor(view, next.focus);
+      const pose = poseFor(view, focus);
       if (pose.id !== poseId) {
         poseId = pose.id;
         scene.setPreset(pose, false);
