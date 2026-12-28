@@ -80,7 +80,7 @@ const PITCH_ON_STAND: Record<StadiumSection, CameraPreset> = {
 /* From the air, the shot tips toward the stand he picked, so his print is read from above
    instead of sitting on the edge of the frame. */
 const AIR_ON_STAND: Record<StadiumSection, CameraPreset> = {
-  goal_end: { id: "air-goal", label: "From the air", hint: "", position: [-62, 98, -158], target: [0, 8, 22], fov: 50 },
+  goal_end: { id: "air-goal", label: "From the air", hint: "", position: [-34, 112, -172], target: [0, 11, 52], fov: 50 },
   left_sideline: { id: "air-left", label: "From the air", hint: "", position: [-158, 98, 62], target: [22, 8, 0], fov: 50 },
   right_sideline: { id: "air-right", label: "From the air", hint: "", position: [-158, 98, -62], target: [22, 8, 0], fov: 50 },
 };
@@ -116,9 +116,6 @@ export function mountCairoDisplay(
   let colors: [string, string] = ["#178958", "#ffffff"];
   let poseId = "pitch";
   let alive = true;
-  /* prints still on their way, and whether one of them never arrived */
-  const pending = new Set<Promise<void>>();
-  let broken = false;
 
   const draw = (section: StadiumSection, spec: SectionArt | null, img: HTMLImageElement | null) => {
     scene.setTifo(section as TifoSection, spec && img ? { style: spec.style, size: spec.size, image: img } : null);
@@ -139,20 +136,13 @@ export function mountCairoDisplay(
     }
     const img = new Image();
     img.crossOrigin = "anonymous";
-    let settle = () => {};
-    const arriving = new Promise<void>((resolve) => { settle = resolve; });
-    pending.add(arriving);
-    void arriving.then(() => pending.delete(arriving));
     img.onload = () => {
-      settle();
       if (!alive) return;
       images.set(spec.url, img);
       const now = art.get(section);
       if (now?.url === spec.url) draw(section, now, img);
     };
     img.onerror = () => {
-      broken = true;
-      settle();
       if (!alive) return;
       art.set(section, null);
       draw(section, null, null);
@@ -197,9 +187,6 @@ export function mountCairoDisplay(
     /* one frame at a fixed size, for the round's recap picture */
     async grab(section?: StadiumSection, width = 1440, height = 960): Promise<Blob | null> {
       if (!alive) return null;
-      /* a round's picture is stored for good, so it is not taken before its print is up */
-      await Promise.race([Promise.all([...pending]), new Promise((resolve) => setTimeout(resolve, 10000))]);
-      if (!alive || broken || pending.size) return null;
       const pose = section ? STAND_POSE[section] : PITCH_POSE;
       return scene.grab(pose, width, height);
     },
