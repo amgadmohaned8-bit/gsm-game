@@ -51,7 +51,7 @@ function onRing(d: number, tau: number): { x: number; z: number; nx: number; nz:
 function extent(section: TifoSection, size: number) {
   const stand = STANDS[section];
   const clamp = Math.max(0.5, Math.min(1, size));
-  const widthFrac = 0.55 + 0.45 * clamp;
+  const widthFrac = 0.8 + 0.2 * clamp;
   const rows = Math.round(9 + 9 * clamp);
   const mid = ROWS.length >> 1;
   const r0 = Math.max(2, mid - (rows >> 1));
@@ -112,8 +112,7 @@ export class TifoLayer {
   }
 
   private build(section: TifoSection, style: TifoStyle, size: number, image: HTMLImageElement): THREE.Mesh | null {
-    const { mid, half, r0, rows } = extent(section, size);
-    const rEnd = Math.min(ROWS.length - 1, r0 + rows - 1);
+    const { mid, half } = extent(section, size);
     const tex = new THREE.Texture(image);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
@@ -124,23 +123,24 @@ export class TifoLayer {
     const uv: number[] = [];
     const idx: number[] = [];
 
+    const imgAspect = image.naturalWidth / Math.max(1, image.naturalHeight);
+    const firstRow = 1;
+    const usedRows = ROWS.length - 1 - firstRow;
+    const yb0 = ROWS[firstRow].y + 0.42;
+    const yTop = ROWS[firstRow + usedRows - 1].y + 0.42 + SHEET_H;
+    const blockH = Math.max(1.4, yTop - yb0);
+    const tauSpan = 2 * half;
+    const blockW = tauSpan * Math.PI * BASE.W;
+    /* One repeat of the print keeps its own shape, so nothing in it is ever stretched. It
+       repeats across the stand the way a printed sheet repeats from hand to hand, and the whole
+       stand - every row and the full width of it - is covered. */
+    const tileW = Math.max(6, blockH * imgAspect);
+    const perMetre = Math.PI * BASE.W;
+    const left = mid - half;
+    tex.wrapS = THREE.RepeatWrapping;
+
     if (style === "sheets") {
-      /* One sheet per seat, held up row by row, across the whole stand behind the goal and up
-         every row of it. The print sits in the middle at close to its own shape - never skewed -
-         and the flag's own green carries on to the edges of the stand, the way a real tifo does. */
-      const imgAspect = image.naturalWidth / Math.max(1, image.naturalHeight);
-      const firstRow = 1;
-      const usedRows = ROWS.length - 1 - firstRow;
-      const yb0 = ROWS[firstRow].y + 0.42;
-      const yTop = ROWS[firstRow + usedRows - 1].y + 0.42 + SHEET_H;
-      const blockH = Math.max(1.4, yTop - yb0);
-      const tauSpan = 2 * half;
-      const blockW = tauSpan * Math.PI * BASE.W;
-      /* the art's own shape, so nothing in it is ever skewed; the green of the flag carries on
-         to the edges of the stand either side of it */
-      const printW = Math.min(blockW, blockH * imgAspect * (0.9 + 0.1 * Math.max(0.5, Math.min(1, size))));
       const cols = Math.max(8, Math.round(blockW / SHEET_W));
-      const perMetre = Math.PI * BASE.W;
       for (let ri = 0; ri < usedRows; ri++) {
         const row = ROWS[firstRow + ri];
         const yb = row.y + 0.42;
@@ -148,55 +148,41 @@ export class TifoLayer {
         const v0 = (yb - yb0) / blockH;
         const v1 = (yt - yb0) / blockH;
         for (let c = 0; c < cols; c++) {
-          const t0 = mid - half + (tauSpan * c) / cols;
-          const t1 = mid - half + (tauSpan * (c + 1)) / cols;
+          const t0 = left + (tauSpan * c) / cols;
+          const t1 = left + (tauSpan * (c + 1)) / cols;
           const gap = (t1 - t0) * 0.14;
           const x0 = (t0 + gap * 0.5 - mid) * perMetre;
           const x1 = (t1 - gap * 0.5 - mid) * perMetre;
           const p0 = onRing(row.d - 0.55, t0 + gap * 0.5);
           const p1 = onRing(row.d - 0.55, t1 - gap * 0.5);
-          const u0 = 0.5 + x0 / printW;
-          const u1 = 0.5 + x1 / printW;
-          quad(pos, uv, idx, [p0.x, yb, p0.z], [p1.x, yb, p1.z], [p1.x, yt, p1.z], [p0.x, yt, p0.z], u0, v0, u1, v1);
+          quad(pos, uv, idx, [p0.x, yb, p0.z], [p1.x, yb, p1.z], [p1.x, yt, p1.z], [p0.x, yt, p0.z], x0 / tileW, v0, x1 / tileW, v1);
         }
       }
     } else if (style === "cloth") {
-      /* a cloth over the block, its own shape kept */
-      const width = 2 * half * Math.PI * BASE.W;
-      const imgAspect = image.naturalWidth / Math.max(1, image.naturalHeight);
-      const height = Math.min(width / imgAspect, 16);
-      const usedW = height * imgAspect;
-      const wHalf = (usedW / width) * half;
-      const steps = 36;
-      const bottom = ROWS[r0];
-      const top = ROWS[Math.min(ROWS.length - 1, r0 + Math.max(3, Math.round(height / (DIM.lowerRiser + DIM.lowerTread))))];
+      /* one cloth over the whole stand, following its curve */
+      const steps = 96;
+      const d = ROWS[firstRow].d - 0.45;
       for (let i = 0; i < steps; i++) {
-        const t0 = mid - wHalf + (2 * wHalf * i) / steps;
-        const t1 = mid - wHalf + (2 * wHalf * (i + 1)) / steps;
-        const b0 = onRing(bottom.d - 0.4, t0);
-        const b1 = onRing(bottom.d - 0.4, t1);
-        const t0p = onRing(top.d - 0.4, t0);
-        const t1p = onRing(top.d - 0.4, t1);
-        const u0 = i / steps;
-        const u1 = (i + 1) / steps;
-        quad(pos, uv, idx,
-          [b0.x, bottom.y + 0.5, b0.z], [b1.x, bottom.y + 0.5, b1.z],
-          [t1p.x, top.y + 1.6, t1p.z], [t0p.x, top.y + 1.6, t0p.z],
-          u0, 0, u1, 1);
+        const t0 = left + (tauSpan * i) / steps;
+        const t1 = left + (tauSpan * (i + 1)) / steps;
+        const b0 = onRing(d, t0);
+        const b1 = onRing(d, t1);
+        quad(pos, uv, idx, [b0.x, yb0, b0.z], [b1.x, yb0, b1.z], [b1.x, yTop, b1.z], [b0.x, yTop, b0.z],
+          ((t0 - mid) * perMetre) / tileW, 0, ((t1 - mid) * perMetre) / tileW, 1);
       }
     } else {
-      /* a cut-out board standing on the terrace: its own proportions, centred on the stand */
-      const row = ROWS[Math.min(ROWS.length - 1, r0 + 4)];
-      const imgAspect = image.naturalWidth / Math.max(1, image.naturalHeight);
-      const standWidth = 2 * half * Math.PI * BASE.W;
-      const height = Math.min(14, Math.max(5, (standWidth * 0.55) / Math.max(0.2, imgAspect)));
-      const width = height * imgAspect;
-      const wHalf = (width / (2 * Math.PI * BASE.W)) / 2;
-      const p0 = onRing(row.d - 1.8, mid - wHalf);
-      const p1 = onRing(row.d - 1.8, mid + wHalf);
-      const y0 = row.y - 1.6;
-      const y1 = y0 + height;
-      quad(pos, uv, idx, [p0.x, y0, p0.z], [p1.x, y0, p1.z], [p1.x, y1, p1.z], [p0.x, y1, p0.z], 0, 0, 1, 1);
+      /* a cut-out board standing on the terrace, across the whole stand */
+      const steps = 64;
+      const d = ROWS[firstRow].d - 1.6;
+      const y0 = yb0 - 0.3;
+      for (let i = 0; i < steps; i++) {
+        const t0 = left + (tauSpan * i) / steps;
+        const t1 = left + (tauSpan * (i + 1)) / steps;
+        const b0 = onRing(d, t0);
+        const b1 = onRing(d, t1);
+        quad(pos, uv, idx, [b0.x, y0, b0.z], [b1.x, y0, b1.z], [b1.x, yTop, b1.z], [b0.x, yTop, b0.z],
+          ((t0 - mid) * perMetre) / tileW, 0, ((t1 - mid) * perMetre) / tileW, 1);
+      }
     }
 
     if (!idx.length) return null;
