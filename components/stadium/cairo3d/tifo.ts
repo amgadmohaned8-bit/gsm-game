@@ -358,14 +358,15 @@ export class TifoLayer {
          proportions, and its width is held to a little over half the stand so it reads as a real
          tifo rather than a wall. */
       const roomH = Math.max(2.6, (yTop - yB) * 0.72);
-      const boardW0 = Math.min(tauSpan * 0.52, roomH * imgAspect);
-      const H = Math.max(2.2, boardW0 / Math.max(0.2, imgAspect));
-      /* The board keeps the picture's own shape instead of being stretched across the whole tier,
-         so a tall print stands tall and does not read as a wide wall from the side. */
-      const boardW = Math.min(tauSpan, Math.max(2, H * imgAspect));
-      const tB0 = left + (tauSpan - boardW) / 2;
+      /* Everything below is in metres, then turned back into ring distance: the print may not be
+         wider than a little over half the stand, and it may not be taller than the tier it hangs on. */
+      const maxW = blockW * 0.52;
+      const H = Math.max(2.2, Math.min(roomH, maxW / Math.max(0.2, imgAspect)));
+      const boardW = Math.min(blockW * 0.98, H * imgAspect);
+      const boardTau = boardW / (Math.PI * BASE.W);
+      const tB0 = left + (tauSpan - boardTau) / 2;
       const a0 = onRing(dB, tB0);
-      const a1 = onRing(dB, tB0 + boardW);
+      const a1 = onRing(dB, tB0 + boardTau);
       const nm = onRing(dB, mid);
       const holder = new THREE.Group();
       holder.name = section;
@@ -415,7 +416,7 @@ export class TifoLayer {
       const si: number[] = [];
       const sDepth = Math.max(1.2, H * 0.1);
       const b0p = onRing(dB - sDepth, tB0);
-      const b1p = onRing(dB - sDepth, tB0 + boardW);
+      const b1p = onRing(dB - sDepth, tB0 + boardTau);
       for (let i = 0; i < steps; i++) {
         const f0 = i / steps;
         const f1 = (i + 1) / steps;
