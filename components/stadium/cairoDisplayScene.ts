@@ -419,16 +419,51 @@ export function mountCairoDisplay(
   /* a phone is tall and narrow, so it aims a little lower and keeps the empty sky out of the top */
   const AIM_DROP_PORTRAIT = 0.1;
 
-  /* The screen is not a still. The camera drifts: a slow orbit round the bowl, a push in on the
-     stand he is looking at, and a climb across the tiers, on three periods that do not line up,
-     so it never reads as a loop. The aim stays on that stand, so the tifo never leaves the frame.
-     It holds still while he drags, and for a moment after, so the two do not fight. */
-  const MOTION = { orbit: 0.17, orbitPeriod: 47, push: 0.07, pushPeriod: 31, climb: 1.9, climbPeriod: 59, rise: 1.2, risePeriod: 41 };
+  /* The screen holds still. Nothing drifts while he looks at one stand: the camera sits on the
+     shot for that stand until he picks another one. Then it travels there once - a single eased
+     move from wherever it is, which after a drag is where he left it - and stops again. Picking
+     the stand it is already framed on moves nothing at all. */
   const TAU = Math.PI * 2;
   const reducedMotion = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  let phase = 0;
-  let lastFrame = 0;
-  let holdUntil = 0;
+
+  type Pose = { angle: number; altitude: number; radius: number; aim: [number, number, number] };
+  const poseOf = (s: number[]): Pose => ({
+    angle: Math.atan2(s[2], s[0]),
+    altitude: s[1],
+    radius: Math.hypot(s[0], s[2]),
+    aim: [s[3], s[4], s[5]],
+  });
+  const here = (): Pose => ({ angle, altitude, radius, aim: [aim.x, aim.y, aim.z] });
+  const seatAt = (p: Pose) => {
+    angle = p.angle;
+    altitude = p.altitude;
+    radius = p.radius;
+    aim.set(p.aim[0], p.aim[1], p.aim[2]);
+  };
+  const MOVE_MS = 1100;
+  let glide: { from: Pose; to: Pose; start: number } | null = null;
+  let seated = false;
+  function travel(to: Pose) {
+    const from = here();
+    /* the shortest way round the bowl, so a stand behind him does not swing the long way */
+    let d = to.angle - from.angle;
+    while (d > Math.PI) d -= TAU;
+    while (d < -Math.PI) d += TAU;
+    to.angle = from.angle + d;
+    /* the first shot is where it opens, not a move, and a screen asked to reduce motion just cuts */
+    if (!seated || reducedMotion) {
+      seated = true;
+      glide = null;
+      seatAt(to);
+      invalidate();
+      return;
+    }
+    /* the clock starts on the first frame drawn after the switch, not now: changing stand rebuilds
+       the prints and can hold the thread for a moment, and the move should not be spent before it
+       is ever on screen */
+    glide = { from, to, start: 0 };
+    invalidate();
+  }
 
   let request = 0;
   const invalidate = () => {
@@ -461,19 +496,28 @@ export function mountCairoDisplay(
       }
       return;
     }
-    const now = performance.now();
-    if (!reducedMotion && now > holdUntil && lastFrame) phase += Math.min(0.2, (now - lastFrame) / 1000);
-    lastFrame = now;
-    /* ease the drift in over the first seconds, so the screen settles rather than starts */
-    const fade = Math.min(1, phase / 3);
-    const a = angle + Math.sin((phase / MOTION.orbitPeriod) * TAU) * MOTION.orbit * fade;
-    const r = radius * PULL * (portrait ? PULL_PORTRAIT : 1) * (1 + Math.sin((phase / MOTION.pushPeriod) * TAU + 1.2) * MOTION.push * fade);
-    const y = altitude * LIFT * (portrait ? LIFT_PORTRAIT : 1) + Math.sin((phase / MOTION.climbPeriod) * TAU + 2.1) * MOTION.climb * fade;
-    const rise = Math.sin((phase / MOTION.risePeriod) * TAU + 0.6) * MOTION.rise * fade;
+    /* one eased move at a time: the camera travels to the stand he just picked, then holds */
+    if (glide) {
+      if (!glide.start) glide.start = performance.now();
+      const t = Math.min(1, (performance.now() - glide.start) / MOVE_MS);
+      const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      const mix = (a0: number, a1: number) => a0 + (a1 - a0) * e;
+      angle = mix(glide.from.angle, glide.to.angle);
+      altitude = mix(glide.from.altitude, glide.to.altitude);
+      radius = mix(glide.from.radius, glide.to.radius);
+      aim.set(
+        mix(glide.from.aim[0], glide.to.aim[0]),
+        mix(glide.from.aim[1], glide.to.aim[1]),
+        mix(glide.from.aim[2], glide.to.aim[2]),
+      );
+      if (t >= 1) glide = null;
+    }
+    const r = radius * PULL * (portrait ? PULL_PORTRAIT : 1);
+    const y = altitude * LIFT * (portrait ? LIFT_PORTRAIT : 1);
     const drop = portrait ? CAIRO_TOP * AIM_DROP_PORTRAIT : 0;
     camera.fov = portrait ? 92 : 56;
-    camera.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
-    camera.lookAt(aim.x, aim.y + rise - drop, aim.z);
+    camera.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+    camera.lookAt(aim.x, aim.y - drop, aim.z);
     camera.updateProjectionMatrix();
     try {
       renderer.render(scene, camera);
@@ -481,8 +525,8 @@ export function mountCairoDisplay(
       callbacks.unavailable();
       return;
     }
-    /* the drift is a loop of its own; the entrance's beats take the camera over when they run */
-    if (!reducedMotion && cinemaMs === null) request = requestAnimationFrame(draw);
+    /* frames run only while the camera is moving; the entrance's beats take it over when they run */
+    if (glide && cinemaMs === null) request = requestAnimationFrame(draw);
     if (!ready && modelReady) {
       ready = true;
       callbacks.ready();
@@ -496,7 +540,8 @@ export function mountCairoDisplay(
   let drag: { id: number; x: number; y: number } | null = null;
   const down = (e: PointerEvent) => {
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
-    holdUntil = performance.now() + 2_500;
+    /* his hand takes the camera off the move */
+    glide = null;
     host.setPointerCapture(e.pointerId);
   };
   const move = (e: PointerEvent) => {
@@ -505,7 +550,7 @@ export function mountCairoDisplay(
     drag.x = e.clientX; drag.y = e.clientY;
     angle -= dx * 0.005;
     altitude = Math.max(3, Math.min(90, altitude + dy * 0.08));
-    holdUntil = performance.now() + 2_500;
+    glide = null;
     invalidate();
   };
   const up = (e: PointerEvent) => {
@@ -526,15 +571,12 @@ export function mountCairoDisplay(
       paintSeats(bowl, next.colors);
       const focus = next.focus;
       /* re-frame only when he moves to another stand: changing a size or a style repaints the
-         print, it does not throw the camera back to the start of its drift */
+         print, it does not move the camera */
       if (focus !== framedOn) {
         framedOn = focus;
         const s = focus ? SHOT[focus] : DEFAULT_SHOT;
         shot = s.slice() as typeof shot;
-        angle = Math.atan2(s[2], s[0]);
-        altitude = s[1];
-        radius = Math.hypot(s[0], s[2]);
-        aim.set(s[3], s[4], s[5]);
+        travel(poseOf(s));
       }
 
       for (const section of SECTIONS) {
