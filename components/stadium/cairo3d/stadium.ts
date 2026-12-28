@@ -65,6 +65,8 @@ export interface StadiumHandles {
   towerHeads: THREE.Vector3[];
   gate: THREE.Group;
   setCrowd: (on: boolean) => void;
+  /** Hides the spectators standing where a print hangs, so the print reads clean. */
+  maskCrowd: (masks: THREE.Box3[]) => void;
   /** Repaints the seats and the crowd in the club's two colours. */
   setColors: (colors: [string, string]) => void;
 }
@@ -503,7 +505,11 @@ export function seatTint(key: SeatKey, colors: [string, string]): string {
 /*  Crowd (instanced seated spectators)                                */
 /* ------------------------------------------------------------------ */
 
-function buildCrowd(club: [string, string]): { mesh: THREE.InstancedMesh; paint: (colors: [string, string]) => void } {
+function buildCrowd(club: [string, string]): {
+  mesh: THREE.InstancedMesh;
+  paint: (colors: [string, string]) => void;
+  mask: (masks: THREE.Box3[]) => void;
+} {
   const torso = new THREE.BoxGeometry(0.42, 0.62, 0.28);
   torso.translate(0, 0.44, -0.03);
   const head = new THREE.IcosahedronGeometry(0.155, 0);
@@ -543,6 +549,8 @@ function buildCrowd(club: [string, string]): { mesh: THREE.InstancedMesh; paint:
   const refL = BASE.L + 12;
   const spacing = capsulePerimeter(refW, refL) / 46;
   const matrices: THREE.Matrix4[] = [];
+  /* where each spectator stands, so the ones under a print can be taken out of the way */
+  const spots: { tau: number; y: number }[] = [];
   /* which of the club's two colours each spectator wears, and how the light falls on them, kept so
      the crowd can be repainted when the club's colours change */
   const roles: number[] = [];
@@ -567,6 +575,7 @@ function buildCrowd(club: [string, string]): { mesh: THREE.InstancedMesh; paint:
     if (portalRow && k % 3 === 0 && dist < 1.65) continue;
 
     matrices.push(ringMatrix(dSeat, tau, row.y + 0.02));
+    spots.push({ tau, y: row.y });
     roles.push(rng() > 0.52 ? 1 : 0);
     shades.push(0.78 + rng() * 0.3);
   }
@@ -588,7 +597,29 @@ function buildCrowd(club: [string, string]): { mesh: THREE.InstancedMesh; paint:
   mesh.castShadow = false;
   mesh.receiveShadow = false;
   mesh.name = "crowd";
-  return { mesh, paint };
+  const gone = new THREE.Matrix4().makeScale(0, 0, 0);
+  const hidden = new Uint8Array(matrices.length);
+  const spot = new THREE.Vector3();
+  const mask = (masks: THREE.Box3[]) => {
+    let changed = false;
+    for (let i = 0; i < spots.length; i++) {
+      spot.setFromMatrixPosition(matrices[i]);
+      let inside = false;
+      for (const box of masks) {
+        if (box.containsPoint(spot)) {
+          inside = true;
+          break;
+        }
+      }
+      if (inside !== (hidden[i] === 1)) {
+        hidden[i] = inside ? 1 : 0;
+        mesh.setMatrixAt(i, inside ? gone : matrices[i]);
+        changed = true;
+      }
+    }
+    if (changed) mesh.instanceMatrix.needsUpdate = true;
+  };
+  return { mesh, paint, mask };
 }
 
 /* ------------------------------------------------------------------ */
@@ -1088,6 +1119,7 @@ export function buildStadium(club: [string, string] = ["#2f5cb4", "#dc7a2c"]): S
     setCrowd: (on: boolean) => {
       crowd.mesh.visible = on;
     },
+    maskCrowd: (masks) => crowd.mask(masks),
     setColors: (colors: [string, string]) => {
       seatMats.forEach((m, i) => {
         const tex = TX.seatTile(seatTint(SEAT_KEYS[i], colors));
@@ -1341,4 +1373,3 @@ function buildGate(): THREE.Group {
 /* ------------------------------------------------------------------ */
 /*  Re-export so the scene can compose lighting                        */
 /* ------------------------------------------------------------------ */
-
