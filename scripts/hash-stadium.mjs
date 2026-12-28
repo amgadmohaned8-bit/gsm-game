@@ -7,7 +7,7 @@ import { join } from "node:path";
 const pub = join(process.cwd(), "public");
 const OUT = join(process.cwd(), "lib", "stadiumAssets.ts");
 
-const bases = { phone: "stadium", hd: "stadium-hd" };
+const bases = { phone: "stadium", hd: "stadium-hd", cairo: "stadium-cairo" };
 const found = {};
 for (const [variant, base] of Object.entries(bases)) {
   const file = readdirSync(pub).find((f) => f === base + ".glb" || new RegExp("^" + base + "\\.[0-9a-f]{8}\\.glb$").test(f));
@@ -33,6 +33,9 @@ writeFileSync(
     "export const STADIUM_ASSETS = {\n" +
     '  phone: "' + found.phone + '",\n' +
     '  hd: "' + found.hd + '",\n' +
+    '  /* the Cairo stadium the manager sent: the one the Stadium Display, the match entrance and the\n' +
+    '     round capture draw. */\n' +
+    '  cairo: "' + found.cairo + '",\n' +
     "} as const;\n"
 );
 console.log(JSON.stringify(found));
