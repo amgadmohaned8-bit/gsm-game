@@ -168,6 +168,27 @@ function cutoutTextures(image: HTMLImageElement): { face: THREE.Texture; back: T
   return { face: mk(faceCv), back: mk(backCv) };
 }
 
+
+/* A soft shadow that fades away from the board, painted on the terrace under it. */
+function shadowTexture(): THREE.Texture {
+  const cv = document.createElement("canvas");
+  cv.width = 4;
+  cv.height = 64;
+  const ctx = cv.getContext("2d");
+  if (ctx) {
+    const g = ctx.createLinearGradient(0, 0, 0, 64);
+    g.addColorStop(0, "rgba(0,0,0,0)");
+    g.addColorStop(0.65, "rgba(0,0,0,0.35)");
+    g.addColorStop(1, "rgba(0,0,0,0.62)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 4, 64);
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.needsUpdate = true;
+  return t;
+}
+
 type Row = { d: number; y: number };
 
 /* The lower tier's rows, from the same numbers the bowl and the crowd are built from. */
@@ -374,69 +395,93 @@ export class TifoLayer {
         }
       }
     } else {
-      /* A cut-out print is the picture cut along its own shape: the figures stand on the terrace as
-         rigid boards with a bold white outline, and a dark copy just behind gives each board its
-         thickness and its shadow. There is no printed rectangle anywhere on it. */
+      /* A cut-out print stands in the stand. It is a rigid board whose bottom edge rests on the
+         tier, leaning back a little, with a shadow falling on the terrace under it, so it reads as
+         an object standing in the stand instead of a picture printed on the seats. */
       const steps = 96;
-      const lift = 1.9;
-      const thickness = 0.5;
-      const keys = cutoutTextures(image);
-      const prof: { d: number; y: number }[] = [];
-      for (let ri = 0; ri <= usedRows; ri++) {
-        const row = ALL_ROWS[Math.min(ALL_ROWS.length - 1, firstRow + ri)];
-        prof.push({ d: row.d, y: ri === usedRows ? yTop : Math.max(yb0, row.y + 0.42) });
-      }
-      const vOf = (y: number) => (y - yb0) / blockH;
+      const vSegs = 8;
+      const lean = Math.tan((11 * Math.PI) / 180);
+      const baseRow = ALL_ROWS[firstRow];
+      const yB = baseRow.y + 0.42;
+      const dB = baseRow.d - 0.55;
+      const H = Math.max(4, yTop - yB);
       const holder = new THREE.Group();
       holder.name = section;
-      /* the back board is a touch larger all round, so its dark shape shows past the front as an
-         edge and as a shadow under the figures */
-      const passes: { dOff: number; grow: number; map: THREE.Texture; tint: number }[] = [
-        { dOff: -lift + thickness, grow: 0.012, map: keys?.back ?? tex, tint: 0.22 },
-        { dOff: -lift, grow: 0, map: keys?.face ?? tex, tint: 1.32 },
+      const passes: { off: number; grow: number; tint: number }[] = [
+        { off: 0.45, grow: 0.012, tint: 0.18 }, // the dark back, a little larger: the board's edge
+        { off: 0, grow: 0, tint: 1.32 }, // the print itself
       ];
-      if (!keys) passes.shift(); // nothing to cut: the print keeps its own rectangle
       for (const pass of passes) {
-        if (!keys && pass.map !== tex) continue;
-        const g2pos: number[] = [];
-        const g2uv: number[] = [];
-        const g2idx: number[] = [];
+        const gp: number[] = [];
+        const gu: number[] = [];
+        const gi: number[] = [];
         const span = tauSpan * (1 + pass.grow * 2);
         const l2 = left - tauSpan * pass.grow;
-        const y2b = yb0 - blockH * pass.grow;
-        const y2t = yTop + blockH * pass.grow;
-        for (let pi = 0; pi < prof.length - 1; pi++) {
-          const a = prof[pi];
-          const b = prof[pi + 1];
-          const ya = pi === 0 ? y2b : a.y;
-          const yb = pi === prof.length - 2 ? y2t : b.y;
-          for (let i = 0; i < steps; i++) {
-            const t0 = l2 + (span * i) / steps;
-            const t1 = l2 + (span * (i + 1)) / steps;
-            const b0 = onRing(a.d + pass.dOff, t0);
-            const b1 = onRing(a.d + pass.dOff, t1);
-            const c0 = onRing(b.d + pass.dOff, t0);
-            const c1 = onRing(b.d + pass.dOff, t1);
-            quad(g2pos, g2uv, g2idx, [b0.x, ya, b0.z], [b1.x, ya, b1.z], [c1.x, yb, c1.z], [c0.x, yb, c0.z],
-              (t0 - left) / tauSpan, vOf(ya), (t1 - left) / tauSpan, vOf(yb));
+        for (let i = 0; i < steps; i++) {
+          const t0 = l2 + (span * i) / steps;
+          const t1 = l2 + (span * (i + 1)) / steps;
+          for (let j = 0; j < vSegs; j++) {
+            const f0 = j / vSegs;
+            const f1 = (j + 1) / vSegs;
+            const d0 = dB + H * f0 * lean + pass.off;
+            const d1 = dB + H * f1 * lean + pass.off;
+            const y0 = yB + H * f0;
+            const y1 = yB + H * f1;
+            const p00 = onRing(d0, t0);
+            const p01 = onRing(d0, t1);
+            const p10 = onRing(d1, t0);
+            const p11 = onRing(d1, t1);
+            quad(gp, gu, gi, [p00.x, y0, p00.z], [p01.x, y0, p01.z], [p11.x, y1, p11.z], [p10.x, y1, p10.z],
+              (t0 - left) / tauSpan, f0, (t1 - left) / tauSpan, f1);
           }
         }
         const g2 = new THREE.BufferGeometry();
-        g2.setAttribute("position", new THREE.Float32BufferAttribute(g2pos, 3));
-        g2.setAttribute("uv", new THREE.Float32BufferAttribute(g2uv, 2));
-        g2.setIndex(g2idx);
+        g2.setAttribute("position", new THREE.Float32BufferAttribute(gp, 3));
+        g2.setAttribute("uv", new THREE.Float32BufferAttribute(gu, 2));
+        g2.setIndex(gi);
         const m2 = new THREE.MeshBasicMaterial({
-          map: pass.map,
+          map: tex,
           color: new THREE.Color(pass.tint, pass.tint, pass.tint),
           side: THREE.DoubleSide,
-          transparent: true,
-          alphaTest: 0.45,
           toneMapped: false,
         });
         const mesh2 = new THREE.Mesh(g2, m2);
         mesh2.frustumCulled = false;
         holder.add(mesh2);
       }
+      /* the shadow on the terrace, running out from the foot of the board */
+      const sp: number[] = [];
+      const su: number[] = [];
+      const si: number[] = [];
+      const sDepth = Math.max(1.2, H * 0.12);
+      for (let i = 0; i < steps; i++) {
+        const t0 = left + (tauSpan * i) / steps;
+        const t1 = left + (tauSpan * (i + 1)) / steps;
+        const a0 = onRing(dB - sDepth, t0);
+        const a1 = onRing(dB - sDepth, t1);
+        const b0 = onRing(dB - 0.05, t0);
+        const b1 = onRing(dB - 0.05, t1);
+        const y = baseRow.y + 0.46;
+        quad(sp, su, si, [a0.x, y, a0.z], [a1.x, y, a1.z], [b1.x, y, b1.z], [b0.x, y, b0.z],
+          0, 0, 1, 1);
+      }
+      const sg = new THREE.BufferGeometry();
+      sg.setAttribute("position", new THREE.Float32BufferAttribute(sp, 3));
+      sg.setAttribute("uv", new THREE.Float32BufferAttribute(su, 2));
+      sg.setIndex(si);
+      const shadow = new THREE.Mesh(
+        sg,
+        new THREE.MeshBasicMaterial({
+          map: shadowTexture(),
+          transparent: true,
+          opacity: 0.85,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          toneMapped: false,
+        })
+      );
+      shadow.frustumCulled = false;
+      holder.add(shadow);
       return holder;
     }
 
