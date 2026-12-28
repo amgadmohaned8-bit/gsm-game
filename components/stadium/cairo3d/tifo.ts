@@ -41,6 +41,20 @@ function lowerRows(): Row[] {
 
 const ROWS = lowerRows();
 
+/* The upper tier, so a print can run from the bottom row of the stand to the top one. */
+function upperRows(): Row[] {
+  const rows: Row[] = [];
+  let d = DIM.upperFrontD;
+  for (let r = 0; r < DIM.upperRows; r++) {
+    d += DIM.upperTread;
+    rows.push({ d, y: DIM.upperY + r * DIM.upperRiser });
+    if (r === DIM.upperCrossRow) d += DIM.crossAisle;
+  }
+  return rows;
+}
+
+const ALL_ROWS = [...ROWS, ...upperRows()];
+
 /** Point on the stand at radial offset d and ring parameter tau. */
 function onRing(d: number, tau: number): { x: number; z: number; nx: number; nz: number } {
   const p = capsulePoint(BASE.W + d, BASE.L + d, tau);
@@ -125,9 +139,9 @@ export class TifoLayer {
 
     const imgAspect = image.naturalWidth / Math.max(1, image.naturalHeight);
     const firstRow = 1;
-    const usedRows = ROWS.length - 1 - firstRow;
-    const yb0 = ROWS[firstRow].y + 0.42;
-    const yTop = ROWS[firstRow + usedRows - 1].y + 0.42 + SHEET_H;
+    const usedRows = ALL_ROWS.length - 1 - firstRow;
+    const yb0 = ALL_ROWS[firstRow].y + 0.42;
+    const yTop = ALL_ROWS[firstRow + usedRows - 1].y + 0.42 + SHEET_H;
     const blockH = Math.max(1.4, yTop - yb0);
     const tauSpan = 2 * half;
     const blockW = tauSpan * Math.PI * BASE.W;
@@ -140,7 +154,7 @@ export class TifoLayer {
     if (style === "sheets") {
       const cols = Math.max(8, Math.round(blockW / SHEET_W));
       for (let ri = 0; ri < usedRows; ri++) {
-        const row = ROWS[firstRow + ri];
+        const row = ALL_ROWS[firstRow + ri];
         const yb = row.y + 0.42;
         const yt = yb + SHEET_H;
         const v0 = (yb - yb0) / blockH;
@@ -155,30 +169,26 @@ export class TifoLayer {
             (t0 + gap * 0.5 - left) / tauSpan, v0, (t1 - gap * 0.5 - left) / tauSpan, v1);
         }
       }
-    } else if (style === "cloth") {
-      /* one cloth over the whole stand, following its curve */
-      const steps = 96;
-      const d = ROWS[firstRow].d - 0.45;
-      for (let i = 0; i < steps; i++) {
-        const t0 = left + (tauSpan * i) / steps;
-        const t1 = left + (tauSpan * (i + 1)) / steps;
-        const b0 = onRing(d, t0);
-        const b1 = onRing(d, t1);
-        quad(pos, uv, idx, [b0.x, yb0, b0.z], [b1.x, yb0, b1.z], [b1.x, yTop, b1.z], [b0.x, yTop, b0.z],
-          (t0 - left) / tauSpan, 0, (t1 - left) / tauSpan, 1);
-      }
     } else {
-      /* a cut-out board standing on the terrace, across the whole stand */
-      const steps = 64;
-      const d = ROWS[firstRow].d - 1.6;
-      const y0 = yb0 - 0.3;
-      for (let i = 0; i < steps; i++) {
-        const t0 = left + (tauSpan * i) / steps;
-        const t1 = left + (tauSpan * (i + 1)) / steps;
-        const b0 = onRing(d, t0);
-        const b1 = onRing(d, t1);
-        quad(pos, uv, idx, [b0.x, y0, b0.z], [b1.x, y0, b1.z], [b1.x, yTop, b1.z], [b0.x, yTop, b0.z],
-          (t0 - left) / tauSpan, 0, (t1 - left) / tauSpan, 1);
+      /* a cloth (or a board) over the whole stand: one quad per row, so it follows the terrace
+         from the bottom row of the lower tier to the top row of the upper one */
+      const steps = 96;
+      const lift = style === "cloth" ? 0.45 : 1.6;
+      for (let ri = 0; ri < usedRows; ri++) {
+        const row = ALL_ROWS[firstRow + ri];
+        const next = ALL_ROWS[Math.min(ALL_ROWS.length - 1, firstRow + ri + 1)];
+        const yb = Math.max(yb0, row.y + 0.42);
+        const yt = ri === usedRows - 1 ? yTop : Math.max(yb + 0.2, next.y + 0.42);
+        const v0 = (yb - yb0) / blockH;
+        const v1 = (yt - yb0) / blockH;
+        for (let i = 0; i < steps; i++) {
+          const t0 = left + (tauSpan * i) / steps;
+          const t1 = left + (tauSpan * (i + 1)) / steps;
+          const b0 = onRing(row.d - lift, t0);
+          const b1 = onRing(row.d - lift, t1);
+          quad(pos, uv, idx, [b0.x, yb, b0.z], [b1.x, yb, b1.z], [b1.x, yt, b1.z], [b0.x, yt, b0.z],
+            (t0 - left) / tauSpan, v0, (t1 - left) / tauSpan, v1);
+        }
       }
     }
 
