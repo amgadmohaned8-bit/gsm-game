@@ -58,11 +58,12 @@ export default function StadiumDisplay() {
   const [confirm,setConfirm]=useState(false);
   const [section,setSection]=useState<StadiumSection>("goal_end");
   const [focus,setFocus]=useState<StadiumSection|null>(null);
+  const [view,setView]=useState<"pitch"|"air"|"stand">("pitch");
   const [styleBusy,setStyleBusy]=useState(false);
   const [sizeBusy,setSizeBusy]=useState(false);
   const [sceneEpoch,setSceneEpoch]=useState(0);
   const selected=manifest?.tifos[section];
-  const latestView=useRef({ colors:DEFAULT_COLORS, tifos:manifest?.tifos??{}, focus });
+  const latestView=useRef({ colors:DEFAULT_COLORS, tifos:manifest?.tifos??{}, focus, view });
 
   const refresh = useCallback(async (signal?:AbortSignal, quiet=false) => {
     const epoch=++manifestEpoch.current;
@@ -100,9 +101,9 @@ export default function StadiumDisplay() {
     return ()=>{active=false;scene.current?.destroy();scene.current=null;};
   },[sceneEpoch]);
   useEffect(()=>{
-    latestView.current={colors:manifest?.club.colors??DEFAULT_COLORS,tifos:manifest?.tifos??{},focus};
+    latestView.current={colors:manifest?.club.colors??DEFAULT_COLORS,tifos:manifest?.tifos??{},focus,view};
     scene.current?.update(latestView.current);
-  },[manifest,focus]);
+  },[manifest,focus,view]);
 
   /* The kickoff banner follows the manager through every screen and parks in the bottom-right
      corner, which is where this bar now sits. Publish the height the bar occupies - the notice
@@ -128,7 +129,8 @@ export default function StadiumDisplay() {
     if(sceneUnavailable){setSceneUnavailable(false);setSceneEpoch((n)=>n+1);}
     void refresh();
   };
-  const pickSection=(next:StadiumSection)=>{setSection(next);setFocus(next);setConfirm(false);setNotice("");};
+  /* picking a stand frames it from the pitch, so the print he is working on is in front of him */
+  const pickSection=(next:StadiumSection)=>{setSection(next);setFocus(next);setView("pitch");setConfirm(false);setNotice("");};
   const change=async (image?:File)=>{
     if(!manifest || busy || (!image && !selected))return;
     if (image && (!/^image\/(jpeg|png|webp)$/.test(image.type) || image.size>MAX_TIFO_UPLOAD)) {setNotice("Choose a JPEG, PNG or WebP smaller than 4 MB.");return;}
@@ -216,6 +218,11 @@ export default function StadiumDisplay() {
       <div className="stadium-display-meta">
         <strong>Club tifos</strong>
         <span>{confirm?`Remove the tifo from ${SECTION_NAMES[section].toLowerCase()}?`:manifest?`${filled} of 3 stands · competitive matches only`:"Sign in to manage your tifos"}</span>
+      </div>
+      <div className="stadium-display-views" role="group" aria-label="Camera view">
+        {([["pitch","From the pitch"],["air","From the air"],["stand","From the stand"]] as const).map(([id,label])=>
+          <button type="button" key={id} aria-pressed={view===id} onClick={()=>setView(id)} disabled={!ready}>{label}</button>
+        )}
       </div>
       <div className="stadium-display-stands" role="group" aria-label="Club stands">
         {SECTIONS.map((stand)=>{
