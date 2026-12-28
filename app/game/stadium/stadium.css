@@ -188,15 +188,21 @@
   .stadium-display-actions button{height:32px;padding:0 7px;font-size:8.5px}
 }
 /* Desktop: the bar fits the stage exactly, so neither end is clipped and the page never
-   grows wider than the window. Everything shrinks a little instead of pushing out. */
+   grows wider than the window. The "Club tifos" label steps aside on desktop so the three
+   stand thumbnails keep a readable size, and the whole row wraps instead of spilling out
+   when the window gets narrow. */
 @media(min-width:531px){
-  .stadium-display-bar{gap:9px;padding:20px 18px 12px}
-  .stadium-display-meta{flex:0 1 104px;min-width:0;overflow:hidden}
-  .stadium-display-stands{gap:6px;min-width:0;flex:0 1 auto}
-  .stadium-display-stands button{width:84px;height:48px}
+  .stadium-display-bar{gap:8px;padding:16px 12px 10px;flex-wrap:wrap;row-gap:8px}
+  .stadium-display-meta{display:none}
+  .stadium-display-views{gap:4px;flex:0 0 auto}
+  .stadium-display-views button{padding:0 12px;font-size:11px}
+  .stadium-display-stands{gap:6px;min-width:0;flex:0 0 auto}
+  .stadium-display-stands button{width:80px;height:48px}
+  .stadium-display-style{gap:4px;flex:0 0 auto}
+  .stadium-display-style button{padding:0 11px;font-size:10px}
   .stadium-display-size{gap:0;flex:0 0 auto}
-  .stadium-display .stadium-display-size button{min-width:32px;padding:0 6px}
-  .stadium-display-actions{gap:5px}
-  .stadium-display .stadium-display-actions button{padding:0 9px;font-size:9px}
-  .stadium-display .stadium-display-actions .stadium-display-primary{padding:0 11px}
+  .stadium-display .stadium-display-size button{min-width:32px;padding:0 7px}
+  .stadium-display-actions{gap:5px;flex:0 0 auto;margin-left:auto}
+  .stadium-display .stadium-display-actions button{padding:0 10px;font-size:10px}
+  .stadium-display .stadium-display-actions .stadium-display-primary{padding:0 13px}
 }
