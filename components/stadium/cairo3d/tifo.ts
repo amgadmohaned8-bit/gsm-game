@@ -205,24 +205,29 @@ export class TifoLayer {
         }
       }
     } else if (style === "cloth") {
-      /* a cloth over the whole stand: one quad per row, so it follows the terrace from the
-         bottom row of the lower tier to the top row of the upper one */
+      /* One piece of fabric. The cloth is a single sheet draped down the stand: its profile runs
+         from the first row to the last without a break, and the mesh shares every vertex between
+         neighbouring strips, so there is no seam, no gap and no panel division anywhere on it. */
       const steps = 96;
       const lift = 1.15;
-      for (let ri = 0; ri < usedRows; ri++) {
-        const row = ALL_ROWS[firstRow + ri];
-        const next = ALL_ROWS[Math.min(ALL_ROWS.length - 1, firstRow + ri + 1)];
-        const yb = Math.max(yb0, row.y + 0.42);
-        const yt = ri === usedRows - 1 ? yTop : Math.max(yb + 0.2, next.y + 0.42);
-        const v0 = (yb - yb0) / blockH;
-        const v1 = (yt - yb0) / blockH;
+      const prof: { d: number; y: number }[] = [];
+      for (let ri = 0; ri <= usedRows; ri++) {
+        const row = ALL_ROWS[Math.min(ALL_ROWS.length - 1, firstRow + ri)];
+        prof.push({ d: row.d - lift, y: ri === usedRows ? yTop : Math.max(yb0, row.y + 0.42) });
+      }
+      const vOf = (y: number) => (y - yb0) / blockH;
+      for (let pi = 0; pi < prof.length - 1; pi++) {
+        const a = prof[pi];
+        const b = prof[pi + 1];
         for (let i = 0; i < steps; i++) {
           const t0 = left + (tauSpan * i) / steps;
           const t1 = left + (tauSpan * (i + 1)) / steps;
-          const b0 = onRing(row.d - lift, t0);
-          const b1 = onRing(row.d - lift, t1);
-          quad(pos, uv, idx, [b0.x, yb, b0.z], [b1.x, yb, b1.z], [b1.x, yt, b1.z], [b0.x, yt, b0.z],
-            (t0 - left) / tauSpan, v0, (t1 - left) / tauSpan, v1);
+          const b0 = onRing(a.d, t0);
+          const b1 = onRing(a.d, t1);
+          const c0 = onRing(b.d, t0);
+          const c1 = onRing(b.d, t1);
+          quad(pos, uv, idx, [b0.x, a.y, b0.z], [b1.x, a.y, b1.z], [c1.x, b.y, c1.z], [c0.x, b.y, c0.z],
+            (t0 - left) / tauSpan, vOf(a.y), (t1 - left) / tauSpan, vOf(b.y));
         }
       }
     } else {
