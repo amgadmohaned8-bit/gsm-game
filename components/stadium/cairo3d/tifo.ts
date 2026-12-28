@@ -48,6 +48,14 @@ function cutoutTextures(image: HTMLImageElement): { face: THREE.Texture; back: T
   }
   const px = src.data;
   const n = w * h;
+  /* A picture that already carries its own transparency is a real cut-out: use it as it is. */
+  let hasAlpha = false;
+  for (let i = 3; i < px.length; i += 4) {
+    if (px[i] < 250) {
+      hasAlpha = true;
+      break;
+    }
+  }
   const corner = (x: number, y: number) => {
     const i = (y * w + x) * 4;
     return [px[i], px[i + 1], px[i + 2]];
@@ -56,6 +64,8 @@ function cutoutTextures(image: HTMLImageElement): { face: THREE.Texture; back: T
   const bg = [0, 1, 2].map((k) => cs.reduce((a, c) => a + c[k], 0) / cs.length);
   const tol = 46;
   const nearBg = (i: number) => {
+    /* an opaque picture is printed whole: only a picture with its own transparency is cut */
+    if (!hasAlpha) return false;
     const d0 = px[i * 4] - bg[0];
     const d1 = px[i * 4 + 1] - bg[1];
     const d2 = px[i * 4 + 2] - bg[2];
@@ -63,6 +73,9 @@ function cutoutTextures(image: HTMLImageElement): { face: THREE.Texture; back: T
   };
   /* 0 = undecided, 2 = background */
   const m = new Uint8Array(n);
+  if (hasAlpha) {
+    for (let i = 0; i < n; i++) if (px[i * 4 + 3] < 128) m[i] = 2;
+  }
   const stack: number[] = [];
   const seed = (i: number) => {
     if (!m[i] && nearBg(i)) {
@@ -103,7 +116,7 @@ function cutoutTextures(image: HTMLImageElement): { face: THREE.Texture; back: T
   /* If the picture has no background to cut away (almost everything survives) or the flood ate the
      art itself (almost nothing survives), keep the whole board instead of cutting a mess. */
   const share = kept / n;
-  if (share > 0.97 || share < 0.12) return null;
+  if (hasAlpha && share < 0.12) return null;
   const face = faceCtx.createImageData(w, h);
   const back = backCtx.createImageData(w, h);
   const fp = face.data;
