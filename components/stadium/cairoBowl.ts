@@ -190,6 +190,81 @@ export function paintCrowd(bowl: CairoBowl, colors: [string, string]) {
   crowdTag = painted > 0 ? tag : "";
 }
 
+
+/* ------------------------------------------------------------------ seats */
+/* The seat blocks are a texture in the model - his red and blue pattern. The manager wants the
+   whole stand to read in the club's colours, so each block is re-mapped onto the two colours the
+   club's record carries: the dark blocks take the first colour, the pale ones the second, and the
+   pattern and its shading survive because they are what the mapping reads. */
+function rgbOf(hex: string): [number, number, number] {
+  const h = hex.replace("#", "").trim();
+  const v = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
+  const n = parseInt(v.slice(0, 6), 16);
+  return Number.isFinite(n) ? [(n >> 16) & 255, (n >> 8) & 255, n & 255] : [255, 255, 255];
+}
+
+let seatTag = "";
+export function paintSeats(bowl: CairoBowl, colors: [string, string]) {
+  const tag = colors.join("|");
+  if (tag === seatTag) return;
+  const first = rgbOf(colors[0]);
+  const second = rgbOf(colors[1]);
+  let painted = 0;
+  bowl.stadium.traverse((o) => {
+    const mesh = o as T.Mesh;
+    if (!mesh.isMesh) return;
+    if (!/^(seats|crowdFlags)/i.test(mesh.name || "")) return;
+    const mat = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as T.MeshStandardMaterial;
+    const map = mat?.map;
+    if (!map) return;
+    /* the model's own pixels are kept once, so a later change of club colours starts from them */
+    let src = mat.userData.seatPixels as ImageData | undefined;
+    if (!src) {
+      const image = map.image as unknown as CanvasImageSource & { width?: number; height?: number };
+      const w = Number(image?.width) || 1024;
+      const h = Number(image?.height) || 1024;
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      const g = c.getContext("2d", { willReadFrequently: true });
+      if (!g) return;
+      g.drawImage(image, 0, 0, w, h);
+      src = g.getImageData(0, 0, w, h);
+      mat.userData.seatPixels = src;
+      mat.userData.seatSize = [w, h];
+    }
+    const [w, h] = mat.userData.seatSize as [number, number];
+    const canvas = document.createElement("canvas");
+    canvas.width = w; canvas.height = h;
+    const g2 = canvas.getContext("2d");
+    if (!g2) return;
+    const out = g2.createImageData(w, h);
+    const d = src.data, o2 = out.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const l = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+      const t = Math.min(1, Math.max(0, (l - 0.22) / 0.5));
+      const shade = 0.86 + 0.28 * l;
+      o2[i] = Math.min(255, (first[0] + (second[0] - first[0]) * t) * shade);
+      o2[i + 1] = Math.min(255, (first[1] + (second[1] - first[1]) * t) * shade);
+      o2[i + 2] = Math.min(255, (first[2] + (second[2] - first[2]) * t) * shade);
+      o2[i + 3] = d[i + 3];
+    }
+    g2.putImageData(out, 0, 0);
+    const tex = new T.CanvasTexture(canvas);
+    tex.colorSpace = T.SRGBColorSpace;
+    tex.anisotropy = map.anisotropy || 8;
+    tex.wrapS = map.wrapS;
+    tex.wrapT = map.wrapT;
+    tex.flipY = map.flipY;
+    tex.repeat.copy(map.repeat);
+    tex.offset.copy(map.offset);
+    tex.needsUpdate = true;
+    mat.map = tex;
+    mat.needsUpdate = true;
+    painted++;
+  });
+  seatTag = painted > 0 ? tag : "";
+}
+
 export async function loadCairoModel(bowl: CairoBowl): Promise<boolean> {
   const { GLTFLoader: Loader } = await import("three/examples/jsm/loaders/GLTFLoader.js");
   const loader = new Loader();
