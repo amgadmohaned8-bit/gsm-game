@@ -151,6 +151,45 @@ export function buildCairoBowl(): CairoBowl {
 /* Loads the model into the bowl. Resolves false when the model cannot be loaded or decoded, which
    the screen shows as the interactive view being unavailable - the same thing a phone without
    WebGL gets. */
+
+/* ------------------------------------------------------------------ crowd */
+/* The crowd is the model's own figures, each one coloured in the mesh's vertex colours. The
+   manager asked for the crowd in his club's colours, so every figure is re-mapped onto the two
+   colours the game holds for the club: the dark figures take the first colour, the bright ones
+   the second, and the shading that makes them read as people is kept. The flags in the crowd
+   follow the same two colours, because they are the crowd's. */
+let crowdTag = "";
+export function paintCrowd(bowl: CairoBowl, colors: [string, string]) {
+  const tag = colors.join("|");
+  if (tag === crowdTag) return;
+  const first = new T.Color(colors[0]);
+  const second = new T.Color(colors[1]);
+  let painted = 0;
+  bowl.stadium.traverse((o) => {
+    const mesh = o as T.Mesh;
+    if (!mesh.isMesh) return;
+    if (!/^crowd/i.test(mesh.name || "")) return;
+    const geo = mesh.geometry as T.BufferGeometry;
+    const attr = geo.getAttribute("color") as T.BufferAttribute | undefined;
+    if (!attr) return;
+    /* the model's own colours are kept once, so a later change of club colours starts from them */
+    const base = (geo.userData.crowdBase as Float32Array) ?? Float32Array.from(attr.array as ArrayLike<number>);
+    geo.userData.crowdBase = base;
+    const out = new Float32Array(base.length);
+    for (let i = 0; i < base.length; i += 3) {
+      const l = 0.2126 * base[i] + 0.7152 * base[i + 1] + 0.0722 * base[i + 2];
+      const mixT = Math.min(1, Math.max(0, (l - 0.3) / 0.4));
+      const shade = 0.74 + 0.46 * l;
+      out[i] = (first.r + (second.r - first.r) * mixT) * shade;
+      out[i + 1] = (first.g + (second.g - first.g) * mixT) * shade;
+      out[i + 2] = (first.b + (second.b - first.b) * mixT) * shade;
+    }
+    geo.setAttribute("color", new T.BufferAttribute(out, 3));
+    painted++;
+  });
+  crowdTag = painted > 0 ? tag : "";
+}
+
 export async function loadCairoModel(bowl: CairoBowl): Promise<boolean> {
   const { GLTFLoader: Loader } = await import("three/examples/jsm/loaders/GLTFLoader.js");
   const loader = new Loader();
