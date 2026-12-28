@@ -65,9 +65,15 @@ async function imageBody(request: Request): Promise<Buffer> {
     const image = sharp(Buffer.concat(blocks, size), { limitInputPixels: 16_000_000, failOn: "warning" });
     const info = await image.metadata();
     if (!info.width || !info.height || info.width * info.height > 16_000_000 || !["jpeg", "png", "webp"].includes(info.format ?? "") || (info.pages ?? 1) > 1) throw new Error("invalid artwork");
-    const normal = image.rotate().resize({ width: 1024, height: 768, fit: "inside", withoutEnlargement: true }).flatten({ background: "#111d24" });
-    const first = await normal.clone().webp({ quality: 82 }).toBuffer();
-    const final = first.length <= 280_000 ? first : await normal.webp({ quality: 62 }).toBuffer();
+    /* A picture that carries its own transparency keeps it: the cut-out board is cut along the
+       artwork's own outline, so the stand shows through the gaps instead of a painted backdrop.
+       Opaque artwork is laid on the house colour, the way it always was. */
+    const keepsAlpha = Boolean(info.hasAlpha) || info.channels === 4;
+    const normal = image.rotate().resize({ width: 1024, height: 768, fit: "inside", withoutEnlargement: true });
+    const laid = keepsAlpha ? normal : normal.flatten({ background: "#111d24" });
+    const first = await laid.clone().webp({ quality: 82 }).toBuffer();
+    let final = first.length <= 280_000 ? first : await laid.webp({ quality: 62 }).toBuffer();
+    if (final.length > 380_000 && keepsAlpha) final = await laid.webp({ quality: 45 }).toBuffer();
     if (final.length > 380_000) throw new Error("artwork too complex");
     return final;
   } catch { throw new Issue(422, "Use a valid, non-animated JPEG, PNG or WebP under 16 megapixels."); }
