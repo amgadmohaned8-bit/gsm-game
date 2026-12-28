@@ -275,6 +275,9 @@ export class TifoLayer {
     if (!mat) {
       mat = new THREE.MeshBasicMaterial({
         map: tex,
+        /* The print is lit by nothing: it carries the club's own picture, and a night bowl has to
+           show it as bright as it was uploaded, not as a dark patch on the stand. */
+        color: new THREE.Color(1.32, 1.32, 1.32),
         side: THREE.DoubleSide,
         transparent: style === "cutout",
         alphaTest: style === "cutout" ? 0.35 : 0,
@@ -299,7 +302,7 @@ export class TifoLayer {
       const ekey = `${section}:${style}:edge`;
       let emat = this.materials.get(ekey);
       if (!emat) {
-        emat = new THREE.MeshBasicMaterial({ map: tex, color: 0x707070, side: THREE.DoubleSide, toneMapped: false });
+        emat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0.5, 0.5, 0.5), side: THREE.DoubleSide, toneMapped: false });
         this.materials.set(ekey, emat);
       } else {
         emat.map = tex;
