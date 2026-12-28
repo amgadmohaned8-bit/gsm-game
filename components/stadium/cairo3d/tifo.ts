@@ -403,7 +403,7 @@ export class TifoLayer {
       const lean = Math.tan((11 * Math.PI) / 180);
       const baseRow = ALL_ROWS[firstRow];
       const yB = baseRow.y + 0.42;
-      const dB = baseRow.d - 0.55;
+      const dB = baseRow.d - 2.6; // clear of the front rail and the ad boards
       const H = Math.max(4, yTop - yB);
       const holder = new THREE.Group();
       holder.name = section;
@@ -437,6 +437,8 @@ export class TifoLayer {
         }
         const g2 = new THREE.BufferGeometry();
         g2.setAttribute("position", new THREE.Float32BufferAttribute(gp, 3));
+        g2.computeBoundingBox();
+        if (g2.boundingBox) this.boxes.set(section, g2.boundingBox.clone().expandByScalar(1.2));
         g2.setAttribute("uv", new THREE.Float32BufferAttribute(gu, 2));
         g2.setIndex(gi);
         const m2 = new THREE.MeshBasicMaterial({
