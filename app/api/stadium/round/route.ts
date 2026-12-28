@@ -45,7 +45,7 @@ async function picture(request: Request): Promise<Buffer> {
   try {
     const image = sharp(Buffer.concat(blocks, size), { limitInputPixels: CAPTURE_WIDTH * CAPTURE_HEIGHT, failOn: "warning" });
     const info = await image.metadata();
-    if (info.format !== "webp" || info.width !== CAPTURE_WIDTH || info.height !== CAPTURE_HEIGHT || (info.pages ?? 1) > 1) {
+    if ((info.format !== "webp" && info.format !== "jpeg") || info.width !== CAPTURE_WIDTH || info.height !== CAPTURE_HEIGHT || (info.pages ?? 1) > 1) {
       throw new Error("not a capture");
     }
     // Re-encoded here rather than trusted: the stored file is the one every manager sees.

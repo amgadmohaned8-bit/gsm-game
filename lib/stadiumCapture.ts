@@ -116,7 +116,9 @@ async function captureOne(
     const view = await new Promise<ReturnType<typeof mountStadiumDisplay> | null>((resolve) => {
       const timer = window.setTimeout(() => resolve(null), 20000);
       const scene = mountStadiumDisplay(host, {
-        ready: () => { window.clearTimeout(timer); resolve(scene); },
+        /* the Cairo mount calls this before mountStadiumDisplay has returned, so `scene` does
+           not exist yet: reading it here threw and no picture was ever taken. A tick later it does. */
+        ready: () => { window.clearTimeout(timer); void Promise.resolve().then(() => resolve(scene)); },
         unavailable: () => { window.clearTimeout(timer); resolve(null); },
         artError: () => undefined,
       });

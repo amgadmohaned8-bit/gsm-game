@@ -266,6 +266,9 @@ export class StadiumScene {
   /** One still at a fixed size, for the round's recap picture. */
   async grab(pose: CameraPreset, width: number, height: number): Promise<Blob | null> {
     const prev = { w: this.width, h: this.height, pos: this.camera.position.clone(), target: this.controls.target.clone(), fov: this.camera.fov };
+    /* the server takes exactly width x height, so the screen's density is left out of it */
+    const ratio = this.renderer.getPixelRatio();
+    this.renderer.setPixelRatio(1);
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
     this.camera.fov = fitFov(pose.fov ?? 46, width / height);
@@ -273,12 +276,21 @@ export class StadiumScene {
     this.controls.target.set(pose.target[0], pose.target[1], pose.target[2]);
     this.camera.lookAt(this.controls.target);
     this.camera.updateProjectionMatrix();
-    this.renderer.render(this.scene, this.camera);
-    const blob = await new Promise<Blob | null>((resolve) => {
-      const canvas = this.renderer.domElement;
-      if (typeof canvas.toBlob !== "function") return resolve(null);
-      canvas.toBlob((b) => resolve(b), "image/webp", 0.82);
-    });
+    const shot = (type: string, quality: number) =>
+      new Promise<Blob | null>((resolve) => {
+        const canvas = this.renderer.domElement;
+        if (typeof canvas.toBlob !== "function") return resolve(null);
+        this.renderer.render(this.scene, this.camera);
+        canvas.toBlob((b) => resolve(b), type, quality);
+      });
+    let blob = await shot("image/webp", 0.82);
+    /* Safari cannot write WebP and hands back a PNG several times over the upload limit */
+    const type = blob?.type === "image/webp" ? "image/webp" : "image/jpeg";
+    for (const quality of [0.82, 0.65, 0.5]) {
+      if (blob && blob.type === type && blob.size <= 400_000) break;
+      blob = await shot(type, quality);
+    }
+    this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(prev.w || 640, prev.h || 360, false);
     this.camera.aspect = (prev.w || 640) / (prev.h || 360);
     this.camera.fov = prev.fov;
