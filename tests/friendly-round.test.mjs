@@ -71,3 +71,15 @@ test('an old match nobody played does not hold the round', () => {
 test('a cup tie whose day has passed gives the round back to the league', () => {
   assert.equal(friendlyRound({ now: at(27), leagueSlot: 27, nextLeagueKickoff: at(27), cup: { roundNo: 3, kickoff: cupBefore } }), 27);
 });
+
+test('another club\'s unplayed match does not hold the club\'s round', async () => {
+  const { clubRound } = await import('../lib/football/friendlyRound.ts');
+  const rows = [
+    { matchday: 28, status: 'scheduled', home_club: 'x', away_club: 'y' },
+    { matchday: 29, status: 'completed', home_club: 'zed', away_club: 'x' },
+    { matchday: 30, status: 'scheduled', home_club: 'y', away_club: 'zed' },
+  ];
+  assert.equal(clubRound(rows, 'zed', at(1)), 30);
+  assert.equal(clubRound([], 'zed', at(1)), 1);
+  assert.equal(clubRound([rows[1]], 'zed', at(1)), null);
+});

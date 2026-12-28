@@ -325,7 +325,7 @@ export default function DashboardPage() {
             // the server settles any sale that is due; the page then only reads the result.
             // the settle was started before the season was read, so its wait is already over
             const served = await settlePromise;
-            return loadTransferState(supabase, authData.user.id, data.selected_club, season, currentMatchday(matchData ?? []), data.selected_league, true, !served, data.room_id ?? null);
+            return loadTransferState(supabase, authData.user.id, data.selected_club, season, currentMatchday(matchData ?? [], data.selected_club), data.selected_league, true, !served, data.room_id ?? null);
           })();
           const [ts, roomPoints] = await Promise.all([
             transferBranch,

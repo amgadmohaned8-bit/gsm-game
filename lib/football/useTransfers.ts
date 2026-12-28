@@ -1,5 +1,6 @@
 "use client";
 
+import { clubRound } from "./friendlyRound";
 import { useCallback, useEffect, useState } from "react";
 import { loadEffects, QUIET_REFRESH_FAILED } from "@/lib/football/refreshOutcome";
 import { useRouter } from "next/navigation";
@@ -38,11 +39,9 @@ export type TransferContext = {
   federationDebtM: number;
 };
 
-/** The current matchday: the first one not played yet. Null once the season is over. */
-export function currentMatchday(matches: { matchday: number; status: string }[]): number | null {
-  if (matches.length === 0) return 1;
-  const open = matches.filter((m) => m.status === "scheduled").map((m) => m.matchday);
-  return open.length ? Math.min(...open) : null;
+/** The current matchday of this club (see clubRound). Null once the season is over. */
+export function currentMatchday(matches: Parameters<typeof clubRound>[0], club: string): number | null {
+  return clubRound(matches, club, Date.now());
 }
 
 /** nothing on this hook may hang: a stalled request would leave every page on a spinner */
@@ -127,7 +126,7 @@ export function useTransfers() {
       ]);
 
       const rows = matches ?? [];
-      const matchday = currentMatchday(rows);
+      const matchday = currentMatchday(rows, contract.selected_club);
       // a fine the president issued (what it took from the balance and what is still owed) needs
       // only the season, so it is asked while the squad is being worked out, not after it
       const fedP = withTimeout(

@@ -3,6 +3,7 @@
 //  - called by the game (signed in): settles that manager's listings
 //  - called by the scheduler (header x-cron-secret): settles every manager that has an open listing
 // Before deploying run:  node scripts/build-edge.mjs
+import { clubRound } from "../_shared/src/lib/football/friendlyRound.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { loadTransferState, dueSale, canSell } from "../_shared/src/lib/football/transfers.ts";
 import { activeSeason } from "../_shared/src/lib/football/season.ts";
@@ -13,13 +14,6 @@ const cors = {
   "Content-Type": "application/json",
 };
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: cors });
-
-/** the first matchday not played yet; null once the season is over (same rule as the game) */
-const currentMatchday = (rows: { matchday: number; status: string }[]) => {
-  if (rows.length === 0) return 1;
-  const open = rows.filter((m) => m.status === "scheduled").map((m) => m.matchday);
-  return open.length ? Math.min(...open) : null;
-};
 
 async function settle(admin, userId: string): Promise<number> {
   const { data: contract } = await admin.from("manager_contracts").select("selected_club, selected_league").eq("user_id", userId).maybeSingle();
@@ -33,8 +27,8 @@ async function settle(admin, userId: string): Promise<number> {
   const before = await open();
   if (!before) return 0;
   const season = await activeSeason(admin, userId, leagueId);
-  const { data: matches } = await admin.from("league_matches").select("matchday, status").eq("user_id", userId).eq("league_id", leagueId).eq("season", season);
-  const matchday = currentMatchday(matches ?? []);
+  const { data: matches } = await admin.from("league_matches").select("matchday, status, kickoff_at, home_club, away_club").eq("user_id", userId).eq("league_id", leagueId).eq("season", season);
+  const matchday = clubRound(matches ?? [], contract.selected_club, Date.now());
   // solo listings: the state loader completes every sale that is due (a listing is claimed once, so nothing sells twice)
   const state = await loadTransferState(admin, userId, contract.selected_club, season, matchday, leagueId, false, true);
 

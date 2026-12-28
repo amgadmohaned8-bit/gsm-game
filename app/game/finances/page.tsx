@@ -118,7 +118,7 @@ export default function FinancesPage() {
         });
 
         if (matchesError) throw matchesError;
-        const ts = await loadTransferState(supabase, user.id, contract.selected_club, season, currentMatchday(matchData ?? []), contract.selected_league, true);
+        const ts = await loadTransferState(supabase, user.id, contract.selected_club, season, currentMatchday(matchData ?? [], contract.selected_club), contract.selected_league, true);
 
         if (!cancelled) {
           setManager(contract as ManagerData);

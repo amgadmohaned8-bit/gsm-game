@@ -38,6 +38,16 @@ export function openLeagueSlot(rows: readonly { matchday: number; status: string
   return current.length ? Math.min(...current.map((m) => m.matchday)) : Math.max(...open.map((m) => m.matchday));
 }
 
+/**
+ * The matchday a manager is on: from his own club's fixtures and their dates, so a match nobody
+ * played, his or another club's, does not hold the market, the money or training on an old round.
+ * 1 before there are fixtures; null once the season is over.
+ */
+export function clubRound(rows: readonly { matchday: number; status: string; kickoff_at?: string | null; home_club?: string; away_club?: string }[], club: string, now: number): number | null {
+  const own = rows.filter((m) => m.home_club === club || m.away_club === club);
+  return openLeagueSlot(own.length ? own : rows, now);
+}
+
 export type FriendlyRoundInput = {
   /** the time now, in ms: a cup tie whose day has passed no longer holds the round */
   now?: number;

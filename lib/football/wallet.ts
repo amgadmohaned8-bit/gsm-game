@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { activeSeason } from "./season";
 import { loadTransferState } from "./transfers";
 import { clubMoney } from "./fifa";
+import { clubRound } from "./friendlyRound";
 import { spendable } from "./bank";
 import type { FinanceMatch } from "./finance";
 
@@ -47,9 +48,7 @@ export async function writeClubWallet(admin: SupabaseClient, userId: string): Pr
     .eq("season", season);
   const rows = (matches ?? []) as { matchday: number; status: string }[];
 
-  // the first matchday not played yet; null once the season is over (same rule as the game)
-  const open = rows.filter((m) => m.status === "scheduled").map((m) => m.matchday);
-  const matchday = rows.length === 0 ? 1 : open.length ? Math.min(...open) : null;
+  const matchday = clubRound(rows as Parameters<typeof clubRound>[0], club, Date.now());
 
   // read-only: the sales are settled by "settle-sales", not by a balance check
   const state = await loadTransferState(admin, userId, club, season, matchday, leagueId, true, false);

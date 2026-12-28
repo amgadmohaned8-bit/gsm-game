@@ -6,6 +6,7 @@
 // the results, the deals, the president's acts, the prizes and the club's own sponsor deals - and
 // written with the moment the work started, so the database can add every deal made since.
 // Before deploying run:  node scripts/build-edge.mjs
+import { clubRound } from "../_shared/src/lib/football/friendlyRound.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { activeSeason } from "../_shared/src/lib/football/season.ts";
 import { loadTransferState } from "../_shared/src/lib/football/transfers.ts";
@@ -18,13 +19,6 @@ const cors = {
   "Content-Type": "application/json",
 };
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: cors });
-
-/** the first matchday not played yet; null once the season is over (same rule as the game) */
-const currentMatchday = (rows: { matchday: number; status: string }[]) => {
-  if (rows.length === 0) return 1;
-  const open = rows.filter((m) => m.status === "scheduled").map((m) => m.matchday);
-  return open.length ? Math.min(...open) : null;
-};
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -60,7 +54,7 @@ Deno.serve(async (req) => {
       .eq("league_id", leagueId)
       .eq("season", season);
     const rows = (matches ?? []) as { matchday: number; status: string }[];
-    const matchday = currentMatchday(rows);
+    const matchday = clubRound(rows, contract.selected_club, Date.now());
 
     // read-only: the sales are settled by "settle-sales", not by a balance check
     const state = await loadTransferState(admin, user.id, club, season, matchday, leagueId, true, false);

@@ -6,6 +6,7 @@
 // works out the gain from the player it has on file, and writes the row as the manager, so the
 // database's own rules (the eight-hour wait, one point at most) still apply.
 // Before deploying run:  node scripts/build-edge.mjs
+import { clubRound } from "../_shared/src/lib/football/friendlyRound.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { loadTransferState } from "../_shared/src/lib/football/transfers.ts";
 import { sessionGain } from "../_shared/src/lib/football/development.ts";
@@ -17,13 +18,6 @@ const cors = {
   "Content-Type": "application/json",
 };
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: cors });
-
-/** the first matchday not played yet; null once the season is over (same rule as the game) */
-const currentMatchday = (rows: { matchday: number; status: string }[]) => {
-  if (rows.length === 0) return 1;
-  const open = rows.filter((m) => m.status === "scheduled").map((m) => m.matchday);
-  return open.length ? Math.min(...open) : null;
-};
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -53,11 +47,11 @@ Deno.serve(async (req) => {
     const leagueId = (contract?.selected_league as string | undefined) || "premier-league";
     const { data: fixtures } = await asUser
       .from("league_matches")
-      .select("matchday, status")
+      .select("matchday, status, kickoff_at, home_club, away_club")
       .eq("user_id", user.id)
       .eq("league_id", leagueId)
       .eq("season", season);
-    const matchday = currentMatchday((fixtures ?? []) as { matchday: number; status: string }[]);
+    const matchday = clubRound((fixtures ?? []), contract.selected_club, Date.now());
     if (matchday === null) return reply(409, { error: "The season is over: there is no matchday to train for." });
 
     // the player has to be one of the manager's own TODAY: the club's day-one squad is not enough,

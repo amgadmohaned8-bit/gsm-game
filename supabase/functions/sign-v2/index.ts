@@ -12,6 +12,7 @@
 // signing itself and signs exactly as before.
 //
 // Before deploying run:  node scripts/build-edge.mjs
+import { clubRound } from "../_shared/src/lib/football/friendlyRound.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { activeSeason } from "../_shared/src/lib/football/season.ts";
 import { loadTransferState, askingPrice, worldPrice, MARKET } from "../_shared/src/lib/football/transfers.ts";
@@ -24,13 +25,6 @@ const cors = {
   "Content-Type": "application/json",
 };
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: cors });
-
-/** the first matchday not played yet; null once the season is over (same rule as the game) */
-const currentMatchday = (rows: { matchday: number; status: string }[]) => {
-  if (rows.length === 0) return 1;
-  const open = rows.filter((m) => m.status === "scheduled").map((m) => m.matchday);
-  return open.length ? Math.min(...open) : null;
-};
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -72,12 +66,12 @@ Deno.serve(async (req) => {
     // the club's money and refuses signings it can afford (the wallet function reads them all)
     const { data: matches } = await admin
       .from("league_matches")
-      .select("matchday, status, home_club, away_club, home_score, away_score, played_at")
+      .select("matchday, status, kickoff_at, home_club, away_club, home_score, away_score, played_at")
       .eq("user_id", user.id)
       .eq("league_id", leagueId)
       .eq("season", season);
     const rows = (matches ?? []) as { matchday: number; status: string }[];
-    const matchday = currentMatchday(rows);
+    const matchday = clubRound(rows, contract.selected_club, Date.now());
 
     // read-only: the sales are settled by "settle-sales", not by a signing
     const state = await loadTransferState(admin, user.id, club, season, matchday, leagueId, true, false);
