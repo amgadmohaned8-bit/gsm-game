@@ -77,8 +77,16 @@ const PITCH_ON_STAND: Record<StadiumSection, CameraPreset> = {
   right_sideline: { id: "pitch-right", label: "From the pitch", hint: "", position: [34, 5.5, 0], target: [-SIDE_X, 13, 0], fov: 52 },
 };
 
+/* From the air, the shot tips toward the stand he picked, so his print is read from above
+   instead of sitting on the edge of the frame. */
+const AIR_ON_STAND: Record<StadiumSection, CameraPreset> = {
+  goal_end: { id: "air-goal", label: "From the air", hint: "", position: [-62, 98, -158], target: [0, 8, 22], fov: 50 },
+  left_sideline: { id: "air-left", label: "From the air", hint: "", position: [-158, 98, 62], target: [22, 8, 0], fov: 50 },
+  right_sideline: { id: "air-right", label: "From the air", hint: "", position: [-158, 98, -62], target: [22, 8, 0], fov: 50 },
+};
+
 const poseFor = (view: CameraView, focus: StadiumSection | null): CameraPreset => {
-  if (view === "air") return AIR_POSE;
+  if (view === "air") return focus ? AIR_ON_STAND[focus] : AIR_POSE;
   if (view === "stand") return STAND_POSE[focus ?? "goal_end"];
   return focus ? PITCH_ON_STAND[focus] : PITCH_POSE;
 };
