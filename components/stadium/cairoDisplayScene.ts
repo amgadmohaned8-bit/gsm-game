@@ -12,8 +12,8 @@
 
 import * as T from "three";
 import { cutoutTexture, printMaterial } from "./cairoTifoPrint";
-import { stadiumShot } from "@/lib/stadiumDirector";
-import { buildCairoBowl, type CairoBowl, type CairoRow } from "./cairoBowl";
+import { buildCairoBowl, loadCairoModel, CAIRO_DECKS, CAIRO_FOOT, CAIRO_TOP, type CairoBowl, type CairoRow } from "./cairoBowl";
+import { cairoShot } from "./cairoShots";
 import { clampTifoSize, sheetBanner, type StadiumSection, type StadiumTifos } from "@/lib/stadiumTifo";
 
 type View = { colors: [string, string]; tifos: StadiumTifos; focus: StadiumSection | null; sheets?: boolean };
@@ -27,12 +27,14 @@ const ARC: Record<StadiumSection, [number, number]> = {
 /** eye, then the point it looks at, per stand */
 /* Straight on and level, from the pitch side of the stand he picked: an off-centre eye and a wide
    lens are what made the stands look crooked. */
+/* Framed on the model's bowl: the goal ends sit further out than the long stands, so the eye
+   stands off the pitch side of the tier he picked and looks level at the middle of the print. */
 const SHOT: Record<StadiumSection, [number, number, number, number, number, number]> = {
-  goal_end: [-40, 17, 0, 60, 17, 0],
-  left_sideline: [0, 17, -3, 0, 17, 52],
-  right_sideline: [0, 17, 3, 0, 17, -52],
+  goal_end: [-CAIRO_FOOT.a * 0.34, CAIRO_TOP * 0.74, 0, CAIRO_FOOT.a * 1.06, CAIRO_TOP * 0.46, 0],
+  left_sideline: [0, CAIRO_TOP * 0.74, -CAIRO_FOOT.b * 0.52, -CAIRO_FOOT.a * 0.2, CAIRO_TOP * 0.46, CAIRO_FOOT.b * 1.66],
+  right_sideline: [0, CAIRO_TOP * 0.74, CAIRO_FOOT.b * 0.52, -CAIRO_FOOT.a * 0.2, CAIRO_TOP * 0.46, -CAIRO_FOOT.b * 1.66],
 };
-const DEFAULT_SHOT: [number, number, number, number, number, number] = [-40, 17, 0, 60, 17, 0];
+const DEFAULT_SHOT: [number, number, number, number, number, number] = SHOT.goal_end;
 
 /* ?art=fixture swaps in a padded copy of the artwork, so the game's background removal can be
    seen working on something it is meant to key */
@@ -69,6 +71,23 @@ export function mountCairoDisplay(
     return null as never;
   }
   scene.add(bowl.group);
+
+  /* The stadium itself is his model, so it arrives over the network. The screen draws its sky
+     straight away and the scene only reports itself ready once the model is in the frame - the
+     entrance and the round capture both wait for that, and neither is given a picture of an
+     empty bowl. */
+  let modelReady = false;
+  void loadCairoModel(bowl).then((ok) => {
+    if (!alive) return;
+    if (!ok) {
+      callbacks.unavailable();
+      return;
+    }
+    modelReady = true;
+    invalidate();
+  }).catch(() => {
+    if (alive) callbacks.unavailable();
+  });
 
   /* The bowl's sun is behind the far stand, so the end the tifo hangs on sits in its own
      shadow. A soft fill from the pitch side lifts the stand and the seat mosaic without
@@ -139,32 +158,8 @@ export function mountCairoDisplay(
     mosaics.set(section, mesh);
   }
 
-  /* the crowd: a dark figure on every seat, every third one standing proud */
-  const crowdGeo = new T.SphereGeometry(0.30, 6, 5);
-  const crowdMat = new T.MeshStandardMaterial({ roughness: 0.9 });
-  const crowd = new T.InstancedMesh(crowdGeo, crowdMat, Math.max(1, seats.length));
-  crowd.instanceColor = new T.InstancedBufferAttribute(new Float32Array(Math.max(1, seats.length) * 3), 3);
-  crowd.frustumCulled = false;
-  scene.add(crowd);
-  (function buildCrowd() {
-    const d = new T.Object3D();
-    const col = new T.Color();
-    for (let k = 0; k < seats.length; k++) {
-      const s = seats[k];
-      const rr = Math.hypot(s.x, s.z) || 1;
-      const proud = k % 3 === 0 ? -0.55 : 0.1;
-      d.position.set(s.x + (s.x / rr) * proud, s.y + 0.72, s.z + (s.z / rr) * proud);
-      d.rotation.set(0, s.yaw, 0);
-      d.scale.setScalar(0.92 + ((k * 37) % 11) * 0.02);
-      d.updateMatrix();
-      crowd.setMatrixAt(k, d.matrix);
-      const v = 0.03 + ((k * 53) % 13) * 0.008;
-      col.setRGB(v * 0.6, v, v * 0.55);
-      crowd.setColorAt(k, col);
-    }
-    crowd.instanceMatrix.needsUpdate = true;
-    if (crowd.instanceColor) crowd.instanceColor.needsUpdate = true;
-  })();
+  /* The crowd is the model's own: it carries a figure on every seat, so nothing is scattered
+     over the bowl from here any more. */
 
   /* Cloth keeps the approved mockup look: a lit cloth surface, not the game's print curve.
      Cut-out and its board back keep the game's own print materials. */
@@ -182,7 +177,7 @@ export function mountCairoDisplay(
 
   /* the bowl's own radius at an angle, which is how an angle becomes metres of stand */
   function standRadius(mid: number) {
-    return Math.max(1, (70 - 1.15) * Math.abs(Math.cos(mid)) + (52 - 1.15) * Math.abs(Math.sin(mid)));
+    return Math.max(1, (CAIRO_FOOT.a - 1.15) * Math.abs(Math.cos(mid)) + (CAIRO_FOOT.b - 1.15) * Math.abs(Math.sin(mid)));
   }
 
   /* how a stand is shown right now: the screen can force sheets on every stand, otherwise each
@@ -308,20 +303,21 @@ export function mountCairoDisplay(
     const board = boards.get(section), back = backs.get(section);
     if (!board || !back) return;
     const aspect = 1672 / 941;
-    const span = section === "goal_end" ? 74 : 60;
-    const h = Math.min(26, span / Math.max(0.2, aspect)) * size;
-    const w = h * aspect;
     const [a0, a1] = ARC[section];
     const mid = (a0 + a1) / 2;
-    const x = (70 - 10) * Math.cos(mid);
-    const z = (52 - 10) * Math.sin(mid);
+    const arc = (a1 - a0) * standRadius(mid);
+    const h = Math.min(CAIRO_TOP * 0.78, arc / Math.max(0.2, aspect)) * size;
+    const w = h * aspect;
+    /* stood just inside the foot of the tier, so the board reads in front of the crowd and the
+       sloped face never swallows it */
+    const x = (CAIRO_FOOT.a - 6) * Math.cos(mid);
+    const z = (CAIRO_FOOT.b - 6) * Math.sin(mid);
     const yaw = section === "goal_end" ? (mid >= 0 ? -Math.PI / 2 : Math.PI / 2) : mid >= 0 ? 0 : Math.PI;
     for (const m of [board, back]) {
       m.scale.set(w, h, 1);
-      m.position.set(x, 1.6, z);
+      m.position.set(x, CAIRO_DECKS.lower.yIn + 1.2, z);
       // no z turn: after the yaw it rolls the board in its own plane and the print hangs crooked
       m.rotation.set(0, yaw, 0);
-      if (section !== "goal_end") m.rotation.x = mid >= 0 ? -0.24 : 0.24;
     }
     if (section === "goal_end") back.position.x += 0.45;
     else back.position.z += mid >= 0 ? 0.45 : -0.45;
@@ -426,14 +422,18 @@ export function mountCairoDisplay(
        stand instead of up over the roof, which is what the fixed shot did on a phone */
     const portrait = w < h;
     if (cinemaMs !== null) {
-      /* the match entrance drives the same director the live scene uses: a beat per stand */
-      const s = stadiumShot(cinemaMs, portrait);
+      /* the match entrance's beats, framed on this bowl */
+      const s = cairoShot(cinemaMs, portrait);
       camera.fov = s.fov;
       camera.aspect = w / h;
       camera.position.set(s.eye[0], s.eye[1], s.eye[2]);
       camera.lookAt(new T.Vector3(s.look[0], s.look[1], s.look[2]));
       camera.updateProjectionMatrix();
       renderer.render(scene, camera);
+      if (!ready && modelReady) {
+        ready = true;
+        callbacks.ready();
+      }
       return;
     }
     camera.fov = portrait ? 84 : 56;
@@ -447,7 +447,7 @@ export function mountCairoDisplay(
       callbacks.unavailable();
       return;
     }
-    if (!ready) {
+    if (!ready && modelReady) {
       ready = true;
       callbacks.ready();
     }
