@@ -205,7 +205,6 @@ export class TifoLayer {
        of it to the other. */
     const left = mid - half;
     tex.wrapS = THREE.ClampToEdgeWrapping;
-    void imgAspect;
 
     if (style === "sheets") {
       const cols = Math.max(8, Math.round(blockW / SHEET_W));
@@ -263,8 +262,12 @@ export class TifoLayer {
       const yB = baseRow.y - 0.15;
       const dB = baseRow.d - 1.1;
       const H = Math.max(4, yTop - yB);
-      const a0 = onRing(dB, left);
-      const a1 = onRing(dB, left + tauSpan);
+      /* The board keeps the picture's own shape instead of being stretched across the whole tier,
+         so a tall print stands tall and does not read as a wide wall from the side. */
+      const boardW = Math.min(tauSpan, Math.max(2, H * imgAspect));
+      const tB0 = left + (tauSpan - boardW) / 2;
+      const a0 = onRing(dB, tB0);
+      const a1 = onRing(dB, tB0 + boardW);
       const nm = onRing(dB, mid);
       const holder = new THREE.Group();
       holder.name = section;
@@ -313,8 +316,8 @@ export class TifoLayer {
       const su: number[] = [];
       const si: number[] = [];
       const sDepth = Math.max(1.2, H * 0.1);
-      const b0p = onRing(dB - sDepth, left);
-      const b1p = onRing(dB - sDepth, left + tauSpan);
+      const b0p = onRing(dB - sDepth, tB0);
+      const b1p = onRing(dB - sDepth, tB0 + boardW);
       for (let i = 0; i < steps; i++) {
         const f0 = i / steps;
         const f1 = (i + 1) / steps;
