@@ -460,21 +460,19 @@ export function buildFeed(input: FeedInput): Feed {
     /* Every club in the room gets its own stand in the post, from the picture taken inside
        the stadium after the round - not the uploaded artwork pasted into a card, and not a
        stock photo. A club with no tifo still appears: its terrace is a real capture too.
-       The round only becomes a round once every match of it has been played, so the post
-       never shows a partial set. If no club in the room put a tifo up, there is no post. */
-    const roundAll = matches.filter((m) => m.matchday === md);
-    const roundComplete =
-      roundAll.length > 0 && roundAll.every((m) => m.status === "completed" && m.home_score != null);
-    const captured = (roundTifos && roundTifos.matchday === md ? roundTifos.clubs : []).filter((c) => c.url);
+       A match its managers left unplayed does not hold the post back (lib/stadiumRound.ts). If no club in the room put a tifo up, there is no post. */
+    // the server only hands out pictures of a round that is over, and it may be one behind his own
+    const tifoRound = roundTifos?.matchday ?? md;
+    const captured = (roundTifos?.clubs ?? []).filter((c) => c.url);
     const withTifo = captured.filter((c) => c.hasTifo);
 
-    if (roundComplete && withTifo.length) {
+    if (withTifo.length) {
       const count = withTifo.length;
       const stands = captured.length;
       const tifoWord = count === 1 ? "تيفو واحد" : count === 2 ? "تيفوهين" : count <= 10 ? `${count} تيفوهات` : `${count} تيفو`;
       const standWord = stands === 1 ? "مدرج واحد" : stands === 2 ? "مدرجين" : stands <= 10 ? `${stands} مدرجات` : `${stands} مدرج`;
       posts.push({
-        id: `u-${md}`,
+        id: `u-${tifoRound}`,
         account: "u:oraultras",
         name: "OraUltras",
         handle: "oraultras",
@@ -482,10 +480,10 @@ export function buildFeed(input: FeedInput): Feed {
         avatarFit: "contain",
         role: "ultras",
         tag: `${count} TIFOS`,
-        kicker: `الجولة ${md} · ${members.length ? "تيفوهات الروم" : "تيفو النادي"}`,
+        kicker: `الجولة ${tifoRound} · ${members.length ? "تيفوهات الروم" : "تيفو النادي"}`,
         hideLikes: true,
-        matchday: md,
-        caption: `الجولة ${md} خلصت: ${tifoWord} على ${standWord}. مدرج ورا مدرج، والكاميرا جوّه الملعب.`,
+        matchday: tifoRound,
+        caption: `الجولة ${tifoRound} خلصت: ${tifoWord} على ${standWord}. مدرج ورا مدرج، والكاميرا جوّه الملعب.`,
         slides: captured.map((c) => ({
           kind: "tifo" as const,
           image: c.url,
