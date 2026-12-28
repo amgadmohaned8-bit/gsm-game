@@ -131,13 +131,11 @@ export class TifoLayer {
     const blockH = Math.max(1.4, yTop - yb0);
     const tauSpan = 2 * half;
     const blockW = tauSpan * Math.PI * BASE.W;
-    /* One repeat of the print keeps its own shape, so nothing in it is ever stretched. It
-       repeats across the stand the way a printed sheet repeats from hand to hand, and the whole
-       stand - every row and the full width of it - is covered. */
-    const tileW = Math.max(6, blockH * imgAspect);
-    const perMetre = Math.PI * BASE.W;
+    /* One print, no repeats: it fills the stand from the first row to the last and from one end
+       of it to the other. */
     const left = mid - half;
-    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    void imgAspect;
 
     if (style === "sheets") {
       const cols = Math.max(8, Math.round(blockW / SHEET_W));
@@ -151,11 +149,10 @@ export class TifoLayer {
           const t0 = left + (tauSpan * c) / cols;
           const t1 = left + (tauSpan * (c + 1)) / cols;
           const gap = (t1 - t0) * 0.14;
-          const x0 = (t0 + gap * 0.5 - mid) * perMetre;
-          const x1 = (t1 - gap * 0.5 - mid) * perMetre;
           const p0 = onRing(row.d - 0.55, t0 + gap * 0.5);
           const p1 = onRing(row.d - 0.55, t1 - gap * 0.5);
-          quad(pos, uv, idx, [p0.x, yb, p0.z], [p1.x, yb, p1.z], [p1.x, yt, p1.z], [p0.x, yt, p0.z], x0 / tileW, v0, x1 / tileW, v1);
+          quad(pos, uv, idx, [p0.x, yb, p0.z], [p1.x, yb, p1.z], [p1.x, yt, p1.z], [p0.x, yt, p0.z],
+            (t0 + gap * 0.5 - left) / tauSpan, v0, (t1 - gap * 0.5 - left) / tauSpan, v1);
         }
       }
     } else if (style === "cloth") {
@@ -168,7 +165,7 @@ export class TifoLayer {
         const b0 = onRing(d, t0);
         const b1 = onRing(d, t1);
         quad(pos, uv, idx, [b0.x, yb0, b0.z], [b1.x, yb0, b1.z], [b1.x, yTop, b1.z], [b0.x, yTop, b0.z],
-          ((t0 - mid) * perMetre) / tileW, 0, ((t1 - mid) * perMetre) / tileW, 1);
+          (t0 - left) / tauSpan, 0, (t1 - left) / tauSpan, 1);
       }
     } else {
       /* a cut-out board standing on the terrace, across the whole stand */
@@ -181,7 +178,7 @@ export class TifoLayer {
         const b0 = onRing(d, t0);
         const b1 = onRing(d, t1);
         quad(pos, uv, idx, [b0.x, y0, b0.z], [b1.x, y0, b1.z], [b1.x, yTop, b1.z], [b0.x, yTop, b0.z],
-          ((t0 - mid) * perMetre) / tileW, 0, ((t1 - mid) * perMetre) / tileW, 1);
+          (t0 - left) / tauSpan, 0, (t1 - left) / tauSpan, 1);
       }
     }
 
