@@ -12,7 +12,7 @@
 
 import * as T from "three";
 import { cutoutTexture, printMaterial } from "./cairoTifoPrint";
-import { buildCairoBowl, loadCairoModel, paintCrowd, CAIRO_DECKS, CAIRO_FOOT, CAIRO_TOP, type CairoBowl, type CairoRow } from "./cairoBowl";
+import { buildCairoBowl, loadCairoModel, paintCrowd, paintSeats, CAIRO_DECKS, CAIRO_FOOT, CAIRO_TOP, type CairoBowl, type CairoRow } from "./cairoBowl";
 import { cairoShot } from "./cairoShots";
 import { clampTifoSize, sheetBanner, type StadiumSection, type StadiumTifos } from "@/lib/stadiumTifo";
 
@@ -85,6 +85,7 @@ export function mountCairoDisplay(
     }
     modelReady = true;
     paintCrowd(bowl, view.colors);
+    paintSeats(bowl, view.colors);
     invalidate();
   }).catch(() => {
     if (alive) callbacks.unavailable();
@@ -522,6 +523,7 @@ export function mountCairoDisplay(
       view = next;
       /* the crowd wears the club's colours, taken from the club's own record in the game */
       paintCrowd(bowl, next.colors);
+      paintSeats(bowl, next.colors);
       const focus = next.focus;
       /* re-frame only when he moves to another stand: changing a size or a style repaints the
          print, it does not throw the camera back to the start of its drift */
