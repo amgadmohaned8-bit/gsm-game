@@ -113,11 +113,12 @@
 .stadium-display-notice button{height:24px;border-radius:999px;background:#ffffff14;border-color:#ffffff1f}
 /* a narrow laptop still has to show the two actions, so the bar tightens before it overflows */
 @media(max-width:1400px){
-  .stadium-display-bar{gap:10px;padding:24px 22px 12px}
-  .stadium-display-meta{width:126px}
-  .stadium-display-stands button{width:96px;height:55px}
-  .stadium-display .stadium-display-style button{padding:0 9px;font-size:10px}
-  .stadium-display .stadium-display-size button{min-width:34px;padding:0 6px;font-size:10px}
+  .stadium-display-bar{gap:9px;padding:24px 20px 12px}
+  .stadium-display-meta{width:110px}
+  .stadium-display-stands{gap:7px}
+  .stadium-display-stands button{width:90px;height:53px}
+  .stadium-display .stadium-display-style button{padding:0 8px;font-size:10px}
+  .stadium-display .stadium-display-size button{min-width:31px;padding:0 5px;font-size:10px}
   .stadium-display-size-label{padding:0 2px 0 8px;font-size:8px}
   .stadium-display-actions button{padding:0 12px;font-size:10px}
   .stadium-display .stadium-display-actions .stadium-display-primary{padding:0 16px}
