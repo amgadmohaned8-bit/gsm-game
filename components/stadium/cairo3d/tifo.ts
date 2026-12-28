@@ -125,7 +125,7 @@ export class TifoLayer {
     for (const child of [...this.group.children]) this.group.remove(child);
   }
 
-  private build(section: TifoSection, style: TifoStyle, size: number, image: HTMLImageElement): THREE.Mesh | null {
+  private build(section: TifoSection, style: TifoStyle, size: number, image: HTMLImageElement): THREE.Object3D | null {
     const { mid, half } = extent(section, size);
     const tex = new THREE.Texture(image);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -136,6 +136,11 @@ export class TifoLayer {
     const pos: number[] = [];
     const uv: number[] = [];
     const idx: number[] = [];
+    /* a cut-out board has a thickness: its edges are their own faces, shaded darker than the
+       face, so the print stands off the terrace the way a real board does */
+    const ePos: number[] = [];
+    const eUv: number[] = [];
+    const eIdx: number[] = [];
 
     const imgAspect = image.naturalWidth / Math.max(1, image.naturalHeight);
     const firstRow = 1;
@@ -169,14 +174,11 @@ export class TifoLayer {
             (t0 + gap * 0.5 - left) / tauSpan, v0, (t1 - gap * 0.5 - left) / tauSpan, v1);
         }
       }
-    } else {
-      /* a cloth (or a board) over the whole stand: one quad per row, so it follows the terrace
-         from the bottom row of the lower tier to the top row of the upper one */
+    } else if (style === "cloth") {
+      /* a cloth over the whole stand: one quad per row, so it follows the terrace from the
+         bottom row of the lower tier to the top row of the upper one */
       const steps = 96;
-      const lift = style === "cloth" ? 0.45 : 1.6;
-      /* A cut-out print is a run of boards: each panel stands a little proud of the terrace with
-         a seam round it, so it reads as cut panels. A cloth is one continuous drape. */
-      const seam = style === "cutout" ? 0.05 : 0;
+      const lift = 1.15;
       for (let ri = 0; ri < usedRows; ri++) {
         const row = ALL_ROWS[firstRow + ri];
         const next = ALL_ROWS[Math.min(ALL_ROWS.length - 1, firstRow + ri + 1)];
@@ -187,13 +189,45 @@ export class TifoLayer {
         for (let i = 0; i < steps; i++) {
           const t0 = left + (tauSpan * i) / steps;
           const t1 = left + (tauSpan * (i + 1)) / steps;
-          const b0 = onRing(row.d - lift, t0 + seam);
-          const b1 = onRing(row.d - lift, t1 - seam);
-          const gb = Math.min(0.18, (yt - yb) * 0.08) * (seam ? 1 : 0);
-          const q0 = yb + gb;
-          const q1 = yt - gb;
-          quad(pos, uv, idx, [b0.x, q0, b0.z], [b1.x, q0, b1.z], [b1.x, q1, b1.z], [b0.x, q1, b0.z],
-            (t0 + seam - left) / tauSpan, (q0 - yb0) / blockH, (t1 - seam - left) / tauSpan, (q1 - yb0) / blockH);
+          const b0 = onRing(row.d - lift, t0);
+          const b1 = onRing(row.d - lift, t1);
+          quad(pos, uv, idx, [b0.x, yb, b0.z], [b1.x, yb, b1.z], [b1.x, yt, b1.z], [b0.x, yt, b0.z],
+            (t0 - left) / tauSpan, v0, (t1 - left) / tauSpan, v1);
+        }
+      }
+    } else {
+      /* a cut-out print is a run of boards: each panel stands off the terrace, with a seam
+         between panels and real thickness on its edges, so it reads as a 3D tifo */
+      const steps = Math.max(10, Math.round(blockW / 1.7));
+      const lift = 1.9;
+      const depth = 0.5;
+      const seam = 0.18 * (tauSpan / blockW); // a gap each side of a board
+      for (let ri = 0; ri < usedRows; ri++) {
+        const row = ALL_ROWS[firstRow + ri];
+        const next = ALL_ROWS[Math.min(ALL_ROWS.length - 1, firstRow + ri + 1)];
+        const yb = Math.max(yb0, row.y + 0.42);
+        const yt = ri === usedRows - 1 ? yTop : Math.max(yb + 0.2, next.y + 0.42);
+        const gb = Math.min(0.18, (yt - yb) * 0.08);
+        const q0 = yb + gb;
+        const q1 = yt - gb;
+        const uOf = (t: number) => (t - left) / tauSpan;
+        const vOf = (y: number) => (y - yb0) / blockH;
+        for (let i = 0; i < steps; i++) {
+          const t0 = left + (tauSpan * i) / steps + seam;
+          const t1 = left + (tauSpan * (i + 1)) / steps - seam;
+          const f0 = onRing(row.d - lift, t0);
+          const f1 = onRing(row.d - lift, t1);
+          const k0 = onRing(row.d - lift + depth, t0);
+          const k1 = onRing(row.d - lift + depth, t1);
+          quad(pos, uv, idx, [f0.x, q0, f0.z], [f1.x, q0, f1.z], [f1.x, q1, f1.z], [f0.x, q1, f0.z],
+            uOf(t0), vOf(q0), uOf(t1), vOf(q1));
+          /* top edge, then the two vertical edges of the board */
+          quad(ePos, eUv, eIdx, [f0.x, q1, f0.z], [f1.x, q1, f1.z], [k1.x, q1, k1.z], [k0.x, q1, k0.z],
+            uOf(t0), vOf(q1), uOf(t1), vOf(q1));
+          quad(ePos, eUv, eIdx, [f0.x, q0, f0.z], [f0.x, q1, f0.z], [k0.x, q1, k0.z], [k0.x, q0, k0.z],
+            uOf(t0), vOf(q0), uOf(t0), vOf(q1));
+          quad(ePos, eUv, eIdx, [f1.x, q1, f1.z], [f1.x, q0, f1.z], [k1.x, q0, k1.z], [k1.x, q1, k1.z],
+            uOf(t1), vOf(q1), uOf(t1), vOf(q0));
         }
       }
     }
@@ -219,9 +253,30 @@ export class TifoLayer {
       mat.map = tex;
       mat.needsUpdate = true;
     }
+    const holder = new THREE.Group();
+    holder.name = section;
     const mesh = new THREE.Mesh(g, mat);
-    mesh.name = section;
     mesh.frustumCulled = false;
-    return mesh;
+    holder.add(mesh);
+    if (eIdx.length) {
+      const eg = new THREE.BufferGeometry();
+      eg.setAttribute("position", new THREE.Float32BufferAttribute(ePos, 3));
+      eg.setAttribute("uv", new THREE.Float32BufferAttribute(eUv, 2));
+      eg.setIndex(eIdx);
+      eg.computeVertexNormals();
+      const ekey = `${section}:${style}:edge`;
+      let emat = this.materials.get(ekey);
+      if (!emat) {
+        emat = new THREE.MeshBasicMaterial({ map: tex, color: 0x707070, side: THREE.DoubleSide, toneMapped: false });
+        this.materials.set(ekey, emat);
+      } else {
+        emat.map = tex;
+        emat.needsUpdate = true;
+      }
+      const edge = new THREE.Mesh(eg, emat);
+      edge.frustumCulled = false;
+      holder.add(edge);
+    }
+    return holder;
   }
 }
