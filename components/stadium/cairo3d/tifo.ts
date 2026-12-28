@@ -261,7 +261,9 @@ export class TifoLayer {
       const baseRow = ALL_ROWS[firstRow];
       const yB = baseRow.y - 0.15;
       const dB = baseRow.d - 1.1;
-      const H = Math.max(4, yTop - yB);
+      /* A board a little smaller than the whole tier: the print stands at the track with the
+         stand still showing above it, and the picture keeps its own proportions. */
+      const H = Math.max(3.2, (yTop - yB) * 0.82);
       /* The board keeps the picture's own shape instead of being stretched across the whole tier,
          so a tall print stands tall and does not read as a wide wall from the side. */
       const boardW = Math.min(tauSpan, Math.max(2, H * imgAspect));
