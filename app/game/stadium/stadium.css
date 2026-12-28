@@ -81,3 +81,48 @@
   .stadium-display-size{width:100%;margin-top:9px}
   .stadium-display .stadium-display-size button{flex:1;height:36px;min-width:0;font-size:11px}
 }
+
+/* The tifo bar, tidied.
+   The style switch and the size row were two rows of separate boxes sitting next to the stands,
+   which read as clutter over a stadium this busy. They are now two segmented pills of the same
+   height as the buttons beside them: one choice is filled, the rest are quiet, and the bar reads
+   as three things instead of eleven boxes. The functions and the options are unchanged. */
+.stadium-display-style,
+.stadium-display-size{display:flex;align-items:center;flex:none;gap:0;height:38px;padding:3px;border-radius:999px;border:1px solid #ffffff1f;background:#061119d9;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.stadium-display .stadium-display-style button,
+.stadium-display .stadium-display-size button{height:30px;min-width:0;padding:0 14px;border:0;border-radius:999px;background:transparent;box-shadow:none;color:#a9c0c4;font-size:11px;font-weight:700;letter-spacing:.01em;transition:background .14s ease,color .14s ease}
+.stadium-display .stadium-display-style button+button,
+.stadium-display .stadium-display-size button+button{margin-left:1px}
+.stadium-display .stadium-display-style button:hover:not(:disabled),
+.stadium-display .stadium-display-size button:hover:not(:disabled){color:#eaf6f4;background:#ffffff12}
+.stadium-display .stadium-display-style button[aria-pressed="true"],
+.stadium-display .stadium-display-size button[aria-pressed="true"]{background:#eff8f5;color:#06181a;box-shadow:0 1px 6px #00000059}
+.stadium-display .stadium-display-size button{min-width:46px;padding:0 10px;font-variant-numeric:tabular-nums}
+.stadium-display-size-label{padding:0 4px 0 12px;color:#7f9aa0;font-size:9px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.stadium-display-actions{gap:4px}
+.stadium-display-actions button{height:38px;padding:0 16px;border-radius:999px;border:1px solid #ffffff1f;background:#061119d9;color:#cfe2e2;font-size:11px;font-weight:700;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.stadium-display-actions button:hover:not(:disabled){background:#0d202b;color:#fff}
+.stadium-display .stadium-display-actions .stadium-display-primary{padding:0 22px;border-color:#4fe6bd;background:#43e3b7;color:#04231b;font-weight:800}
+.stadium-display .stadium-display-actions .stadium-display-primary:hover:not(:disabled){background:#5cf0c6;color:#04231b}
+.stadium-display .stadium-display-actions .stadium-display-danger{background:#3d1a21;border-color:#a35360;color:#ffd9de}
+.stadium-display-notice{border-radius:999px;border-color:#ffffff26;background:#061119e6;padding:7px 8px 7px 14px;font-size:10px;color:#d8e8e8}
+.stadium-display-notice button{height:24px;border-radius:999px;background:#ffffff14;border-color:#ffffff1f}
+@media(max-width:530px){
+  .stadium-display-style,.stadium-display-size{width:100%;height:44px;padding:4px}
+  .stadium-display .stadium-display-style button,
+  .stadium-display .stadium-display-size button{flex:1;height:36px;font-size:12px;padding:0 6px}
+  .stadium-display-size{margin-top:8px}
+  .stadium-display-size-label{padding:0 2px 0 8px;font-size:8.5px}
+  .stadium-display-actions{margin-top:12px}
+  .stadium-display-actions button{height:46px;border-radius:14px}
+  .stadium-display .stadium-display-actions .stadium-display-primary{flex:1}
+  .stadium-display-notice{border-radius:12px}
+}
+@media(max-height:455px) and (orientation:landscape){
+  .stadium-display-style,.stadium-display-size{height:32px}
+  .stadium-display .stadium-display-style button,
+  .stadium-display .stadium-display-size button{height:24px;padding:0 9px;font-size:9.5px}
+  .stadium-display-size button{min-width:38px}
+  .stadium-display-actions button{height:32px;padding:0 12px;font-size:9.5px}
+  .stadium-display .stadium-display-actions .stadium-display-primary{padding:0 15px}
+}
