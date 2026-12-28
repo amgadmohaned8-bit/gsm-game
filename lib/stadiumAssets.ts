@@ -10,4 +10,7 @@
 export const STADIUM_ASSETS = {
   phone: "/stadium.5f3a1e59.glb",
   hd: "/stadium-hd.782072b4.glb",
+  /* the Cairo stadium the manager sent: the one the Stadium Display, the match entrance and the
+     round capture draw. Named by content hash by scripts/hash-stadium.mjs. */
+  cairo: "/stadium-cairo.d34e74c9.glb",
 } as const;
