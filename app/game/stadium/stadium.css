@@ -192,8 +192,8 @@
 @media(min-width:531px){
   .stadium-display-bar{gap:9px;padding:20px 18px 12px}
   .stadium-display-meta{flex:0 1 104px;min-width:0;overflow:hidden}
-  .stadium-display-stands{gap:6px;min-width:0;flex:0 0 auto}
-  .stadium-display-stands button{width:80px;height:46px}
+  .stadium-display-stands{gap:6px;min-width:0;flex:0 1 auto}
+  .stadium-display-stands button{width:84px;height:48px}
   .stadium-display-size{gap:0;flex:0 0 auto}
   .stadium-display .stadium-display-size button{min-width:32px;padding:0 6px}
   .stadium-display-actions{gap:5px}
