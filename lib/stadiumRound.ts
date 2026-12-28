@@ -221,43 +221,55 @@ async function roomResults(db: SupabaseClient, scope: RoundScope): Promise<Map<n
   return out;
 }
 
-/** The newest round with every match played: what the feed is talking about. */
-export async function latestRound(db: SupabaseClient, scope: RoundScope): Promise<number> {
-  const { data, error } = await db
+/** How long after kickoff a match nobody played stops holding the round's pictures back. */
+const WAIT_MS = 3 * 60 * 60 * 1000;
+
+type RoundRow = { matchday: number; home_club: string; away_club: string; status: string; home_score: number | null; kickoff_at: string | null };
+
+async function roundRows(db: SupabaseClient, scope: RoundScope, matchday?: number): Promise<RoundRow[]> {
+  let query = db
     .from("league_matches")
-    .select("matchday,home_club,away_club,status,home_score")
+    .select("matchday,home_club,away_club,status,home_score,kickoff_at")
     .eq("user_id", scope.user)
     .eq("league_id", scope.league)
     .eq("season", scope.season);
+  if (matchday !== undefined) query = query.eq("matchday", matchday);
+  const { data, error } = await query;
   if (error) throw new Issue(503, "Couldn't check the round.");
-  const rows = (data ?? []) as { matchday: number; home_club: string; away_club: string; status: string; home_score: number | null }[];
+  return (data ?? []) as RoundRow[];
+}
+
+const unplayed = (rows: RoundRow[], room: Map<number, Set<string>>) =>
+  rows.filter((row) => !(row.status === "completed" && row.home_score != null) && !room.get(row.matchday)?.has(`${row.home_club}|${row.away_club}`));
+
+/**
+ * Over when something was played and nothing is still due: a manager who never played his match
+ * used to hold the whole room's round, and its tifos, for ever.
+ */
+function isOver(rows: RoundRow[], room: Map<number, Set<string>>): boolean {
+  const open = unplayed(rows, room);
+  return rows.length > open.length && open.every((row) => !!row.kickoff_at && Date.parse(row.kickoff_at) + WAIT_MS <= Date.now());
+}
+
+/** The newest round that is over: what the feed is talking about. */
+export async function latestRound(db: SupabaseClient, scope: RoundScope): Promise<number> {
+  const rows = await roundRows(db, scope);
   const room = await roomResults(db, scope);
-  const byRound = new Map<number, typeof rows>();
+  const byRound = new Map<number, RoundRow[]>();
   for (const row of rows) byRound.set(row.matchday, [...(byRound.get(row.matchday) ?? []), row]);
-  const done = [...byRound.entries()]
-    .filter(([matchday, list]) => list.length > 0 && list.every((row) =>
-      (row.status === "completed" && row.home_score != null) || room.get(matchday)?.has(`${row.home_club}|${row.away_club}`)))
-    .map(([matchday]) => matchday);
+  const done = [...byRound.entries()].filter(([, list]) => isOver(list, room)).map(([matchday]) => matchday);
   return done.length ? Math.max(...done) : 0;
 }
 
-/** A round is over when every match of it has been played - the same rule the feed uses. */
+/** The same rule for one round. */
 export async function roundComplete(db: SupabaseClient, scope: RoundScope, matchday: number): Promise<boolean> {
-  const { data, error } = await db
-    .from("league_matches")
-    .select("home_club,away_club,status,home_score")
-    .eq("user_id", scope.user)
-    .eq("league_id", scope.league)
-    .eq("season", scope.season)
-    .eq("matchday", matchday);
-  if (error) throw new Issue(503, "Couldn't check the round.");
-  const rows = (data ?? []) as { home_club: string; away_club: string; status: string; home_score: number | null }[];
-  if (!rows.length) return false;
-  const open = rows.filter((row) => !(row.status === "completed" && row.home_score != null));
-  if (!open.length) return true;
-  const room = await roomResults(db, scope);
-  const played = room.get(matchday) ?? new Set<string>();
-  return open.every((row) => played.has(`${row.home_club}|${row.away_club}`));
+  return isOver(await roundRows(db, scope, matchday), await roomResults(db, scope));
+}
+
+/** Clubs still to play their match of this round: their tifo stays private until they do. */
+async function waitingClubs(db: SupabaseClient, scope: RoundScope, matchday: number): Promise<Set<string>> {
+  const open = unplayed(await roundRows(db, scope, matchday), await roomResults(db, scope));
+  return new Set(open.flatMap((row) => [row.home_club, row.away_club]));
 }
 
 /**
@@ -266,6 +278,7 @@ export async function roundComplete(db: SupabaseClient, scope: RoundScope, match
  */
 export async function readRound(db: SupabaseClient, scope: RoundScope, matchday: number): Promise<RoundManifest> {
   const complete = await roundComplete(db, scope, matchday);
+  const waiting = await waitingClubs(db, scope, matchday);
   const ids = scope.clubs.map((club) => club.id);
   const [frozenTifos, stored] = await Promise.all([
     signedTifos(db, scope, ids, matchday),
@@ -307,13 +320,13 @@ export async function readRound(db: SupabaseClient, scope: RoundScope, matchday:
       colors: club.colors,
       /* The club's artwork goes out only so a missing picture can be rendered, and only for a
          round that is over: before that the manifest itself would leak it. */
-      tifos: complete && !row ? art : {},
+      tifos: complete && !row && !waiting.has(club.id) ? art : {},
       capture: capture ? { section: capture.section, url: capture.url } : null,
       hasTifo: capture?.hasTifo ?? false,
       stored: !!row,
       storedVersion: row?.tifo_version ?? null,
       // a picture is worth making once the round is over, and only when there is not one already
-      need: complete && !row ? { section, tifo: art[section] ?? null } : null,
+      need: complete && !row && !waiting.has(club.id) ? { section, tifo: art[section] ?? null } : null,
     };
   }));
 

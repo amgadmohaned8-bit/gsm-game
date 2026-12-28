@@ -94,6 +94,7 @@ export async function POST(request: Request) {
        looked like - and could show a tifo before the match it was prepared for. A club that already
        has its picture is answered with that picture, whatever stand the caller asked for. */
     if (entry.stored) return json({ capture: entry.capture, stored: false });
+    if (!entry.need) throw new Issue(409, "This club hasn't played this round yet.");
     const wanted = captureSection(entry.tifos);
     if (section !== wanted) throw new Issue(409, `This club is captured on its ${wanted.replace("_", " ")}.`);
 
