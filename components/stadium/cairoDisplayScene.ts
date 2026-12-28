@@ -412,8 +412,10 @@ export function mountCairoDisplay(
      a phone, which crops the sides, stands further back again and opens its lens. */
   const PULL = 2.2;
   const LIFT = 1.6;
-  const PULL_PORTRAIT = 1.15;
-  const LIFT_PORTRAIT = 1.25;
+  const PULL_PORTRAIT = 0.66;
+  const LIFT_PORTRAIT = 1.15;
+  /* a phone is tall and narrow, so it aims a little lower and keeps the empty sky out of the top */
+  const AIM_DROP_PORTRAIT = 0.07;
 
   /* The screen is not a still. The camera drifts: a slow orbit round the bowl, a push in on the
      stand he is looking at, and a climb across the tiers, on three periods that do not line up,
@@ -466,9 +468,10 @@ export function mountCairoDisplay(
     const r = radius * PULL * (portrait ? PULL_PORTRAIT : 1) * (1 + Math.sin((phase / MOTION.pushPeriod) * TAU + 1.2) * MOTION.push * fade);
     const y = altitude * LIFT * (portrait ? LIFT_PORTRAIT : 1) + Math.sin((phase / MOTION.climbPeriod) * TAU + 2.1) * MOTION.climb * fade;
     const rise = Math.sin((phase / MOTION.risePeriod) * TAU + 0.6) * MOTION.rise * fade;
-    camera.fov = portrait ? 90 : 56;
+    const drop = portrait ? CAIRO_TOP * AIM_DROP_PORTRAIT : 0;
+    camera.fov = portrait ? 82 : 56;
     camera.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
-    camera.lookAt(aim.x, aim.y + rise, aim.z);
+    camera.lookAt(aim.x, aim.y + rise - drop, aim.z);
     camera.updateProjectionMatrix();
     try {
       renderer.render(scene, camera);
