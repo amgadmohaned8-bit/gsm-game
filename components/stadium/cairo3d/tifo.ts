@@ -25,6 +25,136 @@ const STANDS: Record<TifoSection, { mid: number; half: number }> = {
 const SHEET_W = 0.52;
 const SHEET_H = 0.7;
 
+
+/* A cut-out board is the picture cut along its own shape, the way a real tifo is: the figures keep
+   their silhouette, a bold white line traces it, and a dark copy sits just behind so the board has
+   thickness and a shadow. The background is found by flooding in from the edges of the picture, so
+   it works for any image he uploads, not only for one drawn on a flat colour. */
+function cutoutTextures(image: HTMLImageElement): { face: THREE.Texture; back: THREE.Texture } | null {
+  const w = image.naturalWidth;
+  const h = image.naturalHeight;
+  if (!w || !h) return null;
+  const cv = document.createElement("canvas");
+  cv.width = w;
+  cv.height = h;
+  const ctx = cv.getContext("2d");
+  if (!ctx) return null;
+  ctx.drawImage(image, 0, 0);
+  let src: ImageData;
+  try {
+    src = ctx.getImageData(0, 0, w, h);
+  } catch {
+    return null;
+  }
+  const px = src.data;
+  const n = w * h;
+  const corner = (x: number, y: number) => {
+    const i = (y * w + x) * 4;
+    return [px[i], px[i + 1], px[i + 2]];
+  };
+  const cs = [corner(1, 1), corner(w - 2, 1), corner(1, h - 2), corner(w - 2, h - 2)];
+  const bg = [0, 1, 2].map((k) => cs.reduce((a, c) => a + c[k], 0) / cs.length);
+  const tol = 46;
+  const nearBg = (i: number) => {
+    const d0 = px[i * 4] - bg[0];
+    const d1 = px[i * 4 + 1] - bg[1];
+    const d2 = px[i * 4 + 2] - bg[2];
+    return d0 * d0 + d1 * d1 + d2 * d2 < tol * tol;
+  };
+  /* 0 = undecided, 2 = background */
+  const m = new Uint8Array(n);
+  const stack: number[] = [];
+  const seed = (i: number) => {
+    if (!m[i] && nearBg(i)) {
+      m[i] = 2;
+      stack.push(i);
+    }
+  };
+  for (let x = 0; x < w; x++) {
+    seed(x);
+    seed((h - 1) * w + x);
+  }
+  for (let y = 0; y < h; y++) {
+    seed(y * w);
+    seed(y * w + w - 1);
+  }
+  while (stack.length) {
+    const i = stack.pop() as number;
+    const x = i % w;
+    const y = (i / w) | 0;
+    if (x > 0) seed(i - 1);
+    if (x < w - 1) seed(i + 1);
+    if (y > 0) seed(i - w);
+    if (y < h - 1) seed(i + w);
+  }
+  /* the outline is drawn as a band inside the kept shape, three pixels wide */
+  const ring = 3;
+  const faceCv = document.createElement("canvas");
+  faceCv.width = w;
+  faceCv.height = h;
+  const faceCtx = faceCv.getContext("2d");
+  const backCv = document.createElement("canvas");
+  backCv.width = w;
+  backCv.height = h;
+  const backCtx = backCv.getContext("2d");
+  if (!faceCtx || !backCtx) return null;
+  let kept = 0;
+  for (let i = 0; i < n; i++) if (m[i] !== 2) kept++;
+  /* If the picture has no background to cut away (almost everything survives) or the flood ate the
+     art itself (almost nothing survives), keep the whole board instead of cutting a mess. */
+  const share = kept / n;
+  if (share > 0.97 || share < 0.12) return null;
+  const face = faceCtx.createImageData(w, h);
+  const back = backCtx.createImageData(w, h);
+  const fp = face.data;
+  const bp = back.data;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      const o = i * 4;
+      if (m[i] === 2) continue; // background: leave fully transparent
+      let onEdge = false;
+      for (let dy = -ring; dy <= ring && !onEdge; dy++) {
+        const yy = y + dy;
+        if (yy < 0 || yy >= h) continue;
+        for (let dx = -ring; dx <= ring; dx++) {
+          const xx = x + dx;
+          if (xx < 0 || xx >= w) continue;
+          if (m[yy * w + xx] === 2) {
+            onEdge = true;
+            break;
+          }
+        }
+      }
+      if (onEdge) {
+        fp[o] = 255;
+        fp[o + 1] = 255;
+        fp[o + 2] = 255;
+        fp[o + 3] = 255;
+      } else {
+        fp[o] = px[o];
+        fp[o + 1] = px[o + 1];
+        fp[o + 2] = px[o + 2];
+        fp[o + 3] = 255;
+      }
+      bp[o] = 12;
+      bp[o + 1] = 12;
+      bp[o + 2] = 12;
+      bp[o + 3] = 255;
+    }
+  }
+  faceCtx.putImageData(face, 0, 0);
+  backCtx.putImageData(back, 0, 0);
+  const mk = (canvas: HTMLCanvasElement) => {
+    const t = new THREE.CanvasTexture(canvas);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    t.needsUpdate = true;
+    return t;
+  };
+  return { face: mk(faceCv), back: mk(backCv) };
+}
+
 type Row = { d: number; y: number };
 
 /* The lower tier's rows, from the same numbers the bowl and the crowd are built from. */
@@ -231,40 +361,70 @@ export class TifoLayer {
         }
       }
     } else {
-      /* a cut-out print is a run of boards: each panel stands off the terrace, with a seam
-         between panels and real thickness on its edges, so it reads as a 3D tifo */
-      const steps = Math.max(10, Math.round(blockW / 1.7));
+      /* A cut-out print is the picture cut along its own shape: the figures stand on the terrace as
+         rigid boards with a bold white outline, and a dark copy just behind gives each board its
+         thickness and its shadow. There is no printed rectangle anywhere on it. */
+      const steps = 96;
       const lift = 1.9;
-      const depth = 0.5;
-      const seam = 0.18 * (tauSpan / blockW); // a gap each side of a board
-      for (let ri = 0; ri < usedRows; ri++) {
-        const row = ALL_ROWS[firstRow + ri];
-        const next = ALL_ROWS[Math.min(ALL_ROWS.length - 1, firstRow + ri + 1)];
-        const yb = Math.max(yb0, row.y + 0.42);
-        const yt = ri === usedRows - 1 ? yTop : Math.max(yb + 0.2, next.y + 0.42);
-        const gb = Math.min(0.18, (yt - yb) * 0.08);
-        const q0 = yb + gb;
-        const q1 = yt - gb;
-        const uOf = (t: number) => (t - left) / tauSpan;
-        const vOf = (y: number) => (y - yb0) / blockH;
-        for (let i = 0; i < steps; i++) {
-          const t0 = left + (tauSpan * i) / steps + seam;
-          const t1 = left + (tauSpan * (i + 1)) / steps - seam;
-          const f0 = onRing(row.d - lift, t0);
-          const f1 = onRing(row.d - lift, t1);
-          const k0 = onRing(row.d - lift + depth, t0);
-          const k1 = onRing(row.d - lift + depth, t1);
-          quad(pos, uv, idx, [f0.x, q0, f0.z], [f1.x, q0, f1.z], [f1.x, q1, f1.z], [f0.x, q1, f0.z],
-            uOf(t0), vOf(q0), uOf(t1), vOf(q1));
-          /* top edge, then the two vertical edges of the board */
-          quad(ePos, eUv, eIdx, [f0.x, q1, f0.z], [f1.x, q1, f1.z], [k1.x, q1, k1.z], [k0.x, q1, k0.z],
-            uOf(t0), vOf(q1), uOf(t1), vOf(q1));
-          quad(ePos, eUv, eIdx, [f0.x, q0, f0.z], [f0.x, q1, f0.z], [k0.x, q1, k0.z], [k0.x, q0, k0.z],
-            uOf(t0), vOf(q0), uOf(t0), vOf(q1));
-          quad(ePos, eUv, eIdx, [f1.x, q1, f1.z], [f1.x, q0, f1.z], [k1.x, q0, k1.z], [k1.x, q1, k1.z],
-            uOf(t1), vOf(q1), uOf(t1), vOf(q0));
-        }
+      const thickness = 0.5;
+      const keys = cutoutTextures(image);
+      const prof: { d: number; y: number }[] = [];
+      for (let ri = 0; ri <= usedRows; ri++) {
+        const row = ALL_ROWS[Math.min(ALL_ROWS.length - 1, firstRow + ri)];
+        prof.push({ d: row.d, y: ri === usedRows ? yTop : Math.max(yb0, row.y + 0.42) });
       }
+      const vOf = (y: number) => (y - yb0) / blockH;
+      const holder = new THREE.Group();
+      holder.name = section;
+      /* the back board is a touch larger all round, so its dark shape shows past the front as an
+         edge and as a shadow under the figures */
+      const passes: { dOff: number; grow: number; map: THREE.Texture; tint: number }[] = [
+        { dOff: -lift + thickness, grow: 0.012, map: keys?.back ?? tex, tint: 0.22 },
+        { dOff: -lift, grow: 0, map: keys?.face ?? tex, tint: 1.32 },
+      ];
+      if (!keys) passes.shift(); // nothing to cut: the print keeps its own rectangle
+      for (const pass of passes) {
+        if (!keys && pass.map !== tex) continue;
+        const g2pos: number[] = [];
+        const g2uv: number[] = [];
+        const g2idx: number[] = [];
+        const span = tauSpan * (1 + pass.grow * 2);
+        const l2 = left - tauSpan * pass.grow;
+        const y2b = yb0 - blockH * pass.grow;
+        const y2t = yTop + blockH * pass.grow;
+        for (let pi = 0; pi < prof.length - 1; pi++) {
+          const a = prof[pi];
+          const b = prof[pi + 1];
+          const ya = pi === 0 ? y2b : a.y;
+          const yb = pi === prof.length - 2 ? y2t : b.y;
+          for (let i = 0; i < steps; i++) {
+            const t0 = l2 + (span * i) / steps;
+            const t1 = l2 + (span * (i + 1)) / steps;
+            const b0 = onRing(a.d + pass.dOff, t0);
+            const b1 = onRing(a.d + pass.dOff, t1);
+            const c0 = onRing(b.d + pass.dOff, t0);
+            const c1 = onRing(b.d + pass.dOff, t1);
+            quad(g2pos, g2uv, g2idx, [b0.x, ya, b0.z], [b1.x, ya, b1.z], [c1.x, yb, c1.z], [c0.x, yb, c0.z],
+              (t0 - left) / tauSpan, vOf(ya), (t1 - left) / tauSpan, vOf(yb));
+          }
+        }
+        const g2 = new THREE.BufferGeometry();
+        g2.setAttribute("position", new THREE.Float32BufferAttribute(g2pos, 3));
+        g2.setAttribute("uv", new THREE.Float32BufferAttribute(g2uv, 2));
+        g2.setIndex(g2idx);
+        const m2 = new THREE.MeshBasicMaterial({
+          map: pass.map,
+          color: new THREE.Color(pass.tint, pass.tint, pass.tint),
+          side: THREE.DoubleSide,
+          transparent: true,
+          alphaTest: 0.45,
+          toneMapped: false,
+        });
+        const mesh2 = new THREE.Mesh(g2, m2);
+        mesh2.frustumCulled = false;
+        holder.add(mesh2);
+      }
+      return holder;
     }
 
     if (!idx.length) return null;
