@@ -90,6 +90,7 @@
    bar is tightened so the pills and the two actions fit on one line on a laptop screen. */
 .stadium-display-bar{gap:14px;padding:26px 40px 14px}
 .stadium-display-meta{width:150px}
+.stadium-display-meta span{overflow:hidden;text-overflow:ellipsis}
 .stadium-display-style,
 .stadium-display-size{display:flex;align-items:center;flex:none;gap:0;height:38px;padding:3px;border-radius:999px;border:1px solid #ffffff1f;background:#061119d9;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .stadium-display .stadium-display-style button,
@@ -111,7 +112,7 @@
 .stadium-display-notice{border-radius:999px;border-color:#ffffff26;background:#061119e6;padding:7px 8px 7px 14px;font-size:10px;color:#d8e8e8}
 .stadium-display-notice button{height:24px;border-radius:999px;background:#ffffff14;border-color:#ffffff1f}
 /* a narrow laptop still has to show the two actions, so the bar tightens before it overflows */
-@media(max-width:1240px){
+@media(max-width:1400px){
   .stadium-display-bar{gap:10px;padding:24px 22px 12px}
   .stadium-display-meta{width:126px}
   .stadium-display-stands button{width:96px;height:55px}
