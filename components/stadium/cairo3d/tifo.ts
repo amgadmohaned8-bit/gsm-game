@@ -252,76 +252,78 @@ export class TifoLayer {
         }
       }
     } else {
-      /* A cut-out print stands in the stand. It is a rigid board whose bottom edge rests on the
-         tier, leaning back a little, with a shadow falling on the terrace under it, so it reads as
-         an object standing in the stand instead of a picture printed on the seats. */
-      const steps = 96;
-      const vSegs = 8;
-      const lean = Math.tan((11 * Math.PI) / 180);
+      /* A cut-out print stands at the track, in front of the stand: one straight board, its foot on
+         the ground, leaning back a little, with a shadow on the ground under it. The picture keeps
+         its own transparency - nothing is painted behind it - so the figures are the tifo and the
+         stand shows through the gaps. */
+      const steps = 48;
+      const vSegs = 6;
+      const lean = Math.tan((8 * Math.PI) / 180);
       const baseRow = ALL_ROWS[firstRow];
-      const yB = baseRow.y + 0.42;
-      const dB = baseRow.d - 2.6; // clear of the front rail and the ad boards
+      const yB = baseRow.y - 0.15;
+      const dB = baseRow.d - 1.1;
       const H = Math.max(4, yTop - yB);
+      const a0 = onRing(dB, left);
+      const a1 = onRing(dB, left + tauSpan);
+      const nm = onRing(dB, mid);
       const holder = new THREE.Group();
       holder.name = section;
-      const passes: { off: number; grow: number; tint: number }[] = [
-        { off: 0.45, grow: 0.012, tint: 0.18 }, // the dark back, a little larger: the board's edge
-        { off: 0, grow: 0, tint: 1.32 }, // the print itself
-      ];
-      for (const pass of passes) {
-        const gp: number[] = [];
-        const gu: number[] = [];
-        const gi: number[] = [];
-        const span = tauSpan * (1 + pass.grow * 2);
-        const l2 = left - tauSpan * pass.grow;
-        for (let i = 0; i < steps; i++) {
-          const t0 = l2 + (span * i) / steps;
-          const t1 = l2 + (span * (i + 1)) / steps;
-          for (let j = 0; j < vSegs; j++) {
-            const f0 = j / vSegs;
-            const f1 = (j + 1) / vSegs;
-            const d0 = dB + H * f0 * lean + pass.off;
-            const d1 = dB + H * f1 * lean + pass.off;
-            const y0 = yB + H * f0;
-            const y1 = yB + H * f1;
-            const p00 = onRing(d0, t0);
-            const p01 = onRing(d0, t1);
-            const p10 = onRing(d1, t0);
-            const p11 = onRing(d1, t1);
-            quad(gp, gu, gi, [p00.x, y0, p00.z], [p01.x, y0, p01.z], [p11.x, y1, p11.z], [p10.x, y1, p10.z],
-              (t0 - left) / tauSpan, f0, (t1 - left) / tauSpan, f1);
-          }
+      const gp: number[] = [];
+      const gu: number[] = [];
+      const gi: number[] = [];
+      for (let i = 0; i < steps; i++) {
+        const f0 = i / steps;
+        const f1 = (i + 1) / steps;
+        const x0 = a0.x + (a1.x - a0.x) * f0;
+        const z0 = a0.z + (a1.z - a0.z) * f0;
+        const x1 = a0.x + (a1.x - a0.x) * f1;
+        const z1 = a0.z + (a1.z - a0.z) * f1;
+        for (let j = 0; j < vSegs; j++) {
+          const g0 = j / vSegs;
+          const g1 = (j + 1) / vSegs;
+          const p0 = H * g0 * lean;
+          const p1 = H * g1 * lean;
+          const y0 = yB + H * g0;
+          const y1 = yB + H * g1;
+          quad(gp, gu, gi,
+            [x0 + nm.nx * p0, y0, z0 + nm.nz * p0],
+            [x1 + nm.nx * p0, y0, z1 + nm.nz * p0],
+            [x1 + nm.nx * p1, y1, z1 + nm.nz * p1],
+            [x0 + nm.nx * p1, y1, z0 + nm.nz * p1],
+            f0, g0, f1, g1);
         }
-        const g2 = new THREE.BufferGeometry();
-        g2.setAttribute("position", new THREE.Float32BufferAttribute(gp, 3));
-        g2.computeBoundingBox();
-        if (g2.boundingBox) this.boxes.set(section, g2.boundingBox.clone().expandByScalar(1.2));
-        g2.setAttribute("uv", new THREE.Float32BufferAttribute(gu, 2));
-        g2.setIndex(gi);
-        const m2 = new THREE.MeshBasicMaterial({
-          map: tex,
-          color: new THREE.Color(pass.tint, pass.tint, pass.tint),
-          side: THREE.DoubleSide,
-          toneMapped: false,
-        });
-        const mesh2 = new THREE.Mesh(g2, m2);
-        mesh2.frustumCulled = false;
-        holder.add(mesh2);
       }
-      /* the shadow on the terrace, running out from the foot of the board */
+      const g2 = new THREE.BufferGeometry();
+      g2.setAttribute("position", new THREE.Float32BufferAttribute(gp, 3));
+      g2.setAttribute("uv", new THREE.Float32BufferAttribute(gu, 2));
+      g2.setIndex(gi);
+      const m2 = new THREE.MeshBasicMaterial({
+        map: tex,
+        color: new THREE.Color(1.32, 1.32, 1.32),
+        side: THREE.DoubleSide,
+        transparent: true,
+        alphaTest: 0.5,
+        toneMapped: false,
+      });
+      const mesh2 = new THREE.Mesh(g2, m2);
+      mesh2.frustumCulled = false;
+      holder.add(mesh2);
+      /* the shadow on the ground, running out from the foot of the board */
       const sp: number[] = [];
       const su: number[] = [];
       const si: number[] = [];
-      const sDepth = Math.max(1.2, H * 0.12);
+      const sDepth = Math.max(1.2, H * 0.1);
+      const b0p = onRing(dB - sDepth, left);
+      const b1p = onRing(dB - sDepth, left + tauSpan);
       for (let i = 0; i < steps; i++) {
-        const t0 = left + (tauSpan * i) / steps;
-        const t1 = left + (tauSpan * (i + 1)) / steps;
-        const a0 = onRing(dB - sDepth, t0);
-        const a1 = onRing(dB - sDepth, t1);
-        const b0 = onRing(dB - 0.05, t0);
-        const b1 = onRing(dB - 0.05, t1);
-        const y = baseRow.y + 0.46;
-        quad(sp, su, si, [a0.x, y, a0.z], [a1.x, y, a1.z], [b1.x, y, b1.z], [b0.x, y, b0.z],
+        const f0 = i / steps;
+        const f1 = (i + 1) / steps;
+        const y = yB + 0.06;
+        quad(sp, su, si,
+          [b0p.x + (b1p.x - b0p.x) * f0, y, b0p.z + (b1p.z - b0p.z) * f0],
+          [b0p.x + (b1p.x - b0p.x) * f1, y, b0p.z + (b1p.z - b0p.z) * f1],
+          [a0.x + (a1.x - a0.x) * f1, y, a0.z + (a1.z - a0.z) * f1],
+          [a0.x + (a1.x - a0.x) * f0, y, a0.z + (a1.z - a0.z) * f0],
           0, 0, 1, 1);
       }
       const sg = new THREE.BufferGeometry();
@@ -333,7 +335,7 @@ export class TifoLayer {
         new THREE.MeshBasicMaterial({
           map: shadowTexture(),
           transparent: true,
-          opacity: 0.85,
+          opacity: 0.8,
           depthWrite: false,
           side: THREE.DoubleSide,
           toneMapped: false,
