@@ -15,6 +15,7 @@ type View = {
   awayColors?: [string, string];
   awayTifos?: StadiumTifos;
   sheets?: boolean;
+  view?: "pitch" | "air" | "stand";
 };
 
 export function mountStadiumDisplay(
@@ -28,7 +29,7 @@ export function mountStadiumDisplay(
   if (!view) return null as never;
   return {
     update(next: View) {
-      view.update({ colors: next.colors, tifos: next.tifos, focus: next.focus, sheets: next.sheets });
+      view.update({ colors: next.colors, tifos: next.tifos, focus: next.focus, sheets: next.sheets, view: next.view });
     },
     grab: (section?: StadiumSection) => view.grab(section),
     cinematicFrame: (ms: number) => view.cinematicFrame(ms),
