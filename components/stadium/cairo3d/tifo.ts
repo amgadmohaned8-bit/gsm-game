@@ -46,6 +46,40 @@ function shadowTexture(): THREE.Texture {
   return t;
 }
 
+/* The manager's picture read as a small grid of colours: what each hand-held card shows.
+   A card's colour comes from the part of the picture it covers, so the lettering is built out
+   of the cards themselves instead of being printed on one sheet. */
+type Card = [number, number, number, number];
+function colourGrid(image: HTMLImageElement, side: number): (u: number, v: number) => Card | null {
+  const cv = document.createElement("canvas");
+  cv.width = side;
+  cv.height = side;
+  const ctx = cv.getContext("2d", { willReadFrequently: true });
+  const none = () => null as Card | null;
+  if (!ctx) return none;
+  ctx.clearRect(0, 0, side, side);
+  ctx.drawImage(image, 0, 0, side, side);
+  let data: Uint8ClampedArray;
+  try {
+    data = ctx.getImageData(0, 0, side, side).data;
+  } catch {
+    return none;
+  }
+  return (u: number, v: number) => {
+    const x = Math.min(side - 1, Math.max(0, Math.round(u * (side - 1))));
+    const y = Math.min(side - 1, Math.max(0, Math.round((1 - v) * (side - 1))));
+    const i = (y * side + x) * 4;
+    return [data[i], data[i + 1], data[i + 2], data[i + 3] / 255] as Card;
+  };
+}
+
+/* A steady per-card wobble, so no two cards in the pattern carry exactly the same shade. */
+function cardShade(ri: number, ci: number): number {
+  let h = (ri * 73856093) ^ (ci * 19349663);
+  h = (h ^ (h >>> 13)) * 1274126177;
+  return ((h >>> 8) % 1000) / 1000;
+}
+
 type Row = { d: number; y: number };
 
 /* The lower tier's rows, from the same numbers the bowl and the crowd are built from. */
@@ -207,23 +241,80 @@ export class TifoLayer {
     tex.wrapS = THREE.ClampToEdgeWrapping;
 
     if (style === "sheets") {
-      const cols = Math.max(8, Math.round(blockW / SHEET_W));
+      /* The stand covered in hand-held cards. Every seat holds one square, its colour read from
+         the manager's picture, so the lettering is built out of the cards and not printed on a
+         sheet: a seam between neighbouring cards, each card its own shade, empty seats where the
+         picture runs out, and the odd card left down so the edge of the pattern is ragged. */
+      const grid = colourGrid(image, 96);
+      const cols = Math.max(18, Math.round(blockW / SHEET_W));
+      const colours: number[] = [];
       for (let ri = 0; ri < usedRows; ri++) {
         const row = ALL_ROWS[firstRow + ri];
         const yb = row.y + 0.42;
         const yt = yb + SHEET_H;
-        const v0 = (yb - yb0) / blockH;
-        const v1 = (yt - yb0) / blockH;
-        for (let c = 0; c < cols; c++) {
-          const t0 = left + (tauSpan * c) / cols;
-          const t1 = left + (tauSpan * (c + 1)) / cols;
-          const gap = (t1 - t0) * 0.14;
+        const v = 1 - (ri + 0.5) / usedRows;
+        for (let ci = 0; ci < cols; ci++) {
+          const card = grid((ci + 0.5) / cols, v);
+          if (!card || card[3] < 0.35) continue;
+          const n = cardShade(ri, ci);
+          if (n < 0.07) continue;
+          const k = 0.88 + n * 0.24;
+          const r = Math.min(1, (card[0] / 255) * k);
+          const g = Math.min(1, (card[1] / 255) * k);
+          const b = Math.min(1, (card[2] / 255) * k);
+          const t0 = left + (tauSpan * ci) / cols;
+          const t1 = left + (tauSpan * (ci + 1)) / cols;
+          const gap = (t1 - t0) * 0.13;
           const p0 = onRing(row.d - 0.55, t0 + gap * 0.5);
           const p1 = onRing(row.d - 0.55, t1 - gap * 0.5);
           quad(pos, uv, idx, [p0.x, yb, p0.z], [p1.x, yb, p1.z], [p1.x, yt, p1.z], [p0.x, yt, p0.z],
-            (t0 + gap * 0.5 - left) / tauSpan, v0, (t1 - gap * 0.5 - left) / tauSpan, v1);
+            (t0 + gap * 0.5 - left) / tauSpan, 0, (t1 - gap * 0.5 - left) / tauSpan, 1);
+          for (let n4 = 0; n4 < 4; n4++) colours.push(r, g, b);
         }
       }
+      const holder = new THREE.Group();
+      holder.name = section;
+      if (idx.length) {
+        const cg = new THREE.BufferGeometry();
+        cg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+        cg.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
+        cg.setIndex(idx);
+        const ckey = `${section}:sheets:cards`;
+        let cmat = this.materials.get(ckey);
+        if (!cmat) {
+          cmat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: false });
+          this.materials.set(ckey, cmat);
+        }
+        const cards = new THREE.Mesh(cg, cmat);
+        cards.frustumCulled = false;
+        holder.add(cards);
+      }
+      /* The printed banner that hangs on the facade above the stand, kept apart from the cards. */
+      const topRow = ALL_ROWS[firstRow + usedRows - 1];
+      const bannerH = Math.max(1.2, SHEET_H * 1.8);
+      const bannerHalf = Math.min(half * 0.62, (blockW * 0.5) / (Math.PI * BASE.W));
+      const bannerY = topRow.y + 0.42 + SHEET_H + 1.1;
+      const b0 = onRing(topRow.d - 0.3, mid - bannerHalf);
+      const b1 = onRing(topRow.d - 0.3, mid + bannerHalf);
+      const bp: number[] = [], bu: number[] = [], bi: number[] = [];
+      quad(bp, bu, bi, [b0.x, bannerY, b0.z], [b1.x, bannerY, b1.z], [b1.x, bannerY + bannerH, b1.z], [b0.x, bannerY + bannerH, b0.z], 0, 0, 1, 1);
+      const bg = new THREE.BufferGeometry();
+      bg.setAttribute("position", new THREE.Float32BufferAttribute(bp, 3));
+      bg.setAttribute("uv", new THREE.Float32BufferAttribute(bu, 2));
+      bg.setIndex(bi);
+      const bkey = `${section}:sheets:banner`;
+      let bmat = this.materials.get(bkey);
+      if (!bmat) {
+        bmat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, toneMapped: false });
+        this.materials.set(bkey, bmat);
+      } else {
+        bmat.map = tex;
+        bmat.needsUpdate = true;
+      }
+      const banner = new THREE.Mesh(bg, bmat);
+      banner.frustumCulled = false;
+      holder.add(banner);
+      return holder;
     } else if (style === "cloth") {
       /* One piece of fabric. The cloth is a single sheet draped down the stand: its profile runs
          from the first row to the last without a break, and the mesh shares every vertex between
