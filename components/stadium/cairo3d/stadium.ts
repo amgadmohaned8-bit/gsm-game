@@ -626,6 +626,207 @@ function buildCrowd(club: [string, string]): {
 /*  Main builder                                                       */
 /* ------------------------------------------------------------------ */
 
+
+/* ------------------------------------------------------------------ */
+/*  Flares                                                             */
+/* ------------------------------------------------------------------ */
+
+/* A soft round dab, tinted per point: the smoke and the sparks both use it. */
+function flareTexture(): THREE.Texture {
+  const cv = document.createElement("canvas");
+  cv.width = 64;
+  cv.height = 64;
+  const ctx = cv.getContext("2d");
+  if (ctx) {
+    const g = ctx.createRadialGradient(32, 32, 1, 32, 32, 31);
+    g.addColorStop(0, "rgba(255,255,255,0.98)");
+    g.addColorStop(0.42, "rgba(255,255,255,0.5)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.needsUpdate = true;
+  return t;
+}
+
+const FLARE_VERT = `
+  attribute float aSize;
+  attribute float aAlpha;
+  attribute vec3 aColor;
+  varying float vAlpha;
+  varying vec3 vColor;
+  uniform float uScale;
+  void main() {
+    vAlpha = aAlpha;
+    vColor = aColor;
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    gl_PointSize = aSize * (uScale / max(1.0, -mv.z));
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+
+const FLARE_FRAG = `
+  uniform sampler2D uMap;
+  varying float vAlpha;
+  varying vec3 vColor;
+  void main() {
+    vec4 tex = texture2D(uMap, gl_PointCoord);
+    gl_FragColor = vec4(vColor * tex.rgb, tex.a * vAlpha);
+  }
+`;
+
+/* Red flares held up in the crowd. Each one stands in a spectator's hand - it is placed on a real
+   seat, at hand height - and its smoke climbs from there and drifts, with sparks coming off the
+   source. Smoke and sparks are two point clouds, so the whole set is two draw calls, and the smoke
+   rises above the stands so it never sits over the print or the pitch. */
+function buildFlares() {
+  const rng = mulberry32(9137);
+  const lower: { d: number; y: number }[] = [];
+  const upper: { d: number; y: number }[] = [];
+  {
+    let d = 0;
+    for (let r = 0; r < DIM.lowerRows; r++) {
+      d += DIM.lowerTread;
+      lower.push({ d, y: DIM.lowerY + r * DIM.lowerRiser });
+      if (DIM.lowerCrossRows.includes(r)) d += DIM.crossAisle;
+    }
+    d = DIM.bandD + DIM.bandWalk;
+    for (let r = 0; r < DIM.upperRows; r++) {
+      d += DIM.upperTread;
+      upper.push({ d, y: DIM.upperY + r * DIM.upperRiser });
+      if (r === DIM.upperCrossRow) d += DIM.crossAisle;
+    }
+  }
+
+  const COUNT = 30;
+  const PUFFS = 13;
+  const SPARKS = 14;
+
+  const sources: { x: number; y: number; z: number; ox: number; oz: number; seed: number; speed: number; rise: number; drift: number }[] = [];
+  for (let i = 0; i < COUNT; i++) {
+    const isUpper = rng() > 0.5;
+    const rows = isUpper ? upper : lower;
+    const row = rows[Math.min(rows.length - 1, Math.floor(rng() * rows.length))];
+    const tau = rng();
+    const dSeat = row.d - 0.3;
+    const m = ringMatrix(dSeat, tau, row.y + 0.02);
+    const pos = new THREE.Vector3().setFromMatrixPosition(m);
+    const len = Math.hypot(pos.x, pos.z) || 1;
+    sources.push({
+      x: pos.x,
+      y: pos.y,
+      z: pos.z,
+      ox: pos.x / len,
+      oz: pos.z / len,
+      seed: rng() * 10,
+      speed: 0.09 + rng() * 0.06,
+      rise: 7 + rng() * 7,
+      drift: 1.1 + rng() * 1.7,
+    });
+  }
+
+  const smokePos = new Float32Array(COUNT * PUFFS * 3);
+  const smokeCol = new Float32Array(COUNT * PUFFS * 3);
+  const smokeSize = new Float32Array(COUNT * PUFFS);
+  const smokeAlpha = new Float32Array(COUNT * PUFFS);
+  const sparkPos = new Float32Array(COUNT * SPARKS * 3);
+  const sparkCol = new Float32Array(COUNT * SPARKS * 3);
+  const sparkSize = new Float32Array(COUNT * SPARKS);
+  const sparkAlpha = new Float32Array(COUNT * SPARKS);
+
+  const map = flareTexture();
+  const smokeGeo = new THREE.BufferGeometry();
+  smokeGeo.setAttribute("position", new THREE.BufferAttribute(smokePos, 3));
+  smokeGeo.setAttribute("aColor", new THREE.BufferAttribute(smokeCol, 3));
+  smokeGeo.setAttribute("aSize", new THREE.BufferAttribute(smokeSize, 1));
+  smokeGeo.setAttribute("aAlpha", new THREE.BufferAttribute(smokeAlpha, 1));
+  const smokeMat = new THREE.ShaderMaterial({
+    uniforms: { uMap: { value: map }, uScale: { value: 1150 } },
+    vertexShader: FLARE_VERT,
+    fragmentShader: FLARE_FRAG,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const smoke = new THREE.Points(smokeGeo, smokeMat);
+  smoke.frustumCulled = false;
+  smoke.renderOrder = 3;
+  smoke.name = "flares";
+
+  const sparkGeo = new THREE.BufferGeometry();
+  sparkGeo.setAttribute("position", new THREE.BufferAttribute(sparkPos, 3));
+  sparkGeo.setAttribute("aColor", new THREE.BufferAttribute(sparkCol, 3));
+  sparkGeo.setAttribute("aSize", new THREE.BufferAttribute(sparkSize, 1));
+  sparkGeo.setAttribute("aAlpha", new THREE.BufferAttribute(sparkAlpha, 1));
+  const sparkMat = new THREE.ShaderMaterial({
+    uniforms: { uMap: { value: map }, uScale: { value: 760 } },
+    vertexShader: FLARE_VERT,
+    fragmentShader: FLARE_FRAG,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    toneMapped: false,
+  });
+  const sparks = new THREE.Points(sparkGeo, sparkMat);
+  sparks.frustumCulled = false;
+  sparks.renderOrder = 4;
+
+  const group = new THREE.Group();
+  group.name = "flare-smoke";
+  group.add(smoke);
+  group.add(sparks);
+
+  const update = (time: number) => {
+    for (let i = 0; i < COUNT; i++) {
+      const s = sources[i];
+      for (let j = 0; j < PUFFS; j++) {
+        const k = i * PUFFS + j;
+        const age = ((time * s.speed + j / PUFFS + s.seed) % 1 + 1) % 1;
+        const climb = age * s.rise;
+        const sway = Math.sin((age * 2.4 + s.seed) * 3.1) * s.drift * age;
+        const sway2 = Math.cos((age * 2.1 + s.seed) * 2.7) * s.drift * age;
+        smokePos[k * 3] = s.x + sway + s.ox * climb * 0.16;
+        smokePos[k * 3 + 1] = s.y + 0.85 + climb;
+        smokePos[k * 3 + 2] = s.z + sway2 + s.oz * climb * 0.16;
+        const fade = Math.sin(Math.PI * Math.min(1, age * 1.08));
+        smokeAlpha[k] = fade * 0.55;
+        smokeSize[k] = 0.55 + age * 1.9;
+        const heat = 1 - Math.min(1, age * 2.4);
+        smokeCol[k * 3] = 0.82 + heat * 0.18;
+        smokeCol[k * 3 + 1] = 0.13 + heat * 0.3;
+        smokeCol[k * 3 + 2] = 0.11 + heat * 0.12;
+      }
+      for (let j = 0; j < SPARKS; j++) {
+        const k = i * SPARKS + j;
+        const age = ((time * 0.6 + j / SPARKS + s.seed * 0.37) % 1 + 1) % 1;
+        const climb = age * (2.2 + s.rise * 0.16);
+        const side = Math.sin((s.seed + j) * 2.3) * age * 0.9;
+        sparkPos[k * 3] = s.x + side + s.ox * climb * 0.1;
+        sparkPos[k * 3 + 1] = s.y + 0.95 + climb;
+        sparkPos[k * 3 + 2] = s.z + Math.cos((s.seed + j) * 1.7) * age * 0.9 + s.oz * climb * 0.1;
+        const life = 1 - age;
+        sparkAlpha[k] = life * life * 0.95;
+        sparkSize[k] = 0.14 + life * 0.12;
+        sparkCol[k * 3] = 1.0;
+        sparkCol[k * 3 + 1] = 0.55 + life * 0.35;
+        sparkCol[k * 3 + 2] = 0.2 + life * 0.2;
+      }
+    }
+    smokeGeo.attributes.position.needsUpdate = true;
+    smokeGeo.attributes.aColor.needsUpdate = true;
+    smokeGeo.attributes.aSize.needsUpdate = true;
+    smokeGeo.attributes.aAlpha.needsUpdate = true;
+    sparkGeo.attributes.position.needsUpdate = true;
+    sparkGeo.attributes.aColor.needsUpdate = true;
+    sparkGeo.attributes.aSize.needsUpdate = true;
+    sparkGeo.attributes.aAlpha.needsUpdate = true;
+  };
+  update(0);
+
+  return { group, update };
+}
+
 export function buildStadium(club: [string, string] = ["#2f5cb4", "#dc7a2c"]): StadiumHandles {
   const group = new THREE.Group();
   group.name = "stadium";
@@ -652,6 +853,9 @@ export function buildStadium(club: [string, string] = ["#2f5cb4", "#dc7a2c"]): S
   group.add(bowl);
   const crowd = buildCrowd(club);
   group.add(crowd.mesh);
+  /* the red flares the crowd holds up */
+  const flares = buildFlares();
+  group.add(flares.group);
 
   /* ---------------- pitch, infield, track, apron ---------------- */
   const pitchTex = TX.pitchTexture();
@@ -1091,6 +1295,7 @@ export function buildStadium(club: [string, string] = ["#2f5cb4", "#dc7a2c"]): S
   }
 
   /* ---------------- animation ---------------- */
+  animated.push({ update: (time) => flares.update(time) });
   animated.push({
     update: (time, night) => {
       flagUniforms.time.value = time;
