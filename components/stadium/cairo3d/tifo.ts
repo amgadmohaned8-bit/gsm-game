@@ -349,12 +349,17 @@ export class TifoLayer {
       const steps = 48;
       const vSegs = 6;
       const lean = Math.tan((8 * Math.PI) / 180);
+      /* It sits on the bottom rows behind the goal, not up in the middle of the stand: its foot is
+         on the first row and the print rises from there. */
       const baseRow = ALL_ROWS[firstRow];
-      const yB = baseRow.y - 0.15;
-      const dB = baseRow.d - 1.1;
-      /* A board a little smaller than the whole tier: the print stands at the track with the
-         stand still showing above it, and the picture keeps its own proportions. */
-      const H = Math.max(3.2, (yTop - yB) * 0.82);
+      const yB = baseRow.y + 0.3;
+      const dB = baseRow.d - 0.35;
+      /* Never stretched across the stand and never taller than the tier: the print keeps its own
+         proportions, and its width is held to a little over half the stand so it reads as a real
+         tifo rather than a wall. */
+      const roomH = Math.max(2.6, (yTop - yB) * 0.72);
+      const boardW0 = Math.min(tauSpan * 0.52, roomH * imgAspect);
+      const H = Math.max(2.2, boardW0 / Math.max(0.2, imgAspect));
       /* The board keeps the picture's own shape instead of being stretched across the whole tier,
          so a tall print stands tall and does not read as a wide wall from the side. */
       const boardW = Math.min(tauSpan, Math.max(2, H * imgAspect));
