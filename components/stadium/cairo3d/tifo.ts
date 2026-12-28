@@ -98,9 +98,21 @@ function fitUV(panelW: number, panelH: number, imgW: number, imgH: number) {
   return { u0: 0, u1: 1, v0: (1 - k) / 2, v1: 1 - (1 - k) / 2 };
 }
 
+/** Where a print hangs on the ring: the span of the stand it covers and the rows it climbs. */
+export function printFootprint(section: TifoSection, size: number): { tau0: number; tau1: number; y0: number; y1: number } {
+  const { mid, half } = extent(section, size);
+  const firstRow = 1;
+  const usedRows = ALL_ROWS.length - 1 - firstRow;
+  const y0 = ALL_ROWS[firstRow].y;
+  const y1 = ALL_ROWS[firstRow + usedRows - 1].y + SHEET_H;
+  return { tau0: mid - half, tau1: mid + half, y0, y1 };
+}
+
 export class TifoLayer {
   readonly group = new THREE.Group();
   private materials = new Map<string, THREE.MeshBasicMaterial>();
+  private specs = new Map<TifoSection, { style: TifoStyle; size: number }>();
+  private boxes = new Map<TifoSection, THREE.Box3>();
 
   constructor() {
     this.group.name = "tifos";
@@ -116,12 +128,30 @@ export class TifoLayer {
         m.geometry?.dispose();
       });
     }
-    if (!spec?.image) return;
+    if (!spec?.image) {
+      this.specs.delete(section);
+      this.boxes.delete(section);
+      return;
+    }
+    this.specs.set(section, { style: spec.style, size: spec.size });
     const built = this.build(section, spec.style, spec.size, spec.image);
     if (built) this.group.add(built);
   }
 
+  /** The space each hanging print fills, so the crowd standing in it can be cleared. */
+  footprints(): THREE.Box3[] {
+    const out: THREE.Box3[] = [];
+    for (const [section, spec] of this.specs) {
+      if (spec.style === "sheets") continue; // a sheet is held by the spectator in that seat
+      const box = this.boxes.get(section);
+      if (box) out.push(box);
+    }
+    return out;
+  }
+
   clear() {
+    this.specs.clear();
+    this.boxes.clear();
     for (const child of [...this.group.children]) this.group.remove(child);
   }
 
@@ -235,6 +265,8 @@ export class TifoLayer {
     if (!idx.length) return null;
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.computeBoundingBox();
+    if (g.boundingBox) this.boxes.set(section, g.boundingBox.clone().expandByScalar(1.2));
     g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
     g.setIndex(idx);
     g.computeVertexNormals();
