@@ -174,6 +174,9 @@ export class TifoLayer {
          from the bottom row of the lower tier to the top row of the upper one */
       const steps = 96;
       const lift = style === "cloth" ? 0.45 : 1.6;
+      /* A cut-out print is a run of boards: each panel stands a little proud of the terrace with
+         a seam round it, so it reads as cut panels. A cloth is one continuous drape. */
+      const seam = style === "cutout" ? 0.05 : 0;
       for (let ri = 0; ri < usedRows; ri++) {
         const row = ALL_ROWS[firstRow + ri];
         const next = ALL_ROWS[Math.min(ALL_ROWS.length - 1, firstRow + ri + 1)];
@@ -184,10 +187,13 @@ export class TifoLayer {
         for (let i = 0; i < steps; i++) {
           const t0 = left + (tauSpan * i) / steps;
           const t1 = left + (tauSpan * (i + 1)) / steps;
-          const b0 = onRing(row.d - lift, t0);
-          const b1 = onRing(row.d - lift, t1);
-          quad(pos, uv, idx, [b0.x, yb, b0.z], [b1.x, yb, b1.z], [b1.x, yt, b1.z], [b0.x, yt, b0.z],
-            (t0 - left) / tauSpan, v0, (t1 - left) / tauSpan, v1);
+          const b0 = onRing(row.d - lift, t0 + seam);
+          const b1 = onRing(row.d - lift, t1 - seam);
+          const gb = Math.min(0.18, (yt - yb) * 0.08) * (seam ? 1 : 0);
+          const q0 = yb + gb;
+          const q1 = yt - gb;
+          quad(pos, uv, idx, [b0.x, q0, b0.z], [b1.x, q0, b1.z], [b1.x, q1, b1.z], [b0.x, q1, b0.z],
+            (t0 + seam - left) / tauSpan, (q0 - yb0) / blockH, (t1 - seam - left) / tauSpan, (q1 - yb0) / blockH);
         }
       }
     }
