@@ -148,3 +148,42 @@
   .stadium-display-actions button{height:32px;padding:0 12px;font-size:9.5px}
   .stadium-display .stadium-display-actions .stadium-display-primary{padding:0 15px}
 }
+
+/* On a phone the stadium is the point, and the bar was eating half the screen with a solid
+   panel behind it. It now sits low over the grass with nothing painted behind the controls:
+   the same four rows, tightened, and the style and size pills share a line. Every control is
+   still a full-width tap target in portrait and in landscape. */
+@media(max-width:530px){
+  .stadium-display::after{background:linear-gradient(180deg,#07111bd9 0%,transparent 22%,transparent 58%,#07131a66 100%)}
+  .stadium-display-bar{display:grid;grid-template-columns:1fr 1fr;gap:7px 8px;padding:0 12px calc(10px + env(safe-area-inset-bottom));background:none}
+  .stadium-display-meta{display:none}
+  .stadium-display-stands{grid-column:1/-1;gap:8px;margin:0}
+  .stadium-display-thumb{height:46px}
+  .stadium-display-name{margin-top:4px;font-size:9.5px}
+  .stadium-display-views{grid-column:1/-1;width:auto;height:38px;margin:0;padding:3px;border-radius:999px;background:#06111999}
+  .stadium-display .stadium-display-views button{height:30px;font-size:11px}
+  .stadium-display-style{grid-column:1;width:auto;height:38px;margin:0;padding:3px}
+  .stadium-display-size{grid-column:2;width:auto;height:38px;margin:0;padding:3px}
+  .stadium-display .stadium-display-style button,
+  .stadium-display .stadium-display-size button{height:30px;font-size:10.5px;padding:0 4px}
+  .stadium-display-size-label{display:none}
+  .stadium-display-actions{grid-column:1/-1;margin:0;gap:8px}
+  .stadium-display-actions button{height:40px;border-radius:12px;font-size:12px}
+  .stadium-display .stadium-display-actions .stadium-display-primary{padding:0 16px}
+  .stadium-display-notice{margin-bottom:6px;border-radius:10px}
+}
+@media(max-height:455px) and (orientation:landscape){
+  .stadium-display-bar{padding:0 12px calc(6px + env(safe-area-inset-bottom));background:none;gap:7px}
+  .stadium-display-meta{display:none}
+  .stadium-display-stands{gap:6px}
+  .stadium-display-stands button{width:54px;height:34px}
+  .stadium-display-name{font-size:6.5px;left:4px;right:4px;bottom:3px}
+  .stadium-display-views{height:32px;padding:2px}
+  .stadium-display-style,.stadium-display-size{height:32px;padding:2px}
+  .stadium-display .stadium-display-views button,
+  .stadium-display .stadium-display-style button,
+  .stadium-display .stadium-display-size button{height:26px;padding:0 5px;font-size:8.5px}
+  .stadium-display-size-label{display:none}
+  .stadium-display-actions{gap:4px}
+  .stadium-display-actions button{height:32px;padding:0 7px;font-size:8.5px}
+}
