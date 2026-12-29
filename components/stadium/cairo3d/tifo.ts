@@ -539,12 +539,9 @@ export class TifoLayer {
         /* The picture is what is held up, not the people under it: the crowd behind the sheets
            steps aside, except the front rows, which stay in sight below the print with their arms
            up, the way a stand looks at the moment the sheets go up. */
-        cg.computeBoundingBox();
-        if (cg.boundingBox) {
-          const box = cg.boundingBox.clone();
-          box.min.y = Math.min(box.max.y - 1, box.min.y + HOLD + 0.35);
-          this.boxes.set(section, box.expandByScalar(0.3));
-        }
+        /* The people stay behind the print: their heads and hands show in the daylight between
+           the sheets and above their top edge, which is what makes it read as held up rather than
+           printed on. Nothing is cleared away here. */
       }
       return holder;
     } else if (style === "cloth") {
