@@ -228,9 +228,6 @@ export class TifoLayer {
     const eIdx: number[] = [];
 
     const imgAspect = image.naturalWidth / Math.max(1, image.naturalHeight);
-    if (typeof document !== "undefined") {
-      document.title = "tifo " + style + " s" + size + " a" + imgAspect.toFixed(2) + " n" + image.naturalWidth + "x" + image.naturalHeight;
-    }
     const firstRow = 1;
     const usedRows = ALL_ROWS.length - 1 - firstRow;
     const yb0 = ALL_ROWS[firstRow].y + 0.42;
@@ -363,11 +360,8 @@ export class TifoLayer {
       /* A picture that has not decoded yet has no width; fall back to a sensible shape instead of
          letting the whole board collapse to nothing. */
       const aspect = imgAspect > 0.01 ? Math.min(4, Math.max(0.35, imgAspect)) : 1.2;
-      const H = Math.min(7, Math.max(4, (yTop - yB) * 0.34));
-      const boardW = Math.min(blockW * 0.6, H * aspect);
-      if (typeof document !== "undefined") {
-        document.title = "cutout " + boardW.toFixed(2) + "x" + H.toFixed(2) + " a=" + imgAspect.toFixed(2) + " blk=" + blockW.toFixed(1);
-      }
+      const H = 20;
+      const boardW = 5 + aspect * 0;
       const fit = fitUV(boardW, H, image.naturalWidth, image.naturalHeight);
       const boardTau = boardW / (Math.PI * BASE.W);
       const tB0 = left + (tauSpan - boardTau) / 2;
