@@ -155,6 +155,11 @@ export type SimOptions = {
   homeCards?: CardShape;
   awayCards?: CardShape;
   fixed?: { home: number; away: number };
+  /**
+   * A match played on neutral ground: neither side carries the home advantage. A cup final is
+   * played there, so the side drawn first is not given the point it gets for hosting.
+   */
+  neutral?: boolean;
   /** the manager's chosen penalty taker (player id), for his own club */
   homePen?: string;
   awayPen?: string;
@@ -337,7 +342,7 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   /* The eleven's average is the strength. On top of it the club's own points: the tactic and the
      armband, and the style matchup, which the caller folds into the same number. Then home
      advantage, then the season's form (a computer club's, never the manager's own). */
-  const homeRating = strengthOf(homeLu) + (key.homeBonus ?? homeAi?.bonus ?? 0) + HOME_ADVANTAGE + homeForm;
+  const homeRating = strengthOf(homeLu) + (key.homeBonus ?? homeAi?.bonus ?? 0) + (key.neutral ? 0 : HOME_ADVANTAGE) + homeForm;
   const awayRating = strengthOf(awayLu) + (key.awayBonus ?? awayAi?.bonus ?? 0) + awayForm;
   const difference = ((homeRating - awayRating) * GAP) / 20;
 

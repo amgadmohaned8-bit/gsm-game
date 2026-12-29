@@ -397,7 +397,7 @@ export default function CupPage() {
                       </div>
                       <div className="sc-centre">
                         <span className="sc-cup" aria-hidden="true"><img src="/trophies/egypt-cup.png" alt="" /></span>
-                        <span className="sc-kick-label">{done ? "Full time" : "Kick-off"}</span>
+                        <span className="sc-kick-label">{done ? "Full time" : m.round_no === 4 ? "Kick-off · Neutral ground" : "Kick-off"}</span>
                         <span className="sc-kick">
                           {done
                             ? `${m.home_score}-${m.away_score}${m.pens_home !== null ? ` (${m.pens_home}-${m.pens_away} pens)` : ""}`
