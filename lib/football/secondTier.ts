@@ -59,7 +59,9 @@ export const secondTier: Record<string, SecondTierClub[]> = {
     { id: "dayrout", name: "Dayrout", city: "Asyut", stadium: "Dayrout Stadium", logo: "/club-logos/dayrout.webp", colors: ["#5b2c6f", "#f5f5f5"], rating: 52 },
     { id: "maleyat-kafr-el-zayat", name: "Maleyat Kafr El Zayat", city: "Kafr El Zayat", stadium: "Kafr El Zayat Stadium", logo: "/club-logos/maleyat-kafr-el-zayat.svg", colors: ["#1a7f7f", "#f5d400"], rating: 52 },
     { id: "team-fc", name: "Team FC", city: "Cairo", stadium: "Team FC Stadium", logo: "/club-logos/team-fc.svg", colors: ["#b3261e", "#ffffff"], rating: 51 },
-    { id: "mega-sport", name: "Mega Sport", city: "Cairo", stadium: "Mega Sport Stadium", logo: "/club-logos/mega-sport.svg", colors: ["#2b2b2b", "#f2c200"], rating: 51 },
+    /* بلقاس سيتي, which the league lists under its new name Delta United (and which the press
+       still calls Mega Sport); the id stays mega-sport so the twenty frozen player ids do not move */
+    { id: "mega-sport", name: "Delta United", city: "Balqas", stadium: "Delta United Stadium", logo: "/club-logos/delta-united.svg", colors: ["#2b2b2b", "#f2c200"], rating: 51 },
 
   ],
 };
