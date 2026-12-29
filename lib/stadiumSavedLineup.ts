@@ -1,14 +1,30 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { formations, type Player } from "@/lib/football/squads";
+import { type Player } from "@/lib/football/squads";
 import { savedEleven, loadSim, type DayCtx } from "@/lib/football/strength";
 import { availableSquad } from "@/lib/football/availability";
+import { friendlyEleven, savedLineupRow, type FriendlyEleven } from "@/lib/football/friendlyLineup";
+
+/** the lineup saved on this device, read once so the rules that judge it all read the same row */
+function storedLineup(user:string,club:string,raw?:string):unknown {
+  try { return JSON.parse(raw??localStorage.getItem(`gsm-lineup:${user}:${club}`)??"null"); } catch { return null; }
+}
+
+/**
+ * The eleven a friendly fields on this device: the lineup the Lineups screen saved, or the best
+ * eleven that screen shows when nothing has been saved yet. A brand-new career has no saved row and
+ * still has an eleven, so it must be able to play; only a club that cannot put eleven players on
+ * the pitch comes back with ok:false (see lib/football/friendlyLineup.ts).
+ */
+export function readFriendlyEleven(user:string,club:string,squad:Player[]):FriendlyEleven {
+  return friendlyEleven(squad,storedLineup(user,club));
+}
 
 export function exactSavedEleven(user:string,club:string,squad:Player[],day?:DayCtx,raw?:string) {
   if(!user||!club||squad.length<11)return false;
   try {
-    const row=JSON.parse(raw??localStorage.getItem(`gsm-lineup:${user}:${club}`)??"null");
-    if(!row || typeof row.formation!=="string" || !Object.hasOwn(formations,row.formation) || !Array.isArray(row.starters)||row.starters.length!==11 || new Set(row.starters).size!==11)return false;
+    const row=savedLineupRow(storedLineup(user,club,raw));
+    if(!row)return false;
     const scope=day&&!day.noAbsence?availableSquad(squad,day.key,day.season,day.matchday):squad;
     const exact=new Set(scope.map(p=>p.id));
     return row.starters.every((id:unknown)=>typeof id==="string"&&exact.has(id)) && !!savedEleven(row,scope);

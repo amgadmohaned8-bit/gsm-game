@@ -1,6 +1,6 @@
 "use client";
 
-import { exactSavedEleven } from "@/lib/stadiumSavedLineup";
+import { readFriendlyEleven } from "@/lib/stadiumSavedLineup";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -59,6 +59,8 @@ export default function FriendliesPage() {
   const [history, setHistory] = useState<Friendly[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  /** true when the error is "there is no eleven to field": the board then offers the Lineups screen */
+  const [needLineups, setNeedLineups] = useState(false);
   const [played, setPlayed] = useState<Played | null>(null);
   const [statsOf, setStatsOf] = useState<Friendly | null>(null);
   const roomRef = useRef<string | null>(null);
@@ -175,7 +177,19 @@ export default function FriendliesPage() {
      belong to official matches only, so the tap goes straight to the match. */
   const requestFriendly=(target:string)=>{
     if(slot===null||!target||used||busy)return;
-    if(!ctx || !exactSavedEleven(userId,myClub,ctx.state.squads[myClub]??[])){setError("Save a starting eleven in Lineups before playing.");router.push("/game/squad");return;}
+    if(!ctx)return;
+    /* A friendly needs an eleven, not a saved file. A brand-new career has never opened Lineups, so
+       it holds no saved row - and it still has the best eleven that screen shows and every other
+       match plays. Only a club that cannot put eleven players on the pitch has nothing to play
+       with, and it is told so here instead of being bounced to a screen that cannot help it. */
+    const eleven=readFriendlyEleven(userId,myClub,ctx.state.squads[myClub]??[]);
+    if(!eleven.ok){
+      setNeedLineups(true);
+      setError("Your club cannot field eleven players yet, so there is no eleven to play with. Open Lineups to see who is missing, or sign a player in the market.");
+      return;
+    }
+    setNeedLineups(false);
+    setError("");
     void play(target);
   };
 
@@ -309,6 +323,7 @@ export default function FriendliesPage() {
         opponents={sheet}
         busy={busy}
         error={error}
+        onLineups={needLineups?()=>router.push("/game/squad"):undefined}
         closed={closed}
         onBack={() => router.push("/game/dashboard")}
         onPlay={requestFriendly}
