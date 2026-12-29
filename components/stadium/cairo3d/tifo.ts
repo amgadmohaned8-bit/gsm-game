@@ -50,12 +50,18 @@ function shadowTexture(): THREE.Texture {
    A card's colour comes from the part of the picture it covers, so the lettering is built out
    of the cards themselves instead of being printed on one sheet. */
 type Card = [number, number, number, number];
-function colourGrid(image: HTMLImageElement, side: number): (u: number, v: number) => Card | null {
+type CardGrid = {
+  at: (u: number, v: number) => Card | null;
+  /* The darkest and the brightest part of the picture that is not transparent. */
+  lo: number;
+  hi: number;
+};
+function colourGrid(image: HTMLImageElement, side: number): CardGrid {
   const cv = document.createElement("canvas");
   cv.width = side;
   cv.height = side;
   const ctx = cv.getContext("2d", { willReadFrequently: true });
-  const none = () => null as Card | null;
+  const none: CardGrid = { at: () => null, lo: 0, hi: 255 };
   if (!ctx) return none;
   ctx.clearRect(0, 0, side, side);
   ctx.drawImage(image, 0, 0, side, side);
@@ -65,12 +71,25 @@ function colourGrid(image: HTMLImageElement, side: number): (u: number, v: numbe
   } catch {
     return none;
   }
-  return (u: number, v: number) => {
+  const at = (u: number, v: number) => {
     const x = Math.min(side - 1, Math.max(0, Math.round(u * (side - 1))));
     const y = Math.min(side - 1, Math.max(0, Math.round((1 - v) * (side - 1))));
     const i = (y * side + x) * 4;
     return [data[i], data[i + 1], data[i + 2], data[i + 3] / 255] as Card;
   };
+  /* A dark print read straight into cards turns into a brown smear: the picture sits in a narrow
+     band of brightness. The band is measured here, once, so the cards can carry the whole range
+     and the figures stay readable from the pitch. */
+  const lums: number[] = [];
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 128) continue;
+    lums.push(0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]);
+  }
+  lums.sort((a, b) => a - b);
+  if (!lums.length) return { at, lo: 0, hi: 255 };
+  const lo = lums[Math.floor(lums.length * 0.08)];
+  const hi = Math.max(lo + 24, lums[Math.min(lums.length - 1, Math.floor(lums.length * 0.94))]);
+  return { at, lo, hi };
 }
 
 /* A steady per-card wobble, so no two cards in the pattern carry exactly the same shade. */
@@ -234,37 +253,61 @@ export class TifoLayer {
     const yTop = ALL_ROWS[firstRow + usedRows - 1].y + 0.42 + SHEET_H;
     const blockH = Math.max(1.4, yTop - yb0);
     const tauSpan = 2 * half;
-    const blockW = tauSpan * Math.PI * BASE.W;
     /* One print, no repeats: it fills the stand from the first row to the last and from one end
        of it to the other. */
     const left = mid - half;
     tex.wrapS = THREE.ClampToEdgeWrapping;
 
     if (style === "sheets") {
-      /* The stand covered in hand-held cards. Every seat holds one square, its colour read from
-         the manager's picture, so the lettering is built out of the cards and not printed on a
-         sheet: a seam between neighbouring cards, each card its own shade, empty seats where the
-         picture runs out, and the odd card left down so the edge of the pattern is ragged. */
-      const grid = colourGrid(image, 96);
-      const cols = Math.max(18, Math.round(blockW / SHEET_W));
+      /* The stand covered in hand-held cards. Every card takes its colour from the part of the
+         manager's picture it covers, so the print is built out of the cards themselves instead of
+         being printed on one sheet: a seam between neighbouring cards, each card its own shade. */
+      const grid = colourGrid(image, 192);
+      /* A card is a card, not two metres of stand: the grid comes from the stand's real arc at
+         these rows, so the picture is drawn with as many cards as the stand can hold. */
+      const arcPerTau = 4 * Math.PI * (BASE.W + (ALL_ROWS[firstRow].d + ALL_ROWS[firstRow + usedRows - 1].d) / 2);
+      const cols = Math.max(24, Math.min(260, Math.round((tauSpan * arcPerTau) / SHEET_W)));
+      /* The print keeps its own shape. Stretching it across the whole stand is what turned his
+         picture into a colour smear, so it is fitted into the grid instead, full height and as
+         wide as its own proportions make it, centred on the stand. */
+      const standBottom = ALL_ROWS[firstRow].y + 0.42;
+      const standTop = ALL_ROWS[firstRow + usedRows - 1].y + SHEET_H;
+      const printAspect = imgAspect > 0.01 ? Math.min(4, Math.max(0.35, imgAspect)) : 0.7;
+      let printCols = Math.max(12, Math.round(((standTop - standBottom) * printAspect) / SHEET_W));
+      let printRows = usedRows;
+      if (printCols > cols) {
+        printCols = cols;
+        printRows = Math.max(6, Math.round((cols * SHEET_W) / (SHEET_H * printAspect)));
+      }
+      const c0 = Math.max(0, Math.round((cols - printCols) / 2));
+      const r0 = Math.max(0, Math.round((usedRows - printRows) / 2));
       const colours: number[] = [];
-      for (let ri = 0; ri < usedRows; ri++) {
+      for (let pr = 0; pr < printRows; pr++) {
+        const ri = r0 + pr;
+        if (ri < 0 || ri >= usedRows) continue;
         const row = ALL_ROWS[firstRow + ri];
         const yb = row.y + 0.42;
         const yt = yb + SHEET_H;
-        const v = 1 - (ri + 0.5) / usedRows;
-        for (let ci = 0; ci < cols; ci++) {
-          const card = grid((ci + 0.5) / cols, v);
-          if (!card || card[3] < 0.35) continue;
+        const v = 1 - (pr + 0.5) / printRows;
+        for (let pc = 0; pc < printCols; pc++) {
+          const ci = c0 + pc;
+          if (ci < 0 || ci >= cols) continue;
+          const card = grid.at((pc + 0.5) / printCols, v);
+          if (!card || card[3] < 0.5) continue;
           const n = cardShade(ri, ci);
-          if (n < 0.07) continue;
-          const k = 0.88 + n * 0.24;
-          const r = Math.min(1, (card[0] / 255) * k);
-          const g = Math.min(1, (card[1] / 255) * k);
-          const b = Math.min(1, (card[2] / 255) * k);
+          const k = 0.94 + n * 0.12;
+          /* The card carries the print's own colour, stretched back out to the full range so the
+             suits, the faces and the gold crowns read against the green seats. */
+          const lum = 0.2126 * card[0] + 0.7152 * card[1] + 0.0722 * card[2];
+          const t = Math.min(1, Math.max(0, (lum - grid.lo) / Math.max(1, grid.hi - grid.lo)));
+          const gain = (42 + 213 * t) / Math.max(8, lum);
+          const grey = (card[0] + card[1] + card[2]) / 3;
+          const r = Math.min(255, (grey + (card[0] - grey) * 1.3) * gain * k) / 255;
+          const g = Math.min(255, (grey + (card[1] - grey) * 1.3) * gain * k) / 255;
+          const b = Math.min(255, (grey + (card[2] - grey) * 1.3) * gain * k) / 255;
           const t0 = left + (tauSpan * ci) / cols;
           const t1 = left + (tauSpan * (ci + 1)) / cols;
-          const gap = (t1 - t0) * 0.13;
+          const gap = (t1 - t0) * 0.06;
           const p0 = onRing(row.d - 0.55, t0 + gap * 0.5);
           const p1 = onRing(row.d - 0.55, t1 - gap * 0.5);
           quad(pos, uv, idx, [p0.x, yb, p0.z], [p1.x, yb, p1.z], [p1.x, yt, p1.z], [p0.x, yt, p0.z],
@@ -289,31 +332,6 @@ export class TifoLayer {
         cards.frustumCulled = false;
         holder.add(cards);
       }
-      /* The printed banner that hangs on the facade above the stand, kept apart from the cards. */
-      const topRow = ALL_ROWS[firstRow + usedRows - 1];
-      const bannerH = Math.max(1.2, SHEET_H * 1.8);
-      const bannerHalf = Math.min(half * 0.62, (blockW * 0.5) / (Math.PI * BASE.W));
-      const bannerY = topRow.y + 0.42 + SHEET_H + 1.1;
-      const b0 = onRing(topRow.d - 0.3, mid - bannerHalf);
-      const b1 = onRing(topRow.d - 0.3, mid + bannerHalf);
-      const bp: number[] = [], bu: number[] = [], bi: number[] = [];
-      quad(bp, bu, bi, [b0.x, bannerY, b0.z], [b1.x, bannerY, b1.z], [b1.x, bannerY + bannerH, b1.z], [b0.x, bannerY + bannerH, b0.z], 0, 0, 1, 1);
-      const bg = new THREE.BufferGeometry();
-      bg.setAttribute("position", new THREE.Float32BufferAttribute(bp, 3));
-      bg.setAttribute("uv", new THREE.Float32BufferAttribute(bu, 2));
-      bg.setIndex(bi);
-      const bkey = `${section}:sheets:banner`;
-      let bmat = this.materials.get(bkey);
-      if (!bmat) {
-        bmat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, toneMapped: false });
-        this.materials.set(bkey, bmat);
-      } else {
-        bmat.map = tex;
-        bmat.needsUpdate = true;
-      }
-      const banner = new THREE.Mesh(bg, bmat);
-      banner.frustumCulled = false;
-      holder.add(banner);
       return holder;
     } else if (style === "cloth") {
       /* One piece of fabric. The cloth is a single sheet draped down the stand: its profile runs
@@ -354,9 +372,9 @@ export class TifoLayer {
       const baseRow = ALL_ROWS[Math.min(ALL_ROWS.length - 1, firstRow + 3)];
       const yB = baseRow.y + 0.5;
       const dB = baseRow.d - 1.1;
-      /* A medium print standing on the lower rows: seven metres tall, so its foot clears the front
-         rail and the advertising boards and it reads from the pitch, and as wide as its own picture
-         makes it, so the figures are never stretched out of shape. */
+      /* A big print: it stands on the lower rows and climbs the whole stand, so its foot clears
+         the front rail and the advertising boards, and it is as wide as its own picture makes it,
+         so the figures are never stretched out of shape. */
       /* A picture that has not decoded yet has no width; fall back to a sensible shape instead of
          letting the whole board collapse to nothing. */
       const aspect = imgAspect > 0.01 ? Math.min(4, Math.max(0.35, imgAspect)) : 0.7;
@@ -366,7 +384,11 @@ export class TifoLayer {
          radius instead of its arc length made every board come out almost three times too wide. */
       const metresPerTau = 4 * Math.PI * (BASE.W + dB);
       const standW = tauSpan * metresPerTau;
-      const H = Math.min(12, Math.max(6, (yTop - yB) * 0.6));
+      /* His height comes from the stand itself: the board runs from the rows it stands on up to
+         the top row of the upper tier, so it reads as a print covering the stand instead of a
+         board floating in the middle of it. */
+      const standTopY = ALL_ROWS[ALL_ROWS.length - 1].y + 0.42 + SHEET_H;
+      const H = Math.max(6, standTopY - yB);
       const boardW = Math.min(standW * 0.55, H * aspect);
       const fit = fitUV(boardW, H, image.naturalWidth, image.naturalHeight);
       const boardTau = boardW / metresPerTau;
