@@ -217,12 +217,12 @@ async function handle(req: Request): Promise<Response> {
   /* each side plays the style its own manager set, and the match-up is between the two of them:
      the friend's style no longer depends on the manager having saved one of his own */
   const styleOf = (club: string) => (club === myClub ? myStyle : friendStyle ? oppStyle : aiStyle(club));
-  const human = (club: string) => club === myClub || (friendStyle && club === opponent);
   const points = (club: string) => {
     const own = (club === myClub ? (sim.bonus[myClub] ?? 0) : oppBonus) + (club === myClub ? shine : 0);
-    const st = styleOf(club);
-    const other = styleOf(club === homeClub ? awayClub : homeClub);
-    return own + (human(club) && st ? matchup(st, other) : 0);
+    /* Both sides carry the match-up, each from the style it really plays. A friend whose club has
+       no saved tactic still plays its own style, and leaving his half of the duel out gave the
+       manager's side a one-sided edge here, the same defect the league and the cup had. */
+    return own + matchup(styleOf(club), styleOf(club === homeClub ? awayClub : homeClub));
   };
   const result = simulateFixture({
     leagueKey: `friendly|${user.id}`,
