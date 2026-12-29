@@ -560,35 +560,37 @@ function buildCrowd(club: [string, string]): {
   const roles: number[] = [];
   const shades: number[] = [];
   const skins: number[] = [];
-  const target = 15000;
 
-  for (let i = 0; i < target; i++) {
-    if (rng() > 0.82) continue; // keep natural gaps between spectators
-    const isUpper = rng() > 0.55;
-    const rows = isUpper ? upperRows : lowerRows;
-    const rowIndex = Math.floor(rng() * rows.length);
-    const row = rows[rowIndex];
-    const tau = rng();
-    const dSeat = row.d - 0.3;
 
-    // Keep the same radial aisles and entrance portals clear.
-    const s = capsuleArc(BASE.W + dSeat, BASE.L + dSeat, tau);
-    const k = Math.round(s / spacing);
-    const dist = Math.abs(s - k * spacing);
-    if (dist < 0.9) continue;
-    const portalRow = isUpper ? rowIndex <= 3 : rowIndex >= DIM.lowerRows - 4;
-    if (portalRow && k % 3 === 0 && dist < 1.65) continue;
+  /* Seats, not scatter: every tier is walked row by row, and every row is filled at the same
+     places around the bowl, so the supporters stand in courses up the stand the way a terrace
+     does. A small jitter keeps it from looking ruled, and the aisles and portals stay clear. */
+  const COURSES = 320;
+  for (const [rows, isUpper] of [[lowerRows, false], [upperRows, true]] as [typeof lowerRows, boolean][]) {
+    for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+      const row = rows[rowIndex];
+      const dSeat = row.d - 0.3;
+      for (let c = 0; c < COURSES; c++) {
+        /* the same seat positions on every row, give or take a few centimetres */
+        const tau = (c + 0.5) / COURSES + (rng() - 0.5) * (0.22 / COURSES);
+        if (rng() > 0.84) continue; // empty seats between supporters
+        const s = capsuleArc(BASE.W + dSeat, BASE.L + dSeat, tau);
+        const k = Math.round(s / spacing);
+        const dist = Math.abs(s - k * spacing);
+        if (dist < 0.9) continue; // the radial aisles
+        const portalRow = isUpper ? rowIndex <= 3 : rowIndex >= DIM.lowerRows - 4;
+        if (portalRow && k % 3 === 0 && dist < 1.65) continue; // the entrance portals
 
-    const m = ringMatrix(dSeat, tau, row.y + 0.02);
-    /* nobody in a crowd is the same size: a supporter is a little taller or shorter than the next,
-       and some are standing while the row in front sits */
-    const tall = 0.9 + rng() * 0.2;
-    m.scale(new THREE.Vector3(0.94 + rng() * 0.12, tall, 0.94 + rng() * 0.12));
-    matrices.push(m);
-    spots.push({ tau, y: row.y });
-    roles.push(rng());
-    shades.push(0.78 + rng() * 0.3);
-    skins.push(rng());
+        const m = ringMatrix(dSeat, tau, row.y + 0.02);
+        const tall = 0.9 + rng() * 0.2;
+        m.scale(new THREE.Vector3(0.94 + rng() * 0.12, tall, 0.94 + rng() * 0.12));
+        matrices.push(m);
+        spots.push({ tau, y: row.y });
+        roles.push(rng());
+        shades.push(0.78 + rng() * 0.3);
+        skins.push(rng());
+      }
+    }
   }
 
   const body = new THREE.InstancedMesh(bodyGeo, bodyMat, matrices.length);
