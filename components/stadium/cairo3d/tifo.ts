@@ -22,7 +22,6 @@ const STANDS: Record<TifoSection, { mid: number; half: number }> = {
 
 /* A sheet is what a supporter holds up: A4-ish, and never stretched. The picture keeps its own
    proportions because the grid of sheets is built to the picture's shape, one sheet per seat. */
-const SHEET_W = 0.52;
 const SHEET_H = 0.7;
 
 
@@ -261,32 +260,38 @@ export class TifoLayer {
       /* The stand covered in hand-held cards. Every card takes its colour from the part of the
          manager's picture it covers, so the print is built out of the cards themselves instead of
          being printed on one sheet: a seam between neighbouring cards, each card its own shade. */
-      const grid = colourGrid(image, 192);
-      /* A card is a card, not two metres of stand: the grid comes from the stand's real arc at
-         these rows, so the picture is drawn with as many cards as the stand can hold. */
+      const grid = colourGrid(image, 256);
+      /* The print has to resolve faces and stripes, and a card the size of a seat is what turned
+         it into blobs. The cards are small and two of them climb each terrace row, so the picture
+         carries four times the detail it did, from the stand's real arc. */
+      const CARD_W = 0.3;
+      const CARD_ROWS = 2;
+      const CARD_H = SHEET_H / CARD_ROWS;
       const arcPerTau = 4 * Math.PI * (BASE.W + (ALL_ROWS[firstRow].d + ALL_ROWS[firstRow + usedRows - 1].d) / 2);
-      const cols = Math.max(24, Math.min(260, Math.round((tauSpan * arcPerTau) / SHEET_W)));
+      const cols = Math.max(24, Math.min(640, Math.round((tauSpan * arcPerTau) / CARD_W)));
       /* The print keeps its own shape. Stretching it across the whole stand is what turned his
          picture into a colour smear, so it is fitted into the grid instead, full height and as
          wide as its own proportions make it, centred on the stand. */
       const standBottom = ALL_ROWS[firstRow].y + 0.42;
       const standTop = ALL_ROWS[firstRow + usedRows - 1].y + SHEET_H;
       const printAspect = imgAspect > 0.01 ? Math.min(4, Math.max(0.35, imgAspect)) : 0.7;
-      let printCols = Math.max(12, Math.round(((standTop - standBottom) * printAspect) / SHEET_W));
-      let printRows = usedRows;
+      const standRows = usedRows * CARD_ROWS;
+      let printCols = Math.max(12, Math.round(((standTop - standBottom) * printAspect) / CARD_W));
+      let printRows = standRows;
       if (printCols > cols) {
         printCols = cols;
-        printRows = Math.max(6, Math.round((cols * SHEET_W) / (SHEET_H * printAspect)));
+        printRows = Math.max(6, Math.round((cols * CARD_W) / (CARD_H * printAspect)));
       }
       const c0 = Math.max(0, Math.round((cols - printCols) / 2));
-      const r0 = Math.max(0, Math.round((usedRows - printRows) / 2));
+      const r0 = Math.max(0, Math.round((standRows - printRows) / 2));
       const colours: number[] = [];
       for (let pr = 0; pr < printRows; pr++) {
-        const ri = r0 + pr;
+        const sr = r0 + pr;
+        const ri = Math.floor(sr / CARD_ROWS);
         if (ri < 0 || ri >= usedRows) continue;
         const row = ALL_ROWS[firstRow + ri];
-        const yb = row.y + 0.42;
-        const yt = yb + SHEET_H;
+        const yb = row.y + 0.42 + (sr % CARD_ROWS) * CARD_H;
+        const yt = yb + CARD_H * 0.9;
         /* The rows climb from the bottom of the stand, and the picture is read from its own
            bottom up, so the print stands the right way up: the first row carries the foot of it. */
         const v = (pr + 0.5) / printRows;
@@ -301,14 +306,16 @@ export class TifoLayer {
              suits, the faces and the gold crowns read against the green seats. */
           const lum = 0.2126 * card[0] + 0.7152 * card[1] + 0.0722 * card[2];
           const t = Math.min(1, Math.max(0, (lum - grid.lo) / Math.max(1, grid.hi - grid.lo)));
-          const gain = (42 + 213 * t) / Math.max(8, lum);
+          /* A hard curve on the print's own range: the darks go dark and the faces, the collars
+             and the stripes go bright, so the picture separates from the green seats. */
+          const gain = (16 + 239 * Math.pow(t, 0.8)) / Math.max(6, lum);
           const grey = (card[0] + card[1] + card[2]) / 3;
-          const r = Math.min(255, (grey + (card[0] - grey) * 1.3) * gain * k) / 255;
-          const g = Math.min(255, (grey + (card[1] - grey) * 1.3) * gain * k) / 255;
-          const b = Math.min(255, (grey + (card[2] - grey) * 1.3) * gain * k) / 255;
+          const r = Math.min(255, (grey + (card[0] - grey) * 1.45) * gain * k) / 255;
+          const g = Math.min(255, (grey + (card[1] - grey) * 1.45) * gain * k) / 255;
+          const b = Math.min(255, (grey + (card[2] - grey) * 1.45) * gain * k) / 255;
           const t0 = left + (tauSpan * ci) / cols;
           const t1 = left + (tauSpan * (ci + 1)) / cols;
-          const gap = (t1 - t0) * 0.06;
+          const gap = (t1 - t0) * 0.04;
           const p0 = onRing(row.d - 0.55, t0 + gap * 0.5);
           const p1 = onRing(row.d - 0.55, t1 - gap * 0.5);
           quad(pos, uv, idx, [p0.x, yb, p0.z], [p1.x, yb, p1.z], [p1.x, yt, p1.z], [p0.x, yt, p0.z],
