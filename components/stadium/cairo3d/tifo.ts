@@ -352,18 +352,18 @@ export class TifoLayer {
       /* It sits on the bottom rows behind the goal, not up in the middle of the stand: its foot is
          on the first row and the print rises from there. */
       const baseRow = ALL_ROWS[firstRow];
-      const yB = baseRow.y + 0.3;
+      const yB = baseRow.y + 0.55;
       const dB = baseRow.d - 0.35;
-      /* Never stretched across the stand and never taller than the tier: the print keeps its own
-         proportions, and its width is held to a little over half the stand so it reads as a real
-         tifo rather than a wall. */
-      const roomH = Math.max(2.6, (yTop - yB) * 0.72);
-      /* Everything below is in metres, then turned back into ring distance: the print may not be
-         wider than a little over half the stand, and it may not be taller than the tier it hangs on. */
+      /* A medium print: it climbs a little over half the tier it sits on, and it is never wider
+         than a bit under half the stand, so it reads as a real tifo instead of a wall. */
+      const roomH = Math.max(3.2, (yTop - yB) * 0.55);
       const fullW = 2 * STANDS[section].half * Math.PI * BASE.W;
-      const maxW = fullW * 0.52;
-      const H = Math.max(2.4, Math.min(roomH, maxW / Math.max(0.2, imgAspect)));
-      const boardW = Math.min(blockW * 0.98, H * imgAspect);
+      const maxW = fullW * 0.45;
+      /* A picture that has not decoded yet has no width; fall back to a sensible shape instead of
+         letting the whole board collapse to nothing. */
+      const aspect = imgAspect > 0.01 ? Math.min(4, Math.max(0.35, imgAspect)) : 1.2;
+      const H = Math.min(roomH, Math.max(3.4, maxW / aspect));
+      const boardW = Math.min(blockW * 0.98, Math.max(blockW * 0.28, H * aspect));
       const boardTau = boardW / (Math.PI * BASE.W);
       const tB0 = left + (tauSpan - boardTau) / 2;
       const a0 = onRing(dB, tB0);
