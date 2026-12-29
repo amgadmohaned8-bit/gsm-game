@@ -67,6 +67,10 @@ export interface StadiumHandles {
   setCrowd: (on: boolean) => void;
   /** Hides the spectators standing where a print hangs, so the print reads clean. */
   maskCrowd: (masks: THREE.Box3[]) => void;
+  /** Draws the supporters who hold a tifo's sheets, one where the tifo layer says each stands. */
+  setHolders: (spots: { tau: number; d: number; y: number }[]) => void;
+  /** How many spectators the stand is drawing, holders included. */
+  crowdCount: () => number;
   /** Repaints the seats and the crowd in the club's two colours. */
   setColors: (colors: [string, string]) => void;
 }
@@ -509,6 +513,8 @@ function buildCrowd(club: [string, string]): {
   mesh: THREE.Object3D;
   paint: (colors: [string, string]) => void;
   mask: (masks: THREE.Box3[]) => void;
+  setHolders: (spots: { tau: number; d: number; y: number }[]) => void;
+  count: () => number;
 } {
   /* A spectator is a body, a head and hair, and the three are drawn as three instanced meshes so
      each can carry its own colour: the shirt in the club's colours or whatever the supporter wore,
@@ -662,7 +668,49 @@ function buildCrowd(club: [string, string]): {
       hairs.instanceMatrix.needsUpdate = true;
     }
   };
-  return { mesh: group, paint, mask };
+  /* The people who hold the sheets up. One supporter per column of the mosaic, placed exactly
+     where the tifo layer drew the sheet, so a head and a pair of hands show in every gap of the
+     print instead of only where the terrace walk happened to put someone. */
+  const HOLDER_MAX = 20000;
+  const holderBody = new THREE.InstancedMesh(bodyGeo, bodyMat, HOLDER_MAX);
+  const holderHeads = new THREE.InstancedMesh(head, headMat, HOLDER_MAX);
+  const holderHairs = new THREE.InstancedMesh(hair, hairMat, HOLDER_MAX);
+  for (const m of [holderBody, holderHeads, holderHairs]) {
+    m.count = 0;
+    m.frustumCulled = false;
+    m.castShadow = false;
+    m.receiveShadow = false;
+  }
+  group.add(holderBody, holderHeads, holderHairs);
+  let holderCount = 0;
+  const setHolders = (spots: { tau: number; d: number; y: number }[]) => {
+    const n = Math.min(HOLDER_MAX, spots.length);
+    for (let i = 0; i < n; i++) {
+      const sp = spots[i];
+      const m = ringMatrix(sp.d, sp.tau, sp.y + 0.02);
+      /* the same crowd of sizes and shirts as the rest of the stand, chosen by position so it
+         never changes between builds */
+      const r = ((i * 2654435761) >>> 0) % 1000 / 1000;
+      m.scale(new THREE.Vector3(0.94 + r * 0.12, 0.9 + ((i * 40503) % 100) / 500, 0.94 + r * 0.12));
+      holderBody.setMatrixAt(i, m);
+      holderHeads.setMatrixAt(i, m);
+      holderHairs.setMatrixAt(i, m);
+      const shirt = r < 0.42 ? new THREE.Color(club[0]) : r < 0.8 ? new THREE.Color(club[1]) : wardrobe[Math.floor(r * 97) % wardrobe.length];
+      holderBody.setColorAt(i, shirt.multiplyScalar(0.8 + ((i * 7919) % 100) / 400));
+      holderHeads.setColorAt(i, skin[Math.floor(r * 71) % skin.length]);
+    }
+    holderCount = n;
+    holderBody.count = n;
+    holderHeads.count = n;
+    holderHairs.count = n;
+    if (holderBody.instanceColor) holderBody.instanceColor.needsUpdate = true;
+    if (holderHeads.instanceColor) holderHeads.instanceColor.needsUpdate = true;
+    holderBody.instanceMatrix.needsUpdate = true;
+    holderHeads.instanceMatrix.needsUpdate = true;
+    holderHairs.instanceMatrix.needsUpdate = true;
+  };
+
+  return { mesh: group, paint, mask, setHolders, count: () => matrices.length + holderCount };
 }
 
 /* ------------------------------------------------------------------ */
@@ -1368,6 +1416,8 @@ export function buildStadium(club: [string, string] = ["#2f5cb4", "#dc7a2c"]): S
       crowd.mesh.visible = on;
     },
     maskCrowd: (masks) => crowd.mask(masks),
+    setHolders: (spots) => crowd.setHolders(spots),
+    crowdCount: () => crowd.count(),
     setColors: (colors: [string, string]) => {
       seatMats.forEach((m, i) => {
         const tex = TX.seatTile(seatTint(SEAT_KEYS[i], colors));
