@@ -48,6 +48,8 @@ type Props = {
   opponents: Opponent[];
   busy: boolean;
   error?: string;
+  /** shown beside the error when the fix for it is the Lineups screen */
+  onLineups?: () => void;
   /** set when the round is closed: the season is over, or every slot is used */
   closed?: string | null;
   onBack: () => void;
@@ -63,7 +65,7 @@ const outcomeWord = { win: "Win", draw: "Draw", loss: "Loss" } as const;
  */
 export default function FriendliesBoard({
   clubName, crest, squadRating, seasonText, beforeMatchday, beforeLabel, slots, played, total, opponents,
-  busy, error, closed, onBack, onPlay, onStats,
+  busy, error, onLineups, closed, onBack, onPlay, onStats,
 }: Props) {
   const [picking, setPicking] = useState(false);
 
@@ -205,7 +207,16 @@ export default function FriendliesBoard({
         </section>
       </div>
 
-      {error ? <p className="fmb-error" role="alert">{error}</p> : null}
+      {error ? (
+        <p className="fmb-error" role="alert">
+          {error}
+          {onLineups ? (
+            <button type="button" className="fmb-error-go" onClick={onLineups}>
+              Lineups
+            </button>
+          ) : null}
+        </p>
+      ) : null}
 
       <footer className="fmb-foot">
         {closed ? <p className="fmb-closed">{closed}</p> : null}
