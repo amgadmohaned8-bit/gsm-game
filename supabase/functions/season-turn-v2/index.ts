@@ -15,7 +15,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { nextSeason } from "../_shared/src/lib/football/season.ts";
 import { buildSeasonFixtures } from "../_shared/src/lib/football/schedule.ts";
-import { calculateStandings } from "../_shared/src/lib/football/table.ts";
+import { calculateStandings, settlementTable } from "../_shared/src/lib/football/table.ts";
 import { getTier } from "../_shared/src/lib/football/finance.ts";
 import { buildAwards, prizeFor } from "../_shared/src/lib/football/awards.ts";
 import { seasonPrizes, knockoutWinner, superCupPlaces, cupPrizePaid } from "../_shared/src/lib/football/prizes.ts";
@@ -131,6 +131,24 @@ Deno.serve(async (req) => {
       });
     }
 
+    /* A room's next-season list may already be stored, written by the first member to turn. If it
+       does not carry his club, the season he would be given is one he cannot play: every fixture
+       belongs to other clubs and his own would have none. Say so here, before anything is written,
+       instead of turning the season into a dead end. */
+    if (roomId) {
+      const { data: stored } = await admin
+        .from("room_fixtures")
+        .select("home_club, away_club")
+        .eq("room_id", roomId)
+        .eq("season", next);
+      if (stored?.length && !stored.some((m: any) => m.home_club === club || m.away_club === club)) {
+        return reply(409, {
+          error: "The room's new season does not include your club. The manager who started it turned the season on a different table.",
+          roomFixtures: true,
+        });
+      }
+    }
+
     // claim the turn: the unique key makes a second request fail here instead of writing a second season
     const { error: claimError } = await admin
       .from("season_turns")
@@ -221,8 +239,25 @@ Deno.serve(async (req) => {
 
       // the finish of the season, the prizes and the awards: written here, in the same request, so a
       // manager who never opens the awards screen still banks the money and keeps the awards
-      const cut = await loadDeductions(admin, user.id, league, season);
-      const table = calculateStandings(matches as never, league, { [club]: cut });
+      /* The table the season is settled on (lib/football/table, settlementTable): the room's official
+         results - the same rows the plan above is made from and the same rows every screen ranks -
+         with the points taken off, the president's for every club and the manager's own from the
+         bank. The awards screen works out this same table before it saves the same season; reading
+         his own copy here paid a manager for a position the room never gave him. */
+      const cut = await loadDeductions(admin, user.id, league, season, false);
+      let bankPoints = cut;
+      let roomPoints: Record<string, number> = {};
+      if (roomId) {
+        const { data, error } = await asUser.rpc("room_points", { rid: roomId, the_season: season });
+        if (!error && data && typeof data === "object") {
+          for (const [c, pts] of Object.entries(data as Record<string, number>)) roomPoints[c] = Number(pts) || 0;
+        } else {
+          /* the room's own function is the one the awards screen reads. If it cannot be read, take his
+             club's own deduction the old way, so a fine is never quietly handed back */
+          bankPoints = await loadDeductions(admin, user.id, league, season);
+        }
+      }
+      const table = settlementTable(seasonRows as never, league, { club, bankPoints, roomPoints });
       const position = table.findIndex((row: any) => row.clubId === club) + 1;
 
       const [dealRows, trainingRows, renewalRows, seatRows] = await Promise.all([
@@ -239,7 +274,7 @@ Deno.serve(async (req) => {
         .filter((m) => m.selected_club)
         .map((m) => ({ name: m.manager_name, clubId: m.selected_club as string }));
       const awards = buildAwards({
-        matches: matches as never,
+        matches: seasonRows as never,
         table,
         deals: (dealRows.data ?? []) as never,
         training: (trainingRows.data ?? []) as never,

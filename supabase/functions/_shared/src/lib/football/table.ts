@@ -119,3 +119,26 @@ export function calculateStandings(matches: Match[], leagueId?: string, deductio
        room-leaders (supabase/functions/room-leaders) already sorts this way. */
     .sort((x, y) => tableOrder(x, y));
 }
+
+/**
+ * The table a season is settled on: the position that pays the prize money, the award row and the
+ * board's objective.
+ *
+ * The results are the room's official ones - the rows every screen ranks, and the rows the season
+ * turn already ranks the league from - and the points taken off are the president's for every club
+ * plus the manager's own from the bank. The awards screen and the server's season turn both call
+ * this, so the money cannot be paid on one table and shown on another.
+ */
+export function settlementTable(
+  matches: Match[],
+  leagueId: string | null | undefined,
+  opts: {
+    club: string | null | undefined;
+    /** the points the bank took off the manager's own club */
+    bankPoints?: number;
+    /** the points the room's president took off each club, by club id */
+    roomPoints?: Record<string, number> | null;
+  }
+): StandingRow[] {
+  return calculateStandings(matches, leagueId ?? undefined, deductionsFor(opts.roomPoints, opts.club, opts.bankPoints ?? 0));
+}
