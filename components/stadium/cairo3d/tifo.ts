@@ -212,6 +212,40 @@ function fitUV(panelW: number, panelH: number, imgW: number, imgH: number) {
   return { u0: 0, u1: 1, v0: (1 - k) / 2, v1: 1 - (1 - k) / 2 };
 }
 
+/** The colour an artwork is printed on, read from its own border, so the rest of the stand can be
+    sheeted in the same colour and the picture sits on its background instead of on a frame. */
+function backgroundColour(image: HTMLImageElement): RGB {
+  const N = 32;
+  const cv = document.createElement("canvas");
+  cv.width = N;
+  cv.height = N;
+  const ctx = cv.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return [18, 62, 42];
+  ctx.drawImage(image, 0, 0, N, N);
+  let data: Uint8ClampedArray;
+  try {
+    data = ctx.getImageData(0, 0, N, N).data;
+  } catch {
+    return [18, 62, 42];
+  }
+  const rs: number[] = [];
+  const gs: number[] = [];
+  const bs: number[] = [];
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      if (x > 2 && x < N - 3 && y > 2 && y < N - 3) continue; // the border only
+      const i = (y * N + x) * 4;
+      if (data[i + 3] < 128) continue;
+      rs.push(data[i]);
+      gs.push(data[i + 1]);
+      bs.push(data[i + 2]);
+    }
+  }
+  if (!rs.length) return [18, 62, 42];
+  const med = (a: number[]) => a.sort((p, q) => p - q)[a.length >> 1];
+  return [med(rs), med(gs), med(bs)];
+}
+
 /** Where a print hangs on the ring: the span of the stand it covers and the rows it climbs. */
 export function printFootprint(section: TifoSection, size: number): { tau0: number; tau1: number; y0: number; y1: number } {
   const { mid, half } = extent(section, size);
@@ -362,14 +396,15 @@ export class TifoLayer {
       const sheetLeft = mid - standSpan / 2;
       const cols = Math.max(24, Math.min(640, Math.round((standSpan * arcPerTau) / CARD_W)));
       const standRows = usedRows * CARD_ROWS;
-      /* The print is painted to the stand, not hung in the middle of it: at 100% it runs the whole
-         width and the whole height, because that is what a tifo is - the artwork is made to the
-         stand's own grid of seats. His size choice shrinks the same print from its foot upward, so
-         50% is the lower half of the stand and the picture keeps filling the width at every step. */
+      const printAspect = imgAspect > 0.01 ? Math.min(4, Math.max(0.35, imgAspect)) : 0.7;
+      /* The picture keeps its own proportions - never stretched, never cropped - and runs the full
+         height of the stand at 100%, so his size choice shrinks it from its foot upward. The rest
+         of the stand is sheeted in the artwork's own background, so the whole stand is covered and
+         the words sit on their own colour. */
       const printScale = Math.max(0.3, Math.min(1, size));
-      const printCols = cols;
       const printRows = Math.max(6, Math.round(standRows * printScale));
-      const c0 = 0;
+      const printCols = Math.max(8, Math.min(cols, Math.round((printRows * CARD_H * printAspect) / CARD_W)));
+      const c0 = Math.max(0, Math.round((cols - printCols) / 2));
       /* The foot of the print stays on the bottom rows and it grows upward from there, so a
          smaller print sits on the lower tier instead of hanging across the gap between tiers. */
       const r0 = 0;
@@ -395,13 +430,9 @@ export class TifoLayer {
       }
       /* plastic comes in a set of colours, not a photograph's thousands */
       const palette = sheetPalette([...print.values()], 18);
-      /* Nobody in a real stand is left without a sheet: a white line frames the picture and every
-         other seat holds the club's colour, so the figures stand out from their surroundings. */
-      const hex = parseInt(this.club.slice(1), 16) || 0;
-      const back: RGB = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
-      const framed = (sr: number, ci: number) =>
-        sr >= r0 - 3 && sr < r0 + printRows + 3 && ci >= c0 - 3 && ci < c0 + printCols + 3 &&
-        (sr < r0 || sr >= r0 + printRows || ci < c0 || ci >= c0 + printCols);
+      /* The colour the picture is printed on, read from its own border. The rest of the stand is
+         sheeted in it, so the mosaic runs the whole width without the artwork being stretched. */
+      const back = backgroundColour(image);
 
       /* ---------- the light ---------- */
       /* The floodlights sit above the bowl and behind the far touchline, so a sheet is lit from
@@ -475,7 +506,7 @@ export class TifoLayer {
         const row = ALL_ROWS[firstRow + ri];
         for (let ci = 0; ci < cols; ci++) {
           const own = print.get(sr * cols + ci);
-          const base: RGB = own ? nearest(palette, own) : framed(sr, ci) ? [244, 244, 240] : back;
+          const base: RGB = own ? nearest(palette, own) : back;
           const st = stance(sr, ci);
           if (absent(sr, ci, st.hold)) continue;
           const cellTauMid = sheetLeft + (standSpan * (ci + 0.5)) / cols;
