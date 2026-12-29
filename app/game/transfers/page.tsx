@@ -29,6 +29,7 @@ import {
 import { useTransfers } from "@/lib/football/useTransfers";
 import { BidModal, OfferModal, SellModal, money, sellerLabel } from "@/components/TransferModals";
 import { myRoom, type RoomMember } from "@/lib/football/rooms";
+import { wageOf, wageRoom } from "@/lib/football/contracts";
 import { loadOffers, tellAbout, type ManagerOffer } from "@/lib/football/offers";
 import {
   acceptOffer as dbAccept, answerOffer, buyNow, dealError, listPlayer, loadListings, loadLog, makeOffer, sellToComputer, signFromClubPriced, withdrawListing,
@@ -312,6 +313,15 @@ export default function TransfersPage() {
   const noSigning = signingBan(ctx.state.bank) ?? regBan;
   const blocked = canBuy({ ban: noSigning, balance: ctx.spendM, fee: 0, squadSize: mine.length, windowOpen: window.open });
   const otherClubs = clubsOfLeague(leagueId).filter((c) => c.id !== ctx.clubId);
+  /* The wage bill against the cap a club of this size carries, and how many other managers there are
+     to trade with. The transfer budget is the club balance to the euro, so cash almost never stops a
+     deal: the wage bill is what runs out first, and the screen says so before he tries one. */
+  const wage = wageRoom(ctx.clubId, mine, ctx.state.deals, ctx.state.renewals);
+  const wageTight = wage.room < wage.budget * 0.12;
+  const rivals = members.filter((m) => m.user_id !== ctx.userId && m.club_id).length;
+  /** a room with nobody else in it: the only state where there is no market to wait for */
+  const solo = members.length > 0 && rivals === 0;
+  const saleCount = mlist.filter((l) => findPlayer(squads, l.player_id)).length;
   const dctx: DealCtx = { roomId, userId: ctx.userId, clubId: ctx.clubId, leagueId: ctx.leagueId, season: ctx.season, matchday: ctx.matchday, spendM: ctx.spendM, squadSize: mine.length };
   const free = 35 - mine.length;
 
@@ -519,7 +529,7 @@ export default function TransfersPage() {
   ];
   const internal = leagueId === "egyptian-premier-league";
   const views: [MView, string][] = [
-    ["sale", `For sale (${mlist.length})`],
+    ["sale", `For sale (${saleCount})`],
     ["world", internal ? "Africa & Arab market" : "World market"],
     ["mine", "My players"],
   ];
@@ -590,7 +600,20 @@ export default function TransfersPage() {
             <small>Free slots</small>
             <strong>{String(free).padStart(2, "0")}</strong>
           </div>
+          <div className={`tv-cell${wage.over ? " is-over" : ""}`}>
+            <small>Wage bill</small>
+            <strong>{money(wage.bill)}<em>/{money(wage.budget)}</em></strong>
+          </div>
         </section>
+        {wageTight && (
+          <p className="tx-wage" dir="rtl" lang="ar">
+            <b>سقف الأجور هو اللي بيقفلك، مش الكاش.</b>{" "}
+            {wage.over
+              ? `فاتورة أجورك ${money(wage.bill)} وسقف ناديك ${money(wage.budget)}: زايد ${money(-wage.room)}.`
+              : `فاتورة أجورك ${money(wage.bill)} من ${money(wage.budget)}، فاضل ${money(wage.room)} بس.`}{" "}
+            ميزانية الانتقالات هي رصيد النادي بالحرف، فكل صفقة جديدة بتاكل من الأجور الأول. بيع لاعب قبل ما تشتري.
+          </p>
+        )}
         {ctx.state.bank.noSigning && (
           <Link href="/game/bank" className="tx-frozen">Bank freeze: {money(ctx.spendM)} spendable, signings banned</Link>
         )}
@@ -649,7 +672,17 @@ export default function TransfersPage() {
 
             {view === "sale" && (
               <>
-                <p className="tx-hint">Players the managers of your league have put up for sale. <b>Buy now</b> pays the asking price and the player is yours at once. <b>Make offer</b> sends a different price to his manager: you will answer each other in Negotiations.</p>
+                <p className="tx-hint">
+                  {solo ? (
+                    <>
+                      You are the only manager in this room, so there is nobody to buy from yet. A player you list still draws bids from computer clubs, and one of them buys him by the end of the day: list him in <b>My players</b>. Invite a friend from the Leagues screen and his listings show here.
+                    </>
+                  ) : (
+                    <>
+                      Players the managers of your league have put up for sale. <b>Buy now</b> pays the asking price and the player is yours at once. <b>Make offer</b> sends a different price to his manager: you will answer each other in Negotiations.
+                    </>
+                  )}
+                </p>
                 <ul className="tx-list">
                   {targets.slice(0, limit).map((p) => {
                     const l = listingOf.get(p.id)!;
@@ -686,7 +719,15 @@ export default function TransfersPage() {
                       </li>
                     );
                   })}
-                  {targets.length === 0 && <li className="tx-empty">{mlist.length ? "No listed player matches your filters." : "Nobody has listed a player yet. List one of yours in My players, or open a club in Clubs and send an offer."}</li>}
+                  {targets.length === 0 && (
+                    <li className="tx-empty">
+                      {mlist.length
+                        ? "No listed player matches your filters."
+                        : solo
+                          ? "Nothing here yet: you are the only manager in this room, so there is nobody to buy from. A player you list in My players still draws bids from computer clubs, and one of them buys him by the end of the day. To trade with a friend, invite him from the Leagues screen: his listings will show here, and you can buy now or make an offer."
+                          : `No manager has listed a player yet. You can be the first: put one of yours up for sale in My players, and the other ${rivals === 1 ? "manager" : "managers"} in the room can buy him.`}
+                    </li>
+                  )}
                 </ul>
               </>
             )}
@@ -1017,6 +1058,8 @@ export default function TransfersPage() {
           matchday={ctx.matchday}
           balanceM={ctx.spendM}
           blocked={blocked}
+          wageBill={wage.bill}
+          wageBudget={wage.budget}
           absenceKey={roomId ?? ctx.userId}
           stats={bidStats}
           onClose={() => setBid(null)}

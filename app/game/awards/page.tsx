@@ -16,7 +16,8 @@ import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { activeSeason, seasonLabel } from "@/lib/football/season";
 import { calculateStandings, deductionsFor, type Match } from "@/lib/football/table";
 import { summarizeSeason } from "@/lib/football/achievements";
-import { buildAwards, loadAwardRows, prevSeason, prizeFor, saveAwards, type AwardPlayer, type AwardRow } from "@/lib/football/awards";
+import { buildAwards, loadAwardRows, prevSeason, prizeFor, saveAwards, type AwardManager, type AwardPlayer, type AwardRow } from "@/lib/football/awards";
+import { myRoom } from "@/lib/football/rooms";
 import { seasonPrizes, paySeasonPrizes, superCupPlaces, knockoutWinner, cupPrizePaid, loadSeasonPrizes, type SeasonPrizes } from "@/lib/football/prizes";
 import { cupTitle } from "@/lib/football/competitionNames";
 import SeasonPrizesCard from "@/components/SeasonPrizesCard";
@@ -62,6 +63,32 @@ function Winner({ title, note, p, unit, value }: { title: string; note: string; 
   );
 }
 
+/** The manager of the season: the club that finished furthest above the target its board set it. */
+function ManagerWinner({ m }: { m: AwardManager | null | undefined }) {
+  const c = m ? clubOf(m.club) : null;
+  const over = m ? m.target - m.position : 0;
+  return (
+    <article className="aw-prize">
+      <small>Manager of the season</small>
+      {m ? (
+        <>
+          <div className="aw-who">
+            {c && <img src={c.logo} alt="" />}
+            <div>
+              <strong>{m.name ?? c?.name ?? m.club}</strong>
+              <span>{m.name ? (c?.name ?? m.club) : "The man in charge"}</span>
+            </div>
+          </div>
+          <b>{ordinal(m.position)}</b>
+          <em>{over > 0 ? `${over} places above the board's target of ${ordinal(m.target)}` : `Finished where the board asked: ${ordinal(m.target)}`}</em>
+        </>
+      ) : (
+        <p>Not named for this season.</p>
+      )}
+    </article>
+  );
+}
+
 export default function AwardsPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
@@ -90,6 +117,11 @@ export default function AwardsPage() {
         }
         const league = contract.selected_league || "premier-league";
         const club = contract.selected_club as string;
+        /* the room is only needed to name the manager of the season: a room that cannot be read
+           must not stop the awards from loading */
+        const room = contract.room_id
+          ? await myRoom(supabase, contract.room_id as string).catch(() => null)
+          : null;
         const now = await activeSeason(supabase, uid, league);
 
         let saved = await loadAwardRows(supabase, uid, league, club);
@@ -129,7 +161,10 @@ export default function AwardsPage() {
               ]);
               const table = calculateStandings(matches, undefined, deductionsFor(roomPoints, club, cut));
               const position = table.findIndex((s) => s.clubId === club) + 1;
-              const awards = buildAwards({ matches: matches as unknown as StatMatch[], table, deals, training, renewals, myClub: club, season });
+              /* the room's managers, so the manager of the season carries a name when the club is
+                 run by a person; a club played by the game is named by its club instead */
+              const managers = room?.members.filter((m) => m.club_id).map((m) => ({ name: m.name, clubId: m.club_id })) ?? [];
+              const awards = buildAwards({ matches: matches as unknown as StatMatch[], table, deals, training, renewals, myClub: club, season, managers });
               const result = await saveAwards(supabase, { userId: uid, leagueId: league, clubId: club, season, position, awards });
               if (result === "saved") added.push(season);
               // the rest of the season's prize money: the top four of the league, the cup,
@@ -267,6 +302,8 @@ export default function AwardsPage() {
               <Winner title="Golden Boot" note="Nobody scored." p={aw.golden} unit="goals" value={aw.golden?.goals ?? 0} />
               <Winner title="Playmaker" note="No assists." p={aw.playmaker} unit="assists" value={aw.playmaker?.assists ?? 0} />
               <Winner title="Player of the season" note="No goals or assists." p={aw.best} unit="goals + assists" value={(aw.best?.goals ?? 0) + (aw.best?.assists ?? 0)} />
+              <Winner title="Goalkeeper of the season" note="Not named for this season." p={aw.keeper ?? null} unit="clean sheets" value={aw.keeper?.cleanSheets ?? 0} />
+              <ManagerWinner m={aw.manager} />
               <article className="aw-prize">
                 <small>Best attack</small>
                 {aw.attack ? (

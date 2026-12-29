@@ -356,6 +356,12 @@
   color: var(--chalk-2);
 }
 
+.sp-tag.is-auto {
+  background: rgba(247, 219, 150, 0.14);
+  border: 1px solid rgba(247, 219, 150, 0.45);
+  color: var(--brass-hi);
+}
+
 .sp-tag {
   position: absolute;
   z-index: 4;

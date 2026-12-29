@@ -12,6 +12,7 @@ import { PRIZE_MONEY } from "./prizes";
 import { baseLeague } from "@/lib/football/leagueIds";
 import { FIRST_SEASON } from "@/lib/football/season";
 import { computeStats, squadsAt, type StatMatch } from "@/lib/football/stats";
+import { getTier } from "@/lib/football/finance";
 import type { Deal } from "@/lib/football/transfers";
 import type { Renewal } from "@/lib/football/contracts";
 import type { TrainingRow } from "@/lib/football/development";
@@ -34,7 +35,50 @@ export function prizeFor(position: number, _leagueId?: string): number {
   return PRIZE_MONEY.league[position] ? PRIZE_MONEY.league[position] / 1_000_000 : 0;
 }
 
-export type AwardPlayer = { id: string; name: string; club: string; position: Position; goals: number; assists: number; rating: number };
+export type AwardPlayer = {
+  id: string;
+  name: string;
+  club: string;
+  position: Position;
+  goals: number;
+  assists: number;
+  rating: number;
+  /** goalkeepers only: the matches his side kept a clean sheet in */
+  cleanSheets?: number;
+};
+
+/** The manager of the season: the club that finished furthest above the target its board set it. */
+export type AwardManager = { club: string; name: string | null; position: number; target: number };
+
+/** The target a club's board sets it, from its size: the same rule the board and the season turn use. */
+export function boardTarget(clubId: string): number {
+  const tier = getTier(clubId);
+  return tier === "elite" ? 1 : tier === "mid" ? 8 : 16;
+}
+
+/**
+ * The manager of the season, out of the finished table.
+ *
+ * The rule is the board's own: every club is given a target for its size (win it, top eight, stay
+ * up), and the manager who finishes furthest above his is the one of the season. A champion of a
+ * big club meeting his target scores zero; a smaller club that finishes fifth scores eleven. Ties
+ * go to the higher finish, then to the club's name, so the same table always names the same man.
+ *
+ * The game keeps no name for the manager of a computer club, so his club speaks for him; a club run
+ * by a person in the room carries that manager's name.
+ */
+export function managerOfSeason(table: StandingRow[], managers: { name?: string | null; clubId: string }[] = []): AwardManager | null {
+  if (!table.length) return null;
+  const nameOf = new Map(managers.filter((m) => m.clubId).map((m) => [m.clubId, m.name?.trim() || null]));
+  const scored = table.map((row, i) => {
+    const position = i + 1;
+    const target = boardTarget(row.clubId);
+    return { club: row.clubId, name: nameOf.get(row.clubId) ?? null, position, target, score: target - position };
+  });
+  scored.sort((a, b) => b.score - a.score || a.position - b.position || a.club.localeCompare(b.club));
+  const best = scored[0];
+  return best ? { club: best.club, name: best.name, position: best.position, target: best.target } : null;
+}
 
 export type SeasonAwards = {
   champion: string;
@@ -42,6 +86,10 @@ export type SeasonAwards = {
   golden: AwardPlayer | null;
   playmaker: AwardPlayer | null;
   best: AwardPlayer | null;
+  /** the goalkeeper of the season: clean sheets first, then the goals he kept out */
+  keeper: AwardPlayer | null;
+  /** the manager whose club finished furthest above its board's target */
+  manager: AwardManager | null;
   attack: { club: string; goals: number } | null;
   /** best eleven of the league: 1 goalkeeper, 4 defenders, 3 midfielders, 3 forwards */
   xi: AwardPlayer[];
@@ -75,8 +123,10 @@ export function buildAwards(args: {
   renewals: Renewal[];
   myClub: string;
   season: string;
+  /** the managers of the room with the club each one runs, for the manager award's name */
+  managers?: { name?: string | null; clubId: string }[];
 }): SeasonAwards {
-  const { matches, table, deals, training, renewals, myClub, season } = args;
+  const { matches, table, deals, training, renewals, myClub, season, managers } = args;
   const stats = computeStats({ matches, deals, training, own: { club: myClub, renewals } });
   const squads = squadsAt(deals, season, 999, training, { club: myClub, renewals });
 
@@ -106,12 +156,20 @@ export function buildAwards(args: {
   }
 
   const top = stats.teams[0];
+
+  /* The goalkeeper of the season: the game's own keeper ranking, clean sheets first and then the
+     goals he let in (stats.keepers). A season where nobody kept a clean sheet still names the keeper
+     who played most, so the award is never left without a winner. */
+  const keeperStat = stats.keepers[0] ?? stats.appearances.find((s) => s.position === "GK") ?? null;
+
   return {
     champion: table[0]?.clubId ?? "",
     points: table.find((r) => r.clubId === myClub)?.points ?? 0,
     golden: stats.scorers[0] ? asAward(stats.scorers[0]) : null,
     playmaker: stats.assisters[0] ? asAward(stats.assisters[0]) : null,
     best: stats.best[0] && stats.best[0].total > 0 ? asAward(stats.best[0]) : null,
+    keeper: keeperStat ? { ...asAward(keeperStat), cleanSheets: keeperStat.cleanSheets ?? 0 } : null,
+    manager: managerOfSeason(table, managers),
     attack: top ? { club: top.club, goals: top.goals } : null,
     xi,
   };

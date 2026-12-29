@@ -25,6 +25,10 @@
 .tb-facts dd { margin: 2px 0 0; font-family: var(--font-display); font-size: 22px; font-weight: 800; }
 .tb-facts .is-bad { color: var(--card-red); }
 .tb-note { margin: 0; color: var(--chalk-3); font-size: 13px; line-height: 1.5; }
+.tb-facts dd .tb-cap { font-style: normal; font-size: 15px; color: var(--chalk-3); }
+/* the wage cap, said in his own words: it is the bill that runs out, not the cash */
+.tb-wage { margin: 0; padding: 10px 12px; border-left: 3px solid var(--card-amber, #f0b429); background: rgba(240, 180, 41, 0.08); color: var(--chalk-2); font-size: 13px; line-height: 1.65; text-align: right; }
+.tb-wage b { color: var(--card-amber, #f0b429); }
 .tb-error { margin: 0; color: var(--card-red); font-size: 14px; line-height: 1.5; }
 /* a player who cannot play the next match: said where a deal is made, so an injury is never
    mistaken for the reason a signing was refused */

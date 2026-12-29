@@ -189,11 +189,19 @@ Deno.serve(async (req) => {
       const table = calculateStandings(matches as never, league, { [club]: cut });
       const position = table.findIndex((row: any) => row.clubId === club) + 1;
 
-      const [dealRows, trainingRows, renewalRows] = await Promise.all([
+      const [dealRows, trainingRows, renewalRows, seatRows] = await Promise.all([
         admin.from("transfers").select("*").eq("user_id", user.id),
         admin.from("training_sessions").select("season, matchday, player_id, gain, created_at, league_id").eq("user_id", user.id),
         admin.from("contract_renewals").select("club_id, player_id, season, end_year, wage, fee").eq("user_id", user.id).order("created_at", { ascending: true }),
+        /* the managers of the room, so the manager of the season carries a name when the club is run
+           by a person (the awards screen reads the same names through room_managers) */
+        roomId
+          ? admin.from("manager_contracts").select("manager_name, selected_club").eq("room_id", roomId)
+          : Promise.resolve({ data: [] as { manager_name: string | null; selected_club: string | null }[] }),
       ]);
+      const managers = ((seatRows.data ?? []) as { manager_name: string | null; selected_club: string | null }[])
+        .filter((m) => m.selected_club)
+        .map((m) => ({ name: m.manager_name, clubId: m.selected_club as string }));
       const awards = buildAwards({
         matches: matches as never,
         table,
@@ -203,6 +211,7 @@ Deno.serve(async (req) => {
         leagueKey: league,
         myClub: club,
         season,
+        managers,
       });
       const { error: awardsError } = await admin.from("season_awards").insert({
         user_id: user.id,

@@ -161,6 +161,28 @@ main.tx.tx2 .tv-cell strong em {
   font-size: 13px;
 }
 
+/* the wage bill over the cap a club of this size carries */
+main.tx.tx2 .tv-cell.is-over strong {
+  color: var(--card-red, #e2564a);
+}
+
+/* the wage cap, said in his own words under the budget strip */
+main.tx.tx2 .tx-wage {
+  margin: 10px 16px 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(240, 180, 41, 0.35);
+  border-radius: 12px;
+  background: rgba(240, 180, 41, 0.07);
+  color: var(--v-chalk-2, #d9d6cc);
+  font-size: 13px;
+  line-height: 1.7;
+  text-align: right;
+}
+
+main.tx.tx2 .tx-wage b {
+  color: var(--v-gold, #e9b64a);
+}
+
 /* ---------- tabs: quiet labels, the active one white over a gold rule ---------- */
 
 main.tx.tx2 .tx-tabs {

@@ -19,6 +19,7 @@ import { readResults } from "@/lib/football/results";
 import { calculateStandings, deductionsFor, type Match, type StandingRow } from "@/lib/football/table";
 import { computeStats, squadsAt, type PlayerStat, type StatMatch } from "@/lib/football/stats";
 import { photoOf } from "@/lib/football/playerPhotos";
+import { boardTarget } from "@/lib/football/awards";
 import type { Deal } from "@/lib/football/transfers";
 import type { Renewal } from "@/lib/football/contracts";
 import type { TrainingRow } from "@/lib/football/development";
@@ -188,7 +189,14 @@ export function buildCeremony(args: {
   /** the managers of the room, with the club each one manages */
   managers: { userId: string; name: string | null; clubId: string; avatar: string | null }[];
   /** the saved, official awards of this season when the game has already stored them */
-  saved: { golden?: { id: string } | null; best?: { id: string } | null; xi?: { id: string }[]; champion?: string } | null;
+  saved: {
+    golden?: { id: string } | null;
+    best?: { id: string } | null;
+    xi?: { id: string }[];
+    champion?: string;
+    keeper?: { id: string } | null;
+    manager?: { club: string; name: string | null; position: number; target: number } | null;
+  } | null;
 }): Ceremony {
   const { leagueId, season, myClub, matches, table, managers, saved } = args;
   const league = leagueOf(leagueId);
@@ -206,9 +214,9 @@ export function buildCeremony(args: {
 
   const ballon = rank(pool, (p, s) => s.total + ratingOf(p) * 0.6);
   const boot = rank(pool, (_p, s) => (s.goals > 0 ? s.goals + s.assists * 0.01 : null));
-  const keeper = rank(pool, (p, s) =>
-    p.position === "GK" ? (s.cleanSheets ?? 0) * 3 - (s.conceded ?? 0) * 0.2 + ratingOf(p) * 0.4 : null
-  );
+  /* clean sheets first, then the goals he let in: the same order the game's own keeper ranking uses
+     (stats.keepers), so the ceremony and the awards screen name the same goalkeeper */
+  const keeper = rank(pool, (p, s) => (p.position === "GK" && s.apps > 0 ? (s.cleanSheets ?? 0) * 1000 - (s.conceded ?? 0) : null));
   const young = rank(pool, (p, s) => (p.age !== null && p.age <= 21 ? s.total + ratingOf(p) * 0.8 : null));
   const defender = rank(pool, (p, s) => (p.position === "DF" ? ratingOf(p) + s.goals * 1.5 + s.assists : null));
   const midfielder = rank(pool, (p, s) => (p.position === "MF" ? ratingOf(p) + s.assists * 1.2 + s.goals * 0.8 : null));
@@ -230,27 +238,35 @@ export function buildCeremony(args: {
   };
   const clubs = table.slice(0, NOMINEES).map(clubNominee);
 
-  /* the managers: the people who manage a club in this room, best finish first. A solo
-     career has one manager and the rest of the league is played by the game, which keeps
-     no name for those clubs, so the award is only presented when there are two or more. */
-  const positionOf = new Map(table.map((r, i) => [r.clubId, i + 1]));
-  const managerNominees: CeremonyNominee[] = managers
-    .map((m) => {
-      const base = blank(m.clubId);
-      const position = positionOf.get(m.clubId) ?? table.length;
+  /* The managers: the board's own rule, the same one the saved row uses (awards.ts, managerOfSeason).
+     Every club has a target for its size, and the manager who finishes furthest above his is the one
+     of the season. A club run by a person in the room carries his name; the game keeps no name for
+     the manager of a computer club, so that club speaks for him. A solo career therefore still names
+     a manager of the season, where it used to present none. */
+  const ordinalOf = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
+  const managerNominees: CeremonyNominee[] = table
+    .map((row, i) => {
+      const position = i + 1;
+      const target = boardTarget(row.clubId);
+      return { row, position, target, person: managers.find((m) => m.clubId === row.clubId), score: target - position };
+    })
+    .sort((a, b) => b.score - a.score || a.position - b.position || a.row.clubId.localeCompare(b.row.clubId))
+    .slice(0, NOMINEES)
+    .map(({ row, position, target, person, score }) => {
+      const base = blank(row.clubId);
       return {
         ...base,
-        id: m.userId,
-        name: m.name?.trim() || base.clubName,
+        id: `manager:${row.clubId}`,
+        name: person?.name?.trim() || base.clubName,
         stats: [
-          { label: "Finish", value: `${position}${position === 1 ? "st" : position === 2 ? "nd" : position === 3 ? "rd" : "th"}` },
-          { label: "Points", value: String(table.find((r) => r.clubId === m.clubId)?.points ?? 0) },
+          { label: "Finish", value: ordinalOf(position) },
+          { label: "Board target", value: ordinalOf(target) },
+          { label: "Points", value: String(row.points) },
         ],
-        score: -position,
-        isMine: m.clubId === myClub,
+        score,
+        isMine: row.clubId === myClub,
       };
-    })
-    .sort((a, b) => b.score - a.score);
+    });
 
   const xiList: CeremonyNominee[] = (saved?.xi?.length ? saved.xi.map((p) => pool.byId.get(p.id)).filter(Boolean) : []) as CeremonyNominee[];
 
@@ -265,11 +281,11 @@ export function buildCeremony(args: {
     {
       key: "manager",
       title: "Manager of the Year",
-      blurb: "The manager who took his club highest up the table.",
+      blurb: "The manager whose club finished furthest above the target its board set it.",
       kind: "manager",
-      nominees: managerNominees.length >= 2 ? managerNominees : [],
-      winner: managerNominees.length >= 2 ? managerNominees[0] : null,
-      empty: "A solo career keeps one manager. The other clubs are played by the game, which keeps no manager for them, so this award is presented in a room.",
+      nominees: managerNominees,
+      winner: managerNominees[0] ?? null,
+      empty: "No season was played.",
     },
     playerAward({
       key: "boot",
@@ -283,7 +299,7 @@ export function buildCeremony(args: {
       title: "Best Goalkeeper",
       blurb: "Clean sheets first, then the goals he kept out.",
       nominees: keeper,
-      empty: "No goalkeeper kept a clean sheet this season.",
+      empty: "No goalkeeper played this season.",
     }),
     playerAward({
       key: "young",
@@ -336,6 +352,28 @@ export function buildCeremony(args: {
     };
     set("ballon", saved.best?.id);
     set("boot", saved.golden?.id);
+    set("keeper", saved.keeper?.id);
+    /* the manager of the season is a club in the saved row: it wins here even when the read above
+       put a different club first */
+    if (saved.manager?.club) {
+      const award = awards.find((a) => a.key === "manager");
+      const base = blank(saved.manager.club);
+      if (award) {
+        const winner: CeremonyNominee = {
+          ...base,
+          id: `manager:${saved.manager.club}`,
+          name: saved.manager.name?.trim() || base.clubName,
+          stats: [
+            { label: "Finish", value: ordinalOf(saved.manager.position) },
+            { label: "Board target", value: ordinalOf(saved.manager.target) },
+          ],
+          score: (award.winner?.score ?? 0) + 1,
+          isMine: saved.manager.club === myClub,
+        };
+        award.winner = winner;
+        award.nominees = [winner, ...award.nominees.filter((n) => n.id !== winner.id)];
+      }
+    }
     if (saved.champion) {
       const club = awards.find((a) => a.key === "club");
       const champion = blank(saved.champion);
@@ -402,7 +440,14 @@ export async function loadCeremony(
     .map((m) => ({ userId: m.user_id, name: m.name, clubId: m.club_id, avatar: m.avatar }));
 
   const saved = (savedRow.data?.awards ?? null) as
-    | { golden?: { id: string } | null; best?: { id: string } | null; xi?: { id: string }[]; champion?: string }
+    | {
+        golden?: { id: string } | null;
+        best?: { id: string } | null;
+        xi?: { id: string }[];
+        champion?: string;
+        keeper?: { id: string } | null;
+        manager?: { club: string; name: string | null; position: number; target: number } | null;
+      }
     | null;
 
   return buildCeremony({

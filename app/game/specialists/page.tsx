@@ -17,6 +17,7 @@ import { supabase } from "@/lib/supabase";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { bestEleven, teamRating, type FormationName, type Player } from "@/lib/football/squads";
 import { matchEffect, savedEleven, savedExtras } from "@/lib/football/strength";
+import { defaultSpecialist } from "@/lib/football/setPieces";
 import { resolveNextMatch } from "@/lib/football/nextMatch";
 import { useTransfers } from "@/lib/football/useTransfers";
 import "./specialists.css";
@@ -162,10 +163,13 @@ export default function SpecialistsPage() {
   function reset() {
     save(EMPTY);
     setPicking(null);
-    setNote("All four jobs cleared.");
+    setNote("All four jobs cleared: the best man for each job takes it, the way the match would.");
   }
 
   const holder = (job: Job) => (jobs[job] ? byId.get(jobs[job] as string) : undefined);
+  /** the man who takes the job when the manager named nobody: the best of the eleven at it, the same
+      rule the match itself falls back to, so what this screen shows is what the match plays */
+  const automatic = (job: Job) => (jobs[job] || job === "captain" ? undefined : defaultSpecialist(eleven, job));
 
   if (loadError) {
     return (
@@ -224,7 +228,9 @@ export default function SpecialistsPage() {
 
       <section className="sp-plates" aria-label="The four jobs">
         {JOBS.map((job) => {
-          const man = holder(job.id);
+          const named = holder(job.id);
+          const auto = automatic(job.id);
+          const man = named ?? auto;
           const on = picking === job.id;
           return (
             <button
@@ -233,7 +239,7 @@ export default function SpecialistsPage() {
               className={`sp-plate${on ? " is-on" : ""}${man ? "" : " is-empty"}`}
               onClick={() => setPicking(on ? null : job.id)}
               aria-pressed={on}
-              aria-label={`${job.label}: ${man ? man.name : "nobody yet"}`}
+              aria-label={`${job.label}: ${man ? `${man.name}${auto ? ", picked automatically" : ""}` : "nobody yet"}`}
             >
               <span className="sp-badge">{job.badge}</span>
               {man && <b className="sp-rate">{man.rating}</b>}
@@ -243,10 +249,11 @@ export default function SpecialistsPage() {
               <span className="sp-foot">
                 <em className="sp-job">{job.label}</em>
                 <strong className="sp-name">{man ? man.name : "Nobody yet"}</strong>
-                <span className="sp-meta">{man ? `${man.position} · ${job.meta}` : `Tap a plate, then a man`}</span>
+                <span className="sp-meta">{man ? `${man.position} · ${job.meta}${auto ? " · automatic" : ""}` : `Tap a plate, then a man`}</span>
                 <span className="sp-fx">{job.effect}</span>
               </span>
               {on && <span className="sp-tag">Picking</span>}
+              {!on && auto && <span className="sp-tag is-auto">Automatic</span>}
             </button>
           );
         })}
@@ -291,7 +298,7 @@ export default function SpecialistsPage() {
 
       <footer className="sp-bar">
         <p className="sp-status" role="status">
-          {note || "Saved with your eleven - the server plays it from the next match, cups included."}
+          {note || "Saved with your eleven - the server plays it from the next match, cups included. A job left empty goes to the best man of the eleven at it."}
         </p>
         <span className="sp-acts">
           <button type="button" className="sp-ghost" onClick={reset}>

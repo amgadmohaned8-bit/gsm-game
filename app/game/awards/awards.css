@@ -30,7 +30,8 @@
 .aw-champ img { width: 22px; height: 22px; object-fit: contain; }
 .aw-champ strong { color: var(--gold-hi); }
 
-.aw-prizes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+/* six awards: three to a row, so the second row is as even as the first */
+.aw-prizes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .aw-prize { display: grid; gap: 6px; align-content: start; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 12px; background: linear-gradient(160deg, #1c160a, var(--panel-2)); box-shadow: 0 4px 0 #000; }
 .aw-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .aw-who img { width: 34px; height: 34px; object-fit: contain; flex: none; }

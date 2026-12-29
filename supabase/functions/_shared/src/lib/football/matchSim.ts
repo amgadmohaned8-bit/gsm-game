@@ -19,6 +19,7 @@ import { bundesligaRatings } from "./bundesliga.ts";
 import { pickScorers, type Squads } from "./goals.ts";
 import { STRENGTH_FLOOR, bestEleven, formations, squads as baseSquads, type FormationName, type Player, type Position } from "./squads.ts";
 import { absenceOn, availableSquad } from "./availability.ts";
+import { defaultSpecialist, type SetPieceJob } from "./setPieces.ts";
 
 export type MatchEvent = {
   minute: number;
@@ -490,17 +491,31 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
     }
   }
 
-  /** the man the manager gave the job to, but only while he can actually play: on the pitch, and not banned or hurt */
-  const specialist = (s: Side, homeId?: string, awayId?: string): Player | undefined => {
+  /**
+   * The man who takes the job. A job the manager handed out goes to the man he named, and only
+   * while that man can actually play: on the pitch, and not banned or hurt. A job nobody was given
+   * (or a man who cannot play today) falls back to the best of the eleven at it, so a side never
+   * wastes a free kick or a corner for want of a taker. The default is scored off the same eleven
+   * the match fields, so it is the same on every device and on the server.
+   */
+  const specialist = (s: Side, homeId?: string, awayId?: string, job: SetPieceJob = "freeKick"): Player | undefined => {
     const id = s === "home" ? homeId : awayId;
     const club = s === "home" ? key.homeClub : key.awayClub;
-    if (!id) return undefined;
+    if (!id) return autoPick(s, job);
     const man = (pool[club] ?? []).find((x) => x.id === id);
-    if (!man || man.position === "GK") return undefined;
+    if (!man || man.position === "GK") return autoPick(s, job);
     // only a man in the eleven he actually fields can take a job
     const xi = s === "home" ? key.homeXi : key.awayXi;
-    if (xi?.ids?.length && !xi.ids.includes(id)) return undefined;
-    return eligible(club).some((x) => x.id === id) ? man : undefined;
+    if (xi?.ids?.length && !xi.ids.includes(id)) return autoPick(s, job);
+    return eligible(club).some((x) => x.id === id) ? man : autoPick(s, job);
+  };
+
+  /** the best of the eleven he fields at that job: the man who takes it when nobody was named */
+  const autoPick = (s: Side, job: SetPieceJob): Player | undefined => {
+    const lu = s === "home" ? homeLu : awayLu;
+    const club = s === "home" ? key.homeClub : key.awayClub;
+    const allowed = new Set(eligible(club).map((x) => x.id));
+    return defaultSpecialist(lu.xi.filter((p) => allowed.has(p.id)), job);
   };
 
   /** the set-piece goal each side owes its specialist, written onto one of its goals further down */
@@ -510,25 +525,32 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
      numbers: turning this on must not move a single other draw in the match, or every result
      already played would change with it. */
   const spRoll = createRng(seedFromString([key.leagueKey, key.season, key.matchday, key.homeClub, key.awayClub, "setpiece", ...tag].join("|")));
+  /* The minutes of a set piece nobody was named for are drawn from a stream of their own. A default
+     taker is added to matches that used to have none, and drawing his minute from the match's own
+     stream would move every later draw and change the scores of matches played after this ships.
+     Off this stream the default changes nothing but the telling of the set pieces. */
+  const autoRoll = createRng(seedFromString([key.leagueKey, key.season, key.matchday, key.homeClub, key.awayClub, "setpiece-default", ...tag].join("|")));
   for (const s of ET ? [] : sides) {
-    const fk = specialist(s, key.homeFK, key.awayFK);
+    const namedFK = s === "home" ? key.homeFK : key.awayFK;
+    const fk = specialist(s, key.homeFK, key.awayFK, "freeKick");
     if (fk) {
-      incidents.push({ minute: 6 + Math.floor(er() * 82), type: "chance", team: s, text: `${fk.name} stands over a free kick for ${nameOfSide(s)}: over the wall, and the keeper pushes it round the post.` });
+      incidents.push({ minute: 6 + Math.floor((namedFK ? er() : autoRoll()) * 82), type: "chance", team: s, text: `${fk.name} stands over a free kick for ${nameOfSide(s)}: over the wall, and the keeper pushes it round the post.` });
       // roughly one match in three his side's goal is his free kick
-      if (spRoll() < 0.35) setPieceGoal[s] = { player: fk, job: "fk" };
+      if ((namedFK ? spRoll : autoRoll)() < 0.35) setPieceGoal[s] = { player: fk, job: "fk" };
     }
-    const co = specialist(s, key.homeCO, key.awayCO);
+    const namedCO = s === "home" ? key.homeCO : key.awayCO;
+    const co = specialist(s, key.homeCO, key.awayCO, "corner");
     if (co) {
-      incidents.push({ minute: 10 + Math.floor(er() * 74), type: "corner", team: s, text: `Corner from ${co.name} for ${nameOfSide(s)}; the header is cleared off the line.` });
+      incidents.push({ minute: 10 + Math.floor((namedCO ? er() : autoRoll()) * 74), type: "corner", team: s, text: `Corner from ${co.name} for ${nameOfSide(s)}; the header is cleared off the line.` });
       // his corner is headed in, unless the free-kick taker already has the goal
-      if (!setPieceGoal[s] && spRoll() < 0.3) setPieceGoal[s] = { player: co, job: "co" };
+      if (!setPieceGoal[s] && (namedCO ? spRoll : autoRoll)() < 0.3) setPieceGoal[s] = { player: co, job: "co" };
     }
   }
   // a penalty: his finishing decides it, and a side with no goal to show for it misses
   if (!ET && er() < 0.13) {
     const s: Side = er() < 0.5 ? "home" : "away";
     const minute = 5 + Math.floor(er() * 84);
-    const taker = specialist(s, key.homePen, key.awayPen);
+    const taker = specialist(s, key.homePen, key.awayPen, "penalty");
     const chance = taker ? penaltyChance(taker.rating) : 0.78;
     const goals = shots.filter((x) => x.side === s && x.goal);
     if (goals.length && er() < chance) penalty[s] = true;
@@ -722,7 +744,7 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
     }
     // corners come off the pressure a side builds: the more it shoots, the more it forces
     const corners = Math.round(shots.filter((x) => x.side === s).length * 0.42 + ev() * 1.4);
-    const co = specialist(s, key.homeCO, key.awayCO);
+    const co = specialist(s, key.homeCO, key.awayCO, "corner");
     for (let i = 0; i < corners; i++) {
       attackEvents.push({
         minute: 3 + Math.floor(ev() * 86),
