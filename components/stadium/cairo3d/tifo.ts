@@ -351,19 +351,18 @@ export class TifoLayer {
       const lean = Math.tan((8 * Math.PI) / 180);
       /* It sits on the bottom rows behind the goal, not up in the middle of the stand: its foot is
          on the first row and the print rises from there. */
-      const baseRow = ALL_ROWS[Math.min(ALL_ROWS.length - 1, firstRow + 4)];
-      const yB = baseRow.y + 0.45;
-      const dB = baseRow.d - 1.2;
-      /* A medium print on the lower rows: a few rows up, so its foot clears the front rail and the
-         advertising boards and it reads from the pitch, and never wider than the stand it sits on. */
-      const roomH = Math.max(5, (yTop - yB) * 0.34);
-      const fullW = 2 * STANDS[section].half * Math.PI * BASE.W;
-      const maxW = fullW * 0.7;
+      const baseRow = ALL_ROWS[Math.min(ALL_ROWS.length - 1, firstRow + 3)];
+      const yB = baseRow.y + 0.5;
+      const dB = baseRow.d - 1.1;
+      /* A medium print standing on the lower rows: seven metres tall, so its foot clears the front
+         rail and the advertising boards and it reads from the pitch, and as wide as its own picture
+         makes it, so the figures are never stretched out of shape. */
       /* A picture that has not decoded yet has no width; fall back to a sensible shape instead of
          letting the whole board collapse to nothing. */
       const aspect = imgAspect > 0.01 ? Math.min(4, Math.max(0.35, imgAspect)) : 1.2;
-      const H = Math.min(Math.min(roomH, 9.5), Math.max(5, maxW / aspect));
-      const boardW = Math.min(blockW * 0.95, H * aspect);
+      const H = Math.min(7, Math.max(4, (yTop - yB) * 0.34));
+      const boardW = Math.min(blockW * 0.6, H * aspect);
+      const fit = fitUV(boardW, H, image.naturalWidth, image.naturalHeight);
       const boardTau = boardW / (Math.PI * BASE.W);
       const tB0 = left + (tauSpan - boardTau) / 2;
       const a0 = onRing(dB, tB0);
@@ -393,7 +392,8 @@ export class TifoLayer {
             [x1 + nm.nx * p0, y0, z1 + nm.nz * p0],
             [x1 + nm.nx * p1, y1, z1 + nm.nz * p1],
             [x0 + nm.nx * p1, y1, z0 + nm.nz * p1],
-            f0, g0, f1, g1);
+            fit.u0 + (fit.u1 - fit.u0) * f0, fit.v0 + (fit.v1 - fit.v0) * g0,
+            fit.u0 + (fit.u1 - fit.u0) * f1, fit.v0 + (fit.v1 - fit.v0) * g1);
         }
       }
       const g2 = new THREE.BufferGeometry();
