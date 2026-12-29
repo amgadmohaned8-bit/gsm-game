@@ -90,11 +90,17 @@ export function formOf(clubId: string, season: string): number {
 
 /**
  * How much of the gap between two ratings counts in a match (the rest is football being football).
- * Calibrated against the real game: a side six points stronger wins 57% at home and 43% away, a
- * level match is won at home 44% of the time, and over forty simulated seasons the champions take
- * 78 points with six defeats, nobody runs away with it and a game has 2.6 goals in it.
+ *
+ * The old 0.9 was calibrated so a side six points stronger won 57% at home, and it made a built
+ * squad almost worthless: ten rating points of eleven were worth 0.45 goals, less than a single
+ * style multiplier, so a manager who signed better players could still be beaten by a club that
+ * merely played the right shape. 1.6 doubles the worth of a point, from 0.045 goals to 0.08.
+ * Over four thousand simulated matches per case: a six-point better eleven at home now wins 71%
+ * (was 58%), a ten-point one 82% (was 66%), the same edge away wins 49% and 66% (was 42% and
+ * 50%), and a level match is untouched at 46%/27%/27% because the base 1.35/1.15 still carries
+ * the home edge on its own.
  */
-const GAP = 0.9;
+const GAP = 1.6;
 /** One rating point of home advantage: two made the same six-point gap worth 57% at home and only
     39% away, which is not how a real league behaves. */
 const HOME_ADVANTAGE = 1;

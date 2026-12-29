@@ -31,12 +31,12 @@ export function simOptionsFor(
   const xiOf = (club: string) => planOf(club)?.xi ?? (sim?.myClub === club ? sim?.xi : undefined);
   const jobOf = (club: string, key: "penalty" | "freeKick" | "corner") =>
     planOf(club)?.[key] ?? (sim?.myClub === club ? sim?.[key] : undefined);
-  const points = (club: string, opp: string) => {
-    const base = bonus[club] ?? 0;
-    const st = styleOf(club);
-    if (!human(club) || !st) return base;
-    return base + matchup(st, styleOf(opp) ?? aiStyle(opp));
-  };
+  /** the style a club actually plays: a manager's saved one, or the one a computer club always uses */
+  const plays = (club: string) => styleOf(club) ?? aiStyle(club);
+  /* Both clubs carry the match-up, from the style each of them really plays. It used to be folded
+     into a manager's points only, so his -6 against a countering shape had no answering +6 on the
+     other side of the tie. */
+  const points = (club: string, opp: string) => (bonus[club] ?? 0) + matchup(plays(club), plays(opp));
   const side = (club: string, prefix: "home" | "away") => {
     const out: Record<string, unknown> = {};
     if (human(club)) {

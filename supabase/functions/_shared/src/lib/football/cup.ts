@@ -198,6 +198,9 @@ export function simulateTie(
 ): CupResult {
   const base = simulateWithExtraTime({
     ...options,
+    // the final is played on neutral ground: the side drawn first does not host it, so
+    // neither team carries the home advantage. Every earlier round keeps its own venue.
+    neutral: roundNo === 4,
     leagueKey: `${userId}:cup`,
     season,
     matchday: 100 + roundNo,

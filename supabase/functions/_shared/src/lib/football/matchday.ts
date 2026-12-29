@@ -42,8 +42,9 @@ export function canKickOff(match: StoredMatch, now = nowMs()) {
  *
  * Every manager in the room plays with his own saved plan: the eleven he picked, the style and the
  * cards he set up, the jobs he handed out. A club with no manager is a computer club and plays the
- * way its style says, exactly as before. Only a human's side folds in the style match-up, because
- * a computer club's plan already carries its own.
+ * way its style says, exactly as before. The style match-up is folded into both clubs' points,
+ * each from the style it really plays, so it is a duel between two styles and not a one-sided
+ * bonus for whoever happens to have a manager.
  */
 function runner(leagueKey: string, sim?: SimContext) {
   const bonus = sim?.bonus ?? {};
@@ -55,12 +56,17 @@ function runner(leagueKey: string, sim?: SimContext) {
   const jobOf = (club: string, key: "penalty" | "captain" | "freeKick" | "corner") =>
     planOf(club)?.[key] ?? (sim?.myClub === club ? sim?.[key] : undefined);
 
-  /** the club's own points, with the style match-up folded in when the club is a manager's */
+  /** the style a club actually plays: a manager's saved one, or the one a computer club always uses */
+  const plays = (club: string) => styleOf(club) ?? aiStyle(club);
+  /**
+   * The club's own points with the style match-up folded in. Both sides carry it, from the style
+   * each of them really plays: a computer club's style used to be left out of its own number, so
+   * only the manager in the tie ever felt the match-up, and his -6 against a countering shape had
+   * no answering +6 on the other side. The match-up is a duel, so both clubs are in it.
+   */
   const withMatchup = (_m: StoredMatch, club: string, opp: string, base: number | undefined) => {
     if (base === undefined) return base;
-    const mine = styleOf(club);
-    if (!human(club) || !mine) return base;
-    return base + matchup(mine, styleOf(opp) ?? aiStyle(opp));
+    return base + matchup(plays(club), plays(opp));
   };
   const styles = (m: StoredMatch) => {
     const out: Record<string, unknown> = {};
