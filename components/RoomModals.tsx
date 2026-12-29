@@ -59,7 +59,6 @@ export function InviteModal(props: {
   onClose: () => void; onCreated: (roomId: string) => void;
 }) {
   const { userId, roomId, leagueId, season, clubId, onClose, onCreated } = props;
-  const router = useRouter();
   const [room, setRoom] = useState<Awaited<ReturnType<typeof myRoom>>>(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(Boolean(roomId));
@@ -105,10 +104,6 @@ export function InviteModal(props: {
             <button type="button" className="rm-btn" onClick={() => copy("link", inviteLink(room.code))}>{copied === "link" ? "Copied" : "Copy link"}</button>
           </div>
           <Members members={room.members} />
-          {/* the room's own conversation: the managers talk, and comment on each other's results */}
-          <div className="rm-row">
-            <button type="button" className="rm-btn" onClick={() => router.push("/game/room")}>شات الروم</button>
-          </div>
         </>
       )}
       {msg && <p className="rm-msg" role="alert">{msg}</p>}
