@@ -228,9 +228,6 @@ export class TifoLayer {
     const eIdx: number[] = [];
 
     const imgAspect = image.naturalWidth / Math.max(1, image.naturalHeight);
-    if (typeof document !== "undefined") {
-      document.documentElement.setAttribute("data-tifo", "tifo " + style + " s" + size + " a" + imgAspect.toFixed(2) + " n" + image.naturalWidth + "x" + image.naturalHeight);
-    }
     const firstRow = 1;
     const usedRows = ALL_ROWS.length - 1 - firstRow;
     const yb0 = ALL_ROWS[firstRow].y + 0.42;
@@ -362,14 +359,18 @@ export class TifoLayer {
          makes it, so the figures are never stretched out of shape. */
       /* A picture that has not decoded yet has no width; fall back to a sensible shape instead of
          letting the whole board collapse to nothing. */
-      const aspect = imgAspect > 0.01 ? Math.min(4, Math.max(0.35, imgAspect)) : 1.2;
-      const H = Math.min(7, Math.max(4, (yTop - yB) * 0.34));
-      const boardW = Math.min(blockW * 0.6, H * aspect);
-      if (typeof document !== "undefined") {
-        document.documentElement.setAttribute("data-cut", "cutout " + boardW.toFixed(2) + "x" + H.toFixed(2) + " a=" + imgAspect.toFixed(2) + " blk=" + blockW.toFixed(1));
-      }
+      const aspect = imgAspect > 0.01 ? Math.min(4, Math.max(0.35, imgAspect)) : 0.7;
+      /* tau is a share of the whole ring, so a width in metres only becomes a tau span through the
+         ring's own arc length at this row. On the goal end that is a semicircle of radius
+         BASE.W + dB, which is 4*PI*R metres for the whole turn of tau. Using the ring's radius
+         instead of its circumference made every board come out almost three times too wide. */
+      const ringR = BASE.W + dB;
+      const metresPerTau = 4 * Math.PI * ringR;
+      const standW = tauSpan * metresPerTau;
+      const H = Math.min(8, Math.max(5, (yTop - yB) * 0.42));
+      const boardW = Math.min(standW * 0.55, H * aspect);
       const fit = fitUV(boardW, H, image.naturalWidth, image.naturalHeight);
-      const boardTau = boardW / (Math.PI * BASE.W);
+      const boardTau = boardW / metresPerTau;
       const tB0 = left + (tauSpan - boardTau) / 2;
       const a0 = onRing(dB, tB0);
       const a1 = onRing(dB, tB0 + boardTau);
