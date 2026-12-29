@@ -308,7 +308,11 @@ export class TifoLayer {
       const CARD_ROWS = 2;
       const CARD_H = SHEET_H / CARD_ROWS;
       const arcPerTau = 4 * Math.PI * (BASE.W + (ALL_ROWS[firstRow].d + ALL_ROWS[firstRow + usedRows - 1].d) / 2);
-      const cols = Math.max(24, Math.min(640, Math.round((tauSpan * arcPerTau) / CARD_W)));
+      /* The cards hang on the whole stand whatever size the print is, so the size control never
+         changes how big a card is - only how much of the stand the print covers. */
+      const standSpan = 2 * STANDS[section].half;
+      const sheetLeft = mid - standSpan / 2;
+      const cols = Math.max(24, Math.min(640, Math.round((standSpan * arcPerTau) / CARD_W)));
       /* The print keeps its own shape. Stretching it across the whole stand is what turned his
          picture into a colour smear, so it is fitted into the grid instead, full height and as
          wide as its own proportions make it, centred on the stand. */
@@ -316,14 +320,19 @@ export class TifoLayer {
       const standTop = ALL_ROWS[firstRow + usedRows - 1].y + SHEET_H;
       const printAspect = imgAspect > 0.01 ? Math.min(4, Math.max(0.35, imgAspect)) : 0.7;
       const standRows = usedRows * CARD_ROWS;
-      let printCols = Math.max(12, Math.round(((standTop - standBottom) * printAspect) / CARD_W));
-      let printRows = standRows;
+      /* His size choice: 50% is half the stand's height, 100% is the whole stand, and the width
+         follows from the picture's own proportions at every step. */
+      const printScale = Math.max(0.3, Math.min(1, size));
+      let printCols = Math.max(12, Math.round(((standTop - standBottom) * printScale * printAspect) / CARD_W));
+      let printRows = Math.max(6, Math.round(standRows * printScale));
       if (printCols > cols) {
         printCols = cols;
         printRows = Math.max(6, Math.round((cols * CARD_W) / (CARD_H * printAspect)));
       }
       const c0 = Math.max(0, Math.round((cols - printCols) / 2));
-      const r0 = Math.max(0, Math.round((standRows - printRows) / 2));
+      /* The foot of the print stays on the bottom rows and it grows upward from there, so a
+         smaller print sits on the lower tier instead of hanging across the gap between tiers. */
+      const r0 = 0;
       const colours: number[] = [];
       for (let pr = 0; pr < printRows; pr++) {
         const sr = r0 + pr;
@@ -353,14 +362,14 @@ export class TifoLayer {
           const r = Math.min(255, (grey + (card[0] - grey) * 1.45) * gain * k) / 255;
           const g = Math.min(255, (grey + (card[1] - grey) * 1.45) * gain * k) / 255;
           const b = Math.min(255, (grey + (card[2] - grey) * 1.45) * gain * k) / 255;
-          const t0 = left + (tauSpan * ci) / cols;
-          const t1 = left + (tauSpan * (ci + 1)) / cols;
+          const t0 = sheetLeft + (standSpan * ci) / cols;
+          const t1 = sheetLeft + (standSpan * (ci + 1)) / cols;
           /* No gap between cards: the print is one continuous mosaic, not a dotted grid. */
           const gap = 0;
           const p0 = onRing(row.d - 0.55, t0 + gap * 0.5);
           const p1 = onRing(row.d - 0.55, t1 - gap * 0.5);
           quad(pos, uv, idx, [p0.x, yb, p0.z], [p1.x, yb, p1.z], [p1.x, yt, p1.z], [p0.x, yt, p0.z],
-            (t0 + gap * 0.5 - left) / tauSpan, 0, (t1 - gap * 0.5 - left) / tauSpan, 1);
+            (t0 + gap * 0.5 - sheetLeft) / standSpan, 0, (t1 - gap * 0.5 - sheetLeft) / standSpan, 1);
           for (let n4 = 0; n4 < 4; n4++) colours.push(r, g, b);
         }
       }
