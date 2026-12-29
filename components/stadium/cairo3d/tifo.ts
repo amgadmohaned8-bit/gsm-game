@@ -70,8 +70,8 @@ function colourGrid(image: HTMLImageElement, side: number): CardGrid {
   } catch {
     return none;
   }
-  /* A print read card by card goes soft: the picture is sharpened once, before any card takes
-     its colour, so a stripe stays a stripe and an edge stays an edge. */
+  /* A mild edge boost before any card takes its colour, so a stripe stays a stripe; it is kept
+     gentle on purpose, because a hard sharpen turns every card into its own speckle. */
   const sharp = new Uint8ClampedArray(data);
   for (let y = 1; y < side - 1; y++) {
     for (let x = 1; x < side - 1; x++) {
@@ -82,41 +82,39 @@ function colourGrid(image: HTMLImageElement, side: number): CardGrid {
       const up = i - side * 4;
       const dn = i + side * 4;
       for (let c = 0; c < 3; c++) {
-        const v = data[i + c] * 5 - (data[l + c] + data[r + c] + data[up + c] + data[dn + c]);
+        const blur = (data[l + c] + data[r + c] + data[up + c] + data[dn + c]) / 4;
+        const v = data[i + c] + 0.7 * (data[i + c] - blur);
         sharp[i + c] = v < 0 ? 0 : v > 255 ? 255 : v;
       }
     }
   }
-  /* One card, one colour: on an edge it takes the colour under its own centre so the edge stays
-     sharp, and on flat ground it takes the average of its neighbours so the cards stop sparkling. */
+  /* One card, one colour, taken as the middle value of the patch it covers: the middle keeps an
+     edge where there is one and drops the speckle where there is not, which an average blurs and
+     a single pixel turns into confetti. */
   const at = (u: number, v: number) => {
     const x = Math.min(side - 1, Math.max(0, Math.round(u * (side - 1))));
     const y = Math.min(side - 1, Math.max(0, Math.round((1 - v) * (side - 1))));
     const i = (y * side + x) * 4;
-    let n = 0;
-    let sr = 0;
-    let sg = 0;
-    let sb = 0;
-    let lo = 255;
-    let hi = 0;
+    const rs: number[] = [];
+    const gs: number[] = [];
+    const bs: number[] = [];
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
         const px = Math.min(side - 1, Math.max(0, x + dx));
         const py = Math.min(side - 1, Math.max(0, y + dy));
         const j = (py * side + px) * 4;
         if (sharp[j + 3] < 128) continue;
-        const l = 0.2126 * sharp[j] + 0.7152 * sharp[j + 1] + 0.0722 * sharp[j + 2];
-        if (l < lo) lo = l;
-        if (l > hi) hi = l;
-        sr += sharp[j];
-        sg += sharp[j + 1];
-        sb += sharp[j + 2];
-        n++;
+        rs.push(sharp[j]);
+        gs.push(sharp[j + 1]);
+        bs.push(sharp[j + 2]);
       }
     }
-    if (!n) return null as Card | null;
-    if (hi - lo > 40) return [sharp[i], sharp[i + 1], sharp[i + 2], sharp[i + 3] / 255] as Card;
-    return [sr / n, sg / n, sb / n, sharp[i + 3] / 255] as Card;
+    if (!rs.length) return null as Card | null;
+    rs.sort((a, b) => a - b);
+    gs.sort((a, b) => a - b);
+    bs.sort((a, b) => a - b);
+    const m = rs.length >> 1;
+    return [rs[m], gs[m], bs[m], sharp[i + 3] / 255] as Card;
   };
   /* A dark print read straight into cards turns into a brown smear: the picture sits in a narrow
      band of brightness. The band is measured here, once, so the cards can carry the whole range
