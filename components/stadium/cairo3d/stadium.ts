@@ -506,25 +506,29 @@ export function seatTint(key: SeatKey, colors: [string, string]): string {
 /* ------------------------------------------------------------------ */
 
 function buildCrowd(club: [string, string]): {
-  mesh: THREE.InstancedMesh;
+  mesh: THREE.Object3D;
   paint: (colors: [string, string]) => void;
   mask: (masks: THREE.Box3[]) => void;
 } {
+  /* A spectator is a body, a head and hair, and the three are drawn as three instanced meshes so
+     each can carry its own colour: the shirt in the club's colours or whatever the supporter wore,
+     the head in a skin tone, the hair dark. One mesh for all three would paint every head the
+     colour of the shirt, which is what made a full stand read as a dither of two colours. */
   const torso = new THREE.BoxGeometry(0.42, 0.62, 0.28);
   torso.translate(0, 0.44, -0.03);
-  const head = new THREE.IcosahedronGeometry(0.155, 0);
-  head.translate(0, 0.92, -0.03);
   const legs = new THREE.BoxGeometry(0.42, 0.18, 0.58);
   legs.translate(0, 0.16, -0.38);
-  // BoxGeometry is indexed while IcosahedronGeometry is not — normalise first.
-  const parts = [torso.toNonIndexed(), head, legs.toNonIndexed()];
-  const geo = mergeGeometries(parts, false)!;
-  parts.forEach((g) => g.dispose());
+  const head = new THREE.IcosahedronGeometry(0.155, 1);
+  head.translate(0, 0.92, -0.03);
+  const hair = new THREE.SphereGeometry(0.163, 8, 5, 0, Math.PI * 2, 0, Math.PI * 0.52);
+  hair.translate(0, 0.9, -0.03);
+  const bodyGeo = mergeGeometries([torso.toNonIndexed(), legs.toNonIndexed()], false)!;
   torso.dispose();
-  head.dispose();
   legs.dispose();
 
-  const mat = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.9, metalness: 0.0 });
+  const bodyMat = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.92, metalness: 0.0 });
+  const headMat = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.8, metalness: 0.0 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: "#241d19", roughness: 0.95, metalness: 0.0 });
   const rng = mulberry32(75);
 
   // Seat-row geometry, mirroring buildBowl exactly (cross aisles included).
@@ -555,6 +559,7 @@ function buildCrowd(club: [string, string]): {
      the crowd can be repainted when the club's colours change */
   const roles: number[] = [];
   const shades: number[] = [];
+  const skins: number[] = [];
   const target = 15000;
 
   for (let i = 0; i < target; i++) {
@@ -574,29 +579,58 @@ function buildCrowd(club: [string, string]): {
     const portalRow = isUpper ? rowIndex <= 3 : rowIndex >= DIM.lowerRows - 4;
     if (portalRow && k % 3 === 0 && dist < 1.65) continue;
 
-    matrices.push(ringMatrix(dSeat, tau, row.y + 0.02));
+    const m = ringMatrix(dSeat, tau, row.y + 0.02);
+    /* nobody in a crowd is the same size: a supporter is a little taller or shorter than the next,
+       and some are standing while the row in front sits */
+    const tall = 0.9 + rng() * 0.2;
+    m.scale(new THREE.Vector3(0.94 + rng() * 0.12, tall, 0.94 + rng() * 0.12));
+    matrices.push(m);
     spots.push({ tau, y: row.y });
-    roles.push(rng() > 0.52 ? 1 : 0);
+    roles.push(rng());
     shades.push(0.78 + rng() * 0.3);
+    skins.push(rng());
   }
 
-  const mesh = new THREE.InstancedMesh(geo, mat, matrices.length);
-  for (let i = 0; i < matrices.length; i++) mesh.setMatrixAt(i, matrices[i]);
+  const body = new THREE.InstancedMesh(bodyGeo, bodyMat, matrices.length);
+  const heads = new THREE.InstancedMesh(head, headMat, matrices.length);
+  const hairs = new THREE.InstancedMesh(hair, hairMat, matrices.length);
+  for (let i = 0; i < matrices.length; i++) {
+    body.setMatrixAt(i, matrices[i]);
+    heads.setMatrixAt(i, matrices[i]);
+    hairs.setMatrixAt(i, matrices[i]);
+  }
+
+  /* What a stand is actually wearing: mostly the club's colours, and among them the whites, blacks,
+     greys and navies that make up the rest of any crowd. Two colours alone read as a screen door. */
+  const WARDROBE = ["#f2f2ee", "#111114", "#3a3a3e", "#8d8d90", "#1c2a48", "#6d1a1a", "#c9c2b0", "#33465e", "#5c4630"];
+  const SKINS = ["#f1cdae", "#e5b98f", "#d2a173", "#b8825a", "#9a6439", "#7a4b2a", "#5f3a22"];
+  const wardrobe = WARDROBE.map((h) => new THREE.Color(h));
+  const skin = SKINS.map((h) => new THREE.Color(h));
   const paint = (colors: [string, string]) => {
     const a = new THREE.Color(colors[0]);
     const b = new THREE.Color(colors[1]);
     for (let i = 0; i < roles.length; i++) {
-      mesh.setColorAt(i, (roles[i] ? b : a).clone().multiplyScalar(shades[i]));
+      /* four in five wear the club, the rest wear what they came in */
+      const r = roles[i];
+      const shirt = r < 0.42 ? a : r < 0.8 ? b : wardrobe[Math.floor((r - 0.8) * 45) % wardrobe.length];
+      body.setColorAt(i, shirt.clone().multiplyScalar(shades[i]));
+      heads.setColorAt(i, skin[Math.floor(skins[i] * skins.length) % skin.length].clone().multiplyScalar(0.94 + shades[i] * 0.08));
     }
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    if (body.instanceColor) body.instanceColor.needsUpdate = true;
+    if (heads.instanceColor) heads.instanceColor.needsUpdate = true;
   };
   paint(club);
-  mesh.instanceMatrix.needsUpdate = true;
-  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  mesh.frustumCulled = false;
-  mesh.castShadow = false;
-  mesh.receiveShadow = false;
-  mesh.name = "crowd";
+  for (const mesh of [body, heads, hairs]) {
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.frustumCulled = false;
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+  }
+  const group = new THREE.Group();
+  group.name = "crowd";
+  group.add(body, heads, hairs);
+
   const gone = new THREE.Matrix4().makeScale(0, 0, 0);
   const hidden = new Uint8Array(matrices.length);
   const spot = new THREE.Vector3();
@@ -613,13 +647,20 @@ function buildCrowd(club: [string, string]): {
       }
       if (inside !== (hidden[i] === 1)) {
         hidden[i] = inside ? 1 : 0;
-        mesh.setMatrixAt(i, inside ? gone : matrices[i]);
+        const m = inside ? gone : matrices[i];
+        body.setMatrixAt(i, m);
+        heads.setMatrixAt(i, m);
+        hairs.setMatrixAt(i, m);
         changed = true;
       }
     }
-    if (changed) mesh.instanceMatrix.needsUpdate = true;
+    if (changed) {
+      body.instanceMatrix.needsUpdate = true;
+      heads.instanceMatrix.needsUpdate = true;
+      hairs.instanceMatrix.needsUpdate = true;
+    }
   };
-  return { mesh, paint, mask };
+  return { mesh: group, paint, mask };
 }
 
 /* ------------------------------------------------------------------ */
