@@ -70,19 +70,61 @@ function colourGrid(image: HTMLImageElement, side: number): CardGrid {
   } catch {
     return none;
   }
+  /* A print read card by card goes soft: the picture is sharpened once, before any card takes
+     its colour, so a stripe stays a stripe and an edge stays an edge. */
+  const sharp = new Uint8ClampedArray(data);
+  for (let y = 1; y < side - 1; y++) {
+    for (let x = 1; x < side - 1; x++) {
+      const i = (y * side + x) * 4;
+      if (data[i + 3] < 24) continue;
+      const l = i - 4;
+      const r = i + 4;
+      const up = i - side * 4;
+      const dn = i + side * 4;
+      for (let c = 0; c < 3; c++) {
+        const v = data[i + c] * 5 - (data[l + c] + data[r + c] + data[up + c] + data[dn + c]);
+        sharp[i + c] = v < 0 ? 0 : v > 255 ? 255 : v;
+      }
+    }
+  }
+  /* One card, one colour: on an edge it takes the colour under its own centre so the edge stays
+     sharp, and on flat ground it takes the average of its neighbours so the cards stop sparkling. */
   const at = (u: number, v: number) => {
     const x = Math.min(side - 1, Math.max(0, Math.round(u * (side - 1))));
     const y = Math.min(side - 1, Math.max(0, Math.round((1 - v) * (side - 1))));
     const i = (y * side + x) * 4;
-    return [data[i], data[i + 1], data[i + 2], data[i + 3] / 255] as Card;
+    let n = 0;
+    let sr = 0;
+    let sg = 0;
+    let sb = 0;
+    let lo = 255;
+    let hi = 0;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const px = Math.min(side - 1, Math.max(0, x + dx));
+        const py = Math.min(side - 1, Math.max(0, y + dy));
+        const j = (py * side + px) * 4;
+        if (sharp[j + 3] < 128) continue;
+        const l = 0.2126 * sharp[j] + 0.7152 * sharp[j + 1] + 0.0722 * sharp[j + 2];
+        if (l < lo) lo = l;
+        if (l > hi) hi = l;
+        sr += sharp[j];
+        sg += sharp[j + 1];
+        sb += sharp[j + 2];
+        n++;
+      }
+    }
+    if (!n) return null as Card | null;
+    if (hi - lo > 40) return [sharp[i], sharp[i + 1], sharp[i + 2], sharp[i + 3] / 255] as Card;
+    return [sr / n, sg / n, sb / n, sharp[i + 3] / 255] as Card;
   };
   /* A dark print read straight into cards turns into a brown smear: the picture sits in a narrow
      band of brightness. The band is measured here, once, so the cards can carry the whole range
      and the figures stay readable from the pitch. */
   const lums: number[] = [];
-  for (let i = 0; i < data.length; i += 4) {
-    if (data[i + 3] < 128) continue;
-    lums.push(0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]);
+  for (let i = 0; i < sharp.length; i += 4) {
+    if (sharp[i + 3] < 128) continue;
+    lums.push(0.2126 * sharp[i] + 0.7152 * sharp[i + 1] + 0.0722 * sharp[i + 2]);
   }
   lums.sort((a, b) => a - b);
   if (!lums.length) return { at, lo: 0, hi: 255 };
@@ -291,7 +333,7 @@ export class TifoLayer {
         if (ri < 0 || ri >= usedRows) continue;
         const row = ALL_ROWS[firstRow + ri];
         const yb = row.y + 0.42 + (sr % CARD_ROWS) * CARD_H;
-        const yt = yb + CARD_H * 0.9;
+        const yt = yb + CARD_H;
         /* The rows climb from the bottom of the stand, and the picture is read from its own
            bottom up, so the print stands the right way up: the first row carries the foot of it. */
         const v = (pr + 0.5) / printRows;
@@ -315,7 +357,8 @@ export class TifoLayer {
           const b = Math.min(255, (grey + (card[2] - grey) * 1.45) * gain * k) / 255;
           const t0 = left + (tauSpan * ci) / cols;
           const t1 = left + (tauSpan * (ci + 1)) / cols;
-          const gap = (t1 - t0) * 0.04;
+          /* No gap between cards: the print is one continuous mosaic, not a dotted grid. */
+          const gap = 0;
           const p0 = onRing(row.d - 0.55, t0 + gap * 0.5);
           const p1 = onRing(row.d - 0.55, t1 - gap * 0.5);
           quad(pos, uv, idx, [p0.x, yb, p0.z], [p1.x, yb, p1.z], [p1.x, yt, p1.z], [p0.x, yt, p0.z],
