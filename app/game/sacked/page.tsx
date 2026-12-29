@@ -3,13 +3,15 @@
 import { leaveCurrentRoom } from "@/lib/football/careers";
 import { boardStart } from "@/lib/football/careers";
 import { resetCareerData } from "@/lib/football/careerReset";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { activeSeason, seasonLabel } from "@/lib/football/season";
 import { readResults } from "@/lib/football/results";
-import { evaluateBoard, jobOffers, strengthRank, type BoardMatch, type BoardReport } from "@/lib/football/board";
+import { evaluateBoard, jobOffers, strengthRank, type BoardMatch, type BoardReport, type Offer } from "@/lib/football/board";
+import { calculateStandings } from "@/lib/football/table";
+import { nextSeasonPlan } from "@/lib/football/divisions";
 import { getTier } from "@/lib/football/finance";
 import GsmMark from "@/components/GsmMark";
 import "./sacked.css";
@@ -23,6 +25,9 @@ export default function SackedPage() {
   const [club, setClub] = useState("");
   const [season, setSeason] = useState("");
   const [report, setReport] = useState<BoardReport | null>(null);
+  /* the jobs on offer: worked out with the season's own rows, so a club that has just gone down is
+     not on the list (lib/football/divisions) */
+  const [offerList, setOfferList] = useState<Offer[]>([]);
   const [step, setStep] = useState<"news" | "offers">("news");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -56,6 +61,9 @@ export default function SackedPage() {
         setClub(c.selected_club);
         setSeason(s);
         setReport(r);
+        /* the season is over: the next season's league is known, and an offer has to be a job in it */
+        const plan = r.seasonOver ? nextSeasonPlan(lg, calculateStandings((rows ?? []) as never, lg), s) : null;
+        setOfferList(jobOffers(c.selected_club, `${auth.user.id}|${s}|${c.selected_club}`, plan?.clubs));
         setLoading(false);
       } catch {
         // a read that fails gets a way out instead of "Calling the board..." for ever
@@ -67,7 +75,7 @@ export default function SackedPage() {
     };
   }, [router]);
 
-  const offers = useMemo(() => (club ? jobOffers(club, `${userId}|${season}|${club}`) : []), [club, userId, season]);
+  const offers = offerList;
 
   async function accept(clubId: string) {
     setBusy(clubId);

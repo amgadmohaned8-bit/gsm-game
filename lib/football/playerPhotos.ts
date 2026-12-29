@@ -6,6 +6,7 @@
  */
 
 import { allClubs } from "@/lib/football/leagueClubs";
+import { isSecondTierPlayer } from "@/lib/football/secondTier";
 import { PHOTO_FILES } from "@/lib/football/playerPhotos.generated";
 import { squads, type Player } from "@/lib/football/squads";
 import { marketPlayers, realClubOf } from "@/lib/football/market";
@@ -301,7 +302,16 @@ const PINNED: Record<string, string | null> = {
 };
 
 /** the picture of a player, or null when there is none */
+/**
+ * The clubs of the division below (lib/football/secondTier). Their squads are placeholders: the
+ * club is real, the men are not, so no photograph may ever be handed to one of them. The name
+ * match below finds a picture by the name in the file, and these names are ordinary Egyptian
+ * names - a made-up Ahmed Hassan at Tanta would have worn a real man's face on his card.
+ * A drawn portrait (components/PlayerPortrait) is the right answer for a player who is not a
+ * person, so every one of them is answered here before the name match runs.
+ */
 export function photoOf(p: Pick<Player, "id">): string | null {
+  if (isSecondTierPlayer(p.id)) return null;
   if (p.id in PINNED) {
     const file = PINNED[p.id];
     return file ? PHOTO_DIR + file : null;

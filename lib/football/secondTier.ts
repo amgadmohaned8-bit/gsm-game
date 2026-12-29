@@ -73,6 +73,18 @@ export function secondTierOf(leagueId: string | null | undefined): SecondTierClu
 export const secondTierClub = (clubId: string | null | undefined): SecondTierClub | null =>
   Object.values(secondTier).flat().find((c) => c.id === clubId) ?? null;
 
+/**
+ * Is this a player of the division below? His club is the id prefix.
+ *
+ * Used by lib/football/playerPhotos: these squads are placeholders, so no photograph may be
+ * handed to one of them by the name match - a made-up Ahmed Hassan must not wear a real man's
+ * face. It lives here, next to the data, so the test can ask the same question the screen asks.
+ */
+export function isSecondTierPlayer(playerId: string): boolean {
+  const cut = playerId.lastIndexOf("-");
+  return cut > 0 && secondTierClub(playerId.slice(0, cut)) !== null;
+}
+
 /** The squads of the clubs above, parsed with every other squad (see lib/football/squads). */
 export const secondTierRaw: Record<string, string> = {
   "ismaily": `

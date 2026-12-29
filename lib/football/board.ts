@@ -253,9 +253,17 @@ export function evaluateBoard(all: BoardMatch[], clubId: string, appointedAt?: s
 
 export type Offer = { clubId: string; rank: number; objective: string; note: string };
 
-/** Weaker clubs than the one the manager lost, a few of them, always the same for the same sacking. */
-export function jobOffers(lostClub: string, seed: string): Offer[] {
-  const list = ranked(lostClub);
+/**
+ * Weaker clubs than the one the manager lost, a few of them, always the same for the same sacking.
+ *
+ * `playing` is the next season's league (lib/football/divisions): a club that has just been
+ * relegated is not in it, so it cannot be offered - taking that job would leave him with a season
+ * his club does not play in. Without it the league's own list is used, which is the case for a
+ * sacking in the middle of a season, when nobody has gone down yet.
+ */
+export function jobOffers(lostClub: string, seed: string, playing?: string[]): Offer[] {
+  const inLeague = playing?.length ? new Set(playing) : null;
+  const list = ranked(lostClub).filter((c) => !inLeague || inLeague.has(c.id));
   const lost = list.findIndex((c) => c.id === lostClub);
   let pool = list.slice(lost + 1).filter((c) => c.id !== lostClub);
   if (pool.length < 3) pool = list.slice(-4).filter((c) => c.id !== lostClub);
