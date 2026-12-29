@@ -294,6 +294,7 @@ export class StadiumScene {
   /** Repaints the seats and the crowd in the club's colours. */
   setClubColors(colors: [string, string]): void {
     this.stadium.setColors(colors);
+    this.tifos.setColors(colors);
   }
 
   /** Nudge the camera around the current pivot (degrees / zoom factor). */

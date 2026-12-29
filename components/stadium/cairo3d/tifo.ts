@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { BASE, DIM } from "./constants";
 import { capsulePoint } from "./geometry";
+import { VARIANTS, creaseAtlas, glintAtlas, nearest, sheetPalette, type RGB } from "./sheets";
 
 /* The tifo on the new bowl.
    The screen lets the manager put a print on a stand - a cloth over the seats, a cut-out board
@@ -224,11 +225,20 @@ export function printFootprint(section: TifoSection, size: number): { tau0: numb
 export class TifoLayer {
   readonly group = new THREE.Group();
   private materials = new Map<string, THREE.MeshBasicMaterial>();
-  private specs = new Map<TifoSection, { style: TifoStyle; size: number }>();
+  private specs = new Map<TifoSection, { style: TifoStyle; size: number; image: HTMLImageElement }>();
+  /* the club's colour, held by every seat the print does not reach */
+  private club = "#178958";
   private boxes = new Map<TifoSection, THREE.Box3>();
 
   constructor() {
     this.group.name = "tifos";
+  }
+
+  /** The sheets around a print are the club's own colour, so they follow it. */
+  setColors(colors: [string, string]) {
+    if (colors[0] === this.club) return;
+    this.club = colors[0];
+    for (const [section, spec] of [...this.specs]) if (spec.style === "sheets") this.set(section, spec);
   }
 
   /** Draws one stand's print, or clears it when there is none. */
@@ -246,9 +256,28 @@ export class TifoLayer {
       this.boxes.delete(section);
       return;
     }
-    this.specs.set(section, { style: spec.style, size: spec.size });
+    this.specs.set(section, { style: spec.style, size: spec.size, image: spec.image });
     const built = this.build(section, spec.style, spec.size, spec.image);
     if (built) this.group.add(built);
+  }
+
+  /** The plastic every stand of sheets shares: its creases, and the light sliding off it. */
+  private sheetMaterial(kind: "cards" | "glint"): THREE.MeshBasicMaterial {
+    const key = `sheets:${kind}`;
+    let mat = this.materials.get(key);
+    if (!mat) {
+      const map = new THREE.CanvasTexture(kind === "cards" ? creaseAtlas() : glintAtlas());
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 4;
+      mat = kind === "cards"
+        ? new THREE.MeshBasicMaterial({ map, vertexColors: true, side: THREE.DoubleSide, toneMapped: false })
+        : new THREE.MeshBasicMaterial({
+            map, side: THREE.DoubleSide, toneMapped: false, transparent: true, opacity: 0.3,
+            blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+          });
+      this.materials.set(key, mat);
+    }
+    return mat;
   }
 
   /** The space each hanging print fills, so the crowd standing in it can be cleared. */
@@ -333,44 +362,66 @@ export class TifoLayer {
       /* The foot of the print stays on the bottom rows and it grows upward from there, so a
          smaller print sits on the lower tier instead of hanging across the gap between tiers. */
       const r0 = 0;
-      const colours: number[] = [];
+      /* The card carries the print's own colour, stretched out to the full range so the faces
+         and the stripes separate. */
+      const lift = (card: Card): RGB => {
+        const lum = 0.2126 * card[0] + 0.7152 * card[1] + 0.0722 * card[2];
+        const t = Math.min(1, Math.max(0, (lum - grid.lo) / Math.max(1, grid.hi - grid.lo)));
+        const gain = (20 + 235 * t) / Math.max(6, lum);
+        const grey = (card[0] + card[1] + card[2]) / 3;
+        const ch = (c: number) => Math.max(0, Math.min(255, (grey + (c - grey) * 1.35) * gain));
+        return [ch(card[0]), ch(card[1]), ch(card[2])];
+      };
+      const print = new Map<number, RGB>();
       for (let pr = 0; pr < printRows; pr++) {
-        const sr = r0 + pr;
-        const ri = Math.floor(sr / CARD_ROWS);
-        if (ri < 0 || ri >= usedRows) continue;
-        const row = ALL_ROWS[firstRow + ri];
-        const yb = row.y + 0.42 + (sr % CARD_ROWS) * CARD_H;
-        const yt = yb + CARD_H;
         /* The rows climb from the bottom of the stand, and the picture is read from its own
            bottom up, so the print stands the right way up: the first row carries the foot of it. */
         const v = (pr + 0.5) / printRows;
         for (let pc = 0; pc < printCols; pc++) {
-          const ci = c0 + pc;
-          if (ci < 0 || ci >= cols) continue;
           const card = grid.at((pc + 0.5) / printCols, v);
-          if (!card || card[3] < 0.5) continue;
-          const n = cardShade(ri, ci);
-          const k = 0.94 + n * 0.12;
-          /* The card carries the print's own colour, stretched back out to the full range so the
-             suits, the faces and the gold crowns read against the green seats. */
-          const lum = 0.2126 * card[0] + 0.7152 * card[1] + 0.0722 * card[2];
-          const t = Math.min(1, Math.max(0, (lum - grid.lo) / Math.max(1, grid.hi - grid.lo)));
-          /* A hard curve on the print's own range: the darks go dark and the faces, the collars
-             and the stripes go bright, so the picture separates from the green seats. */
-          const gain = (16 + 239 * Math.pow(t, 0.8)) / Math.max(6, lum);
-          const grey = (card[0] + card[1] + card[2]) / 3;
-          const r = Math.min(255, (grey + (card[0] - grey) * 1.45) * gain * k) / 255;
-          const g = Math.min(255, (grey + (card[1] - grey) * 1.45) * gain * k) / 255;
-          const b = Math.min(255, (grey + (card[2] - grey) * 1.45) * gain * k) / 255;
+          if (card && card[3] >= 0.5) print.set((r0 + pr) * cols + c0 + pc, lift(card));
+        }
+      }
+      /* plastic comes in a set of colours, not a photograph's thousands */
+      const palette = sheetPalette([...print.values()], 18);
+      /* Nobody in a real stand is left without a sheet: a white line frames the picture and every
+         other seat holds the club's colour, so the figures stand out from their surroundings. */
+      const hex = parseInt(this.club.slice(1), 16) || 0;
+      const back: RGB = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
+      const framed = (sr: number, ci: number) =>
+        sr >= r0 - 3 && sr < r0 + printRows + 3 && ci >= c0 - 3 && ci < c0 + printCols + 3 &&
+        (sr < r0 || sr >= r0 + printRows || ci < c0 || ci >= c0 + printCols);
+      const colours: number[] = [];
+      const tint = new THREE.Color();
+      for (let sr = 0; sr < standRows; sr++) {
+        const ri = Math.floor(sr / CARD_ROWS);
+        const row = ALL_ROWS[firstRow + ri];
+        for (let ci = 0; ci < cols; ci++) {
+          const own = print.get(sr * cols + ci);
+          const c: RGB = own ? nearest(palette, own) : framed(sr, ci) ? [244, 244, 240] : back;
+          const n = cardShade(sr, ci);
+          const n2 = cardShade(ci + 7, sr + 13);
+          const k = 0.93 + n * 0.1;
+          /* vertex colours are read as linear light: without the conversion every sheet washes out */
+          tint.setRGB((c[0] * k) / 255, (c[1] * k) / 255, (c[2] * k) / 255, THREE.SRGBColorSpace);
+          /* two hands, never quite level: each sheet sits a touch high or low and leans its own way */
+          const yb = row.y + 0.42 + (sr % CARD_ROWS) * CARD_H + (n - 0.5) * 0.05;
+          const yt = yb + CARD_H + 0.02;
+          const roll = (n2 - 0.5) * 0.04;
           const t0 = sheetLeft + (standSpan * ci) / cols;
           const t1 = sheetLeft + (standSpan * (ci + 1)) / cols;
-          /* No gap between cards: the print is one continuous mosaic, not a dotted grid. */
-          const gap = 0;
-          const p0 = onRing(row.d - 0.55, t0 + gap * 0.5);
-          const p1 = onRing(row.d - 0.55, t1 - gap * 0.5);
-          quad(pos, uv, idx, [p0.x, yb, p0.z], [p1.x, yb, p1.z], [p1.x, yt, p1.z], [p0.x, yt, p0.z],
-            (t0 + gap * 0.5 - sheetLeft) / standSpan, 0, (t1 - gap * 0.5 - sheetLeft) / standSpan, 1);
-          for (let n4 = 0; n4 < 4; n4++) colours.push(r, g, b);
+          const tip = 0.04 + n2 * 0.1;
+          const p0 = onRing(row.d - 0.55, t0);
+          const p1 = onRing(row.d - 0.55, t1);
+          const q0 = onRing(row.d - 0.55 + tip, t0);
+          const q1 = onRing(row.d - 0.55 + tip, t1);
+          const variant = Math.floor(cardShade(sr + 31, ci + 57) * VARIANTS * VARIANTS);
+          const u0 = (variant % VARIANTS) / VARIANTS + 0.004;
+          const v0 = Math.floor(variant / VARIANTS) / VARIANTS + 0.004;
+          const side = 1 / VARIANTS - 0.008;
+          quad(pos, uv, idx, [p0.x, yb - roll, p0.z], [p1.x, yb + roll, p1.z], [q1.x, yt + roll, q1.z], [q0.x, yt - roll, q0.z],
+            u0, v0, u0 + side, v0 + side);
+          for (let n4 = 0; n4 < 4; n4++) colours.push(tint.r, tint.g, tint.b);
         }
       }
       const holder = new THREE.Group();
@@ -378,17 +429,15 @@ export class TifoLayer {
       if (idx.length) {
         const cg = new THREE.BufferGeometry();
         cg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+        cg.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
         cg.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
         cg.setIndex(idx);
-        const ckey = `${section}:sheets:cards`;
-        let cmat = this.materials.get(ckey);
-        if (!cmat) {
-          cmat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: false });
-          this.materials.set(ckey, cmat);
-        }
-        const cards = new THREE.Mesh(cg, cmat);
+        const cards = new THREE.Mesh(cg, this.sheetMaterial("cards"));
         cards.frustumCulled = false;
-        holder.add(cards);
+        const shine = new THREE.Mesh(cg, this.sheetMaterial("glint"));
+        shine.frustumCulled = false;
+        shine.renderOrder = 1;
+        holder.add(cards, shine);
         /* The picture is what is held up, not the people under it: the crowd behind the cards
            steps aside so the print reads instead of a scatter of white shirts. */
         cg.computeBoundingBox();
