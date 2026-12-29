@@ -66,6 +66,7 @@ export default function PitchTheatre({ beat, home, away, homeCrest, awayCrest, c
   const host = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   const ball = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLSpanElement>(null);
   const shade = useRef<HTMLDivElement>(null);
   const done = useRef(onDone);
   done.current = onDone;
@@ -168,6 +169,15 @@ export default function PitchTheatre({ beat, home, away, homeCrest, awayCrest, c
         shadeEl.style.opacity = `${Math.max(0.12, 0.42 - frame.ball.z * 0.05).toFixed(3)}`;
       }
 
+      // a foul: the card comes up over the spot, the way it does on the screen
+      const cardEl = card.current;
+      if (cardEl) {
+        const up = beat.kind === "foul" && t >= beat.shotAt;
+        cardEl.style.transform = `translate3d(${bx.toFixed(2)}px, ${(by - 2 * sv).toFixed(2)}px, 0)`;
+        cardEl.classList.toggle("is-on", up);
+        cardEl.dataset.tone = beat.card === "red" ? "red" : "yellow";
+      }
+
       // the camera: a phone keeps the whole pitch, a desktop leans into the box
       const z = small ? 1 : frame.camera.z;
       const cx = ox + frame.camera.x * su;
@@ -198,7 +208,7 @@ export default function PitchTheatre({ beat, home, away, homeCrest, awayCrest, c
   }, [beat, sides, small, from, to]);
 
   const slate = slateOf(beat, cancel);
-  const shown = slateOn && !!slate && beat.outcome !== "none" && beat.kind !== "foul";
+  const shown = slateOn && !!slate && (beat.kind === "foul" || beat.outcome !== "none");
 
   return (
     <div className={`pt${small ? " is-compact" : ""}${shown && slate?.tone === "goal" ? " is-goal" : ""}`} ref={host}>
@@ -279,6 +289,7 @@ export default function PitchTheatre({ beat, home, away, homeCrest, awayCrest, c
           <div className="pt-ball" ref={ball}>
             <i />
           </div>
+          <span className="pt-card" ref={card} aria-hidden="true" />
         </div>
       </div>
 
