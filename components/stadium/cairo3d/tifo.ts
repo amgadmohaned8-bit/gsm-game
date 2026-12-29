@@ -326,27 +326,32 @@ export class TifoLayer {
     tex.wrapS = THREE.ClampToEdgeWrapping;
 
     if (style === "sheets") {
-      /* The stand covered in hand-held cards. Every card takes its colour from the part of the
-         manager's picture it covers, so the print is built out of the cards themselves instead of
-         being printed on one sheet: a seam between neighbouring cards, each card its own shade. */
+      /* The stand covered in hand-held plastic sheets. Every sheet is its own piece of thin
+         plastic, held up by one supporter: it hangs a little crooked, leans its own way, bows in
+         the middle, and catches the floodlights at its own angle. Where nobody holds one you see
+         the seats and the people behind. The picture is drawn by the sheets themselves, one colour
+         per sheet, so the crowd is what makes the print. */
       const grid = colourGrid(image, 256);
-      /* The print has to resolve faces and stripes, and a card the size of a seat is what turned
-         it into blobs. The cards are small and two of them climb each terrace row, so the picture
-         carries four times the detail it did, from the stand's real arc. */
+      /* The print has to resolve faces and stripes. Two sheets climb each terrace row, so the
+         picture carries the stand's real detail. */
       const CARD_W = 0.3;
       const CARD_ROWS = 2;
       const CARD_H = SHEET_H / CARD_ROWS;
+      /* A hand's width of daylight between sheets, so the grid of the mosaic reads from the pitch
+         the way a real one does, and so the people behind show through it. */
+      const GAP_U = 0.035;
+      const GAP_V = 0.03;
+      /* The sheets are held overhead, not laid on the terrace: their foot sits above the seated
+         row, which leaves the row of supporters below them in plain sight. */
+      const HOLD = 0.9;
       const arcPerTau = 4 * Math.PI * (BASE.W + (ALL_ROWS[firstRow].d + ALL_ROWS[firstRow + usedRows - 1].d) / 2);
-      /* The cards hang on the whole stand whatever size the print is, so the size control never
-         changes how big a card is - only how much of the stand the print covers. */
+      /* The sheets hang on the whole stand whatever size the print is, so the size control never
+         changes how big a sheet is - only how much of the stand the print covers. */
       const standSpan = 2 * STANDS[section].half;
       const sheetLeft = mid - standSpan / 2;
       const cols = Math.max(24, Math.min(640, Math.round((standSpan * arcPerTau) / CARD_W)));
-      /* The print keeps its own shape. Stretching it across the whole stand is what turned his
-         picture into a colour smear, so it is fitted into the grid instead, full height and as
-         wide as its own proportions make it, centred on the stand. */
-      const standBottom = ALL_ROWS[firstRow].y + 0.42;
-      const standTop = ALL_ROWS[firstRow + usedRows - 1].y + SHEET_H;
+      const standBottom = ALL_ROWS[firstRow].y + HOLD;
+      const standTop = ALL_ROWS[firstRow + usedRows - 1].y + HOLD + SHEET_H;
       const printAspect = imgAspect > 0.01 ? Math.min(4, Math.max(0.35, imgAspect)) : 0.7;
       const standRows = usedRows * CARD_ROWS;
       /* His size choice: 50% is half the stand's height, 100% is the whole stand, and the width
@@ -362,7 +367,7 @@ export class TifoLayer {
       /* The foot of the print stays on the bottom rows and it grows upward from there, so a
          smaller print sits on the lower tier instead of hanging across the gap between tiers. */
       const r0 = 0;
-      /* The card carries the print's own colour, stretched out to the full range so the faces
+      /* The sheet carries the print's own colour, stretched out to the full range so the faces
          and the stripes separate. */
       const lift = (card: Card): RGB => {
         const lum = 0.2126 * card[0] + 0.7152 * card[1] + 0.0722 * card[2];
@@ -391,39 +396,135 @@ export class TifoLayer {
       const framed = (sr: number, ci: number) =>
         sr >= r0 - 3 && sr < r0 + printRows + 3 && ci >= c0 - 3 && ci < c0 + printCols + 3 &&
         (sr < r0 || sr >= r0 + printRows || ci < c0 || ci >= c0 + printCols);
+
+      /* ---------- the light ---------- */
+      /* The floodlights sit above the bowl and behind the far touchline, so a sheet is lit from
+         above and from the pitch side. A sheet that leans back shows more of its face to them and
+         flashes; one that stands up straight falls into its own shade. That difference, sheet by
+         sheet, is what a stand of plastic looks like under floodlights. */
+      const nMid = onRing(ALL_ROWS[firstRow].d, mid);
+      const inward = new THREE.Vector3(-nMid.nx, 0, -nMid.nz).normalize();
+      const lateral = new THREE.Vector3(inward.z, 0, -inward.x);
+      const LIGHT = inward.clone().multiplyScalar(0.55).add(new THREE.Vector3(0, 0.83, 0)).normalize();
+      const HALF = LIGHT.clone().add(inward).normalize();
+      const up = new THREE.Vector3(0, 1, 0);
+
+      /* Each sheet's own stance, fixed by its place in the grid so the stand never shimmers. */
+      const stance = (sr: number, ci: number) => {
+        const h1 = cardShade(sr + 3, ci + 11);
+        const h2 = cardShade(ci + 29, sr + 5);
+        const h3 = cardShade(sr + 47, ci + 61);
+        const h4 = cardShade(ci + 83, sr + 97);
+        return {
+          hold: h1,
+          lean: 0.05 + h2 * 0.26,
+          roll: (h3 - 0.5) * 0.06,
+          bow: (h4 - 0.5) * 0.11,
+          drop: (h2 - 0.5) * 0.08,
+          sway: (h3 - 0.5) * 0.07,
+          flash: h4,
+        };
+      };
+      /* A sheet that nobody is holding: a few holes scattered through the print, more of them at
+         its edges, where a block of supporters has not joined in. */
+      const absent = (sr: number, ci: number, h: number) => {
+        const edge = ci < 2 || ci > cols - 3 || sr < 2 || sr > standRows - 3;
+        return h < (edge ? 0.11 : 0.035);
+      };
+
       const colours: number[] = [];
       const tint = new THREE.Color();
+      const shade = (base: RGB, k: number, ndl: number, spec: number, fv: number): RGB => {
+        /* the face of the sheet: a diffuse term from the light, a gloss where it faces the lamp,
+           and a touch more light at its top edge, where it is held up highest */
+        const diffuse = 0.46 + 0.62 * ndl;
+        const edge = 0.9 + 0.2 * fv;
+        const g = 235 * spec * (0.35 + 0.75 * fv);
+        return [
+          Math.min(255, base[0] * k * diffuse * edge + g),
+          Math.min(255, base[1] * k * diffuse * edge + g),
+          Math.min(255, base[2] * k * diffuse * edge + g),
+        ];
+      };
+      const pushCorner = (p: [number, number, number], c: RGB, u: number, v: number) => {
+        pos.push(p[0], p[1], p[2]);
+        uv.push(u, v);
+        tint.setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace);
+        colours.push(tint.r, tint.g, tint.b);
+      };
+
       for (let sr = 0; sr < standRows; sr++) {
         const ri = Math.floor(sr / CARD_ROWS);
         const row = ALL_ROWS[firstRow + ri];
         for (let ci = 0; ci < cols; ci++) {
           const own = print.get(sr * cols + ci);
-          const c: RGB = own ? nearest(palette, own) : framed(sr, ci) ? [244, 244, 240] : back;
-          const n = cardShade(sr, ci);
-          const n2 = cardShade(ci + 7, sr + 13);
-          const k = 0.93 + n * 0.1;
-          /* vertex colours are read as linear light: without the conversion every sheet washes out */
-          tint.setRGB((c[0] * k) / 255, (c[1] * k) / 255, (c[2] * k) / 255, THREE.SRGBColorSpace);
-          /* two hands, never quite level: each sheet sits a touch high or low and leans its own way */
-          const yb = row.y + 0.42 + (sr % CARD_ROWS) * CARD_H + (n - 0.5) * 0.05;
-          const yt = yb + CARD_H + 0.02;
-          const roll = (n2 - 0.5) * 0.04;
-          const t0 = sheetLeft + (standSpan * ci) / cols;
-          const t1 = sheetLeft + (standSpan * (ci + 1)) / cols;
-          const tip = 0.04 + n2 * 0.1;
-          const p0 = onRing(row.d - 0.55, t0);
-          const p1 = onRing(row.d - 0.55, t1);
-          const q0 = onRing(row.d - 0.55 + tip, t0);
-          const q1 = onRing(row.d - 0.55 + tip, t1);
+          const base: RGB = own ? nearest(palette, own) : framed(sr, ci) ? [244, 244, 240] : back;
+          const st = stance(sr, ci);
+          if (absent(sr, ci, st.hold)) continue;
+
+          /* how this sheet stands to the light */
+          const nrm = inward.clone().multiplyScalar(Math.cos(st.lean)).addScaledVector(up, Math.sin(st.lean));
+          nrm.addScaledVector(lateral, (st.roll / 0.06) * 0.22).normalize();
+          const ndl = Math.max(0, nrm.dot(LIGHT));
+          const spec = Math.pow(Math.max(0, nrm.dot(HALF)), 22) * 1.15;
+          /* the stand is brighter where the lamps pool on it, and darker at its far ends and up
+             under the roof */
+          const across = Math.abs((2 * ci) / Math.max(1, cols - 1) - 1);
+          const field = (0.9 + 0.16 * (1 - across)) * (0.97 + 0.08 * (1 - sr / standRows));
+          const k = field * (0.88 + st.flash * 0.22);
+
+          /* one sheet: a pair of hands that are never quite level, a top edge leaning back, a
+             slight bow in the middle */
+          const cellTau = standSpan / cols;
+          /* the sheets are handed out in bundles, so no two are quite the same width */
+          const halfTau = Math.max(cellTau * 0.2, (cellTau * (0.9 + st.flash * 0.18) - GAP_U / arcPerTau) * 0.5);
+          const tMid = sheetLeft + cellTau * (ci + 0.5) + (st.sway * 0.12) / arcPerTau;
+          const yb = row.y + HOLD + (sr % CARD_ROWS) * CARD_H + st.drop * 0.35;
+          const yt = yb + CARD_H - GAP_V;
           const variant = Math.floor(cardShade(sr + 31, ci + 57) * VARIANTS * VARIANTS);
-          const u0 = (variant % VARIANTS) / VARIANTS + 0.004;
-          const v0 = Math.floor(variant / VARIANTS) / VARIANTS + 0.004;
+          const au = (variant % VARIANTS) / VARIANTS + 0.004;
+          const av = Math.floor(variant / VARIANTS) / VARIANTS + 0.004;
           const side = 1 / VARIANTS - 0.008;
-          quad(pos, uv, idx, [p0.x, yb - roll, p0.z], [p1.x, yb + roll, p1.z], [q1.x, yt + roll, q1.z], [q0.x, yt - roll, q0.z],
-            u0, v0, u0 + side, v0 + side);
-          for (let n4 = 0; n4 < 4; n4++) colours.push(tint.r, tint.g, tint.b);
+
+          /* a 3 x 2 patch of vertices, so the sheet can bow and its top edge can lean back */
+          const NU = 3;
+          const NV = 2;
+          const at = (fu: number, fv: number): [number, number, number] => {
+            const tau = tMid + (fu - 0.5) * 2 * halfTau;
+            /* the hands: the outer corners ride at the roll, the middle stays level */
+            const tilt = st.roll * (1 - 2 * fu);
+            const y = yb + tilt + (yt - yb - Math.abs(tilt) * 0.4) * fv;
+            const d = row.d - 0.55 + Math.sin((Math.PI / 2) * fv) * st.lean * 0.5 + Math.sin(Math.PI * fu) * st.bow;
+            const p = onRing(d, tau);
+            return [p.x, y, p.z];
+          };
+          const patch: [number, number, number][][] = [];
+          for (let iu = 0; iu <= NU; iu++) {
+            const column: [number, number, number][] = [];
+            for (let iv = 0; iv <= NV; iv++) column.push(at(iu / NU, iv / NV));
+            patch.push(column);
+          }
+          for (let iu = 0; iu < NU; iu++) {
+            for (let iv = 0; iv < NV; iv++) {
+              const fu0 = iu / NU;
+              const fu1 = (iu + 1) / NU;
+              const fv0 = iv / NV;
+              const fv1 = (iv + 1) / NV;
+              const c00 = shade(base, k, ndl, spec, fv0);
+              const c10 = shade(base, k, ndl, spec, fv0);
+              const c11 = shade(base, k, ndl, spec, fv1);
+              const c01 = shade(base, k, ndl, spec, fv1);
+              const n = pos.length / 3;
+              pushCorner(patch[iu][iv], c00, au + side * fu0, av + side * fv0);
+              pushCorner(patch[iu + 1][iv], c10, au + side * fu1, av + side * fv0);
+              pushCorner(patch[iu + 1][iv + 1], c11, au + side * fu1, av + side * fv1);
+              pushCorner(patch[iu][iv + 1], c01, au + side * fu0, av + side * fv1);
+              idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
+            }
+          }
         }
       }
+
       const holder = new THREE.Group();
       holder.name = section;
       if (idx.length) {
@@ -434,14 +535,16 @@ export class TifoLayer {
         cg.setIndex(idx);
         const cards = new THREE.Mesh(cg, this.sheetMaterial("cards"));
         cards.frustumCulled = false;
-        const shine = new THREE.Mesh(cg, this.sheetMaterial("glint"));
-        shine.frustumCulled = false;
-        shine.renderOrder = 1;
-        holder.add(cards, shine);
-        /* The picture is what is held up, not the people under it: the crowd behind the cards
-           steps aside so the print reads instead of a scatter of white shirts. */
+        holder.add(cards);
+        /* The picture is what is held up, not the people under it: the crowd behind the sheets
+           steps aside, except the front rows, which stay in sight below the print with their arms
+           up, the way a stand looks at the moment the sheets go up. */
         cg.computeBoundingBox();
-        if (cg.boundingBox) this.boxes.set(section, cg.boundingBox.clone().expandByScalar(0.6));
+        if (cg.boundingBox) {
+          const box = cg.boundingBox.clone();
+          box.min.y = Math.min(box.max.y - 1, box.min.y + HOLD + 0.35);
+          this.boxes.set(section, box.expandByScalar(0.3));
+        }
       }
       return holder;
     } else if (style === "cloth") {
