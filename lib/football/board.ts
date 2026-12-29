@@ -9,7 +9,8 @@ import { clubStrength } from "@/lib/football/squads";
  * After that other clubs make offers, and they are weaker than the last one.
  */
 
-import { clubsOfLeague, leagueOfClub } from "@/lib/football/leagueClubs";
+import { clubsOfLeague, leagueOfClub, poolOfLeague } from "@/lib/football/leagueClubs";
+import { relegationSpots } from "@/lib/football/divisions";
 import { leagueRounds } from "@/lib/football/leagueGate";
 
 export type BoardMatch = {
@@ -26,7 +27,8 @@ export const LOSSES_TO_SACK = 5;
 export const START_CONFIDENCE = 70;
 const SACK_BELOW = 10;
 
-/** Clubs by strength, strongest first. */
+/** Clubs by strength, strongest first. The league's own clubs: a job offer is a job in this league,
+    and a club of the division below is not one until it has come up. */
 export const ranked = (clubId?: string) => [...clubsOfLeague(leagueOfClub(clubId))].sort((a, b) => clubStrength(b.id) - clubStrength(a.id) || a.name.localeCompare(b.name));
 export const strengthRank = (clubId: string) => ranked(clubId).findIndex((c) => c.id === clubId) + 1;
 
@@ -43,12 +45,17 @@ export type Objective = {
 
 /** The band a club is judged against: reach `target`, never fall below `floor`. */
 export function bandFor(clubId: string, total?: number): { target: number; floor: number } {
-  const rank = strengthRank(clubId) || 10;
+  /* a club the league's own list does not know is one that has just come up: it ranks with the
+     division below, at the bottom, so its targets are the targets of a small club */
+  const rank = strengthRank(clubId) || poolOfLeague(leagueOfClub(clubId)).length;
   const teams = total || clubsOfLeague(leagueOfClub(clubId)).length || 20;
   const target = Math.max(1, Math.min(teams - 3, rank - 1));
+  /* the last place that stays up. The drop zone is real (lib/football/divisions): the bottom clubs
+     of the season go down, so the board's floor is the last safe place and not two places lower. */
+  const safe = Math.max(1, teams - relegationSpots(leagueOfClub(clubId)));
   // a relegation candidate is asked to clear the drop zone, not to climb to its own rank
   const asked = target > Math.round(teams * 0.6) ? teams - 4 : target;
-  const floor = asked === 1 ? 3 : asked <= Math.round(teams * 0.6) ? Math.min(teams - 2, asked + 4) : teams - 2;
+  const floor = asked === 1 ? 3 : asked <= Math.round(teams * 0.6) ? Math.min(safe, asked + 4) : safe;
   return { target: asked, floor: Math.max(asked, Math.min(teams, floor)) };
 }
 
@@ -119,6 +126,8 @@ export type BoardReport = {
   lossStreak: number;
   form: Result[];
   seasonOver: boolean;
+  /** the season is over and he finished in the drop zone: his club goes down (lib/football/divisions) */
+  relegated: boolean;
   sacked: boolean;
   reason: string;
   warning: string;
@@ -187,8 +196,15 @@ export function evaluateBoard(all: BoardMatch[], clubId: string, appointedAt?: s
   const scheduledLeft = all.some((m) => m.status === "scheduled" && (m.home_club === clubId || m.away_club === clubId));
   const seasonOver = !scheduledLeft && mine.length >= 30;
 
-  // the season is over: a miss by far costs the job
-  if (!sackedAt && seasonOver && position > band.floor) sackedAt = `You finished ${position}th. The board expected ${band.target === 1 ? "the title" : `${band.target}th or better`}.`;
+  /* the drop zone, from the same rule that relegates the clubs: the last `relegationSpots` places */
+  const dropZone = Math.max(1, teams - relegationSpots(leagueOfClub(clubId)));
+  const relegated = seasonOver && position > dropZone;
+  // the season is over: a miss by far costs the job, and a place in the drop zone costs the club its league
+  if (!sackedAt && seasonOver && position > band.floor) {
+    sackedAt = relegated
+      ? `You finished ${position}th and were relegated. The board has let you go.`
+      : `You finished ${position}th. The board expected ${band.target === 1 ? "the title" : `${band.target}th or better`}.`;
+  }
 
   const withStatus = objectives.map((o) => {
     if (o.kind === "position") {
@@ -224,6 +240,7 @@ export function evaluateBoard(all: BoardMatch[], clubId: string, appointedAt?: s
     lossStreak,
     form: form.slice(-6),
     seasonOver,
+    relegated,
     sacked: !!sackedAt,
     reason: sackedAt ?? "",
     warning,

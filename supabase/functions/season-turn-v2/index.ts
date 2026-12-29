@@ -20,6 +20,7 @@ import { getTier } from "../_shared/src/lib/football/finance.ts";
 import { buildAwards, prizeFor } from "../_shared/src/lib/football/awards.ts";
 import { seasonPrizes, knockoutWinner, superCupPlaces, cupPrizePaid } from "../_shared/src/lib/football/prizes.ts";
 import { loadDeductions } from "../_shared/src/lib/football/bank.ts";
+import { nextSeasonPlan } from "../_shared/src/lib/football/divisions.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -95,6 +96,41 @@ Deno.serve(async (req) => {
       return reply(200, { season: next, already: true, fixtures: null, room: !!roomId });
     }
 
+    /* Who goes down and who comes up (lib/football/divisions). The table is the season's results
+       and nothing else: not the awards' table, which also carries his bank's points deduction, so
+       that the answer here is the same one his own screen works out before he presses the button
+       (and the same for every member of the room). In a room the room's own scores win over his
+       copy of them, which is the score every member sees. */
+    let seasonRows = matches;
+    if (roomId) {
+      const { data: shared } = await admin
+        .from("room_results")
+        .select("matchday, home_club, away_club, home_score, away_score")
+        .eq("room_id", roomId)
+        .eq("season", season);
+      const keyOf = (m: { matchday: number; home_club: string; away_club: string }) => `${m.matchday}|${m.home_club}|${m.away_club}`;
+      const roomScore = new Map((shared ?? []).map((r: any) => [keyOf(r), r]));
+      seasonRows = matches.map((m) => {
+        const r = roomScore.get(keyOf(m)) as any;
+        return r && r.home_score !== null && r.away_score !== null
+          ? { ...m, home_score: r.home_score, away_score: r.away_score, status: "completed" }
+          : m;
+      });
+    }
+    const seasonTable = calculateStandings(seasonRows as never, league);
+    const plan = nextSeasonPlan(league, seasonTable, season);
+    /* his club has to be in the league the new season is played in. A manager whose club went down
+       is one the board has already let go (lib/football/board): he takes another job, and the
+       season turns for him when he has one. */
+    if (!plan.clubs.includes(club)) {
+      return reply(409, {
+        error: "Your club was relegated. Take another job to play the next season in this league.",
+        relegated: true,
+        relegatedClubs: plan.relegated,
+        promotedClubs: plan.promoted,
+      });
+    }
+
     // claim the turn: the unique key makes a second request fail here instead of writing a second season
     const { error: claimError } = await admin
       .from("season_turns")
@@ -125,7 +161,7 @@ Deno.serve(async (req) => {
           fixtures = stored as any[];
           shared = true;
         } else {
-          const built = buildSeasonFixtures(user.id, league, next);
+          const built = buildSeasonFixtures(user.id, league, next, undefined, plan.clubs);
           const rows = built.map((m) => ({
             room_id: roomId,
             season: next,
@@ -149,7 +185,7 @@ Deno.serve(async (req) => {
           fixtures = (after ?? []) as any[];
         }
       } else {
-        fixtures = buildSeasonFixtures(user.id, league, next).map((m) => ({
+        fixtures = buildSeasonFixtures(user.id, league, next, undefined, plan.clubs).map((m) => ({
           matchday: m.matchday,
           home_club: m.home_club,
           away_club: m.away_club,
@@ -274,6 +310,8 @@ Deno.serve(async (req) => {
         position,
         prize: prizes.lines.filter((l: any) => l.clubId === club).reduce((sum: number, l: any) => sum + Number(l.amount), 0),
         awardsSaved: !awardsError,
+        relegated: plan.relegated,
+        promoted: plan.promoted,
         objectiveMet: position > 0 && position <= objective.position,
         trophies: medals.map((m) => m.kind),
       });

@@ -14,6 +14,7 @@
 import { clubs } from "./clubs.ts";
 import { allClubs } from "./leagueClubs.ts";
 import { egyptRaw } from "./egypt.ts";
+import { secondTierRaw } from "./secondTier.ts";
 import { africaRaw } from "./africaSquads.ts";
 import { europeRaw } from "./europeSquads.ts";
 import { laligaRaw } from "./laliga.ts";
@@ -620,7 +621,7 @@ function parse(clubId: string, text: string): Player[] {
 }
 
 export const squads: Record<string, Player[]> = Object.fromEntries(
-  Object.entries({ ...raw, ...egyptRaw, ...africaRaw, ...europeRaw, ...laligaRaw, ...serieaRaw, ...bundesligaRaw }).map(([club, text]) => [club, parse(club, text)])
+  Object.entries({ ...raw, ...egyptRaw, ...secondTierRaw, ...africaRaw, ...europeRaw, ...laligaRaw, ...serieaRaw, ...bundesligaRaw }).map(([club, text]) => [club, parse(club, text)])
 );
 
 export function squadOf(clubId: string): Player[] {

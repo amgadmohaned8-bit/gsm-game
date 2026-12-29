@@ -272,14 +272,23 @@ export function buildFixturesForTeams(
   return [...firstHalf, ...secondHalf];
 }
 
-/** A league's own season, from the clubs the league says it has. */
+/**
+ * A league's own season, from the clubs the league says it has.
+ *
+ * `clubs` is the season's own list when the season is not made of the league's fixed twenty: the
+ * clubs that went down are gone and the ones that came up took their places (see
+ * lib/football/divisions). Without it the league's list is used, which is the first season of a
+ * career and every league with no division below it.
+ */
 export function buildSeasonFixtures(
   userId: string,
   leagueId: string,
   season: string,
-  first: Date = firstKickoff()
+  first: Date = firstKickoff(),
+  clubs?: string[]
 ): ScheduledFixture[] {
-  return buildFixturesForTeams(clubsOfLeague(leagueId).map((club) => club.id), userId, leagueId, season, first);
+  const teams = clubs?.length ? clubs : clubsOfLeague(leagueId).map((club) => club.id);
+  return buildFixturesForTeams(teams, userId, leagueId, season, first);
 }
 
 /** "Sat 8 Nov, 8:00 pm" in Cairo time. */

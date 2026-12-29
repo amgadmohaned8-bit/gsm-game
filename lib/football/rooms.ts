@@ -9,6 +9,9 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { buildSeasonFixtures, type ScheduledFixture } from "@/lib/football/schedule";
+import { calculateStandings } from "@/lib/football/table";
+import { readResults } from "@/lib/football/results";
+import { nextSeasonPlan, type SeasonPlan } from "@/lib/football/divisions";
 import { activeSeason } from "@/lib/football/season";
 import { resetCareerData } from "@/lib/football/careerReset";
 
@@ -198,13 +201,14 @@ export async function seasonRows(
   userId: string,
   leagueId: string,
   season: string,
-  roomId: string | null | undefined
+  roomId: string | null | undefined,
+  clubs?: string[]
 ): Promise<ScheduledFixture[]> {
-  if (!roomId) return buildSeasonFixtures(userId, leagueId, season);
+  if (!roomId) return buildSeasonFixtures(userId, leagueId, season, undefined, clubs);
 
   let stored = await roomFixtures(client, roomId, season);
   if (stored.length === 0) {
-    const built = buildSeasonFixtures(userId, leagueId, season);
+    const built = buildSeasonFixtures(userId, leagueId, season, undefined, clubs);
     const rows = built.map((m) => ({
       room_id: roomId,
       season,
@@ -233,6 +237,29 @@ export async function seasonRows(
     away_score: null,
     kickoff_at: m.kickoff_at,
   }));
+}
+
+/**
+ * Who goes down and who comes up for the season after `season`.
+ *
+ * The table is the finished season's, built from the season's own results - the room's shared
+ * scores when there is a room, because that is the table every member sees and the one that has to
+ * give the same answer in every member's browser. It reads nothing else and writes nothing: the
+ * new fixtures carry the clubs, so two members turning the same season apart still build the same
+ * league (and the room's stored list settles it if they ever disagree).
+ */
+export async function nextSeasonPlanFor(
+  client: SupabaseClient,
+  userId: string,
+  leagueId: string,
+  season: string
+): Promise<SeasonPlan> {
+  /* the same read every screen makes, so a room member ranks the season with the room's own scores
+     and not with the copy his own device happened to keep */
+  const { data, error } = await readResults(client, { userId, leagueId, season });
+  if (error) throw error;
+  const table = calculateStandings((data ?? []) as never, leagueId);
+  return nextSeasonPlan(leagueId, table, season);
 }
 
 /**

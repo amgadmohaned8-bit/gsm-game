@@ -148,6 +148,11 @@
 .fx-ghost:hover:not(:disabled) { color: var(--brass); border-color: var(--brass); }
 .fx-done-warn { margin: 0; color: var(--chalk-2); font-size: 14px; line-height: 1.5; }
 
+/* who goes down and who comes up, on the season's last card */
+.fx-drop { display: grid; gap: 6px; width: 100%; max-width: 560px; margin-top: 14px; padding: 14px 18px; border-left: 3px solid var(--brass); background: rgba(255, 255, 255, 0.04); text-align: start; }
+.fx-drop p { margin: 0; color: var(--chalk-2); font-size: 14px; line-height: 1.5; }
+.fx-drop b { color: var(--brass); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; font-size: 12px; margin-inline-end: 6px; }
+
 .fx-friendly { --bg: rgba(8,12,19,.78); --bd: var(--line-2); --cut: 18px; display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; padding: 18px 22px; backdrop-filter: blur(14px); }
 .fx-friendly h2 { margin: 0 0 4px; font-family: var(--font-display); font-size: 26px; }
 .fx-friendly p { margin: 0; color: var(--chalk-2); font-size: 14px; }

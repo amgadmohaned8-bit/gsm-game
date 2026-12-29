@@ -17,7 +17,7 @@ import { loadDeductions } from "@/lib/football/bank";
 import { getContractRow } from "@/lib/football/contractCache";
 import { loadRoomPoints } from "@/lib/football/fifa";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
-import { myRoom, seasonRows } from "@/lib/football/rooms";
+import { myRoom, nextSeasonPlanFor, seasonRows } from "@/lib/football/rooms";
 import { sendFriendNotice } from "@/lib/football/friendlies";
 import { currentLineup, loadSim, withTimeout } from "@/lib/football/strength";
 import { playOnServer, playRoundOnServer, halftimeOnServer, ownPrefs, seasonTurnOnServer } from "@/lib/football/serverPlay";
@@ -30,6 +30,7 @@ import { euroRoundLabel, fetchEuro, fetchEuroSetups } from "@/lib/football/europ
 import { recordSeasonTrophies, summarizeSeason } from "@/lib/football/achievements";
 import { evaluateBoard, type BoardMatch } from "@/lib/football/board";
 import { calculateStandings, deductionsFor } from "@/lib/football/table";
+import { nextSeasonPlan } from "@/lib/football/divisions";
 import {
   firstKickoff,
   matchdayKickoff,
@@ -394,6 +395,14 @@ export default function FixturesPage() {
   }, [matches, cut, myClub, roomPts]);
   const position = standings.findIndex((s) => s.clubId === myClub) + 1;
 
+  /* Who goes down and who comes up for the season after this one. The same rule and the same
+     table the server uses when it turns the season (lib/football/divisions), so the card below
+     names the same clubs the new fixtures will be built from. */
+  const seasonPlan = useMemo(
+    () => nextSeasonPlan(manager?.selected_league, calculateStandings(matches, manager?.selected_league), season),
+    [matches, season, manager?.selected_league]
+  );
+
   const visible = mine.filter((m) =>
     tab === "all"
       ? true
@@ -668,7 +677,13 @@ export default function FixturesPage() {
       );
 
       const upcoming = nextSeason(season);
-      const fixtures = await seasonRows(supabase, userId, manager.selected_league, upcoming, manager.room_id);
+      const plan = await nextSeasonPlanFor(supabase, userId, manager.selected_league, season);
+      const clubsOfNext = plan.clubs;
+      if (!clubsOfNext.includes(manager.selected_club ?? "")) {
+        router.push("/game/sacked");
+        return;
+      }
+      const fixtures = await seasonRows(supabase, userId, manager.selected_league, upcoming, manager.room_id, clubsOfNext);
 
       for (let i = 0; i < fixtures.length; i += 190) {
         const { error: insertError } = await supabase
@@ -859,6 +874,24 @@ export default function FixturesPage() {
                 <p className="fx-done-warn">
                   You qualified for the {cafCup(cupForPosition(position) as string)?.name}. It opens next season, alongside the league: start the new season and play your first league matches to unlock its first round.
                 </p>
+              )}
+              {(seasonPlan.relegated.length > 0 || seasonPlan.promoted.length > 0) && (
+                <div className="fx-drop">
+                  <p>
+                    <b>Relegated</b>{" "}
+                    {seasonPlan.relegated.map((id) => clubOf(id)?.name ?? id).join(", ")}
+                  </p>
+                  <p>
+                    <b>Promoted</b>{" "}
+                    {seasonPlan.promoted.map((id) => clubOf(id)?.name ?? id).join(", ")}
+                  </p>
+                  {seasonPlan.relegated.includes(myClub) && (
+                    <p className="fx-done-warn">
+                      Your club finished in the drop zone and goes down. The board has let you go:
+                      take another job to stay in this league.
+                    </p>
+                  )}
+                </div>
               )}
               {!confirmRestart ? (
                 <div className="fx-done-actions">

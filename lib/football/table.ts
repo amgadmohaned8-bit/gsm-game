@@ -5,7 +5,8 @@
  * season never shows Premier League clubs.
  */
 
-import { clubsOfLeague, leagueOfClub } from "@/lib/football/leagueClubs";
+import { allClubs, clubsOfLeague, leagueOfClub } from "@/lib/football/leagueClubs";
+import { relegationSpots } from "@/lib/football/divisions";
 
 export type Match = {
   id: string;
@@ -66,14 +67,33 @@ export function deductionsFor(roomPoints: Record<string, number> | null | undefi
   return out;
 }
 
+/**
+ * The clubs whose season this is.
+ *
+ * The league's own list is fixed, but a season's is not: the clubs that went down are gone and the
+ * ones that came up are not in the fixed list at all. The fixtures of the season say who plays in
+ * it, so when the matches name a whole league's worth of clubs, those are the clubs. A short list
+ * (one club's matches, a cup tie, a half-read season) names too few to be a season, and the
+ * league's own list is used, with whatever clubs the matches named added to it.
+ */
+function clubsInSeason(matches: Match[], base: string[], league: string): { id: string; name: string; logo: string }[] {
+  const seen: string[] = [];
+  for (const m of matches) for (const club of [m.home_club, m.away_club]) if (club && !seen.includes(club)) seen.push(club);
+  const full = seen.length >= Math.max(4, base.length - relegationSpots(league));
+  const ids = full ? seen : [...new Set([...base, ...seen])];
+  const known = new Map(allClubs.map((c) => [c.id, c]));
+  return ids.map((id) => known.get(id) ?? { id, name: id, logo: "" });
+}
+
 /** `deductions`: league points taken away from a club, by club id - see deductionsFor. */
 export function calculateStandings(matches: Match[], leagueId?: string, deductions?: Record<string, number>): StandingRow[] {
   // the league comes from the career itself: a match already played, or the club
   // whose points were deducted (the dashboard always passes its own club there).
   const anchor = matches.length ? matches[0].home_club : Object.keys(deductions ?? {})[0];
   const league = leagueId ?? (anchor ? leagueOfClub(anchor) : "premier-league");
+  const base = clubsOfLeague(league);
   const table = new Map<string, StandingRow>();
-  for (const c of clubsOfLeague(league)) {
+  for (const c of clubsInSeason(matches, base.map((club) => club.id), league)) {
     table.set(c.id, { clubId: c.id, name: c.name, logo: c.logo, played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, gd: 0, points: 0 });
   }
 
