@@ -5,16 +5,25 @@
  *
  * The round's terraces are pictures taken inside the stadium, not the uploaded artwork pasted
  * into a card, so they can only be made where the stadium can be drawn: on a manager's screen.
- * This module is the one place that does it, and it does exactly one stand per call.
  *
- * One per call is the point. The first version rendered all six stands of the room in one run,
- * so leaving the screen after the first frame threw the other five away and left the round's
- * recap with a single terrace for hours. One stand is two seconds of work, and the next visit
- * (or the end of the manager's own match) takes the next one.
+ * Two things this module is careful about, because both went wrong before:
+ *
+ * 1. It never runs while the manager is reading something. A capture mounts a whole 3D scene and
+ *    prints a 1440x960 frame, and on a phone that is seconds of work on the one thread that also
+ *    paints the screen - on a device with no GPU it is minutes. So the run waits until the screen
+ *    it was started from has painted and is interactive, and it hands the thread back between
+ *    stands, so a button pressed in the middle of a run answers.
+ * 2. A stand that is already stored is never rendered again. The server says which stands the
+ *    round still needs (`need`), and that list is empty on almost every visit, so coming back to
+ *    the screen costs nothing at all.
+ *
+ * The pictures themselves are unchanged: the same stand, the same camera, the same 1440x960
+ * WebP. Only the way the work is scheduled changed.
  */
 
 import { supabase } from "@/lib/supabase";
 import type { StadiumSection, StadiumTifos } from "@/lib/stadiumTifo";
+import { planStands } from "@/lib/stadiumCapturePlan";
 
 /** what /api/stadium/round answers, without importing the server module */
 export type RoundStand = {
@@ -33,6 +42,10 @@ export type RoundTifos = {
   matchday: number;
   clubs: { id: string; name: string; logo: string; section: string; url: string; hasTifo: boolean }[];
 };
+
+/** how long a mounted scene gets to come up, and how long the camera gets to settle */
+const MOUNT_TIMEOUT = 20000;
+const SETTLE_MS = 1400;
 
 async function token(): Promise<string | null> {
   const { data } = await supabase.auth.getSession();
@@ -68,13 +81,34 @@ export function capturedStands(manifest: RoundManifest | null): RoundTifos | und
 /** whether the round still wants a picture from this screen */
 export const standsMissing = (manifest: RoundManifest | null): boolean => !!manifest?.clubs.some((club) => club.need);
 
+/* ---------- handing the thread back ---------- */
+
+const nextPaint = (): Promise<void> =>
+  new Promise((resolve) => {
+    if (typeof requestAnimationFrame !== "function") return resolve();
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  });
+
+/** resolves when the browser is idle, or after a short cap so a busy screen still gets served */
+const whenIdle = (): Promise<void> =>
+  new Promise((resolve) => {
+    const idle = (window as Window & { requestIdleCallback?: (cb: () => void, options?: { timeout: number }) => number }).requestIdleCallback;
+    if (typeof idle === "function") idle(() => resolve(), { timeout: 2000 });
+    else window.setTimeout(resolve, 120);
+  });
+
+/** the last capture run's timings, for the on-screen proof: only on a page that asks for them */
+type CaptureReport = { matchday: number; mountMs: number; stands: { club: string; ms: number; stored: boolean }[]; totalMs: number };
+const report = (value: CaptureReport | null) => {
+  if (typeof window === "undefined") return;
+  if (!/[?&]capturedebug=1/.test(window.location.search)) return;
+  (window as Window & { __gsmCapture?: CaptureReport | null }).__gsmCapture = value;
+};
+
+/* ---------- the run ---------- */
+
 /**
  * Renders the stands the round is still missing and sends them, at most `max` of them.
- *
- * Every stand gets its own stadium mount: one mount that took several frames in a row was the
- * thing that died on the first frame of a phone and left the rest of the round empty. A stand
- * that fails ends the run instead of taking the whole round down with it, and the ones already
- * stored stay stored.
  *
  * The feed asks for one, so leaving the screen costs nothing. The end of the manager's own match
  * asks for all of them, because that is the one moment in the day he is certain to be there.
@@ -88,60 +122,120 @@ export async function captureStands(max = 1): Promise<number> {
   if (!bearer) return 0;
   const manifest = await readRound();
   if (!manifest || !manifest.complete) return 0;
-  const missing = manifest.clubs.filter((club) => club.need).slice(0, Math.max(1, max));
+  const missing = planStands(manifest.clubs, max);
+  /* every stand already has its picture: this is the common case, and it mounts nothing */
+  if (!missing.length) return 0;
+
+  /* the screen that started the run has painted and settled before any stadium is built */
+  await nextPaint();
+  await whenIdle();
+
+  const startedAt = performance.now();
+  const run = new CaptureRun(manifest.matchday, bearer);
   let stored = 0;
-  for (const club of missing) {
-    const need = club.need;
-    if (!need) continue;
-    const ok = await captureOne(manifest.matchday, club, need, bearer);
-    if (!ok) break;
-    stored += 1;
+  const timings: CaptureReport["stands"] = [];
+  try {
+    for (const club of missing) {
+      /* a manager who put the phone down, or walked to another screen, is not asked to pay for
+         a stand now: the next visit takes the rest */
+      if (typeof document !== "undefined" && document.hidden) break;
+      const at = performance.now();
+      const ok = await run.captureOne(club);
+      timings.push({ club: club.id, ms: Math.round(performance.now() - at), stored: ok });
+      if (ok) stored += 1;
+      report({ matchday: manifest.matchday, mountMs: run.mountMs, stands: timings, totalMs: Math.round(performance.now() - startedAt) });
+      if (ok) {
+        /* the round has one more terrace: whoever is listening (the recap, an open feed) can show
+           it now instead of waiting for the whole run */
+        window.dispatchEvent(new CustomEvent("gsm:round-stand", { detail: { matchday: manifest.matchday, club: club.id, section: club.need?.section ?? null } }));
+      }
+      /* the thread goes back to the screen between stands, so a tap lands while the run goes on */
+      await nextPaint();
+    }
+  } finally {
+    run.dispose();
+    report({ matchday: manifest.matchday, mountMs: run.mountMs, stands: timings, totalMs: Math.round(performance.now() - startedAt) });
   }
   return stored;
 }
 
-/** One stand, one mount, one frame: the whole of the work for a single picture. */
-async function captureOne(
-  matchday: number,
-  club: RoundStand,
-  need: NonNullable<RoundStand["need"]>,
-  bearer: string
-): Promise<boolean> {
-  const host = document.createElement("div");
-  host.setAttribute("aria-hidden", "true");
-  host.style.cssText = "position:fixed;left:-10000px;top:0;width:480px;height:320px;pointer-events:none;visibility:hidden";
-  document.body.appendChild(host);
-  try {
-    const { mountStadiumDisplay } = await import("@/components/stadium/cairoSceneAdapter");
-    const view = await new Promise<ReturnType<typeof mountStadiumDisplay> | null>((resolve) => {
-      const timer = window.setTimeout(() => resolve(null), 20000);
-      const scene = mountStadiumDisplay(host, {
-        /* the Cairo mount calls this before mountStadiumDisplay has returned, so `scene` does
-           not exist yet: reading it here threw and no picture was ever taken. A tick later it does. */
-        ready: () => { window.clearTimeout(timer); void Promise.resolve().then(() => resolve(scene)); },
-        unavailable: () => { window.clearTimeout(timer); resolve(null); },
-        artError: () => undefined,
-      });
-    });
+/**
+ * One stadium, used for every stand of the run.
+ *
+ * It used to be a fresh scene per stand, because a mount that rendered several frames in a row
+ * died on the first frame of a phone and left the rest of the round empty. The mount is the
+ * expensive part of a capture - the geometry, the textures, the shader compile - so paying it
+ * once per stand is what made the end of a match freeze. It is paid once here instead, and a
+ * stand whose grab fails drops the scene and gets a new one, so the old failure is still
+ * survivable: the run continues on a fresh mount rather than ending the round.
+ */
+class CaptureRun {
+  mountMs = 0;
+  private view: { update: (v: { colors: [string, string]; tifos: StadiumTifos; focus: StadiumSection }) => void; grab: (section?: StadiumSection) => Promise<Blob | null>; destroy: () => void } | null = null;
+  private host: HTMLDivElement | null = null;
+
+  constructor(private matchday: number, private bearer: string) {}
+
+  async captureOne(club: RoundStand): Promise<boolean> {
+    const need = club.need;
+    if (!need) return false;
+    const view = await this.ensure();
     if (!view) return false;
     const tifos: StadiumTifos = need.tifo
       ? { [need.section]: { section: need.section, version: need.tifo.version, imageUrl: need.tifo.imageUrl, updatedAt: new Date().toISOString(), style: need.tifo.style } }
       : {};
     view.update({ colors: club.colors, tifos, focus: need.section });
     // the camera settles and the print decodes before the frame is taken
-    await new Promise((settle) => window.setTimeout(settle, 1400));
+    await new Promise((settle) => window.setTimeout(settle, SETTLE_MS));
     const blob = await view.grab(need.section);
-    if (!blob) { view.destroy(); return false; }
-    const sent = await fetch(`/api/stadium/round?matchday=${matchday}&club=${club.id}&section=${need.section}`, {
+    if (!blob) {
+      /* the scene is no good any more: drop it, so the next stand starts from a fresh mount */
+      this.dispose();
+      return false;
+    }
+    const sent = await fetch(`/api/stadium/round?matchday=${this.matchday}&club=${club.id}&section=${need.section}`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${bearer}`, "Content-Type": "application/octet-stream" },
+      headers: { Authorization: `Bearer ${this.bearer}`, "Content-Type": "application/octet-stream" },
       body: blob,
     });
-    view.destroy();
     return sent.ok;
-  } catch {
-    return false;
-  } finally {
-    host.remove();
+  }
+
+  dispose(): void {
+    try { this.view?.destroy(); } catch { /* a scene that is already gone is gone */ }
+    this.view = null;
+    this.host?.remove();
+    this.host = null;
+  }
+
+  private async ensure() {
+    if (this.view) return this.view;
+    const host = document.createElement("div");
+    host.setAttribute("aria-hidden", "true");
+    host.style.cssText = "position:fixed;left:-10000px;top:0;width:480px;height:320px;pointer-events:none;visibility:hidden";
+    document.body.appendChild(host);
+    this.host = host;
+    const at = performance.now();
+    try {
+      const { mountStadiumDisplay } = await import("@/components/stadium/cairoSceneAdapter");
+      const view = await new Promise<ReturnType<typeof mountStadiumDisplay> | null>((resolve) => {
+        const timer = window.setTimeout(() => resolve(null), MOUNT_TIMEOUT);
+        const scene = mountStadiumDisplay(host, {
+          /* the Cairo mount calls this before mountStadiumDisplay has returned, so `scene` does
+             not exist yet: reading it here threw and no picture was ever taken. A tick later it does. */
+          ready: () => { window.clearTimeout(timer); void Promise.resolve().then(() => resolve(scene)); },
+          unavailable: () => { window.clearTimeout(timer); resolve(null); },
+          artError: () => undefined,
+        });
+      });
+      if (!view) { this.host?.remove(); this.host = null; return null; }
+      this.mountMs = Math.round(performance.now() - at);
+      this.view = view;
+      return view;
+    } catch {
+      this.host?.remove();
+      this.host = null;
+      return null;
+    }
   }
 }
