@@ -4,8 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Icon from "@/components/Icon";
 import { GAME_NAV, type NavItem } from "@/lib/gameNav";
-import { supabase } from "@/lib/supabase";
-import { roomUnread } from "@/lib/football/roomChat";
 import { preloadStadium, wantedVariant } from "@/lib/stadium";
 import "./gamemenu.css";
 
@@ -16,27 +14,7 @@ import "./gamemenu.css";
 export default function GameMenu({ items: given }: { items?: NavItem[] } = {}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  /** messages waiting in the room: counted when the drawer opens, never on a timer */
-  const [unread, setUnread] = useState(0);
   const closeRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    let off = false;
-    void (async () => {
-      try {
-        const { data } = await supabase.auth.getUser();
-        if (!data.user || off) return;
-        const waiting = await roomUnread(supabase, data.user.id);
-        if (!off) setUnread(waiting);
-      } catch {
-        /* a menu that cannot count shows no dot */
-      }
-    })();
-    return () => {
-      off = true;
-    };
-  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -69,7 +47,7 @@ export default function GameMenu({ items: given }: { items?: NavItem[] } = {}) {
           {items.map((item) => (
             <button key={item.label} type="button" onMouseEnter={item.href === "/game/sponsors" ? () => void preloadStadium(wantedVariant()) : undefined} onFocus={item.href === "/game/sponsors" ? () => void preloadStadium(wantedVariant()) : undefined} onClick={() => go(item)}>
               <Icon name={item.icon} size={22} />
-              <span><strong>{item.label}{item.href === "/game/room" && unread > 0 && <i className="gm-dot">{unread}</i>}</strong><small>{item.note}</small></span>
+              <span><strong>{item.label}</strong><small>{item.note}</small></span>
               <Icon name="chevron-right" size={18} />
             </button>
           ))}
