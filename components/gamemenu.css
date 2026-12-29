@@ -18,3 +18,5 @@
 .gm-drawer nav button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.08); }
 @keyframes gm-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .gm-drawer { transition: none; } .gm-scrim { animation: none; } }
+
+.gm-drawer nav button .gm-dot { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-inline-start: 7px; padding: 0 5px; border-radius: 9px; background: #e3b258; color: #0b0e11; font-size: 11px; font-weight: 800; font-style: normal; vertical-align: middle; }
