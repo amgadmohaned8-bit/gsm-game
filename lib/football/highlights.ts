@@ -113,6 +113,19 @@ export function runsAt(runs: Run[], t: number) {
   return runs.map((r) => ({ side: r.side, index: r.index, x: at(r.t, r.x, t), y: at(r.t, r.y, t) }));
 }
 
+/**
+ * The camera at one instant. It is clamped so the frame never runs off the pitch: a
+ * zoomed shot on goal keeps the goal in the picture and shows grass, not void.
+ */
+function cameraAt(beat: Beat, ms: number) {
+  const z = at(beat.camera.t, beat.camera.z, ms);
+  const halfX = 52.5 / z;
+  const halfY = 34 / z;
+  const x = Math.min(105 - halfX, Math.max(halfX, at(beat.camera.t, beat.camera.x, ms)));
+  const y = Math.min(68 - halfY, Math.max(halfY, at(beat.camera.t, beat.camera.y, ms)));
+  return { z, x, y };
+}
+
 /** the whole picture at one instant */
 export function beatAt(beat: Beat, t: number): Frame {
   const ms = Math.min(beat.duration, Math.max(0, t));
@@ -123,11 +136,7 @@ export function beatAt(beat: Beat, t: number): Frame {
     ball: ballAt(beat.ball, ms),
     runs: runsAt(beat.runs, ms),
     keeper,
-    camera: {
-      z: at(beat.camera.t, beat.camera.z, ms),
-      x: at(beat.camera.t, beat.camera.x, ms),
-      y: at(beat.camera.t, beat.camera.y, ms),
-    },
+    camera: cameraAt(beat, ms),
     phase: ms < beat.shotAt ? "build" : ms < beat.shotAt + 420 ? "shot" : "after",
   };
 }
@@ -291,8 +300,8 @@ export function buildBeat(input: BeatInput): Beat {
       ? { t: [0, duration], z: [1, 1.06], x: [footX, footX], y: [footY, footY] }
       : {
           t: [0, shotAt * 0.75, shotAt, shotAt + 900, duration],
-          z: [1, 1.18, 1.5, 1.42, 1],
-          x: [(startX + footX) / 2, footX - dir * 8, footX - dir * 5, footX - dir * 5, 52.5],
+          z: [1, 1.12, 1.26, 1.18, 1],
+          x: [(startX + footX) / 2, (footX + goalX) / 2 - dir * 6, (footX + goalX) / 2 - dir * 3, (footX + goalX) / 2 - dir * 3, 52.5],
           y: [CENTRE_Y, footY, endY, endY, CENTRE_Y],
         };
 
@@ -330,8 +339,11 @@ export type Moment = {
 };
 
 export function buildBeats(moments: Moment[], seed: string): Beat[] {
-  return moments
-    .filter((m) => m.kind !== "sub" && m.kind !== "half")
+  // a substitution and the half-time whistle are not plays: nothing to draw
+  const plays = moments.filter(
+    (m): m is Moment & { kind: "goal" | "chance" | "save" | "foul" | "disallowed" } => m.kind !== "sub" && m.kind !== "half"
+  );
+  return plays
     .map((m, i) =>
       buildBeat({
         index: i,

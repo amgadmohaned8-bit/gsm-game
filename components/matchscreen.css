@@ -156,7 +156,7 @@
 /* the pitch takes exactly the space that is left, whatever the window */
 .msc-stage { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; container-type: size; }
 .msc-stage > .pv { width: min(100cqw, 100cqh * 1.5197); height: auto; }
-.msc-stage > .pt { width: min(100cqw, 100cqh * 1.5197); height: auto; }
+.msc-stage > .pt { width: min(100cqw, 100cqh * 1.5534); height: auto; }
 .msc-stage > .so { width: min(100%, 720px); }
 
 /* ---------- the commentator, under the pitch ---------- */

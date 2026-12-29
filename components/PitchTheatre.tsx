@@ -22,7 +22,7 @@ type Props = {
   beat: Beat;
   home: PitchSide;
   away: PitchSide;
-  /** the two crests, drawn small in the corners so the play carries the clubs with it */
+  /** kept for callers that pass the crests; the badges are drawn by the scoreboard */
   homeCrest?: string;
   awayCrest?: string;
   /** the VAR took this goal away */
@@ -99,8 +99,19 @@ export default function PitchTheatre({ beat, home, away, homeCrest, awayCrest, c
       width = box.width || 1;
       height = box.height || 1;
       // one pitch unit in pixels, for the shirts, the names and the ball
-      hostEl.style.setProperty("--u", `${(width / 105).toFixed(3)}px`);
-      hostEl.style.setProperty("--v", `${(height / 68).toFixed(3)}px`);
+      hostEl.style.setProperty("--u", `${(width / 110.6).toFixed(3)}px`);
+      hostEl.style.setProperty("--v", `${(height / 71.2).toFixed(3)}px`);
+      // a full-back stands on the touchline: his name is pulled back inside it
+      const u = width / 110.6;
+      let slot = 0;
+      for (const side of sides) {
+        for (let i = 0; i < Math.min(11, side.data.players.length); i++) {
+          const el = shirts.current[slot++];
+          const x = (side.slots[i] ?? [30, 34])[0];
+          const nx = x < 11 ? (11 - x) * u * 0.55 : x > 94 ? -(x - 94) * u * 0.55 : 0;
+          el?.style.setProperty("--nx", `${nx.toFixed(1)}px`);
+        }
+      }
     };
     measure();
 
@@ -115,6 +126,9 @@ export default function PitchTheatre({ beat, home, away, homeCrest, awayCrest, c
       const frame = beatAt(beat, t);
       const su = u();
       const sv = v();
+      // the pitch starts inside the frame, and the goals stand in the margin
+      const ox = 2.8 * su;
+      const oy = 1.6 * sv;
 
       // the men: their slot, plus the run the choreography gives them at this instant
       let n = 0;
@@ -124,8 +138,8 @@ export default function PitchTheatre({ beat, home, away, homeCrest, awayCrest, c
           if (!el) continue;
           const [sx, sy] = side.slots[i] ?? [30, 34];
           const run = frame.runs.find((r) => r.side === side.key && r.index === i);
-          const x = (sx + (run?.x ?? 0)) * su;
-          const y = (sy + (run?.y ?? 0)) * sv;
+          const x = ox + (sx + (run?.x ?? 0)) * su;
+          const y = oy + (sy + (run?.y ?? 0)) * sv;
           el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
         }
       }
@@ -139,14 +153,14 @@ export default function PitchTheatre({ beat, home, away, homeCrest, awayCrest, c
           const el = shirts.current[base];
           if (el) {
             const [sx, sy] = side.slots[0] ?? [6, 34];
-            el.style.transform = `translate3d(${((sx + frame.keeper.x) * su).toFixed(2)}px, ${((sy + frame.keeper.y) * sv).toFixed(2)}px, 0)`;
+            el.style.transform = `translate3d(${(ox + (sx + frame.keeper.x) * su).toFixed(2)}px, ${(oy + (sy + frame.keeper.y) * sv).toFixed(2)}px, 0)`;
           }
         }
       }
 
       // the ball, with its shadow shrinking as it rises
-      const bx = frame.ball.x * su;
-      const by = frame.ball.y * sv;
+      const bx = ox + frame.ball.x * su;
+      const by = oy + frame.ball.y * sv;
       const lift = Math.min(3, frame.ball.z) * su * 0.55;
       ballEl.style.transform = `translate3d(${bx.toFixed(2)}px, ${(by - lift).toFixed(2)}px, 0)`;
       if (shadeEl) {
@@ -156,8 +170,8 @@ export default function PitchTheatre({ beat, home, away, homeCrest, awayCrest, c
 
       // the camera: a phone keeps the whole pitch, a desktop leans into the box
       const z = small ? 1 : frame.camera.z;
-      const cx = frame.camera.x * su;
-      const cy = frame.camera.y * sv;
+      const cx = ox + frame.camera.x * su;
+      const cy = oy + frame.camera.y * sv;
       layerEl.style.transform = `translate3d(${(width / 2 - z * cx).toFixed(2)}px, ${(height / 2 - z * cy).toFixed(2)}px, 0) scale(${z.toFixed(3)})`;
     };
 
@@ -188,7 +202,9 @@ export default function PitchTheatre({ beat, home, away, homeCrest, awayCrest, c
 
   return (
     <div className={`pt${small ? " is-compact" : ""}${shown && slate?.tone === "goal" ? " is-goal" : ""}`} ref={host}>
-      <svg className="pt-turf" viewBox="0 0 105 68" preserveAspectRatio="none" aria-hidden="true">
+      <div className="pt-cam">
+        <div className="pt-layer" ref={layer}>
+      <svg className="pt-turf" viewBox="-2.8 -1.6 110.6 71.2" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <linearGradient id={`turf${uid}`} x1="0.1" y1="0" x2="0.35" y2="1">
             <stop offset="0%" stopColor="#3a8a54" />
@@ -204,6 +220,9 @@ export default function PitchTheatre({ beat, home, away, homeCrest, awayCrest, c
           <pattern id={`mow${uid}`} width="8.75" height="68" patternUnits="userSpaceOnUse">
             <rect x="4.375" width="4.375" height="68" fill="rgba(255,255,255,.06)" />
             <rect x="4.375" width=".07" height="68" fill="rgba(0,0,0,.08)" />
+          </pattern>
+          <pattern id={`mesh${uid}`} width="1.7" height="1.7" patternUnits="userSpaceOnUse">
+            <path d="M1.7 0H0V1.7" fill="none" stroke="rgba(255,255,255,.34)" strokeWidth=".16" />
           </pattern>
         </defs>
         <rect x="0" y="0" width="105" height="68" fill={`url(#turf${uid})`} />
@@ -225,10 +244,14 @@ export default function PitchTheatre({ beat, home, away, homeCrest, awayCrest, c
           <circle cx="11" cy="34" r=".4" />
           <circle cx="94" cy="34" r=".4" />
         </g>
+        {/* the two goals, with nets: the ball has somewhere to go */}
+        <g className="pt-goal">
+          <rect x="-2.4" y="30.34" width="2.4" height="7.32" fill={`url(#mesh${uid})`} className={`pt-net${beat.outcome === "goal" && beat.team === "away" ? " is-on" : ""}`} />
+          <rect x="105" y="30.34" width="2.4" height="7.32" fill={`url(#mesh${uid})`} className={`pt-net${beat.outcome === "goal" && beat.team === "home" ? " is-on" : ""}`} />
+          <path d="M0 30.34h-2.4v7.32H0M105 30.34h2.4v7.32H105" fill="none" stroke="rgba(255,255,255,.85)" strokeWidth=".32" />
+        </g>
       </svg>
 
-      <div className="pt-cam">
-        <div className="pt-layer" ref={layer}>
           {sides.map((side) => (
             <div key={side.key} className="pt-side">
               {side.data.players.slice(0, 11).map((p: PitchPlayer, i) => {
@@ -257,11 +280,6 @@ export default function PitchTheatre({ beat, home, away, homeCrest, awayCrest, c
             <i />
           </div>
         </div>
-      </div>
-
-      <div className="pt-crests" aria-hidden="true">
-        {homeCrest && /* eslint-disable-next-line @next/next/no-img-element */ <img className="pt-crest is-home" src={homeCrest} alt="" />}
-        {awayCrest && /* eslint-disable-next-line @next/next/no-img-element */ <img className="pt-crest is-away" src={awayCrest} alt="" />}
       </div>
 
       {shown && slate && (
