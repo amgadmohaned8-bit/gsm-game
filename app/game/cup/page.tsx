@@ -36,6 +36,8 @@ import {
 } from "@/lib/football/cup";
 import { baseLeague } from "@/lib/football/leagueIds";
 import { cupTitle } from "@/lib/football/competitionNames";
+import { CUP_PRIZE_FROM, PRIZE_MONEY } from "@/lib/football/prizes";
+import { formatMoney } from "@/lib/football/finance";
 import { clubBlockStyle } from "@/lib/football/crestColors";
 import { LEAGUE_OVERRIDES } from "@/lib/football/trophyCatalog";
 import GsmMark from "@/components/GsmMark";
@@ -334,6 +336,16 @@ export default function CupPage() {
 
   const nextHome = next ? clubOf(next.home_club) : null;
   const nextAway = next ? clubOf(next.away_club) : null;
+  /* the final, once it is played: who took the cup and who lost it, for the prize line */
+  const playedFinal = status.final && status.final.status === "completed" && status.final.winner ? status.final : null;
+  const beatenFinalist = playedFinal
+    ? playedFinal.winner === playedFinal.home_club
+      ? playedFinal.away_club
+      : playedFinal.home_club
+    : null;
+  /* a final played before the cup started paying keeps the payout it already had */
+  const finalPaid =
+    !!playedFinal?.played_at && Date.parse(playedFinal.played_at) >= Date.parse(CUP_PRIZE_FROM);
 
   return (
     <main className="fx cp gx-grain">
@@ -360,6 +372,23 @@ export default function CupPage() {
             <p className="sc-sub">
               Eight clubs fight through a qualifying round, then 16 clubs play knockout football.
               One match a round, thirty minutes of extra time if it is level and penalties only after that, and a cup day between league weeks.
+            </p>
+            {/* the cup's money, on the page where it is won: what each side of the final is paid */}
+            <p className="cp-prize">
+              <span className="cp-prize-tag">Prize money</span>
+              <span className="cp-prize-money">
+                <b>{formatMoney(PRIZE_MONEY.cup, false, 0)}</b> winner
+              </span>
+              <span className="cp-prize-money">
+                <b>{formatMoney(PRIZE_MONEY.cupRunnerUp, false, 0)}</b> runners-up
+              </span>
+              <span className="cp-prize-note">
+                {playedFinal
+                  ? finalPaid
+                    ? `Paid when the final ended: ${clubOf(playedFinal.winner as string)?.name ?? playedFinal.winner} took ${formatMoney(PRIZE_MONEY.cup, false, 0)} and ${clubOf(beatenFinalist as string)?.name ?? beatenFinalist} took ${formatMoney(PRIZE_MONEY.cupRunnerUp, false, 0)}.`
+                    : "This final was played before the cup started paying: its winner's money comes at the season's end, and the runners-up get nothing."
+                  : "Paid into the club's treasury the moment the final is played."}
+              </span>
             </p>
             {!next && (
               <p className="sc-lock" role="status">

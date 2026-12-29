@@ -75,3 +75,16 @@
 .cp-toggle i.is-open { transform: rotate(-135deg) translate(-2px, -2px); }
 .cp-scroll[hidden] { display: none; }
 .cp-bracket { display: grid; gap: 10px; }
+
+
+/* The cup's money, on the page where it is won: what the winner and the runners-up
+   are paid, and when it lands. One slim strip under the description. */
+.cp-prize { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 3px 14px; margin: 2px 0 0; padding: 9px 14px; border: 1px solid var(--line); border-radius: 12px; background: rgba(8, 12, 19, 0.55); color: var(--chalk-2); font-size: 12px; line-height: 1.3; }
+.cp-prize-tag { font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--brass); font-weight: 700; }
+.cp-prize-money b { margin-right: 4px; font-family: var(--font-display); font-size: 15px; color: var(--brass-hi); }
+.cp-prize-note { flex-basis: 100%; color: var(--chalk-3); font-size: 11.5px; }
+@media (min-width: 900px) {
+  .cp-prize { grid-column: 2; grid-row: 4; justify-content: flex-start; justify-self: start; text-align: left; max-width: 54ch; }
+  /* the strip takes the description's place in the row order; the status line drops one row */
+  .sc-hero:has(.cp-prize) .sc-lock { grid-row: 5; }
+}

@@ -17,7 +17,7 @@ import { activeSeason, seasonLabel } from "@/lib/football/season";
 import { calculateStandings, deductionsFor, type Match } from "@/lib/football/table";
 import { summarizeSeason } from "@/lib/football/achievements";
 import { buildAwards, loadAwardRows, prevSeason, prizeFor, saveAwards, type AwardPlayer, type AwardRow } from "@/lib/football/awards";
-import { seasonPrizes, paySeasonPrizes, superCupPlaces, knockoutWinner, loadSeasonPrizes, type SeasonPrizes } from "@/lib/football/prizes";
+import { seasonPrizes, paySeasonPrizes, superCupPlaces, knockoutWinner, cupPrizePaid, loadSeasonPrizes, type SeasonPrizes } from "@/lib/football/prizes";
 import { cupTitle } from "@/lib/football/competitionNames";
 import SeasonPrizesCard from "@/components/SeasonPrizesCard";
 import type { StatMatch } from "@/lib/football/stats";
@@ -137,6 +137,8 @@ export default function AwardsPage() {
               // the Super Cup pays three places: the final's winner, the club it beat, and the
               // winner of the third-place match. A room keeps its ties under the room.
               const superCup = await superCupPlaces(supabase, uid, season, (contract.room_id as string | null) ?? null);
+              // the cup pays itself when its final is played: the season end leaves it alone
+              const cupPaid = await cupPrizePaid(supabase, uid, season, league);
               await paySeasonPrizes(
                 supabase,
                 uid,
@@ -144,7 +146,7 @@ export default function AwardsPage() {
                 seasonPrizes({
                   season,
                   table: table.map((t) => ({ clubId: t.clubId })),
-                  cupWinner: await knockoutWinner(supabase, "cup_matches", uid, season),
+                  cupWinner: cupPaid ? null : await knockoutWinner(supabase, "cup_matches", uid, season),
                   cafWinner: await knockoutWinner(supabase, "continental_matches", uid, season, ["caf-champions-league"]),
                   superCupWinner: superCup.winner,
                   superCupRunnerUp: superCup.runnerUp,

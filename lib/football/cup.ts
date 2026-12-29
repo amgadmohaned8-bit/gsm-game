@@ -20,6 +20,7 @@ import { cupKickoff, CUP_AFTER_MATCHDAYS } from "@/lib/football/schedule";
 import { runShootout, shootingOrder, type Shooter } from "@/lib/football/shootout";
 
 import { nowMs } from "@/lib/serverTime";
+import { CUP_PRIZE_FROM, payCupPrizes } from "@/lib/football/prizes";
 /**
  * How many ties the qualifying round has: the clubs that do not fit into the sixteen of the
  * round of 16. Twenty clubs give four ties and twelve clubs straight through; eighteen (Germany)
@@ -614,7 +615,16 @@ export async function settleCup(
   return rows;
 }
 
-/** Saves a cup win for the manager's trophy cabinet (once per season). */
+/**
+ * What the final does once it has been played: the cup's prize money, and the trophy for the
+ * manager who won it (once per season).
+ *
+ * The money is paid here rather than at the season's end, so a club that wins the cup banks it
+ * the day the final is played: the winner and the club it beat, both into the acting manager's
+ * ledger the way the season-end breakdown writes them. The unique key on season_prizes makes it
+ * once per season, so a reload, a room mate opening the same final, or the season-end payout
+ * writing the same two lines later pays nothing new.
+ */
 export async function recordCupWin(
   client: SupabaseClient,
   userId: string,
@@ -624,7 +634,16 @@ export async function recordCupWin(
   leagueId = "premier-league"
 ) {
   const final = rows.find((m) => m.round_no === 4 && m.status === "completed");
-  if (!final || final.winner !== myClub) return;
+  if (!final?.winner) return;
+
+  // a final played before the cup started paying keeps the payout it already had
+  const playedAt = final.played_at ? Date.parse(final.played_at) : NaN;
+  if (Number.isFinite(playedAt) && playedAt >= Date.parse(CUP_PRIZE_FROM)) {
+    const beaten = final.winner === final.home_club ? final.away_club : final.home_club;
+    await payCupPrizes(client, { userId, leagueId, season, winner: final.winner, runnerUp: beaten });
+  }
+
+  if (final.winner !== myClub) return;
 
   try {
     await client.from("trophies").upsert(

@@ -18,7 +18,7 @@ import { buildSeasonFixtures } from "../_shared/src/lib/football/schedule.ts";
 import { calculateStandings } from "../_shared/src/lib/football/table.ts";
 import { getTier } from "../_shared/src/lib/football/finance.ts";
 import { buildAwards, prizeFor } from "../_shared/src/lib/football/awards.ts";
-import { seasonPrizes, knockoutWinner, superCupPlaces } from "../_shared/src/lib/football/prizes.ts";
+import { seasonPrizes, knockoutWinner, superCupPlaces, cupPrizePaid } from "../_shared/src/lib/football/prizes.ts";
 import { loadDeductions } from "../_shared/src/lib/football/bank.ts";
 
 const cors = {
@@ -217,10 +217,12 @@ Deno.serve(async (req) => {
       if (awardsError && awardsError.code !== "23505") throw awardsError;
 
       const superCup = await superCupPlaces(admin, user.id, season, roomId);
+      // the cup pays itself when its final is played: the season end leaves it alone
+      const cupPaid = await cupPrizePaid(admin, user.id, season, league);
       const prizes = seasonPrizes({
         season,
         table: table.map((row: any) => ({ clubId: row.clubId })),
-        cupWinner: await knockoutWinner(admin, "cup_matches", user.id, season),
+        cupWinner: cupPaid ? null : await knockoutWinner(admin, "cup_matches", user.id, season),
         cafWinner: await knockoutWinner(admin, "continental_matches", user.id, season, ["caf-champions-league"]),
         superCupWinner: superCup.winner,
         superCupRunnerUp: superCup.runnerUp,

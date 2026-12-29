@@ -21,6 +21,8 @@ export const PRIZE_MONEY = {
   caf: 50_000_000,
   /** winning the national knockout cup (Egypt Cup in Egypt) */
   cup: 20_000_000,
+  /** losing the national knockout cup final */
+  cupRunnerUp: 10_000_000,
   /** winning the Super Cup */
   supercup: 20_000_000,
   /** losing the Super Cup final */
@@ -28,6 +30,16 @@ export const PRIZE_MONEY = {
   /** winning the Super Cup third-place match */
   supercupThird: 5_000_000,
 } as const;
+
+/**
+ * The first final that pays its own money.
+ *
+ * From this moment the cup pays when its final is played: the winner and the club it beat, into
+ * the balance of the season it was won in, and the season-end payout then leaves the cup alone.
+ * A final played before it keeps the old payout (the season end pays that winner, nothing to the
+ * runner-up), so the rule never reaches back into a season that was already settled.
+ */
+export const CUP_PRIZE_FROM = "2026-12-29T00:00:00Z";
 
 /** The positions the league pays. */
 export const PAID_POSITIONS = [1, 2, 3, 4] as const;
@@ -292,7 +304,9 @@ export async function loadSeasonPrizes(
       r.competition === "league"
         ? leaguePlaceLabel(r.position ?? 0)
         : r.competition === "cup"
-          ? "Cup winner"
+          ? Number(r.amount) === PRIZE_MONEY.cupRunnerUp
+            ? "Cup runners-up"
+            : "Cup winner"
           : r.competition === "caf"
             ? "CAF Champions League winner"
             : Number(r.amount) === PRIZE_MONEY.supercupThird
@@ -307,7 +321,12 @@ export async function loadSeasonPrizes(
   return { season, lines, total: lines.reduce((sum, l) => sum + l.amount, 0) };
 }
 
-/** What the club's treasury carries into a season: every prize paid before it. */
+/**
+ * What the club's treasury holds in a season: every prize it has banked up to and
+ * including this one. The cup is paid when its final is played, so its money is in
+ * the balance of the same season; the league places and the rest are written at the
+ * season's end and join it there.
+ */
 export async function loadCarriedPrizeMoney(
   client: SupabaseClient,
   userId: string,
@@ -319,6 +338,64 @@ export async function loadCarriedPrizeMoney(
     .select("season, amount")
     .eq("user_id", userId)
     .eq("club_id", clubId)
-    .lt("season", season);
+    .lte("season", season);
   return (data ?? []).reduce((sum, r) => sum + Number(r.amount), 0);
+}
+
+/**
+ * Whether this manager's cup money for a season is already written, so the season-end payout
+ * leaves the cup alone instead of writing the winner's line a second time.
+ */
+export async function cupPrizePaid(
+  client: SupabaseClient,
+  userId: string,
+  season: string,
+  leagueId: string,
+): Promise<boolean> {
+  const { data } = await client
+    .from("season_prizes")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("season", season)
+    .eq("league_id", leagueId)
+    .eq("competition", "cup")
+    .limit(1);
+  return !!(data && data.length);
+}
+
+/**
+ * The cup's money, paid when the final is played rather than at the season's end: the
+ * winner and the club it beat, both into the acting manager's ledger the way the
+ * season-end breakdown writes them. The unique key (manager, season, league, club,
+ * competition) makes a reload, a second visit or the season-end payout itself write
+ * nothing new, so the same prize can never be paid twice.
+ */
+export async function payCupPrizes(
+  client: SupabaseClient,
+  opts: { userId: string; leagueId: string; season: string; winner: string | null; runnerUp: string | null },
+): Promise<void> {
+  const lines: PrizeLine[] = [];
+  if (opts.winner) {
+    lines.push({ competition: "cup", label: "Cup winner", clubId: opts.winner, amount: PRIZE_MONEY.cup });
+  }
+  if (opts.runnerUp) {
+    lines.push({ competition: "cup", label: "Cup runners-up", clubId: opts.runnerUp, amount: PRIZE_MONEY.cupRunnerUp });
+  }
+  if (!lines.length) return;
+  const rows = lines.map((line) => ({
+    user_id: opts.userId,
+    season: opts.season,
+    league_id: opts.leagueId,
+    club_id: line.clubId,
+    competition: line.competition,
+    position: null,
+    amount: line.amount,
+  }));
+  try {
+    await client
+      .from("season_prizes")
+      .upsert(rows, { onConflict: "user_id,season,league_id,club_id,competition", ignoreDuplicates: true });
+  } catch {
+    /* the cup still shows its winner; the season end pays it if this write was lost */
+  }
 }
