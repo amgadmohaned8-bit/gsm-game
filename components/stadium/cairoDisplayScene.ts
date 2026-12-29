@@ -49,17 +49,7 @@ const STAND_POSE: Record<StadiumSection, CameraPreset> = {
   right_sideline: { id: "stand-right", label: "From the stand", hint: "", position: [-ROW_R, ROW_Y, 30], target: [46, 7, -14], fov: 54 },
 };
 
-/* The air shot stays close enough that the two long stands fill the frame, rather than the whole
-   city around them. */
-const AIR_POSE: CameraPreset = {
-  id: "air-close",
-  label: "From the air",
-  hint: "",
-  position: [128, 96, 150],
-  target: [0, 6, 0],
-  fov: 50,
-};
-
+/* The default pitch pose, kept for the recap grab that has no stand to look at. */
 const PITCH_POSE: CameraPreset = {
   id: "pitch",
   label: "From the pitch",
@@ -86,9 +76,11 @@ const AIR_ON_STAND: Record<StadiumSection, CameraPreset> = {
 };
 
 const poseFor = (view: CameraView, focus: StadiumSection | null): CameraPreset => {
-  if (view === "air") return focus ? AIR_ON_STAND[focus] : AIR_POSE;
+  /* The screen always looks at a stand, never down the pitch away from it: with nothing picked
+     yet it looks at the goal end, so the print behind the goal is in the middle of the frame. */
+  if (view === "air") return AIR_ON_STAND[focus ?? "goal_end"];
   if (view === "stand") return STAND_POSE[focus ?? "goal_end"];
-  return focus ? PITCH_ON_STAND[focus] : PITCH_POSE;
+  return PITCH_ON_STAND[focus ?? "goal_end"];
 };
 
 type SectionArt = { url: string; style: TifoStyle; size: number };
