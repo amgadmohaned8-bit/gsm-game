@@ -87,95 +87,162 @@ export function isSecondTierPlayer(playerId: string): boolean {
   return cut > 0 && secondTierClub(playerId.slice(0, cut)) !== null;
 }
 
+/**
+ * The players of the division below who have a real photograph: id -> file in public/players.
+ *
+ * Every one of them is a man his club publishes a picture of AND who is still in that club's
+ * current squad (Transfermarkt 2026/27). Nobody else in this division gets one: the squads here
+ * are the clubs' real men where a source exists and placeholders where none does, and a name
+ * match must never hand a stranger's face to either. The drawn portrait is the answer for
+ * everyone outside this map.
+ */
+export const secondTierPhotos: Record<string, string> = {
+  "tanta-3": "taher-ramadan-tanta.png",
+  "tanta-7": "mido-hossam-tanta.png",
+  "tanta-14": "hassoun-mohamed-tanta.png",
+  "tanta-10": "mohamed-aboul-ela-tanta.png",
+  "tanta-25": "ahmed-fawzi-tanta.png",
+  "farco-10": "islam-el-mizzayn-farco.png",
+  "farco-13": "mohamed-gaber-farco.png",
+  "farco-14": "camacho-farco.png",
+  "farco-24": "hassan-yassin-farco.png",
+  "farco-26": "mohab-yasser-farco.png",
+  "farco-29": "karim-el-tayeb-farco.png",
+  "baladeyet-el-mahalla-5": "mohamed-tarek-baladiyat.png",
+  "baladeyet-el-mahalla-8": "mohamed-awad-baladiyat.png",
+  "baladeyet-el-mahalla-16": "mohamed-el-sabahi-baladiyat.png",
+  "el-dakhleya-5": "mekky-dakhleya.png",
+  "el-dakhleya-8": "zizo-dakhleya.png",
+  "el-dakhleya-10": "shokoko-dakhleya.png",
+  "el-entag-el-harby-15": "onyema-henry-entag.png",
+  "el-entag-el-harby-20": "mahmoud-ragab-entag.png",
+  "haras-el-hodoud-18": "youssef-marie-haras.png",
+  "kahrabaa-ismailia-1": "farag-shawky-kahrabaa.png",
+  "kahrabaa-ismailia-13": "mostafa-koshari-kahrabaa.png",
+  "la-viena-3": "karim-alaa-laviena.png",
+  "la-viena-6": "hazem-khaled-laviena.png",
+  "la-viena-21": "hawal-adedamola-laviena.png",
+  "maleyat-kafr-el-zayat-0": "mahmoud-hamdi-maleyat.png",
+  "maleyat-kafr-el-zayat-9": "ahmed-afifi-maleyat.png",
+  "maleyat-kafr-el-zayat-13": "hassan-tarek-maleyat.png",
+  "maleyat-kafr-el-zayat-15": "mahmoud-sotohi-maleyat.png",
+  "maleyat-kafr-el-zayat-17": "mahmoud-salah-maleyat.png",
+  "maleyat-kafr-el-zayat-18": "ahmed-abou-egela-maleyat.png",
+  "proxy-0": "beltagy-samir-proxy.png",
+  "proxy-2": "ahmed-emad-proxy.png",
+  "proxy-10": "mohamed-yousri-proxy.png",
+  "proxy-14": "hassan-mousa-proxy.png",
+};
+
+/** The photograph of a player of the division below, or null when he keeps the drawn portrait. */
+export function secondTierPhoto(id: string): string | null {
+  return secondTierPhotos[id] ?? null;
+}
+
 /** The squads of the clubs above, parsed with every other squad (see lib/football/squads). */
 export const secondTierRaw: Record<string, string> = {
   "ismaily": `
-1 Islam_Rizk GK EG 21 58 #ismaily-0
-16 Emad_Hegazy GK EG 21 57 #ismaily-1
-2 Sayed_Anwar DF EG 27 58 #ismaily-2
-3 Nader_Gaber DF EG 26 57 #ismaily-3
-4 Khaled_Darwish DF EG 30 55 #ismaily-4
-5 Hassan_Fathy DF EG 20 55 #ismaily-5
-13 Mahmoud_Halim DF EG 24 53 #ismaily-6
-15 Youssef_Darwish DF EG 29 54 #ismaily-7
-22 Mahmoud_Kamal DF EG 22 55 #ismaily-8
-6 Emad_Badr MF EG 22 58 #ismaily-9
-8 Youssef_Halim MF EG 29 57 #ismaily-10
-10 Mohamed_Fathy MF EG 27 56 #ismaily-11
-12 Mohamed_Ramadan MF EG 30 56 #ismaily-12
-14 Bassem_Mokhtar MF EG 21 53 #ismaily-13
-18 Mina_Abdelaziz MF EG 29 56 #ismaily-14
-20 Rami_Kamal MF EG 21 57 #ismaily-15
-7 Ali_Talaat FW EG 20 58 #ismaily-16
-9 Islam_Halim FW EG 27 57 #ismaily-17
-11 Tarek_Shokry FW EG 30 56 #ismaily-18
-17 Ali_Shokry FW EG 30 55 #ismaily-19
+13 Abdelrahman_Mahrous GK EG 20 56 #ismaily-0
+31 Abdallah_Gamal GK EG 23 55 #ismaily-1
+41 Abdallah_Aziz GK EG 19 54 #ismaily-2
+55 Mostafa_Hosny GK EG 18 53 #ismaily-3
+3 Abdallah_Hassan DF EG 21 54 #ismaily-4
+4 Ahmed_Ayman DF EG 22 53 #ismaily-5
+12 Omar_El_Kot DF EG 21 52 #ismaily-6
+25 Hassan_Mansour DF EG 22 51 #ismaily-7
+6 Abdelrahman_Katkot MF EG 21 55 #ismaily-8
+88 Konta MF EG 19 54 #ismaily-9
+19 Abdelrahman_El_Dah MF EG 27 53 #ismaily-10
+20 Ibrahim_Abdelaal MF EG 20 52 #ismaily-11
+8 Nader_Alaa MF EG 20 55 #ismaily-12
+50 Batikha MF EG 19 54 #ismaily-13
+7 Nader_Farag FW EG 25 52 #ismaily-14
+10 Ali_El_Malawany FW EG 27 51 #ismaily-15
+11 Mohamed_Khatary FW EG 22 54 #ismaily-16
+9 Hassan_Saber FW EG 21 53 #ismaily-17
+17 Anwar_Sakr FW EG 20 52 #ismaily-18
 `,
   "farco": `
-1 Tarek_Ezzat GK EG 24 57 #farco-0
-16 Ziad_Rizk GK EG 24 56 #farco-1
-2 Islam_Halim DF EG 21 57 #farco-2
-3 Nader_Badr DF EG 21 56 #farco-3
-4 Sameh_Ragab DF EG 30 55 #farco-4
-5 Reda_Sabry DF EG 28 52 #farco-5
-13 Ibrahim_Rizk DF EG 22 55 #farco-6
-15 Mahmoud_Shaban DF EG 26 54 #farco-7
-22 Tarek_Tawfik DF EG 27 55 #farco-8
-6 Walid_Mokhtar MF EG 20 57 #farco-9
-8 Sayed_Aziz MF EG 29 56 #farco-10
-10 Reda_Saad MF EG 24 54 #farco-11
-12 Fady_Osman MF EG 24 54 #farco-12
-14 Rami_Darwish MF EG 22 54 #farco-13
-18 Mostafa_Labib MF EG 30 52 #farco-14
-20 Khaled_Said MF EG 28 54 #farco-15
-7 Gamal_Sabry FW EG 21 57 #farco-16
-9 Reda_Badr FW EG 25 56 #farco-17
-11 Nader_Sabry FW EG 28 54 #farco-18
-17 Ayman_Salah FW EG 23 52 #farco-19
+1 Fares_El_Sayed GK EG 25 56 #farco-0
+16 Mohamed_Nadim GK EG 25 55 #farco-1
+52 Ahmed_Daador GK EG 31 54 #farco-2
+- Mahmoud_El_Almany GK EG 24 53 #farco-3
+- Ibrahim_El_Kadi DF EG 36 54 #farco-4
+- Taha_Ibrahim DF EG 36 53 #farco-5
+- Soliman_Khaled DF EG 26 52 #farco-6
+- Mohamed_Osam DF EG 24 51 #farco-7
+- Seif_Emam DF EG 22 54 #farco-8
+2 Ahmed_Refai DF EG 23 53 #farco-9
+28 Islam_El_Mizzayn DF EG 25 52 #farco-10
+- Mahmoud_Alaa DF EG 28 51 #farco-11
+- Body DF EG 33 54 #farco-12
+17 Mohamed_Gaber DF EG 36 53 #farco-13
+18 Camacho DF EG 28 52 #farco-14
+- Mohamed_Sharkia DF EG 24 51 #farco-15
+- Mamadu_Sillah MF SL 23 55 #farco-16
+8 Hussein_Hosny MF EG 26 54 #farco-17
+39 Youssef_Galal MF EG 21 53 #farco-18
+57 Hossam_Reda MF EG 21 52 #farco-19
+14 Mazen_Adel MF EG 23 55 #farco-20
+23 Mohamed_Sayed MF EG 23 54 #farco-21
+24 Ahmed_El_Bahrawi MF EG 37 53 #farco-22
+19 Ahmed_Shaaban MF EG 25 52 #farco-23
+12 Hassan_Yassin MF EG 30 55 #farco-24
+34 Abdallah_Mohamed MF EG 23 54 #farco-25
+10 Mohab_Yasser FW EG 29 52 #farco-26
+47 Seif_Eldin_Rafik FW EG 21 51 #farco-27
+- Mohamed_Grendo FW EG 35 54 #farco-28
+7 Karim_El_Tayeb FW EG 27 53 #farco-29
+9 Mahmoud_Farhat FW EG 23 52 #farco-30
+32 Aliou_Ndiay FW SN 27 51 #farco-31
+66 Moamen_Khaled FW EG 18 54 #farco-32
+77 Ramez_Medhat FW EG 27 53 #farco-33
+- Mohamed_Essam FW EG 32 52 #farco-34
 `,
   "el-mansoura": `
-1 Hossam_Osman GK EG 22 56 #el-mansoura-0
-16 Reda_Salah GK EG 25 55 #el-mansoura-1
-2 Ahmed_Badr DF EG 30 56 #el-mansoura-2
-3 Ali_Tawfik DF EG 21 55 #el-mansoura-3
-4 Reda_Aziz DF EG 26 51 #el-mansoura-4
-5 Ziad_Kamal DF EG 26 54 #el-mansoura-5
-13 Mahmoud_Sabry DF EG 30 53 #el-mansoura-6
-15 Bassem_Abdelaziz DF EG 20 55 #el-mansoura-7
-22 Rami_Osman DF EG 20 53 #el-mansoura-8
-6 Mahmoud_Anwar MF EG 22 56 #el-mansoura-9
-8 Islam_Fawzi MF EG 28 55 #el-mansoura-10
-10 Ziad_Darwish MF EG 30 53 #el-mansoura-11
-12 Sherif_Aziz MF EG 27 53 #el-mansoura-12
-14 Mohamed_Saad MF EG 24 51 #el-mansoura-13
-18 Ziad_Nabil MF EG 24 52 #el-mansoura-14
-20 Ahmed_Tawfik MF EG 24 54 #el-mansoura-15
-7 Rami_Fawzi FW EG 29 56 #el-mansoura-16
-9 Karim_Salah FW EG 27 55 #el-mansoura-17
-11 Reda_Gaber FW EG 28 55 #el-mansoura-18
-17 Ali_Nabil FW EG 21 54 #el-mansoura-19
+- Mahmoud_Abdelmonsef GK EG 29 56 #el-mansoura-0
+- Marwan_El_Nagar DF EG 29 53 #el-mansoura-1
+- Hazem_Hany DF EG 25 52 #el-mansoura-2
+- Mohamed_Amin DF EG 29 51 #el-mansoura-3
+- Bebo DF EG 31 54 #el-mansoura-4
+- Ahmed_Ayman DF EG 29 53 #el-mansoura-5
+- Mahmoud_Refaat DF EG 29 52 #el-mansoura-6
+- Mohanad_Rashad DF EG 24 51 #el-mansoura-7
+- Mohamed_Gabal MF EG 34 55 #el-mansoura-8
+- Hany_El_Tamy MF EG 27 54 #el-mansoura-9
+- Kasem_Rabia MF EG 31 53 #el-mansoura-10
+- Ahmed_Shahin MF EG 24 52 #el-mansoura-11
+- Fekri_Abed MF EG 25 55 #el-mansoura-12
+- Medhat_Faosaa MF EG 29 54 #el-mansoura-13
+- Khaled_Raslan FW EG 30 52 #el-mansoura-14
+- Ahmed_Azazy FW EG 24 51 #el-mansoura-15
+- Islam_Gamal FW EG 32 54 #el-mansoura-16
+- Mohamed_Emara FW EG 31 53 #el-mansoura-17
+- Walid_Ateya FW EG 28 52 #el-mansoura-18
+- Mohamed_Eid FW EG 27 51 #el-mansoura-19
+- Karim_Barakat FW EG 24 54 #el-mansoura-20
+- Ahmed_Abdelsattar FW EG 37 53 #el-mansoura-21
 `,
   "proxy": `
-1 Omar_Fathy GK EG 26 56 #proxy-0
-16 Fady_Osman GK EG 25 55 #proxy-1
-2 Nader_Talaat DF EG 28 56 #proxy-2
-3 Gamal_Halim DF EG 24 55 #proxy-3
-4 Youssef_Rizk DF EG 20 53 #proxy-4
-5 Ali_Aziz DF EG 27 52 #proxy-5
-13 Sameh_Kamal DF EG 22 51 #proxy-6
-15 Hossam_Ramadan DF EG 23 54 #proxy-7
-22 Karim_Salah DF EG 22 54 #proxy-8
-6 Hany_Fathy MF EG 25 56 #proxy-9
-8 Omar_Tawfik MF EG 28 55 #proxy-10
-10 Ashraf_Halim MF EG 20 54 #proxy-11
-12 Omar_Shaban MF EG 25 55 #proxy-12
-14 Rami_Anwar MF EG 30 51 #proxy-13
-18 Bassem_Anwar MF EG 23 55 #proxy-14
-20 Ziad_Abdelaziz MF EG 24 54 #proxy-15
-7 Ehab_Aziz FW EG 20 56 #proxy-16
-9 Rami_Talaat FW EG 27 55 #proxy-17
-11 Ali_Halim FW EG 29 53 #proxy-18
-17 Hossam_Sabry FW EG 24 53 #proxy-19
+1 Beltagy_Samir GK EG 29 56 #proxy-0
+16 Mahmoud_Maher GK EG 31 55 #proxy-1
+4 Ahmed_Emad DF EG 28 52 #proxy-2
+6 Karim_Yakan DF EG 34 51 #proxy-3
+5 Mahmoud_Ayman DF EG 24 54 #proxy-4
+24 Omar_Anwar DF EG 20 53 #proxy-5
+12 Salah_Youssef DF EG 23 52 #proxy-6
+7 Essam_Sobhy DF EG 38 51 #proxy-7
+14 Mohamed_Gamal MF EG 34 55 #proxy-8
+11 Karim_Essam MF EG 23 54 #proxy-9
+10 Mohamed_Yousri MF EG 33 53 #proxy-10
+17 Hassan_Samir MF EG 22 52 #proxy-11
+13 Allassane_Doumbia FW CI 24 54 #proxy-12
+33 Mahmoud_Felix FW EG 28 53 #proxy-13
+- Hassan_Mousa FW EG 26 52 #proxy-14
+29 Younes_Rabie FW EG 21 51 #proxy-15
+- Joé_Amian FW CI 29 54 #proxy-16
+9 Amr_Marei FW EG 34 53 #proxy-17
+32 Mohamed_Hamoudi FW EG 25 52 #proxy-18
 `,
   "telecom-egypt": `
 1 Reda_Halim GK EG 26 56 #telecom-egypt-0
@@ -200,48 +267,62 @@ export const secondTierRaw: Record<string, string> = {
 17 Nader_Fathy FW EG 21 54 #telecom-egypt-19
 `,
   "la-viena": `
-1 Omar_Tawfik GK EG 28 55 #la-viena-0
-16 Sherif_Sabry GK EG 28 54 #la-viena-1
-2 Gamal_Labib DF EG 21 55 #la-viena-2
-3 Sherif_Mokhtar DF EG 24 54 #la-viena-3
-4 Mostafa_Gaber DF EG 22 50 #la-viena-4
-5 Sameh_Salah DF EG 22 53 #la-viena-5
-13 Tarek_Osman DF EG 23 53 #la-viena-6
-15 Ali_Fathy DF EG 25 54 #la-viena-7
-22 Ziad_Fahmy DF EG 28 52 #la-viena-8
-6 Emad_Mansour MF EG 22 55 #la-viena-9
-8 Mostafa_Zaki MF EG 22 54 #la-viena-10
-10 Sayed_Hegazy MF EG 26 52 #la-viena-11
-12 Islam_Shaban MF EG 27 53 #la-viena-12
-14 Hassan_Labib MF EG 29 53 #la-viena-13
-18 Youssef_Halim MF EG 22 53 #la-viena-14
-20 Sayed_Nabil MF EG 27 51 #la-viena-15
-7 Islam_Abdelaziz FW EG 20 55 #la-viena-16
-9 Sayed_Abdelaziz FW EG 21 54 #la-viena-17
-11 Walid_Soliman FW EG 22 54 #la-viena-18
-17 Mahmoud_Nabil FW EG 29 52 #la-viena-19
+- Mostafa_Abdelsatar GK EG 34 56 #la-viena-0
+- Mohamed_Gamal GK EG 25 55 #la-viena-1
+16 Kameni GK EG 35 54 #la-viena-2
+2 Karim_Alaa DF EG 27 51 #la-viena-3
+- Hamada_Farouk DF EG 25 54 #la-viena-4
+- Abdallah_Gomaa DF EG 30 53 #la-viena-5
+- Hazem_Khaled DF EG 26 52 #la-viena-6
+- Karim_Yamal DF EG 23 51 #la-viena-7
+- Awad_Fathi DF EG 21 54 #la-viena-8
+- Fares_Tarek DF EG 26 53 #la-viena-9
+- Shady_Mohamed DF EG 25 52 #la-viena-10
+- Youssef_Salah MF EG 21 52 #la-viena-11
+- Hossam_El_Sanea MF EG 32 55 #la-viena-12
+- Abdallah_El_Said MF EG 25 54 #la-viena-13
+- Mohamed_Mamdouh MF EG 22 53 #la-viena-14
+- Amar_Shehata FW EG 29 51 #la-viena-15
+- Mohamed_Wagdi FW EG 24 54 #la-viena-16
+- Bashar_Ashraf FW EG 20 53 #la-viena-17
+- Abdelrahman_Mostafa FW EG 28 52 #la-viena-18
+- Mohamed_Shiba FW EG 21 51 #la-viena-19
+- Semo FW EG 28 54 #la-viena-20
+41 Hawal_Adedamola FW NG 23 53 #la-viena-21
 `,
   "el-sekka-el-hadid": `
-1 Omar_Osman GK EG 22 55 #el-sekka-el-hadid-0
-16 Bassem_Talaat GK EG 26 54 #el-sekka-el-hadid-1
-2 Ehab_Mansour DF EG 22 55 #el-sekka-el-hadid-2
-3 Tarek_Shaban DF EG 28 54 #el-sekka-el-hadid-3
-4 Mahmoud_Soliman DF EG 26 53 #el-sekka-el-hadid-4
-5 Reda_Ragab DF EG 26 54 #el-sekka-el-hadid-5
-13 Hany_Gaber DF EG 23 50 #el-sekka-el-hadid-6
-15 Mostafa_Said DF EG 24 50 #el-sekka-el-hadid-7
-22 Gamal_Said DF EG 25 52 #el-sekka-el-hadid-8
-6 Mina_Ragab MF EG 23 55 #el-sekka-el-hadid-9
-8 Hassan_Ragab MF EG 22 54 #el-sekka-el-hadid-10
-10 Walid_Nabil MF EG 27 51 #el-sekka-el-hadid-11
-12 Mahmoud_Ramadan MF EG 20 53 #el-sekka-el-hadid-12
-14 Amr_Ezzat MF EG 25 50 #el-sekka-el-hadid-13
-18 Reda_Darwish MF EG 23 50 #el-sekka-el-hadid-14
-20 Sayed_Mokhtar MF EG 22 54 #el-sekka-el-hadid-15
-7 Youssef_Ramadan FW EG 22 55 #el-sekka-el-hadid-16
-9 Khaled_Halim FW EG 30 54 #el-sekka-el-hadid-17
-11 Tarek_Labib FW EG 30 54 #el-sekka-el-hadid-18
-17 Reda_Zaki FW EG 25 51 #el-sekka-el-hadid-19
+16 Mohamed_Fawzi GK EG 33 56 #el-sekka-el-hadid-0
+1 Hossam_Hasabo GK EG 33 55 #el-sekka-el-hadid-1
+23 Ahmed_Omar GK EG 29 54 #el-sekka-el-hadid-2
+6 Fahd_Aboul-Fetouh DF EG 30 51 #el-sekka-el-hadid-3
+4 Mohamed_Gebs DF EG 27 54 #el-sekka-el-hadid-4
+29 Gamal_Magdy DF EG 22 53 #el-sekka-el-hadid-5
+- Ahmed_Fawzy DF EG 29 52 #el-sekka-el-hadid-6
+2 Ziad_Ashraf DF EG 21 51 #el-sekka-el-hadid-7
+17 Islam_Adel DF EG 28 54 #el-sekka-el-hadid-8
+33 Mohamed_Negm DF EG 20 53 #el-sekka-el-hadid-9
+5 Abdallah_Hosny DF EG 23 52 #el-sekka-el-hadid-10
+15 Samy_Abdelsattar DF EG 32 51 #el-sekka-el-hadid-11
+24 Karim_Ibrahim DF EG 24 54 #el-sekka-el-hadid-12
+3 Abdelrahman_Ashri MF EG 25 54 #el-sekka-el-hadid-13
+25 Ahmed_Adel MF EG 31 53 #el-sekka-el-hadid-14
+27 Naser_Naser MF EG 30 52 #el-sekka-el-hadid-15
+- Youssef_Magdy MF EG 32 55 #el-sekka-el-hadid-16
+8 Mohamed_Osama MF EG 27 54 #el-sekka-el-hadid-17
+18 Ahmed_Said MF EG 29 53 #el-sekka-el-hadid-18
+14 Omar_Barakat MF EG 26 52 #el-sekka-el-hadid-19
+22 Mohamed_Khalifa MF EG 27 55 #el-sekka-el-hadid-20
+20 Walid_Adel MF EG 34 54 #el-sekka-el-hadid-21
+19 Ahmed_Fathi MF EG 23 53 #el-sekka-el-hadid-22
+21 Mahmoud_Morsi FW EG 23 51 #el-sekka-el-hadid-23
+7 Ahmed_Essam FW EG 22 54 #el-sekka-el-hadid-24
+77 Zein_Ahmed FW EG 19 53 #el-sekka-el-hadid-25
+26 João_Echel FW BR 24 52 #el-sekka-el-hadid-26
+12 Islam_Salah FW EG 30 51 #el-sekka-el-hadid-27
+9 Mido_El_Attar FW EG 29 54 #el-sekka-el-hadid-28
+11 Diyaa_El_Sayed FW EG 25 53 #el-sekka-el-hadid-29
+28 Erick_Silva FW BR 26 52 #el-sekka-el-hadid-30
+30 Vitão FW BR 26 51 #el-sekka-el-hadid-31
 `,
   "tersana": `
 1 Mahmoud_Sabry GK EG 24 55 #tersana-0
@@ -266,70 +347,101 @@ export const secondTierRaw: Record<string, string> = {
 17 Islam_Badr FW EG 24 54 #tersana-19
 `,
   "el-entag-el-harby": `
-1 Sayed_Abdelaziz GK EG 21 55 #el-entag-el-harby-0
-16 Ashraf_Talaat GK EG 24 54 #el-entag-el-harby-1
-2 Sameh_Anwar DF EG 22 55 #el-entag-el-harby-2
-3 Youssef_Darwish DF EG 29 54 #el-entag-el-harby-3
-4 Gamal_Mokhtar DF EG 21 53 #el-entag-el-harby-4
-5 Bassem_Aziz DF EG 21 53 #el-entag-el-harby-5
-13 Tarek_Hegazy DF EG 27 53 #el-entag-el-harby-6
-15 Sameh_Soliman DF EG 27 50 #el-entag-el-harby-7
-22 Tarek_Ezzat DF EG 21 52 #el-entag-el-harby-8
-6 Hany_Abdelaziz MF EG 26 55 #el-entag-el-harby-9
-8 Sayed_Zaki MF EG 23 54 #el-entag-el-harby-10
-10 Hossam_Sabry MF EG 22 53 #el-entag-el-harby-11
-12 Hany_Fawzi MF EG 21 53 #el-entag-el-harby-12
-14 Fady_Saad MF EG 22 51 #el-entag-el-harby-13
-18 Youssef_Talaat MF EG 27 54 #el-entag-el-harby-14
-20 Ashraf_Zaki MF EG 30 51 #el-entag-el-harby-15
-7 Hassan_Ragab FW EG 25 55 #el-entag-el-harby-16
-9 Hany_Saad FW EG 29 54 #el-entag-el-harby-17
-11 Sameh_Sabry FW EG 26 53 #el-entag-el-harby-18
-17 Ali_Darwish FW EG 28 53 #el-entag-el-harby-19
+1 Ahmed_Abdelfattah GK EG 30 56 #el-entag-el-harby-0
+- Adel_Yehia GK EG 39 55 #el-entag-el-harby-1
+12 Abdallah_Mahmoud DF EG 29 52 #el-entag-el-harby-2
+20 Mohamed_Hossam DF EG 28 51 #el-entag-el-harby-3
+- Hesham_Rafaat DF EG 31 54 #el-entag-el-harby-4
+- Mahmoud_El_Badry DF EG 27 53 #el-entag-el-harby-5
+3 Abdallah_Adel DF EG 27 52 #el-entag-el-harby-6
+21 Moamen_Atef DF EG 28 51 #el-entag-el-harby-7
+- Ali_Ezzat DF EG 31 54 #el-entag-el-harby-8
+- Shaker_Ashraf DF EG 27 53 #el-entag-el-harby-9
+2 Ahmed_Saad DF EG 23 52 #el-entag-el-harby-10
+- Mahmoud_Abdelnabi MF EG 31 52 #el-entag-el-harby-11
+6 Mostafa_Abdelrasoul MF EG 28 55 #el-entag-el-harby-12
+- Mohamed_Hegazi MF EG 26 54 #el-entag-el-harby-13
+- El_Sabahy_Emad MF EG 25 53 #el-entag-el-harby-14
+17 Onyema_Henry MF NG 22 52 #el-entag-el-harby-15
+- Ahmed_El_Gohary MF EG 27 55 #el-entag-el-harby-16
+- Anas_Shendy FW EG 29 53 #el-entag-el-harby-17
+- Tawfik_Moukaïla FW TG 28 52 #el-entag-el-harby-18
+- Said_Hany FW EG 24 51 #el-entag-el-harby-19
+7 Mahmoud_Ragab FW EG 26 54 #el-entag-el-harby-20
+- Ahmed_Rashed FW EG 32 53 #el-entag-el-harby-21
+- Fadel_Sherif FW EG 24 52 #el-entag-el-harby-22
 `,
   "el-dakhleya": `
-1 Ashraf_Nabil GK EG 20 54 #el-dakhleya-0
-16 Sayed_Ramadan GK EG 26 53 #el-dakhleya-1
-2 Nader_Mokhtar DF EG 29 54 #el-dakhleya-2
-3 Ali_Rizk DF EG 23 53 #el-dakhleya-3
-4 Hassan_Gaber DF EG 28 52 #el-dakhleya-4
-5 Ashraf_Mansour DF EG 27 51 #el-dakhleya-5
-13 Islam_Shokry DF EG 29 49 #el-dakhleya-6
-15 Emad_Tawfik DF EG 27 49 #el-dakhleya-7
-22 Sameh_Shaban DF EG 30 53 #el-dakhleya-8
-6 Gamal_Fawzi MF EG 29 54 #el-dakhleya-9
-8 Mohamed_Saad MF EG 27 53 #el-dakhleya-10
-10 Mahmoud_Rizk MF EG 30 52 #el-dakhleya-11
-12 Ahmed_Fahmy MF EG 21 51 #el-dakhleya-12
-14 Mohamed_Zaki MF EG 28 53 #el-dakhleya-13
-18 Mostafa_Shaban MF EG 26 50 #el-dakhleya-14
-20 Mostafa_Zaki MF EG 30 49 #el-dakhleya-15
-7 Mostafa_Sabry FW EG 28 54 #el-dakhleya-16
-9 Mina_Ezzat FW EG 21 53 #el-dakhleya-17
-11 Hossam_Mansour FW EG 24 51 #el-dakhleya-18
-17 Bassem_Shokry FW EG 25 50 #el-dakhleya-19
+- Essam_Mosleh GK EG 23 56 #el-dakhleya-0
+- Hossam_Hassan GK EG 22 55 #el-dakhleya-1
+- Mohamed_Genesh GK EG 22 54 #el-dakhleya-2
+26 Omar_Wael GK EG 23 53 #el-dakhleya-3
+- Mohamed_Mazzika DF EG 30 54 #el-dakhleya-4
+- Mekky DF EG 26 53 #el-dakhleya-5
+- Metwaly_Hafez DF EG 31 52 #el-dakhleya-6
+- Youssef_Mahmoud DF EG 26 51 #el-dakhleya-7
+- Zizo DF EG 32 54 #el-dakhleya-8
+- Mohamed_Amine_Ben_Zaghada DF TN 25 53 #el-dakhleya-9
+- Shokoko DF EG 25 52 #el-dakhleya-10
+- Nader_Ramadan DF EG 36 51 #el-dakhleya-11
+- Hossam_Hassan DF EG 34 54 #el-dakhleya-12
+- Mohamed_Rizk MF EG 33 54 #el-dakhleya-13
+15 Amédée_Bangelier_Mouanda MF GA 34 53 #el-dakhleya-14
+- Mostafa_Hesham MF EG 30 52 #el-dakhleya-15
+- Yassin_Hesham MF EG 20 55 #el-dakhleya-16
+- Rezk_Basha MF EG 22 54 #el-dakhleya-17
+- Mohamed_Samir MF EG 24 53 #el-dakhleya-18
+23 Ali_Wafik MF EG 22 52 #el-dakhleya-19
+- Allan_Kyambadde MF UG 30 55 #el-dakhleya-20
+- Sheko_Mohareb MF EG 26 54 #el-dakhleya-21
+- Bouda MF EG 21 53 #el-dakhleya-22
+- Hossam_Hassan FW EG 25 51 #el-dakhleya-23
+- Zika FW EG 27 54 #el-dakhleya-24
+- Mahmoud_Kashlat FW EG 32 53 #el-dakhleya-25
+- Moataz_Ibrahim FW EG 29 52 #el-dakhleya-26
+- Abdelnaser_Mohamed FW EG 30 51 #el-dakhleya-27
+- El_Oksh FW EG 27 54 #el-dakhleya-28
+- Mahmoud_El_Alamy FW EG 25 53 #el-dakhleya-29
+- Taha_Nadi FW EG 30 52 #el-dakhleya-30
+- Mohamed_El_Araby FW EG 29 51 #el-dakhleya-31
+- Mohab_El_Saaiy FW EG 21 54 #el-dakhleya-32
 `,
   "haras-el-hodoud": `
-1 Emad_Soliman GK EG 23 54 #haras-el-hodoud-0
-16 Ayman_Soliman GK EG 25 53 #haras-el-hodoud-1
-2 Sherif_Salah DF EG 24 54 #haras-el-hodoud-2
-3 Ziad_Shokry DF EG 26 53 #haras-el-hodoud-3
-4 Youssef_Hegazy DF EG 27 51 #haras-el-hodoud-4
-5 Emad_Anwar DF EG 29 52 #haras-el-hodoud-5
-13 Bassem_Shokry DF EG 25 51 #haras-el-hodoud-6
-15 Mina_Soliman DF EG 22 53 #haras-el-hodoud-7
-22 Ashraf_Anwar DF EG 24 49 #haras-el-hodoud-8
-6 Ayman_Ezzat MF EG 25 54 #haras-el-hodoud-9
-8 Ehab_Ezzat MF EG 20 53 #haras-el-hodoud-10
-10 Nader_Darwish MF EG 23 52 #haras-el-hodoud-11
-12 Omar_Fathy MF EG 22 51 #haras-el-hodoud-12
-14 Ibrahim_Kamal MF EG 25 50 #haras-el-hodoud-13
-18 Hassan_Ramadan MF EG 27 53 #haras-el-hodoud-14
-20 Walid_Fathy MF EG 27 50 #haras-el-hodoud-15
-7 Ayman_Nabil FW EG 22 54 #haras-el-hodoud-16
-9 Karim_Osman FW EG 28 53 #haras-el-hodoud-17
-11 Mostafa_Darwish FW EG 29 52 #haras-el-hodoud-18
-17 Tarek_Mansour FW EG 27 49 #haras-el-hodoud-19
+- Ayman_Ragab GK EG 29 56 #haras-el-hodoud-0
+13 Amr_Shaaban GK EG 33 55 #haras-el-hodoud-1
+23 Amr_Khalil GK EG 33 54 #haras-el-hodoud-2
+16 Adham_Seha GK EG 23 53 #haras-el-hodoud-3
+- Kouassi_Kouadja DF CI 31 54 #haras-el-hodoud-4
+- Youssef_Sabra DF EG 23 53 #haras-el-hodoud-5
+2 Saidou DF EG 27 52 #haras-el-hodoud-6
+5 Ibrahim_Abdelhakim DF EG 23 51 #haras-el-hodoud-7
+- Ahmed_Said DF EG 21 54 #haras-el-hodoud-8
+4 Kalosha DF EG 28 53 #haras-el-hodoud-9
+24 Fouad_Taha DF EG 29 52 #haras-el-hodoud-10
+32 Seif_Emad DF EG 22 51 #haras-el-hodoud-11
+3 Mohamed_Ehab DF EG 23 54 #haras-el-hodoud-12
+8 Fathi_El_Sayed DF EG 24 53 #haras-el-hodoud-13
+- Mohamed_Hassan DF EG 21 52 #haras-el-hodoud-14
+20 Abdelrahim_Amoory DF EG 28 51 #haras-el-hodoud-15
+27 Mahmoud_Sakr DF EG 32 54 #haras-el-hodoud-16
+- Ikenna_Cooper MF NG 24 54 #haras-el-hodoud-17
+- Youssef_Marie MF EG 27 53 #haras-el-hodoud-18
+33 Mohamed_Raafat MF EG 21 52 #haras-el-hodoud-19
+- Omar_Saviola MF EG 32 55 #haras-el-hodoud-20
+- Mohamed_Magli MF EG 30 54 #haras-el-hodoud-21
+- Mohamed_Bayoumi MF EG 26 53 #haras-el-hodoud-22
+21 Amr_Saleh MF EG 31 52 #haras-el-hodoud-23
+- Fares_Khaled MF EG 21 55 #haras-el-hodoud-24
+11 Mohamed_Mostafa MF EG 24 54 #haras-el-hodoud-25
+7 Aziz_Abid FW TN 23 52 #haras-el-hodoud-26
+- Youssef_Wagih FW EG 18 51 #haras-el-hodoud-27
+- Ahmed_Refaat FW EG 32 54 #haras-el-hodoud-28
+- Emmanuel_Damilola FW NG 21 53 #haras-el-hodoud-29
+10 Ahmed_Nayel FW EG 21 52 #haras-el-hodoud-30
+- Omar_El_Said FW EG 36 51 #haras-el-hodoud-31
+- Mohamed_El_Negely FW EG 26 54 #haras-el-hodoud-32
+- Moses_Gyabaah_Twum FW GH 24 53 #haras-el-hodoud-33
+- Ahmed_Kamel FW EG 21 52 #haras-el-hodoud-34
 `,
   "masar": `
 1 Walid_Saad GK EG 27 54 #masar-0
@@ -354,26 +466,30 @@ export const secondTierRaw: Record<string, string> = {
 17 Sayed_Gaber FW EG 25 51 #masar-19
 `,
   "baladeyet-el-mahalla": `
-1 Walid_Saad GK EG 29 53 #baladeyet-el-mahalla-0
-16 Ahmed_Abdelrahman GK EG 27 52 #baladeyet-el-mahalla-1
-2 Mina_Zaki DF EG 30 53 #baladeyet-el-mahalla-2
-3 Sayed_Fathy DF EG 21 52 #baladeyet-el-mahalla-3
-4 Hossam_Aziz DF EG 22 51 #baladeyet-el-mahalla-4
-5 Bassem_Fawzi DF EG 28 50 #baladeyet-el-mahalla-5
-13 Ibrahim_Aziz DF EG 27 48 #baladeyet-el-mahalla-6
-15 Nader_Aziz DF EG 25 48 #baladeyet-el-mahalla-7
-22 Bassem_Labib DF EG 28 51 #baladeyet-el-mahalla-8
-6 Emad_Said MF EG 22 53 #baladeyet-el-mahalla-9
-8 Nader_Zaki MF EG 21 52 #baladeyet-el-mahalla-10
-10 Hossam_Sabry MF EG 27 48 #baladeyet-el-mahalla-11
-12 Amr_Fahmy MF EG 30 49 #baladeyet-el-mahalla-12
-14 Amr_Darwish MF EG 22 48 #baladeyet-el-mahalla-13
-18 Ehab_Ragab MF EG 23 51 #baladeyet-el-mahalla-14
-20 Hossam_Abdelrahman MF EG 25 50 #baladeyet-el-mahalla-15
-7 Amr_Halim FW EG 26 53 #baladeyet-el-mahalla-16
-9 Ibrahim_Shaban FW EG 23 52 #baladeyet-el-mahalla-17
-11 Ali_Halim FW EG 29 49 #baladeyet-el-mahalla-18
-17 Sayed_Mansour FW EG 28 52 #baladeyet-el-mahalla-19
+1 Maher_Ibrahim GK EG 26 56 #baladeyet-el-mahalla-0
+23 Amr_Shaaban GK EG 36 55 #baladeyet-el-mahalla-1
+29 Ahmed_Abbas GK EG 23 54 #baladeyet-el-mahalla-2
+5 Mido DF EG 32 51 #baladeyet-el-mahalla-3
+13 Mostafa_El_Safty DF EG 34 54 #baladeyet-el-mahalla-4
+15 Mohamed_Tarek DF EG 24 53 #baladeyet-el-mahalla-5
+28 Belal_Gamal DF EG 36 52 #baladeyet-el-mahalla-6
+33 Mohamed_Nabih DF EG 20 51 #baladeyet-el-mahalla-7
+4 Mohamed_Awad DF EG 28 54 #baladeyet-el-mahalla-8
+3 Mostafa_Kajo DF EG 29 53 #baladeyet-el-mahalla-9
+20 Alaa_Yehia DF EG 26 52 #baladeyet-el-mahalla-10
+2 Youssef_Baarour DF EG 22 51 #baladeyet-el-mahalla-11
+8 Ibrahim_Sheta MF EG 24 55 #baladeyet-el-mahalla-12
+14 Ahmed_El_Tayeb MF EG 22 54 #baladeyet-el-mahalla-13
+26 Mahmoud_Afroto MF EG 27 53 #baladeyet-el-mahalla-14
+34 Karim_Ragab MF EG 21 52 #baladeyet-el-mahalla-15
+10 Mohamed_El_Sabahi MF EG 32 55 #baladeyet-el-mahalla-16
+25 Mohamed_Khaled FW EG 29 53 #baladeyet-el-mahalla-17
+19 Ahmed_Samir FW EG 32 52 #baladeyet-el-mahalla-18
+7 Ali_Yasser FW EG 23 51 #baladeyet-el-mahalla-19
+9 Mohamed_Homos FW EG 26 54 #baladeyet-el-mahalla-20
+11 Abdelrahman_Aboelnour FW EG 24 53 #baladeyet-el-mahalla-21
+31 Obakimi_Joshua FW NG 20 52 #baladeyet-el-mahalla-22
+35 Amoory FW EG 21 51 #baladeyet-el-mahalla-23
 `,
   "al-nasr": `
 1 Sherif_Osman GK EG 21 53 #al-nasr-0
@@ -398,92 +514,123 @@ export const secondTierRaw: Record<string, string> = {
 17 Mohamed_Badr FW EG 30 48 #al-nasr-19
 `,
   "kahrabaa-ismailia": `
-1 Ibrahim_Mokhtar GK EG 28 53 #kahrabaa-ismailia-0
-16 Karim_Abdelaziz GK EG 28 52 #kahrabaa-ismailia-1
-2 Emad_Saad DF EG 27 53 #kahrabaa-ismailia-2
-3 Mina_Zaki DF EG 25 52 #kahrabaa-ismailia-3
-4 Mahmoud_Ramadan DF EG 22 51 #kahrabaa-ismailia-4
-5 Emad_Fathy DF EG 26 49 #kahrabaa-ismailia-5
-13 Mostafa_Osman DF EG 21 48 #kahrabaa-ismailia-6
-15 Omar_Shaban DF EG 22 49 #kahrabaa-ismailia-7
-22 Ibrahim_Tawfik DF EG 21 51 #kahrabaa-ismailia-8
-6 Fady_Said MF EG 23 53 #kahrabaa-ismailia-9
-8 Karim_Abdelrahman MF EG 30 52 #kahrabaa-ismailia-10
-10 Karim_Mokhtar MF EG 30 48 #kahrabaa-ismailia-11
-12 Mostafa_Said MF EG 27 52 #kahrabaa-ismailia-12
-14 Ali_Labib MF EG 24 52 #kahrabaa-ismailia-13
-18 Sameh_Abdelaziz MF EG 21 48 #kahrabaa-ismailia-14
-20 Hany_Salah MF EG 28 48 #kahrabaa-ismailia-15
-7 Sherif_Halim FW EG 27 53 #kahrabaa-ismailia-16
-9 Tarek_Sabry FW EG 22 52 #kahrabaa-ismailia-17
-11 Ziad_Abdelrahman FW EG 24 50 #kahrabaa-ismailia-18
-17 Gamal_Rizk FW EG 28 48 #kahrabaa-ismailia-19
+16 Mohamed_Hagras GK EG 29 56 #kahrabaa-ismailia-0
+23 Farag_Shawky GK EG 29 55 #kahrabaa-ismailia-1
+36 Ahmed_Abdallah GK EG 21 54 #kahrabaa-ismailia-2
+- Islam_Gaber DF EG 31 51 #kahrabaa-ismailia-3
+4 Ibrahim_Awad DF EG 30 54 #kahrabaa-ismailia-4
+66 Mohamed_Medhat DF EG 20 53 #kahrabaa-ismailia-5
+88 Léance_Roméo_Namgbema DF CF 20 52 #kahrabaa-ismailia-6
+24 Moamen_El_Gohr DF EG 27 51 #kahrabaa-ismailia-7
+- Ahmed_Adel DF EG 29 54 #kahrabaa-ismailia-8
+3 Essam_El_Fayoumi DF EG 33 53 #kahrabaa-ismailia-9
+12 Joseph_Ngwem DF CM 35 52 #kahrabaa-ismailia-10
+- Mahmoud_Shaaban DF EG 31 51 #kahrabaa-ismailia-11
+- Mohamed_El_Deghemy DF EG 33 54 #kahrabaa-ismailia-12
+7 Mostafa_Koshari DF EG 31 53 #kahrabaa-ismailia-13
+- Mohamed_Abdelmonem DF EG 21 52 #kahrabaa-ismailia-14
+- Adham_Hamada MF EG 29 52 #kahrabaa-ismailia-15
+28 Serge_Arnaud_Aka MF CI 32 55 #kahrabaa-ismailia-16
+- Gerges_Magdy MF EG 30 54 #kahrabaa-ismailia-17
+19 Youssef_Galal MF EG 24 53 #kahrabaa-ismailia-18
+- Abdelrahaman_Body MF EG 32 52 #kahrabaa-ismailia-19
+12 Mahmoud_Shehta MF EG 20 55 #kahrabaa-ismailia-20
+18 Islam_Abdelnaim MF EG 34 54 #kahrabaa-ismailia-21
+21 Mohamed_Hamdi MF EG 23 53 #kahrabaa-ismailia-22
+44 Abdelrahman_Boda MF EG 20 52 #kahrabaa-ismailia-23
+- Mahmoud_Daabasa FW EG 29 54 #kahrabaa-ismailia-24
+- Abdo_Semana FW EG 28 53 #kahrabaa-ismailia-25
+10 Abdallah_Maradona FW EG 24 52 #kahrabaa-ismailia-26
+27 Omar_Fishawy FW EG 21 51 #kahrabaa-ismailia-27
+- Mahmoud_Abdallah FW EG 26 54 #kahrabaa-ismailia-28
+- Akram_Abd_Rabo FW EG 31 53 #kahrabaa-ismailia-29
+- Karim_Ashraf FW EG 32 52 #kahrabaa-ismailia-30
+- Amr_Mostafa FW EG 28 51 #kahrabaa-ismailia-31
+- Freddy_Ng'amba FW TZ 20 54 #kahrabaa-ismailia-32
 `,
   "tanta": `
-1 Ehab_Mokhtar GK EG 21 52 #tanta-0
-16 Mohamed_Zaki GK EG 30 51 #tanta-1
-2 Mostafa_Abdelaziz DF EG 27 52 #tanta-2
-3 Nader_Osman DF EG 23 51 #tanta-3
-4 Islam_Abdelrahman DF EG 30 48 #tanta-4
-5 Omar_Abdelaziz DF EG 24 48 #tanta-5
-13 Reda_Shokry DF EG 28 51 #tanta-6
-15 Rami_Abdelaziz DF EG 23 50 #tanta-7
-22 Islam_Mokhtar DF EG 20 49 #tanta-8
-6 Ahmed_Saad MF EG 27 52 #tanta-9
-8 Reda_Osman MF EG 30 51 #tanta-10
-10 Mina_Halim MF EG 26 49 #tanta-11
-12 Hany_Anwar MF EG 23 50 #tanta-12
-14 Karim_Said MF EG 27 51 #tanta-13
-18 Tarek_Said MF EG 27 47 #tanta-14
-20 Sameh_Tawfik MF EG 26 50 #tanta-15
-7 Tarek_Halim FW EG 26 52 #tanta-16
-9 Hassan_Darwish FW EG 26 51 #tanta-17
-11 Ibrahim_Sabry FW EG 22 50 #tanta-18
-17 Mahmoud_Shaban FW EG 26 49 #tanta-19
+- Ahmed_El_Saadani GK EG 34 56 #tanta-0
+- Mostafa_El_Koumy GK EG 25 55 #tanta-1
+- Omar_Saged GK EG 29 54 #tanta-2
+- Taher_Ramadan GK EG 25 53 #tanta-3
+- Omar_Fathi GK EG 17 56 #tanta-4
+- Mahmoud_Masoud DF EG 39 53 #tanta-5
+- Haka DF EG 34 52 #tanta-6
+- Mido_Hossam DF EG 26 51 #tanta-7
+- Ahmed_El_Kohy DF EG 27 54 #tanta-8
+- Ehab_Samir DF EG 33 53 #tanta-9
+- Mohamed_Aboul-Ela DF EG 23 52 #tanta-10
+- Farid_Shawky MF EG 37 52 #tanta-11
+- Mano MF EG 27 55 #tanta-12
+- Shehab_Fathi MF EG 25 54 #tanta-13
+- Hassoun_Mohamed MF EG 26 53 #tanta-14
+- Mostafa_Osama MF EG 24 52 #tanta-15
+- Ahmed_El_Hanafy MF EG 20 55 #tanta-16
+- Sherif_El_Feki MF EG 20 54 #tanta-17
+- Mazen_Ashraf MF EG 23 53 #tanta-18
+- Mostafa_Tarek MF EG 25 52 #tanta-19
+- Mohamed_Nabil MF EG 22 55 #tanta-20
+- Mahmoud_Shabrawy FW EG 32 53 #tanta-21
+- Tolba_Mohamed FW EG 29 52 #tanta-22
+- Mostafa_Dahy FW EG 28 51 #tanta-23
+- Mohamed_Shahin FW EG 34 54 #tanta-24
+- Ahmed_Fawzi FW EG 27 53 #tanta-25
+- Karim_Osama FW EG 30 52 #tanta-26
+- Mohamed_Bogy FW EG 23 51 #tanta-27
 `,
   "dayrout": `
-1 Omar_Nabil GK EG 22 52 #dayrout-0
-16 Fady_Soliman GK EG 27 51 #dayrout-1
-2 Gamal_Aziz DF EG 23 52 #dayrout-2
-3 Tarek_Aziz DF EG 28 51 #dayrout-3
-4 Mahmoud_Rizk DF EG 27 51 #dayrout-4
-5 Hassan_Labib DF EG 26 49 #dayrout-5
-13 Ehab_Fawzi DF EG 24 47 #dayrout-6
-15 Ibrahim_Tawfik DF EG 26 50 #dayrout-7
-22 Ashraf_Gaber DF EG 30 49 #dayrout-8
-6 Tarek_Sabry MF EG 26 52 #dayrout-9
-8 Ehab_Halim MF EG 26 51 #dayrout-10
-10 Hossam_Fawzi MF EG 21 48 #dayrout-11
-12 Islam_Gaber MF EG 29 50 #dayrout-12
-14 Ali_Gaber MF EG 30 50 #dayrout-13
-18 Islam_Hegazy MF EG 20 49 #dayrout-14
-20 Khaled_Salah MF EG 30 50 #dayrout-15
-7 Ayman_Zaki FW EG 30 52 #dayrout-16
-9 Ali_Aziz FW EG 22 51 #dayrout-17
-11 Khaled_Zaki FW EG 25 48 #dayrout-18
-17 Sherif_Abdelaziz FW EG 28 50 #dayrout-19
+- Dada GK EG 24 56 #dayrout-0
+- Ahmed_Gouda DF EG 36 53 #dayrout-1
+- Mohamed_Hossam DF EG 27 52 #dayrout-2
+- Ahmed_El_Sharkawi DF EG 21 51 #dayrout-3
+- Seif_Wafaey DF EG 20 54 #dayrout-4
+- Abdallah_Adel DF EG 25 53 #dayrout-5
+- Youssef_Wael DF EG 23 52 #dayrout-6
+- Mahmoud_El_Ziny DF EG 25 51 #dayrout-7
+- Alaa_El_Badry MF EG 33 55 #dayrout-8
+- Mohamed_Fayez MF EG 23 54 #dayrout-9
+27 Adeoye_Ifeoluwa MF NG 22 53 #dayrout-10
+- Samy_Sherif MF EG 27 52 #dayrout-11
+- Mostafa_Okasha MF EG 20 55 #dayrout-12
+- Mohamed_Ashraf_Marazik MF EG 20 54 #dayrout-13
+- Mohamed_Hendy MF EG 26 53 #dayrout-14
+7 Ahmed_Said FW EG 30 51 #dayrout-15
+- Ahmed_Abdelrazak FW EG 32 54 #dayrout-16
+- Mahmoud_Gamal FW EG 29 53 #dayrout-17
+- Islam_Tamer FW EG 27 52 #dayrout-18
+66 Abasi_Kyeyune FW UG 21 51 #dayrout-19
+- Mohamed_Ibrahim FW EG 23 54 #dayrout-20
+- Bogi FW EG 27 53 #dayrout-21
+77 Abdulkareem_Mumuni FW NG 23 52 #dayrout-22
+- John_Mbachu FW NG 30 51 #dayrout-23
+- Basel_El_Khenini FW EG 25 54 #dayrout-24
 `,
   "maleyat-kafr-el-zayat": `
-1 Karim_Ezzat GK EG 29 52 #maleyat-kafr-el-zayat-0
-16 Hany_Said GK EG 29 51 #maleyat-kafr-el-zayat-1
-2 Ali_Talaat DF EG 29 52 #maleyat-kafr-el-zayat-2
-3 Mahmoud_Shaban DF EG 30 51 #maleyat-kafr-el-zayat-3
-4 Fady_Sabry DF EG 22 49 #maleyat-kafr-el-zayat-4
-5 Ashraf_Ramadan DF EG 28 50 #maleyat-kafr-el-zayat-5
-13 Sherif_Shaban DF EG 27 50 #maleyat-kafr-el-zayat-6
-15 Ashraf_Soliman DF EG 22 50 #maleyat-kafr-el-zayat-7
-22 Mohamed_Hegazy DF EG 30 50 #maleyat-kafr-el-zayat-8
-6 Ali_Abdelrahman MF EG 26 52 #maleyat-kafr-el-zayat-9
-8 Hossam_Labib MF EG 23 51 #maleyat-kafr-el-zayat-10
-10 Sameh_Gaber MF EG 27 50 #maleyat-kafr-el-zayat-11
-12 Hassan_Zaki MF EG 25 51 #maleyat-kafr-el-zayat-12
-14 Rami_Abdelaziz MF EG 28 47 #maleyat-kafr-el-zayat-13
-18 Khaled_Said MF EG 25 49 #maleyat-kafr-el-zayat-14
-20 Mohamed_Mansour MF EG 26 51 #maleyat-kafr-el-zayat-15
-7 Khaled_Badr FW EG 21 52 #maleyat-kafr-el-zayat-16
-9 Ziad_Labib FW EG 28 51 #maleyat-kafr-el-zayat-17
-11 Hassan_Talaat FW EG 21 50 #maleyat-kafr-el-zayat-18
-17 Hany_Kamal FW EG 22 49 #maleyat-kafr-el-zayat-19
+- Mahmoud_Hamdi GK EG 31 56 #maleyat-kafr-el-zayat-0
+- Youssef_Rahoma GK EG 30 55 #maleyat-kafr-el-zayat-1
+- Mahmoud_Mangawy DF EG 28 52 #maleyat-kafr-el-zayat-2
+- Mohamed_Abdelkader DF EG 27 51 #maleyat-kafr-el-zayat-3
+- Basem_Adel DF EG 33 54 #maleyat-kafr-el-zayat-4
+- Hesham_Yehia DF EG 28 53 #maleyat-kafr-el-zayat-5
+- Ahmed_Riyad DF EG 37 52 #maleyat-kafr-el-zayat-6
+- Ahmed_Zaki DF EG 27 51 #maleyat-kafr-el-zayat-7
+- Mahmoud_Bassiouny DF EG 23 54 #maleyat-kafr-el-zayat-8
+- Ahmed_Afifi MF EG 33 54 #maleyat-kafr-el-zayat-9
+- Mohamed_Fares MF EG 23 53 #maleyat-kafr-el-zayat-10
+- Mohamed_Ashraf MF EG 32 52 #maleyat-kafr-el-zayat-11
+- Hussein_El_Badry MF EG 30 55 #maleyat-kafr-el-zayat-12
+- Hassan_Tarek MF EG 31 54 #maleyat-kafr-el-zayat-13
+- Amar_Sharaf_Eldin FW EG 31 52 #maleyat-kafr-el-zayat-14
+- Mahmoud_Sotohi FW EG 23 51 #maleyat-kafr-el-zayat-15
+- Mahmoud_Kamal FW EG 29 54 #maleyat-kafr-el-zayat-16
+- Mahmoud_Salah FW EG 32 53 #maleyat-kafr-el-zayat-17
+- Ahmed_Abou-Egela FW EG 26 52 #maleyat-kafr-el-zayat-18
+- Youssef_Fawzi FW EG 24 51 #maleyat-kafr-el-zayat-19
+- Mohamed_Osama FW EG 31 54 #maleyat-kafr-el-zayat-20
+- Samuel_Amoto FW GH 30 53 #maleyat-kafr-el-zayat-21
+- Mannan_Mudasiru FW GH 31 52 #maleyat-kafr-el-zayat-22
+- Omar_Saoudi FW EG 23 51 #maleyat-kafr-el-zayat-23
+- Shawky_El_Danin FW EG 20 54 #maleyat-kafr-el-zayat-24
 `,
   "team-fc": `
 1 Gamal_Salah GK EG 21 51 #team-fc-0
@@ -529,4 +676,4 @@ export const secondTierRaw: Record<string, string> = {
 11 Reda_Badr FW EG 22 47 #mega-sport-18
 17 Mina_Fawzi FW EG 25 47 #mega-sport-19
 `,
-};
+}

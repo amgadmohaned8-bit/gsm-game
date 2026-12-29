@@ -6,7 +6,7 @@
  */
 
 import { allClubs } from "@/lib/football/leagueClubs";
-import { isSecondTierPlayer } from "@/lib/football/secondTier";
+import { isSecondTierPlayer, secondTierPhoto } from "@/lib/football/secondTier";
 import { PHOTO_FILES } from "@/lib/football/playerPhotos.generated";
 import { squads, type Player } from "@/lib/football/squads";
 import { marketPlayers, realClubOf } from "@/lib/football/market";
@@ -325,6 +325,10 @@ const PINNED: Record<string, string | null> = {
  * person, so every one of them is answered here before the name match runs.
  */
 export function photoOf(p: Pick<Player, "id">): string | null {
+  /* the division below: only the men in secondTierPhotos wear a photograph; everyone else there
+     keeps the drawn portrait, placeholders included */
+  const own = secondTierPhoto(p.id);
+  if (own) return PHOTO_DIR + own;
   if (isSecondTierPlayer(p.id)) return null;
   if (p.id in PINNED) {
     const file = PINNED[p.id];
