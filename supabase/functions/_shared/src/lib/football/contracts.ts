@@ -11,7 +11,6 @@
 import type { Player } from "./squads.ts";
 import { marketValue } from "./squads.ts";
 import { startYear } from "./development.ts";
-import { getTier } from "./finance.ts";
 
 export type Renewal = { club_id: string; player_id: string; season: string; end_year: number; wage: number; fee: number };
 type DealLite = { player_id: string; to_club: string; kind: string; season: string };
@@ -73,23 +72,15 @@ export function replyTo(ask: Ask, offered: number): Reply {
 /** The signing-on fee: half a year's wage. */
 export const feeFor = (wage: number) => round2(wage * 0.5);
 
-/** The wage a club can carry in a year, from its size. */
-export const wageBudget = (club: string) => (getTier(club) === "elite" ? 160 : getTier(club) === "mid" ? 105 : 70);
-
 /**
- * The wage bill of a club and the room left under the cap its size carries, in millions a year.
+ * The wage bill of a club in millions a year: what his squad earns, read from the same contracts
+ * every screen uses, so the transfers screen and the contracts screen cannot disagree.
  *
- * The transfer budget is the club's balance to the euro, so cash is almost never what stops a
- * signing; the wage bill is. Every screen that talks about affording a player reads its numbers
- * from here, so the room shown before a deal and the bill on the contracts screen cannot disagree.
+ * It is a figure the screens show, not a limit. The owner had the wage cap taken out on
+ * 2026-12-29 («شيل سقف الاجور»): no signing is refused for the size of the wage bill any more.
+ * What still refuses one is the squad size, the money in the club, a bank freeze, the
+ * federation's registration ban and the foreign players limit.
  */
-export function wageRoom(
-  club: string,
-  squad: Player[],
-  deals: DealLite[],
-  renewals: Renewal[]
-): { bill: number; budget: number; room: number; over: boolean } {
-  const bill = round2(squad.reduce((sum, p) => sum + contractOf(p, club, deals, renewals).wage, 0));
-  const budget = wageBudget(club);
-  return { bill, budget, room: round2(budget - bill), over: bill > budget };
+export function wageBill(club: string, squad: Player[], deals: DealLite[], renewals: Renewal[]): number {
+  return round2(squad.reduce((sum, p) => sum + contractOf(p, club, deals, renewals).wage, 0));
 }

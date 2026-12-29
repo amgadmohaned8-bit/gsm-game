@@ -4,7 +4,7 @@ import Flag from "@/components/Flag";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { askFor, contractOf, feeFor, replyTo, seasonsLeft, wageBudget, MAX_YEARS } from "@/lib/football/contracts";
+import { askFor, contractOf, feeFor, replyTo, seasonsLeft, wageBill, MAX_YEARS } from "@/lib/football/contracts";
 import { startYear } from "@/lib/football/development";
 import { useTransfers } from "@/lib/football/useTransfers";
 import { signOnServer } from "@/lib/football/serverPlay";
@@ -53,9 +53,7 @@ export default function ContractsPage() {
     );
   }
 
-  const bill = squad.reduce((s, p) => s + contractOf(p, ctx.clubId, ctx.state.deals, ctx.state.renewals).wage, 0);
-  const budget = wageBudget(ctx.clubId);
-  const over = bill > budget;
+  const bill = wageBill(ctx.clubId, squad, ctx.state.deals, ctx.state.renewals);
   const expiring = squad.filter((p) => seasonsLeft(contractOf(p, ctx.clubId, ctx.state.deals, ctx.state.renewals), ctx.season) <= 1).length;
 
   const ask = open ? askFor(ctx.userId, ctx.season, open) : null;
@@ -130,11 +128,10 @@ export default function ContractsPage() {
             <h1><span className="gx-slant">Contracts</span></h1>
             <small>A player whose contract ends leaves for free when the season is over. Renew him before: he asks for a wage, you pay half a year of it as a signing fee.</small>
           </div>
-          <div className={`ct-bill ${over ? "is-over" : ""}`}>
+          <div className="ct-bill">
             <span>Wage bill</span>
             <b>{money(bill, 1)}</b>
-            <em><i style={{ width: `${Math.min(100, (bill / budget) * 100)}%` }} /></em>
-            <small>{over ? `${money(bill - budget, 1)} over` : `${money(budget - bill, 1)} under`} the {money(budget, 0)} a club your size can carry</small>
+            <small>a year across the squad</small>
           </div>
         </header>
 

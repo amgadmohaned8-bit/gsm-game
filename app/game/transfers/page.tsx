@@ -29,7 +29,7 @@ import {
 import { useTransfers } from "@/lib/football/useTransfers";
 import { BidModal, OfferModal, SellModal, money, sellerLabel } from "@/components/TransferModals";
 import { myRoom, type RoomMember } from "@/lib/football/rooms";
-import { wageOf, wageRoom } from "@/lib/football/contracts";
+import { wageBill } from "@/lib/football/contracts";
 import { loadOffers, tellAbout, type ManagerOffer } from "@/lib/football/offers";
 import {
   acceptOffer as dbAccept, answerOffer, buyNow, dealError, listPlayer, loadListings, loadLog, makeOffer, sellToComputer, signFromClubPriced, withdrawListing,
@@ -313,11 +313,10 @@ export default function TransfersPage() {
   const noSigning = signingBan(ctx.state.bank) ?? regBan;
   const blocked = canBuy({ ban: noSigning, balance: ctx.spendM, fee: 0, squadSize: mine.length, windowOpen: window.open });
   const otherClubs = clubsOfLeague(leagueId).filter((c) => c.id !== ctx.clubId);
-  /* The wage bill against the cap a club of this size carries, and how many other managers there are
-     to trade with. The transfer budget is the club balance to the euro, so cash almost never stops a
-     deal: the wage bill is what runs out first, and the screen says so before he tries one. */
-  const wage = wageRoom(ctx.clubId, mine, ctx.state.deals, ctx.state.renewals);
-  const wageTight = wage.room < wage.budget * 0.12;
+  /* The wage bill is the club's own figure and nothing more: no cap refuses a signing any more
+     (2026-12-29, «شيل سقف الاجور»). What stops a deal is the squad size, the money in the club,
+     a bank freeze or the federation, and each of those says its own reason when it does. */
+  const wage = wageBill(ctx.clubId, mine, ctx.state.deals, ctx.state.renewals);
   const rivals = members.filter((m) => m.user_id !== ctx.userId && m.club_id).length;
   /** a room with nobody else in it: the only state where there is no market to wait for */
   const solo = members.length > 0 && rivals === 0;
@@ -600,20 +599,11 @@ export default function TransfersPage() {
             <small>Free slots</small>
             <strong>{String(free).padStart(2, "0")}</strong>
           </div>
-          <div className={`tv-cell${wage.over ? " is-over" : ""}`}>
+          <div className="tv-cell">
             <small>Wage bill</small>
-            <strong>{money(wage.bill)}<em>/{money(wage.budget)}</em></strong>
+            <strong>{money(wage)}</strong>
           </div>
         </section>
-        {wageTight && (
-          <p className="tx-wage" dir="rtl" lang="ar">
-            <b>سقف الأجور هو اللي بيقفلك، مش الكاش.</b>{" "}
-            {wage.over
-              ? `فاتورة أجورك ${money(wage.bill)} وسقف ناديك ${money(wage.budget)}: زايد ${money(-wage.room)}.`
-              : `فاتورة أجورك ${money(wage.bill)} من ${money(wage.budget)}، فاضل ${money(wage.room)} بس.`}{" "}
-            ميزانية الانتقالات هي رصيد النادي بالحرف، فكل صفقة جديدة بتاكل من الأجور الأول. بيع لاعب قبل ما تشتري.
-          </p>
-        )}
         {ctx.state.bank.noSigning && (
           <Link href="/game/bank" className="tx-frozen">Bank freeze: {money(ctx.spendM)} spendable, signings banned</Link>
         )}
@@ -1058,8 +1048,7 @@ export default function TransfersPage() {
           matchday={ctx.matchday}
           balanceM={ctx.spendM}
           blocked={blocked}
-          wageBill={wage.bill}
-          wageBudget={wage.budget}
+          wageBill={wage}
           absenceKey={roomId ?? ctx.userId}
           stats={bidStats}
           onClose={() => setBid(null)}

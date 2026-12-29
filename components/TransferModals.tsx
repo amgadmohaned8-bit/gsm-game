@@ -148,7 +148,6 @@ export function BidModal({
   balanceM,
   blocked,
   wageBill,
-  wageBudget,
   absenceKey,
   stats,
   onClose,
@@ -163,9 +162,8 @@ export function BidModal({
   balanceM: number;
   /** why the manager cannot sign anyone right now (window closed, squad full...) */
   blocked: string | null;
-  /** his club's wage bill now, and the cap a club of its size carries (millions a year) */
+  /** his club's wage bill now (millions a year): shown as information, it refuses nothing */
   wageBill?: number;
-  wageBudget?: number;
   /** the key the game works injuries out with: the room in a shared league, the manager alone otherwise */
   absenceKey?: string;
   /** what he has done this season, shown next to his overall */
@@ -194,12 +192,10 @@ export function BidModal({
     }
   }, [key]);
 
-  /* What the signing does to the wage bill. The transfer budget is the club's balance to the euro, so
-     cash almost never refuses a deal; the wage bill is the number that runs out, and it is shown here
-     before the offer is sent rather than on the contracts screen afterwards. */
+  /* What the signing does to the wage bill, shown before the offer is sent. It is information:
+     no cap refuses a deal any more (2026-12-29, «شيل سقف الاجور»). */
   const wage = wageOf(player);
   const billAfter = typeof wageBill === "number" ? Math.round((wageBill + wage) * 100) / 100 : null;
-  const wageOver = billAfter !== null && typeof wageBudget === "number" && billAfter > wageBudget;
 
   const suspended = talks.fails >= 2 && talks.day === today;
   const amount = Math.max(0, Number(offer) || 0);
@@ -306,20 +302,13 @@ export function BidModal({
           <dl className="tb-facts">
             <div><dt>Your balance</dt><dd>{money(balanceM)}</dd></div>
             <div><dt>After the deal</dt><dd className={amount > balanceM ? "is-bad" : ""}>{money(balanceM - amount)}</dd></div>
-            {billAfter !== null && typeof wageBudget === "number" && (
+            {billAfter !== null && (
               <>
                 <div><dt>His wage</dt><dd>{money(wage)}</dd></div>
-                <div><dt>Wage bill after</dt><dd className={wageOver ? "is-bad" : ""}>{money(billAfter)}<em className="tb-cap">/{money(wageBudget)}</em></dd></div>
+                <div><dt>Wage bill after</dt><dd>{money(billAfter)}</dd></div>
               </>
             )}
           </dl>
-
-          {wageOver && billAfter !== null && typeof wageBudget === "number" && (
-            <p className="tb-wage" dir="rtl" lang="ar">
-              أجر {player.name} {money(wage)} في السنة هيوصل فاتورة الأجور لـ{money(billAfter)}، وسقف ناديك {money(wageBudget)}.
-              الكاش مش هو اللي واقفلك (ميزانية الانتقالات هي رصيد النادي)، الأجور هي اللي معدّية: بيع لاعب أو جدّد بأجر أقل قبل ما تكمّل.
-            </p>
-          )}
 
           {suspended ? (
             <p className="tb-error" role="alert">The club has ended talks for today. Try again after the next matchday.</p>
