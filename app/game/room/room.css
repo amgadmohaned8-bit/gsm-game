@@ -31,7 +31,9 @@
   padding: 8px 14px;
   border-bottom: 2px solid var(--brass-lo);
   background: linear-gradient(180deg, rgba(20, 28, 41, 0.97), rgba(8, 12, 19, 0.93));
-  backdrop-filter: blur(8px);
+  /* no backdrop-filter here: a filter on this bar becomes the containing block for the game
+     menu's fixed drawer, which then opened 72px tall and hid every item inside a 28px scroll
+     box. The bar is 93-97% opaque, so the blur was not visible anyway. */
 }
 
 .rc-head {
