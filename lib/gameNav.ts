@@ -28,7 +28,6 @@ export const GAME_NAV: NavItem[] = [
   { icon: "ball", label: "Stadium Display", note: "Set your club’s tifos", href: "/game/stadium" },
   { icon: "wallet", label: "Bank", note: "Loans, debts and credit", href: "/game/bank" },
   { icon: "chat", label: "Social", note: "Feed, stories and coaches", href: "/game/social" },
-  { icon: "chat", label: "شات الروم", note: "كلام الروم والتعليق على النتايج", href: "/game/room" },
   { icon: "news", label: "Press room", note: "Face the journalists", action: "press" },
   { icon: "user", label: "Friend code", note: "Invite friends with a code", action: "room" },
   { icon: "sliders", label: "Settings", note: "Game options", href: "/game/settings" },
