@@ -360,8 +360,9 @@ export class TifoLayer {
       const roomH = Math.max(2.6, (yTop - yB) * 0.72);
       /* Everything below is in metres, then turned back into ring distance: the print may not be
          wider than a little over half the stand, and it may not be taller than the tier it hangs on. */
-      const maxW = blockW * 0.52;
-      const H = Math.max(2.2, Math.min(roomH, maxW / Math.max(0.2, imgAspect)));
+      const fullW = 2 * STANDS[section].half * Math.PI * BASE.W;
+      const maxW = fullW * 0.52;
+      const H = Math.max(2.4, Math.min(roomH, maxW / Math.max(0.2, imgAspect)));
       const boardW = Math.min(blockW * 0.98, H * imgAspect);
       const boardTau = boardW / (Math.PI * BASE.W);
       const tB0 = left + (tauSpan - boardTau) / 2;
