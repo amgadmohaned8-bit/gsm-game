@@ -79,23 +79,62 @@ function band(ctx: CanvasRenderingContext2D, x: number, lean: number, width: num
   ctx.fillRect(0, 0, W, H);
 }
 
-/** Multiplied with the card's colour: the folds and the shade of a thin, bent sheet. */
+/** Multiplied with the sheet's colour: the folds, the shade of thin bent plastic, and the edges
+    that tell one held-up sheet from the next. */
 export function creaseAtlas(): HTMLCanvasElement {
   return atlas((ctx, rnd) => {
-    const g = ctx.createLinearGradient(0, 0, rnd() * W, H);
+    /* the sheet hangs: brighter where it is held up at the top, its foot in its own shade */
+    const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, "#ffffff");
-    g.addColorStop(0.55, "#f2f2f2");
-    g.addColorStop(1, "#d8d8d8");
+    g.addColorStop(0.45, "#f3f3f3");
+    g.addColorStop(1, "#c9c9c9");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
-    for (let i = 0; i < 3; i++) {
-      ctx.globalAlpha = 0.12 + rnd() * 0.16;
-      band(ctx, rnd() * W, (rnd() - 0.5) * 1.6, 4 + rnd() * 9, "40,40,40");
+
+    /* long creases running down the sheet, each with a lit side and a shaded one */
+    const creases = 2 + Math.floor(rnd() * 2);
+    for (let i = 0; i < creases; i++) {
+      const x = 4 + rnd() * (W - 8);
+      const w = 2 + rnd() * 4;
+      const cg = ctx.createLinearGradient(x - w, 0, x + w, 0);
+      cg.addColorStop(0, "rgba(90,90,90,0)");
+      cg.addColorStop(0.42, "rgba(70,70,70,0.30)");
+      cg.addColorStop(0.55, "rgba(255,255,255,0.42)");
+      cg.addColorStop(1, "rgba(90,90,90,0)");
+      ctx.fillStyle = cg;
+      ctx.fillRect(x - w, 0, w * 2, H);
     }
-    ctx.globalAlpha = 0.22;
-    ctx.strokeStyle = "#555555";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(0, 0, W, H);
+
+    /* a diagonal fold near the foot, where the plastic bends over the hand */
+    ctx.globalAlpha = 0.1 + rnd() * 0.1;
+    ctx.strokeStyle = "#3c3c3c";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(0, H * (0.55 + rnd() * 0.2));
+    ctx.lineTo(W, H * (0.5 + rnd() * 0.25));
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    /* the top edge catches the light; the foot is in shadow under the sheet */
+    const tg = ctx.createLinearGradient(0, 0, 0, 7);
+    tg.addColorStop(0, "rgba(255,255,255,0.75)");
+    tg.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = tg;
+    ctx.fillRect(0, 0, W, 7);
+    const bg = ctx.createLinearGradient(0, H - 9, 0, H);
+    bg.addColorStop(0, "rgba(0,0,0,0)");
+    bg.addColorStop(1, "rgba(0,0,0,0.42)");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, H - 9, W, 9);
+
+    /* a dark rim on every edge, so at a distance the mosaic reads as thousands of separate
+       sheets instead of one printed cloth */
+    ctx.strokeStyle = "rgba(12,12,12,0.5)";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(0.75, 0.75, W - 1.5, H - 1.5);
+    ctx.strokeStyle = "rgba(255,255,255,0.22)";
+    ctx.lineWidth = 0.75;
+    ctx.strokeRect(2.25, 2.25, W - 4.5, H - 4.5);
   });
 }
 
