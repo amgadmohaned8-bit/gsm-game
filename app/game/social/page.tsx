@@ -7,7 +7,7 @@ import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { activeSeason } from "@/lib/football/season";
 import { kitOf } from "@/lib/football/kits";
 import { loadFeed, type Feed, type Post, type RoundTifos, type Slide, type Story } from "@/lib/football/social";
-import { captureStands, capturedStands, readRound, standsMissing } from "@/lib/stadiumCapture";
+import { capturedStands, readRound } from "@/lib/stadiumCapture";
 import type { Tone } from "@/lib/football/press";
 import {
   activityFor, addComment, ago, deleteComment, deletePost, emptySocial, loadSocial, setLike, MAX_COMMENT,
@@ -22,8 +22,10 @@ import GsmMark from "@/components/GsmMark";
 import "./social.css";
 import "@/app/game/scale.css";
 
-/* The round's terraces are rendered one stand at a time by lib/stadiumCapture: the stadium
-   can only be drawn where it is on screen, so the picture is made on a manager's device. */
+/* The round's terraces are pictures of the stadium, made on a manager's device by
+   lib/stadiumCapture at the end of his own match and served from the round. The feed only
+   reads them: drawing one is a whole 3D scene, and doing it here froze the screen for half a
+   minute after the posts had painted. */
 
 const toneName: Record<Tone, string> = { confident: "Confident", humble: "Humble", fiery: "Fiery", calm: "Calm", silent: "No comment" };
 /** which stand a capture was taken from, in the words the feed uses for it */
@@ -439,8 +441,6 @@ const tabs: { icon: IconName; label: string; href: string }[] = [
 export default function SocialPage() {
   const router = useRouter();
   const [feed, setFeed] = useState<Feed | null>(null);
-  /* bumped when a stand of the round has just been stored, so the feed reads the round again */
-  const [feedKey, setFeedKey] = useState(0);
   const [soc, setSoc] = useState<Social>(emptySocial);
   const [uid, setUid] = useState("");
   const [error, setError] = useState("");
@@ -457,8 +457,6 @@ export default function SocialPage() {
      and the first open paid for every card and every slide of it */
   const [shown, setShown] = useState(FIRST_PAGE);
   const [toast, setToast] = useState("");
-  /* the round's missing pictures are rendered once per visit, not once per refresh */
-  const captured = useRef(false);
   /* the stories rail runs past the column: the chevrons say so and move it */
   const stories = useRef<HTMLDivElement>(null);
   const [storyNav, setStoryNav] = useState({ back: false, on: false });
@@ -542,13 +540,9 @@ export default function SocialPage() {
         /* the round's stand captures, one per club in the room, so the terraces recap is the
            stadium itself and not an uploaded picture pasted into a card */
         let roundTifos: RoundTifos | undefined;
-        let pending = false;
         try {
           const m = await roundRead;
-          if (m) {
-            roundTifos = capturedStands(m);
-            pending = standsMissing(m);
-          }
+          if (m) roundTifos = capturedStands(m);
         } catch { /* a round with no pictures yet is not an error */ }
         const [f, sc, rc] = await Promise.all([
           loadFeed(supabase, user.id, { club: c.selected_club, league, season, name: c.manager_name ?? "Manager", roomId: c.room_id ?? null, roundTifos }),
@@ -560,31 +554,12 @@ export default function SocialPage() {
         setSoc(sc);
         setReact(rc);
         writeFeedCache(f);
-        /* One stand per visit. The round's pictures are made where the stadium can be drawn, so
-           they are made here, but a single stand at a time: a run that took all six lost the
-           other five the moment the manager left the screen, and the recap stayed half empty. */
-        if (pending && !captured.current) {
-          captured.current = true;
-          /* The round's pictures are made where the stadium can be drawn, and drawing one is a
-             whole 3D scene. It used to start 1.8 s after the feed, in the middle of the first
-             paint, on the same thread the posts are built on. It now waits for the screen to be
-             idle, and a phone that is saving data or short of memory does not do it at all. */
-          const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
-          const light = !nav.connection?.saveData && (nav.deviceMemory ?? 8) > 2;
-          const idle = (fn: () => void) => {
-            const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
-            if (ric) ric(fn, { timeout: 8000 });
-            else window.setTimeout(fn, 4000);
-          };
-          if (light) {
-            idle(() => {
-              void captureStands(1).then((stored) => {
-                // a new picture changes the round's post: read the feed again rather than leave it stale
-                if (stored && !off) setFeedKey((key) => key + 1);
-              });
-            });
-          }
-        }
+        /* No stadium is drawn on this screen. A stand capture mounts a whole 3D scene and prints
+           a 1440x960 frame, and doing that here blocked the thread for 20-30 s on a phone (and
+           for minutes where there is no GPU) right after the posts had painted, so the feed read
+           as frozen and the next tap never came back. The round's pictures are made on the
+           match screen instead (app/game/fixtures, at the end of the manager's own match); this
+           screen only reads the ones already stored. */
       } catch {
         if (!off) setError("Could not load the feed. Check your connection and try again.");
       }
@@ -592,7 +567,7 @@ export default function SocialPage() {
     // other coaches post and reply while this page is open
     const timer = window.setInterval(() => { if (!document.hidden) refresh().catch(() => undefined); }, 25000);
     return () => { off = true; window.clearInterval(timer); };
-  }, [router, refresh, feedKey]);
+  }, [router, refresh]);
 
   const save = (m: Mine) => { setMine(m); writeMine(m); };
   const flash = (t: string) => { setToast(t); window.setTimeout(() => setToast(""), 2600); };

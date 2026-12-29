@@ -587,9 +587,10 @@ export default function FixturesPage() {
   async function closeMatch() {
     const played = playing?.mine?.match ?? null;
     setPlaying(null);
-    /* His round is played and the match screen is gone: this is the second place the round's
-       terraces get made. One stand, offscreen, in the background - the same single step the feed
-       does, so a manager who never opens the feed still helps fill the round. */
+    /* His round is played and the match screen is gone: this is where the round's terraces get
+       made. All six, offscreen, in the background, because this is the one moment in the round
+       he is certain to be here. The feed no longer takes a stand of its own: a capture is a
+       whole 3D scene, and drawing one behind the posts froze the social screen. */
     void import("@/lib/stadiumCapture").then((m) => m.captureStands(6)).catch(() => undefined);
     if (manager) {
       try {
