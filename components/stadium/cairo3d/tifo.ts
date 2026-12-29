@@ -216,7 +216,6 @@ export class TifoLayer {
   footprints(): THREE.Box3[] {
     const out: THREE.Box3[] = [];
     for (const [section, spec] of this.specs) {
-      if (spec.style === "sheets") continue; // a sheet is held by the spectator in that seat
       const box = this.boxes.get(section);
       if (box) out.push(box);
     }
@@ -288,7 +287,9 @@ export class TifoLayer {
         const row = ALL_ROWS[firstRow + ri];
         const yb = row.y + 0.42;
         const yt = yb + SHEET_H;
-        const v = 1 - (pr + 0.5) / printRows;
+        /* The rows climb from the bottom of the stand, and the picture is read from its own
+           bottom up, so the print stands the right way up: the first row carries the foot of it. */
+        const v = (pr + 0.5) / printRows;
         for (let pc = 0; pc < printCols; pc++) {
           const ci = c0 + pc;
           if (ci < 0 || ci >= cols) continue;
@@ -331,6 +332,10 @@ export class TifoLayer {
         const cards = new THREE.Mesh(cg, cmat);
         cards.frustumCulled = false;
         holder.add(cards);
+        /* The picture is what is held up, not the people under it: the crowd behind the cards
+           steps aside so the print reads instead of a scatter of white shirts. */
+        cg.computeBoundingBox();
+        if (cg.boundingBox) this.boxes.set(section, cg.boundingBox.clone().expandByScalar(0.6));
       }
       return holder;
     } else if (style === "cloth") {
