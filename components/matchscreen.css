@@ -154,8 +154,9 @@
 .msc-left { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; min-height: 0; min-width: 0; }
 
 /* the pitch takes exactly the space that is left, whatever the window */
-.msc-stage { display: grid; place-items: center; min-width: 0; min-height: 0; container-type: size; }
+.msc-stage { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; container-type: size; }
 .msc-stage > .pv { width: min(100cqw, 100cqh * 1.5197); height: auto; }
+.msc-stage > .pt { width: min(100cqw, 100cqh * 1.5197); height: auto; }
 .msc-stage > .so { width: min(100%, 720px); }
 
 /* ---------- the commentator, under the pitch ---------- */
@@ -384,6 +385,7 @@
   .msc-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .msc-stage { container-type: normal; }
   .msc-stage > .pv { width: 100%; height: auto; }
+  .msc-stage > .pt { width: 100%; height: auto; }
   .msb-main { gap: 8px; }
   .msb-crest { width: 30px; }
   .msb-id strong { font-size: 15px; }

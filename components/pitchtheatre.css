@@ -1,0 +1,199 @@
+/* The theatre: the same pitch, but the men and the ball are elements that move.
+   Everything the eye follows is a transform on its own element, so a frame costs a
+   handful of style writes and the browser never has to repaint the turf. */
+
+.pt {
+  --u: 8px;
+  --v: 8px;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 108.2 / 71.2;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #06090b;
+  box-shadow:
+    0 30px 60px -34px rgba(0, 0, 0, 0.95),
+    0 2px 0 rgba(255, 255, 255, 0.04) inset,
+    0 0 0 1px rgba(201, 161, 92, 0.22);
+  isolation: isolate;
+  transition: box-shadow 0.35s;
+}
+.pt.is-goal {
+  box-shadow:
+    0 0 0 1px rgba(232, 208, 155, 0.75),
+    0 0 48px rgba(232, 208, 155, 0.22),
+    0 30px 60px -34px rgba(0, 0, 0, 0.95);
+}
+
+.pt-turf { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+
+/* the camera: one transform on the layer, and the whole pitch leans in */
+.pt-cam { position: absolute; inset: 0; overflow: hidden; }
+.pt-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.pt-side { position: absolute; inset: 0; }
+
+/* a man: an anchor at his feet, the shirt and the name hung off it */
+.pt-p {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
+.pt-shirt {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--u) * 4.6);
+  height: calc(var(--u) * 4.6);
+  margin-left: calc(var(--u) * -2.3);
+  margin-top: calc(var(--u) * -2.3);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--c, #9aa3ab);
+  box-shadow:
+    0 0 0 max(1px, calc(var(--u) * 0.22)) rgba(255, 255, 255, 0.42),
+    0 calc(var(--u) * 0.55) calc(var(--u) * 0.9) rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font: 800 calc(var(--u) * 1.9) / 1 var(--font-display);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.55);
+}
+.pt-shirt b { transform: translateY(0.02em); }
+.pt-p.is-gk .pt-shirt { box-shadow: 0 0 0 max(1px, calc(var(--u) * 0.3)) #e8d09b, 0 calc(var(--u) * 0.55) calc(var(--u) * 0.9) rgba(0, 0, 0, 0.45); }
+.pt-p.is-hot .pt-shirt { box-shadow: 0 0 0 max(2px, calc(var(--u) * 0.34)) #f7db96, 0 0 calc(var(--u) * 2.4) rgba(247, 219, 150, 0.55); }
+
+.pt-name {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, calc(var(--u) * 2.5));
+  max-width: calc(var(--u) * 16);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: 800 max(6px, calc(var(--u) * 1.55)) / 1.1 var(--font-display);
+  letter-spacing: 0.04em;
+  color: #f4efe3;
+  text-shadow:
+    0 0 2px rgba(4, 10, 7, 0.95),
+    0 0 4px rgba(4, 10, 7, 0.9),
+    0 1px 1px rgba(4, 10, 7, 0.9);
+  pointer-events: none;
+}
+.pt.is-compact .pt-name { font-size: max(6px, calc(var(--u) * 1.9)); }
+
+/* the ball and the shadow it drops */
+.pt-shade {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--u) * 2.2);
+  height: calc(var(--u) * 1.1);
+  margin-left: calc(var(--u) * -1.1);
+  margin-top: calc(var(--u) * -0.55);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0));
+  will-change: transform, opacity;
+}
+.pt-ball {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--u) * 1.9);
+  height: calc(var(--u) * 1.9);
+  margin-left: calc(var(--u) * -0.95);
+  margin-top: calc(var(--u) * -0.95);
+  will-change: transform;
+  z-index: 3;
+}
+.pt-ball i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #ffffff, #dfe3e6 62%, #9aa2a8);
+  box-shadow: 0 0 0 max(1px, calc(var(--u) * 0.18)) rgba(8, 12, 15, 0.85), 0 0 calc(var(--u) * 2) rgba(255, 255, 255, 0.35);
+}
+
+/* the two crests, small, so the play carries the clubs with it */
+.pt-crests { position: absolute; inset: 0; pointer-events: none; }
+.pt-crest {
+  position: absolute;
+  bottom: calc(var(--v) * 2.4);
+  width: calc(var(--u) * 7);
+  height: calc(var(--u) * 7);
+  object-fit: contain;
+  opacity: 0.5;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6));
+}
+.pt-crest.is-home { left: calc(var(--u) * 2.6); }
+.pt-crest.is-away { right: calc(var(--u) * 2.6); }
+
+/* the word over the pitch: GOAL / SAVED / OFF TARGET */
+.pt-slate {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--v) * 6);
+  transform: translateX(-50%);
+  padding: max(3px, calc(var(--u) * 0.5)) max(9px, calc(var(--u) * 1.5));
+  border-radius: 999px;
+  font: 900 max(9px, calc(var(--u) * 1.5)) / 1 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #f4efe3;
+  background: rgba(6, 10, 13, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  animation: pt-slate 0.3s ease-out both;
+  white-space: nowrap;
+}
+.pt-slate.is-goal { background: #c9a15c; border-color: #e8d09b; color: #17110a; font-size: max(11px, calc(var(--u) * 2)); }
+.pt-slate.is-save { border-color: #8ecbff; color: #cfe9ff; }
+.pt-slate.is-miss { border-color: #e08a72; color: #ffd9cf; }
+.pt-slate.is-foul { border-color: #ffd23f; color: #ffe9a8; }
+@keyframes pt-slate { from { opacity: 0; transform: translateX(-50%) translateY(-6px) scale(0.92); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pt-slate { animation: none; }
+}
+
+/* ---------- the preview page (?view=reel): the theatre with a scoreboard ---------- */
+.pv-stage {
+  min-height: 100dvh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 18px;
+  background: radial-gradient(ellipse 70% 50% at 50% -10%, rgba(201, 161, 92, 0.12), transparent 70%), #06080a;
+}
+.pv-stage > .pt { width: min(100%, 1120px); }
+.pv-score {
+  width: min(100%, 1120px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border: 1px solid rgba(201, 161, 92, 0.3);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(22, 27, 32, 0.96), rgba(9, 12, 15, 0.98));
+  color: #efe7d8;
+  font-family: var(--font-display);
+}
+.pv-side { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pv-side img { width: 34px; height: 34px; object-fit: contain; }
+.pv-side b { font: 900 18px/1.1 var(--font-display); text-transform: uppercase; letter-spacing: 0.02em; }
+.pv-side.is-away { justify-content: flex-end; }
+.pv-nums { font: 900 26px/1 var(--font-display); letter-spacing: 0.06em; color: #e8d09b; }
+.pv-note { margin: 0; font: 700 12px/1 var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; color: #767f88; }

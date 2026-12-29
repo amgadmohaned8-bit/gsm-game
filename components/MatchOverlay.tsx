@@ -6,7 +6,9 @@ import type { MatchEvent, PlayedLineup } from "@/lib/football/matchSim";
 import { pick } from "@/lib/football/commentary";
 import { commentatorFor, voiceOf } from "@/lib/football/commentators";
 import { savedExtras } from "@/lib/football/strength";
-import PitchView, { type PitchEvent, type PitchPlayer, type VarCheck } from "@/components/PitchView";
+import { type PitchPlayer, type VarCheck } from "@/components/PitchView";
+import PitchTheatre from "@/components/PitchTheatre";
+import { buildBeat, type Beat } from "@/lib/football/highlights";
 import Shootout from "@/components/Shootout";
 import { photoOf } from "@/lib/football/playerPhotos";
 import { matchKits } from "@/lib/football/kits";
@@ -453,7 +455,7 @@ export function Match({
             timers.push(setTimeout(() => { setVarCheck(null); setStage("result"); }, gap(3000)));
           }, gap(2300)));
         } else {
-          timers.push(setTimeout(() => setStage("result"), gap(2300)));
+          timers.push(setTimeout(() => setStage("result"), gap(beat.shotAt)));
         }
       }
     } else if (stage === "result" && current) {
@@ -493,7 +495,7 @@ export function Match({
         sfx("groan");
         say(current.pen ? said.penMiss(name, current.kind === "save", `${seedBase}|${cursor}|m`) : said.miss(name, current.kind === "save", `${seedBase}|${cursor}|m`), "miss");
       }
-      if (current.kind !== "disallowed") timers.push(setTimeout(() => { setCursor((c) => c + 1); setStage("run"); }, gap(current.kind === "goal" ? 3600 : 2800)));
+      if (current.kind !== "disallowed") timers.push(setTimeout(() => { setCursor((c) => c + 1); setStage("run"); }, gap(Math.max(1200, beat.duration - beat.shotAt))));
     } else if ((stage as string) === "end") {
       setMinute(90);
     }
@@ -571,22 +573,29 @@ export function Match({
   const onBreak = !done && stage === "break" && !!halftime;
   const goalNow = !done && stage === "result" && current?.kind === "goal";
 
-  // the moment on the pitch, with the man on the ball
-  const pitchEvent = useMemo<PitchEvent | null>(() => {
-    if (done || !current) return null;
-    if (current.kind === "half" || current.kind === "sub") return null;
-    if (stage !== "build" && stage !== "result") return null;
-    return {
-      id: cursor,
+  // The play on the pitch. It is built from the moment that is already on the screen -
+  // the goal, the chance, the card - and from nothing else, so the animation can only ever
+  // show what the engine played. See lib/football/highlights.ts.
+  const beat = useMemo<Beat>(() => {
+    if (done) return buildBeat({ index: 1000, kind: "full", team: "home", seed: seedBase });
+    if (!current) return buildBeat({ index: 0, kind: "kickoff", team: "home", seed: seedBase });
+    if (current.kind === "half" || current.kind === "sub")
+      return buildBeat({ index: current.minute, kind: "kickoff", team: current.team, seed: seedBase });
+    return buildBeat({
+      index: cursor,
       kind: current.kind === "disallowed" ? "goal" : current.kind,
-      cancel: current.kind === "disallowed" && voided,
-      team: current.kind === "foul" ? (current.team === "home" ? "away" : "home") : current.team,
-      stage: stage === "build" ? "build" : "result",
+      team: current.team,
       pen: current.pen,
       card: current.card,
-      pid: current.pid ?? current.outPid,
-    };
-  }, [done, current, stage, cursor, voided]);
+      actor: current.player ? { id: current.pid, name: current.player } : undefined,
+      seed: `${seedBase}|${current.minute}`,
+    });
+  }, [done, current, cursor, seedBase]);
+
+  // the move first, then the shot: each stage of the match plays its half of the play
+  const playing = !done && (stage === "build" || stage === "result") && !!current && current.kind !== "half" && current.kind !== "sub";
+  const beatFrom = playing && stage === "result" ? beat.shotAt : 0;
+  const beatTo = playing && stage !== "result" ? beat.shotAt : beat.duration;
 
   const feedMoments = useMemo(
     () => moments.slice(0, revealed),
@@ -605,15 +614,19 @@ export function Match({
   );
   const pitchEl = useMemo(
     () => (
-      <PitchView
-        check={!done ? varCheck : null}
+      <PitchTheatre
+        beat={beat}
+        from={beatFrom}
+        to={beatTo}
         home={pitchHome}
         away={pitchAway}
-        seed={seedBase}
-        ev={pitchEvent}
+        homeCrest={home?.logo}
+        awayCrest={away?.logo}
+        cancel={voided}
+        slate={stage === "result" || !playing}
       />
     ),
-    [done, varCheck, pitchHome, pitchAway, seedBase, pitchEvent]
+    [beat, beatFrom, beatTo, pitchHome, pitchAway, home, away, voided, stage, playing]
   );
   const feedEl = useMemo(
     () => (
@@ -705,6 +718,15 @@ export function Match({
               )}
 
               {stage !== "shoot" && pitchEl}
+
+              {!done && varCheck && (
+                <div className="pv-var" role="status" key={`var${beat.id}`}>
+                  <i className="pv-var-scan" />
+                  <b className="pv-var-logo">VAR</b>
+                  <span className="pv-var-wait">CHECKING<em>.</em><em>.</em><em>.</em></span>
+                  <span className={`pv-var-ok ${varCheck.cancel ? "is-no" : ""}`}>{varCheck.cancel ? "NO GOAL" : varCheck.kind === "goal" ? (varCheck.pen ? "PENALTY CONFIRMED" : "GOAL CONFIRMED") : "RED CARD CONFIRMED"}</span>
+                </div>
+              )}
             </div>
 
             {/* the commentator, as a lower third under the pitch */}
