@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { BASE, DIM } from "./constants";
-import { capsulePoint } from "./geometry";
+import { capsuleArc, capsulePerimeter, capsulePoint } from "./geometry";
 import { VARIANTS, creaseAtlas, glintAtlas, nearest, sheetPalette, type RGB } from "./sheets";
 
 /* The tifo on the new bowl.
@@ -229,6 +229,8 @@ export class TifoLayer {
   /* the club's colour, held by every seat the print does not reach */
   private club = "#178958";
   private boxes = new Map<TifoSection, THREE.Box3>();
+  /* where the people stand who hold the sheets up, so the crowd can be drawn under them */
+  private spots = new Map<TifoSection, { tau: number; d: number; y: number }[]>();
 
   constructor() {
     this.group.name = "tifos";
@@ -254,6 +256,7 @@ export class TifoLayer {
     if (!spec?.image) {
       this.specs.delete(section);
       this.boxes.delete(section);
+      this.spots.delete(section);
       return;
     }
     this.specs.set(section, { style: spec.style, size: spec.size, image: spec.image });
@@ -280,6 +283,13 @@ export class TifoLayer {
     return mat;
   }
 
+  /** Where the supporters holding a stand's sheets stand: one for every column of the mosaic. */
+  holderSpots(): { tau: number; d: number; y: number }[] {
+    const out: { tau: number; d: number; y: number }[] = [];
+    for (const list of this.spots.values()) out.push(...list);
+    return out;
+  }
+
   /** The space each hanging print fills, so the crowd standing in it can be cleared. */
   footprints(): THREE.Box3[] {
     const out: THREE.Box3[] = [];
@@ -293,6 +303,7 @@ export class TifoLayer {
   clear() {
     this.specs.clear();
     this.boxes.clear();
+    this.spots.clear();
     for (const child of [...this.group.children]) this.group.remove(child);
   }
 
@@ -334,7 +345,7 @@ export class TifoLayer {
       const grid = colourGrid(image, 256);
       /* The print has to resolve faces and stripes. Two sheets climb each terrace row, so the
          picture carries the stand's real detail. */
-      const CARD_W = 0.3;
+      const CARD_W = 0.5;
       const CARD_ROWS = 2;
       const CARD_H = SHEET_H / CARD_ROWS;
       /* A hand's width of daylight between sheets, so the grid of the mosaic reads from the pitch
@@ -350,20 +361,15 @@ export class TifoLayer {
       const standSpan = 2 * STANDS[section].half;
       const sheetLeft = mid - standSpan / 2;
       const cols = Math.max(24, Math.min(640, Math.round((standSpan * arcPerTau) / CARD_W)));
-      const standBottom = ALL_ROWS[firstRow].y + HOLD;
-      const standTop = ALL_ROWS[firstRow + usedRows - 1].y + HOLD + SHEET_H;
-      const printAspect = imgAspect > 0.01 ? Math.min(4, Math.max(0.35, imgAspect)) : 0.7;
       const standRows = usedRows * CARD_ROWS;
-      /* His size choice: 50% is half the stand's height, 100% is the whole stand, and the width
-         follows from the picture's own proportions at every step. */
+      /* The print is painted to the stand, not hung in the middle of it: at 100% it runs the whole
+         width and the whole height, because that is what a tifo is - the artwork is made to the
+         stand's own grid of seats. His size choice shrinks the same print from its foot upward, so
+         50% is the lower half of the stand and the picture keeps filling the width at every step. */
       const printScale = Math.max(0.3, Math.min(1, size));
-      let printCols = Math.max(12, Math.round(((standTop - standBottom) * printScale * printAspect) / CARD_W));
-      let printRows = Math.max(6, Math.round(standRows * printScale));
-      if (printCols > cols) {
-        printCols = cols;
-        printRows = Math.max(6, Math.round((cols * CARD_W) / (CARD_H * printAspect)));
-      }
-      const c0 = Math.max(0, Math.round((cols - printCols) / 2));
+      const printCols = cols;
+      const printRows = Math.max(6, Math.round(standRows * printScale));
+      const c0 = 0;
       /* The foot of the print stays on the bottom rows and it grows upward from there, so a
          smaller print sits on the lower tier instead of hanging across the gap between tiers. */
       const r0 = 0;
@@ -425,6 +431,16 @@ export class TifoLayer {
           flash: h4,
         };
       };
+      /* The radial aisles and the entrance portals carry no sheets, because nobody stands there to
+         hold one: the mosaic breaks on them the way a real one does. */
+      const refW = BASE.W + 12;
+      const refL = BASE.L + 12;
+      const aisleSpacing = capsulePerimeter(refW, refL) / 46;
+      const inAisle = (d: number, tau: number) => {
+        const s = capsuleArc(BASE.W + d, BASE.L + d, tau);
+        const k = Math.round(s / aisleSpacing);
+        return Math.abs(s - k * aisleSpacing) < 0.9;
+      };
       /* A sheet that nobody is holding: a few holes scattered through the print, more of them at
          its edges, where a block of supporters has not joined in. */
       const absent = (sr: number, ci: number, h: number) => {
@@ -433,6 +449,7 @@ export class TifoLayer {
       };
 
       const colours: number[] = [];
+      const spots: { tau: number; d: number; y: number }[] = [];
       const tint = new THREE.Color();
       const shade = (base: RGB, k: number, ndl: number, spec: number, fv: number): RGB => {
         /* the face of the sheet: a diffuse term from the light, a gloss where it faces the lamp,
@@ -461,6 +478,10 @@ export class TifoLayer {
           const base: RGB = own ? nearest(palette, own) : framed(sr, ci) ? [244, 244, 240] : back;
           const st = stance(sr, ci);
           if (absent(sr, ci, st.hold)) continue;
+          const cellTauMid = sheetLeft + (standSpan * (ci + 0.5)) / cols;
+          if (inAisle(row.d - 0.35, cellTauMid)) continue;
+          /* the supporter who holds it, so the crowd can stand under every sheet */
+          if (sr % CARD_ROWS === 0) spots.push({ tau: cellTauMid, d: row.d - 0.35, y: row.y });
 
           /* how this sheet stands to the light */
           const nrm = inward.clone().multiplyScalar(Math.cos(st.lean)).addScaledVector(up, Math.sin(st.lean));
@@ -536,12 +557,16 @@ export class TifoLayer {
         const cards = new THREE.Mesh(cg, this.sheetMaterial("cards"));
         cards.frustumCulled = false;
         holder.add(cards);
+        this.spots.set(section, spots);
         /* The picture is what is held up, not the people under it: the crowd behind the sheets
            steps aside, except the front rows, which stay in sight below the print with their arms
            up, the way a stand looks at the moment the sheets go up. */
-        /* The people stay behind the print: their heads and hands show in the daylight between
-           the sheets and above their top edge, which is what makes it read as held up rather than
-           printed on. Nothing is cleared away here. */
+        /* The terrace walk is cleared from the print's footprint, because the people under the
+           print are not the scattered crowd: one supporter stands under every column of the
+           mosaic, placed by the tifo layer (holderSpots), and their heads and hands show in the
+           daylight between the sheets. */
+        cg.computeBoundingBox();
+        if (cg.boundingBox) this.boxes.set(section, cg.boundingBox.clone().expandByScalar(0.35));
       }
       return holder;
     } else if (style === "cloth") {
