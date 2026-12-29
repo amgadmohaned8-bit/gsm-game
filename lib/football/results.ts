@@ -59,13 +59,29 @@ async function roomOf(client: SupabaseClient, userId: string): Promise<string | 
  */
 export async function readResults(
   client: SupabaseClient,
-  opts: { userId: string; leagueId?: string; season?: string; events?: boolean }
+  opts: {
+    userId: string; leagueId?: string; season?: string; events?: boolean;
+    /** narrow to this club's own matches and/or this one matchday: a screen that shows one
+        round does not pay for the whole season */
+    club?: string; matchday?: number;
+    /** the room the caller already knows, so the room is not looked up again */
+    roomId?: string | null;
+  }
 ): Promise<Payload> {
+  /* the narrow read asks for the club's matches and the matchday in one filter: two conditions
+     that would otherwise be two requests */
+  const narrow = (q: any, cols: { home: string; away: string; matchday: string }) => {
+    const parts: string[] = [];
+    if (opts.club) parts.push(`${cols.home}.eq.${opts.club}`, `${cols.away}.eq.${opts.club}`);
+    if (opts.matchday != null) parts.push(`${cols.matchday}.eq.${opts.matchday}`);
+    return parts.length ? q.or(parts.join(",")) : q;
+  };
   try {
     const readOwn = async (withEvents: boolean) => {
       let own = client.from("league_matches").select(withEvents ? COLUMNS_WITH_EVENTS : COLUMNS).eq("user_id", opts.userId);
       if (opts.leagueId) own = own.eq("league_id", opts.leagueId);
       if (opts.season) own = own.eq("season", opts.season);
+      own = narrow(own, { home: "home_club", away: "away_club", matchday: "matchday" });
       return own;
     };
     /* the events column comes with supabase/040_match_events.sql: a project that has not run it
@@ -75,7 +91,7 @@ export async function readResults(
     if (error) return { data: null, error };
 
     const rows = (data ?? []) as ResultRow[];
-    const roomId = await roomOf(client, opts.userId);
+    const roomId = opts.roomId !== undefined ? opts.roomId : await roomOf(client, opts.userId);
     if (!roomId || !rows.length) return { data: rows, error: null };
 
     /* The room keeps what happened in each match, its events included. A match another manager of
@@ -87,6 +103,7 @@ export async function readResults(
     const readRoom = async (withEvents: boolean) => {
       let q = client.from("room_results").select(roomCols(withEvents)).eq("room_id", roomId);
       if (opts.season) q = q.eq("season", opts.season);
+      q = narrow(q, { home: "home_club", away: "away_club", matchday: "matchday" });
       return q;
     };
     let roomRead = await readRoom(!!opts.events);

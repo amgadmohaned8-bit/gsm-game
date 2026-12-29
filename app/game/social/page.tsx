@@ -36,8 +36,23 @@ type Mine = { liked: string[]; saved: string[]; comments: Record<string, string[
 /* a generated post nobody has reacted to yet still reads and writes the shared reactions */
 const NO_REACTIONS: PostReactions = { likes: 0, liked: false, comments: [] };
 const KEY = "gsm-social";
-/* the last feed this device read: the screen paints it at once and swaps in the fresh one */
+/** the posts drawn on the first pass: the rest are one tap away */
+const FIRST_PAGE = 12;
+/* the last feed this device read: the screen paints it at once and swaps in the fresh one.
+   It lives in localStorage rather than sessionStorage so closing the game does not throw it
+   away: the next cold open starts from the posts it had, not from a loading line. */
 const FEED_KEY = "gsm-social-feed";
+function readFeedCache(): Feed | null {
+  try {
+    const raw = localStorage.getItem(FEED_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Feed;
+    return parsed && Array.isArray(parsed.posts) && parsed.posts.length ? parsed : null;
+  } catch { return null; }
+}
+function writeFeedCache(f: Feed) {
+  try { localStorage.setItem(FEED_KEY, JSON.stringify(f)); } catch { /* private mode, or too big */ }
+}
 function readMine(): Mine {
   try { return { liked: [], saved: [], comments: {}, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return { liked: [], saved: [], comments: {} }; }
 }
@@ -438,6 +453,9 @@ export default function SocialPage() {
   const [viewer, setViewer] = useState<null | { list: RPost[]; mine: boolean }>(null);
   const [bell, setBell] = useState(false);
   const [lastLook, setLastLook] = useState(0);
+  /* how many posts of the stream are on screen: the feed used to draw the whole season at once,
+     and the first open paid for every card and every slide of it */
+  const [shown, setShown] = useState(FIRST_PAGE);
   const [toast, setToast] = useState("");
   /* the round's missing pictures are rendered once per visit, not once per refresh */
   const captured = useRef(false);
@@ -486,11 +504,8 @@ export default function SocialPage() {
     /* the last feed this device read is painted now, so coming back to the screen shows posts
        instead of the loading line; the fresh feed replaces it when it arrives */
     try {
-      const cached = sessionStorage.getItem(FEED_KEY);
-      if (cached) {
-        const parsed = JSON.parse(cached) as Feed;
-        if (parsed && Array.isArray(parsed.posts) && parsed.posts.length) setFeed(parsed);
-      }
+      const cached = readFeedCache();
+      if (cached) setFeed(cached);
     } catch { /* a broken or full store just means no head start */ }
     let off = false;
     (async () => {
@@ -544,18 +559,31 @@ export default function SocialPage() {
         setFeed(f);
         setSoc(sc);
         setReact(rc);
-        try { sessionStorage.setItem(FEED_KEY, JSON.stringify(f)); } catch { /* too big to keep */ }
+        writeFeedCache(f);
         /* One stand per visit. The round's pictures are made where the stadium can be drawn, so
            they are made here, but a single stand at a time: a run that took all six lost the
            other five the moment the manager left the screen, and the recap stayed half empty. */
         if (pending && !captured.current) {
           captured.current = true;
-          window.setTimeout(() => {
-            void captureStands(1).then((stored) => {
-              // a new picture changes the round's post: read the feed again rather than leave it stale
-              if (stored && !off) setFeedKey((key) => key + 1);
+          /* The round's pictures are made where the stadium can be drawn, and drawing one is a
+             whole 3D scene. It used to start 1.8 s after the feed, in the middle of the first
+             paint, on the same thread the posts are built on. It now waits for the screen to be
+             idle, and a phone that is saving data or short of memory does not do it at all. */
+          const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+          const light = !nav.connection?.saveData && (nav.deviceMemory ?? 8) > 2;
+          const idle = (fn: () => void) => {
+            const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+            if (ric) ric(fn, { timeout: 8000 });
+            else window.setTimeout(fn, 4000);
+          };
+          if (light) {
+            idle(() => {
+              void captureStands(1).then((stored) => {
+                // a new picture changes the round's post: read the feed again rather than leave it stale
+                if (stored && !off) setFeedKey((key) => key + 1);
+              });
             });
-          }, 1800);
+          }
         }
       } catch {
         if (!off) setError("Could not load the feed. Check your connection and try again.");
@@ -611,6 +639,7 @@ export default function SocialPage() {
     if (real) return watch(real.list, false);
     const next = filter === s.account ? null : s.account;
     setFilter(next);
+    setShown(FIRST_PAGE);
     /* the ring is about one post, not one account: reading this round's post leaves the ring
        grey, and next round's post lights it again */
     const read = s.key ?? s.account;
@@ -745,12 +774,12 @@ export default function SocialPage() {
 
             <div className="sc-feed">
               {filter && (
-                <button type="button" className="sx-clear" onClick={() => setFilter(null)}>Showing one account. Show everything</button>
+                <button type="button" className="sx-clear" onClick={() => { setFilter(null); setShown(FIRST_PAGE); }}>Showing one account. Show everything</button>
               )}
               {stream.length === 0 ? (
                 <div className="sc-state">Nothing posted here yet. Share your first post, or play a match and face the press.</div>
               ) : (
-                stream.map((item) => item.kind === "real" ? (
+                stream.slice(0, shown).map((item) => item.kind === "real" ? (
                   <RealPostCard key={`r-${item.post.id}`} post={item.post} me={uid} meName={meName} club={meClub} refresh={refresh} onDelete={removePost} onNote={flash} />
                 ) : (
                   <PostCard
@@ -766,6 +795,11 @@ export default function SocialPage() {
                     onNote={flash}
                   />
                 ))
+              )}
+              {stream.length > shown && (
+                <button type="button" className="sc-more sc-more-posts" onClick={() => setShown((n) => n + FIRST_PAGE)}>
+                  Show {Math.min(FIRST_PAGE, stream.length - shown)} more posts
+                </button>
               )}
             </div>
           </>

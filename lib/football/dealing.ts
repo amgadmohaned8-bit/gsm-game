@@ -160,8 +160,14 @@ export async function acceptOffer(client: SupabaseClient, c: DealCtx, offerId: s
 }
 
 /** the central record of the league */
-export async function loadLog(client: SupabaseClient, roomId: string): Promise<LogRow[]> {
-  const { data, error } = await client.rpc("room_transfer_log", { p_room: roomId, p_limit: 300 });
+/**
+ * The room's transfer log, newest first.
+ *
+ * `limit` is the caller's: the transfers screen reads the whole window, while the feed only
+ * ever shows the last two rounds and should not wait for three hundred rows to draw them.
+ */
+export async function loadLog(client: SupabaseClient, roomId: string, limit = 300): Promise<LogRow[]> {
+  const { data, error } = await client.rpc("room_transfer_log", { p_room: roomId, p_limit: limit });
   if (error) return [];
   return ((data ?? []) as LogRow[]).map((r) => ({ ...r, fee: Number(r.fee), created_at: String(r.created_at) }));
 }

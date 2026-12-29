@@ -11,7 +11,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { teamRating, squadOf, squads, type Player } from "@/lib/football/squads";
 import { frozenPlayer } from "@/lib/football/playerIds";
-import { myRoom } from "@/lib/football/rooms";
+import { roomMembers } from "@/lib/football/rooms";
 import { cupTitle } from "./competitionNames";
 import type { Quote, Tone } from "@/lib/football/press";
 import type { LogRow } from "./dealing";
@@ -214,6 +214,10 @@ export type FeedInput = {
   season: string;
   name: string;
   matches: MatchRow[];
+  /** matchday -> the kickoff of that round. The feed reads the club's matches and the round, not
+      the season, so the dates every post is stamped with come from here instead of from rows the
+      screen no longer asks for. */
+  kickoffs?: Map<number, number>;
   members: { user_id: string; club_id: string; name: string | null }[];
   pressRows: {
     user_id: string; manager_name: string | null; club_id: string; opponent_id: string; kind: string; matchday: number; quotes: Quote[];
@@ -238,29 +242,74 @@ export async function loadFeed(
 ): Promise<Feed> {
   const { club, league, season, name, roomId, roundTifos } = opts;
 
-  // one accessor for results: the feed shows the same scores as the tables
-  const { data: mrows } = await readResults(client, { userId, leagueId: league, season });
-  const matches = (mrows ?? []) as MatchRow[];
+  /* What the feed shows is this club's own season and the round the league just played. It used
+     to read every match of the season (380 rows, 112 KB) and the room's whole season (300 more)
+     before it could draw a single post, one read after another: that queue was most of what a
+     cold open waited for. The reads below ask for the club's own matches, the one round, and a
+     three-column index of the season's kickoffs so every post keeps the date it had, and they
+     all go out together instead of one after the other. */
+  const indexP = (async () => {
+    const { data } = await client
+      .from("league_matches")
+      .select("matchday, kickoff_at")
+      .eq("user_id", userId)
+      .eq("league_id", league)
+      .eq("season", season);
+    const kickoffs = new Map<number, number>();
+    for (const r of (data ?? []) as { matchday: number; kickoff_at: string | null }[]) {
+      const at = r.kickoff_at ? Date.parse(r.kickoff_at) : NaN;
+      if (Number.isFinite(at) && !kickoffs.has(r.matchday)) kickoffs.set(r.matchday, at);
+    }
+    return kickoffs;
+  })();
 
-  const room = await myRoom(client, roomId).catch(() => null);
-  const members = (room?.members ?? []) as { user_id: string; club_id: string; name: string | null }[];
-
-  const { data: prows } = await client.from("press_quotes").select("*").eq("season", season);
-  const pressRows = (prows ?? []) as {
-    user_id: string; manager_name: string | null; club_id: string; opponent_id: string; kind: string; matchday: number; quotes: Quote[];
-  }[];
-
-  /* The transfer window: the room's log, then the pictures the signings left behind. A room
-     with no log, or a signing made before the pictures existed, simply has fewer posts. */
-  const roundTransfers = roomId
-    ? await loadLog(client, roomId).catch(() => [] as LogRow[])
-    : ((await client
+  const ownP = readResults(client, { userId, leagueId: league, season, club, roomId });
+  const pressP = client
+    .from("press_quotes")
+    .select("user_id, manager_name, club_id, opponent_id, kind, matchday, quotes")
+    .eq("season", season);
+  const membersP = roomMembers(client, roomId);
+  const logP = roomId
+    ? loadLog(client, roomId, 150).catch(() => [] as LogRow[])
+    : client
         .from("transfers")
         .select("id, season, player_id, from_club, to_club, fee, matchday, created_at")
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
         .limit(120)
-        .then(({ data }) => (data ?? []) as LogRow[])) as LogRow[]);
+        .then(({ data }) => (data ?? []) as LogRow[]);
+
+  const [kickoffs, own, pressRes, members, roundTransfers] = await Promise.all([
+    indexP, ownP, pressP, membersP, logP,
+  ]);
+
+  /* the one round the league is on, read through the same accessor so its scores are the shared
+     ones: this is what the journalists' posts and the round's biggest result are drawn from.
+     The round is the furthest one the manager's own season has reached - his rows already carry
+     the room's score for a match the room played, so a round he has not opened still counts. */
+  const ownLatest = ((own.data ?? []) as MatchRow[])
+    .filter((m) => m.status === "completed")
+    .reduce((n, m) => Math.max(n, m.matchday), 0);
+  const latest = ownLatest;
+  const roundRes = latest
+    ? await readResults(client, { userId, leagueId: league, season, matchday: latest, roomId })
+    : { data: [] as MatchRow[] };
+
+  const seen = new Set<string>();
+  const matches: MatchRow[] = [];
+  for (const m of [...((own.data ?? []) as MatchRow[]), ...((roundRes.data ?? []) as MatchRow[])]) {
+    const k = `${m.matchday}|${m.home_club}|${m.away_club}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    matches.push(m);
+  }
+
+  const pressRows = (pressRes.data ?? []) as {
+    user_id: string; manager_name: string | null; club_id: string; opponent_id: string; kind: string; matchday: number; quotes: Quote[];
+  }[];
+
+  /* The transfer window: the room's log, then the pictures the signings left behind. A room
+     with no log, or a signing made before the pictures existed, simply has fewer posts. */
   const stills = roundTransfers.length
     ? await loadSigningStills(
         client,
@@ -271,13 +320,13 @@ export async function loadFeed(
       ).catch(() => new Map<string, SigningStill>())
     : undefined;
 
-  return buildFeed({ userId, club, league, season, name, matches, members, pressRows, roundTifos, roundTransfers, stills });
+  return buildFeed({ userId, club, league, season, name, matches, kickoffs, members, pressRows, roundTifos, roundTransfers, stills });
 }
 
 /** Everything the feed says, from rows already read: no queries in here, so the same generator
     draws a real career and a fixture alike. */
 export function buildFeed(input: FeedInput): Feed {
-  const { userId, club, league, season, name, matches, members, pressRows, roundTifos, roundTransfers, stills } = input;
+  const { userId, club, league, season, name, matches, kickoffs, members, pressRows, roundTifos, roundTransfers, stills } = input;
   const posts: Post[] = [];
   const stories: Story[] = [];
   const done = matches.filter((m) => m.status === "completed" && m.home_score != null);
@@ -619,6 +668,8 @@ export function buildFeed(input: FeedInput): Feed {
      day the manager lived through. The feed screen reads a manager's own post and these as one
      stream, so a press card from tonight never sits under a post from three weeks ago. */
   const kickoffOf = (matchday: number): number | null => {
+    const known = kickoffs?.get(matchday);
+    if (known) return known;
     const row = matches.find((m) => m.matchday === matchday && m.kickoff_at);
     const at = row?.kickoff_at ? Date.parse(row.kickoff_at) : NaN;
     return Number.isFinite(at) ? at : null;

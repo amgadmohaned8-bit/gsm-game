@@ -78,6 +78,28 @@ export async function searchManagers(client: SupabaseClient, me: string, text: s
 }
 
 /** The cards of a set of managers (a friends list), by the ids already known. */
+/**
+ * Just the room's managers, for a screen that already has the room's id.
+ *
+ * `myRoom` also reads the room row and its code, which a feed that already holds the contract
+ * does not need: three round trips became two, and neither of them is for something unused.
+ */
+export async function roomMembers(
+  client: SupabaseClient,
+  roomId: string | null | undefined,
+): Promise<{ user_id: string; club_id: string; name: string | null }[]> {
+  if (!roomId) return [];
+  const { data: members } = await client.from("room_members").select("user_id, club_id").eq("room_id", roomId);
+  const rows = (members ?? []) as { user_id: string; club_id: string }[];
+  if (!rows.length) return [];
+  const cards = await cardsOf(client, rows.map((m) => m.user_id));
+  return rows.map((m) => ({
+    user_id: m.user_id,
+    club_id: m.club_id,
+    name: cards.find((c) => c.user_id === m.user_id)?.manager_name ?? null,
+  }));
+}
+
 async function cardsOf(client: SupabaseClient, ids: string[]): Promise<Card[]> {
   if (!ids.length) return [];
   const { data, error } = await client.rpc("manager_cards", { p_ids: ids });
