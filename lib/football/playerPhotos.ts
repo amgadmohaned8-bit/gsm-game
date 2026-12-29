@@ -299,6 +299,20 @@ const PINNED: Record<string, string | null> = {
   "mk-549": "pau-torres-aston-villa-2026-27-portrait-footylogos.png",
   "mk-995": "adam-kayed-zamalek.webp",
   "mk-1142": "meschack-tshimanga-tp-mazembe.webp",
+
+  // the six legends released on the night of 2026-12-29, each pinned to the file cut for him.
+  // Sources: Mahmoud El-Gohary from Wikimedia Commons, "Mahmoud El Gohary (footballer).jpg", a 1959
+  // playing-era portrait, public domain in Egypt and the United States; Nader El-Sayed from Commons,
+  // the file named for him in Arabic script (the Commons search for his Latin name finds nothing),
+  // CC BY 3.0, credited to FilGoal, a 2020 interview still and the only free-licensed picture of
+  // him; Walid Soliman from his
+  // Transfermarkt player portrait (id 72223), a press picture with no licence to the game, used on the
+  // owner's instruction. The other three already wore the file cut for them: Ayman Younes, Emad
+  // El-Nahhas (pinned above) and Ahmed Shobair (pinned above).
+  "mk-1522": "mahmoud-el-gohary-al-ahly.png",
+  "mk-1523": "walid-soliman-al-ahly.png",
+  "mk-1524": "nader-el-sayed-al-ahly.png",
+  "mk-1459": "ayman-younes-zamalek.png",
 };
 
 /** the picture of a player, or null when there is none */

@@ -1200,11 +1200,11 @@ Hossam_Ashour MF EG 30 84 Arab Al_Ahly #mk-1393
 Ahmed_El-Mohamady DF EG 30 84 Arab Hull_City #mk-1394
 Mohamed_Elneny MF EG 30 84 Arab Arsenal #mk-1395
 Yasser_Al-Qahtani FW SA 30 85 Arab Al_Hilal #mk-1396
-Adnan_Al-Talyani FW AE 30 85 Arab Al_Ain #mk-1397
 Younis_Mahmoud FW IQ 30 85 Arab Al_Gharafa #mk-1398
-Nashat_Akram MF IQ 30 82 Arab Al_Gharafa #mk-1399
-Firas_Al-Khatib FW SY 30 82 Arab Al_Ahli #mk-1400
-Djamel_Menad FW DZ 30 83 Arab Algeria #mk-1401
+Adnan_Al-Talyani FW AE 30 85 Arab Al_Ain #mk-1397
+Hosny_Abd_Rabo MF EG 30 85 Arab Ismaily #mk-1445
+Ibrahim_Hassan DF EG 30 85 Arab Al_Ahly #mk-1467
+Khaled_El-Ghandour MF EG 30 85 Arab Zamalek #mk-1452
 Karim_Ziani MF DZ 30 83 Arab Marseille #mk-1402
 Rafik_Saifi FW DZ 30 82 Arab Troyes #mk-1403
 Marouane_Chamakh FW MA 30 83 Arab Bordeaux #mk-1404
@@ -1248,14 +1248,14 @@ Carles_Puyol DF ES 30 88 Arab Barcelona #mk-1441
 Alessandro_Nesta DF IT 30 88 Arab AC_Milan #mk-1442
 Garrincha FW BR 30 89 Arab Botafogo #mk-1443
 Bobby_Charlton MF ENG 30 88 Arab Manchester_United #mk-1444
-Hosny_Abd_Rabo MF EG 30 85 Arab Ismaily #mk-1445
+Nashat_Akram MF IQ 30 82 Arab Al_Gharafa #mk-1399
 Ismail_Youssef MF EG 30 85 Arab Zamalek #mk-1446
 Hesham_Yakan DF EG 30 85 Arab Zamalek #mk-1447
 Ashraf_Kasem DF EG 30 85 Arab Zamalek #mk-1448
 Tarek_Yehia FW EG 30 84 Arab Zamalek #mk-1449
 Hamada_Abdel-Latif MF EG 30 85 Arab Zamalek #mk-1450
 Reda_Abdel-Aal MF EG 30 84 Arab Zamalek #mk-1451
-Khaled_El-Ghandour MF EG 30 85 Arab Zamalek #mk-1452
+Djamel_Menad FW DZ 30 83 Arab Algeria #mk-1401
 Emmanuel_Amunike FW NG 30 85 Arab Zamalek #mk-1453
 Tamer_Abdel-Hamid MF EG 30 84 Arab Zamalek #mk-1454
 Bashir_El-Tabei DF EG 30 84 Arab Zamalek #mk-1455
@@ -1270,7 +1270,10 @@ Ahmed_Shobair GK EG 30 84 Arab Al_Ahly #mk-1463
 Mohamed_Abdel_Wahab DF EG 30 84 Arab Al_Ahly #mk-1464
 Rifaat_El-Fanagily MF EG 30 84 Arab Al_Ahly #mk-1465
 Abdo_Noshy MF EG 30 84 Arab Zamalek #mk-1466
-Ibrahim_Hassan DF EG 30 85 Arab Al_Ahly #mk-1467
+Firas_Al-Khatib FW SY 30 82 Arab Al_Ahli #mk-1400
+Mahmoud_El-Gohary MF EG 30 86 Arab Al_Ahly #mk-1522
+Walid_Soliman MF EG 30 85 Arab Al_Ahly #mk-1523
+Nader_El-Sayed GK EG 30 84 Arab Al_Ahly #mk-1524
 `;
 const LEG_PER_PERIOD = 6; // how many legends arrive in the Egyptian market per refresh
 
@@ -1279,6 +1282,30 @@ const LEG_PER_PERIOD = 6; // how many legends arrive in the Egyptian market per 
    and the whole of the rest of the rotation keep the period they already had. */
 const LEGENDS_EARLY_BATCH = 10406; // the six legends due 2026-12-25
 const LEGENDS_EARLY_PERIOD = 10405; // 2026-12-24, the day they went on sale instead
+
+/* 2026-12-25: the owner asked for a stronger Arab batch on 2026-12-27 (period 10407). The six that
+   were due then were second tier, so the three strongest Arab legends still unsold - Hosny Abd Rabo,
+   Ibrahim Hassan and Khaled El-Ghandour - were moved up into it, and Nashat Akram, Firas Al-Khatib
+   and Djamel Menad took their vacated places further down. Same 126 lines, same ratings, same ids;
+   only their order in the block changed, so every other batch keeps its date. */
+
+/* 2026-12-29: the owner named six Egyptian legends to go on sale that night at 23:00 Cairo, in the
+   middle of the 2026-12-29/30 period instead of at a boundary, and asked for the normal rotation to
+   take over at 2026-12-31 00:00 as if nothing had happened. So nothing is reordered and no date
+   moves: a legend named here is on sale from that minute on, and the period he was already due in
+   still comes round in its turn. Three of the six were already in the block with a later date
+   (Ayman Younes, Emad El-Nahhas, Ahmed Shobair); three are new lines at the end, which is why they
+   carry ids the rotation never uses. */
+const LEGENDS_RELEASED_AT = Date.UTC(2026, 11, 29, 21, 0, 0); // 23:00 Cairo (UTC+2) on 2026-12-29
+const LEGENDS_RELEASE_PERIOD = 10408; // the period they went on sale in, two days before the boundary
+const LEGENDS_RELEASED = new Set([
+  "mk-1522", // Mahmoud El-Gohary
+  "mk-1523", // Walid Soliman
+  "mk-1524", // Nader El-Sayed
+  "mk-1459", // Ayman Younes
+  "mk-1462", // Emad El-Nahhas
+  "mk-1463", // Ahmed Shobair
+]);
 
 const clubByPlayer = new Map<string, string>();
 
@@ -1362,6 +1389,16 @@ const unlockOf = (id: string) => {
   return k < 20 ? EXTRA_FIRST_PERIOD + Math.floor(k / EXTRA_PER_PERIOD) : EXTRA_FIRST_PERIOD; // the second batch is all on sale right away
 };
 
+/** A legend on sale: from his own date in the rotation, or from the night the owner released him
+    ahead of it. Once he is out he stays out, the same as every other legend. */
+const legendOnSale = (id: string, period: number, now: number) =>
+  unlockOf(id) <= period || (LEGENDS_RELEASED.has(id) && now >= LEGENDS_RELEASED_AT);
+
+/** Whether he counts as new in this period: the released six only in the period they were released
+    in, never again on the date their own place in the rotation would have given them. */
+const legendArrived = (id: string, period: number, now: number) =>
+  LEGENDS_RELEASED.has(id) ? period === LEGENDS_RELEASE_PERIOD && now >= LEGENDS_RELEASED_AT : unlockOf(id) === period;
+
 /** How likely a player is on the market in a given period: stars come and go the most, small names stay longer. */
 function chance(p: Player & { origin: Origin }) {
   if (p.origin === "Free") return 0.6;
@@ -1436,8 +1473,8 @@ export function visibleRegional(now: number = nowMs()): MarketEntry[] {
   const before = regionalSelection(period - 1);
   const after = regionalSelection(period + 1);
   return marketPlayers
-    .filter((p) => (isLegend(p.id) ? unlockOf(p.id) <= period : ALWAYS_ON.has(p.id) || now_.has(p.id)))
+    .filter((p) => (isLegend(p.id) ? legendOnSale(p.id, period, now) : ALWAYS_ON.has(p.id) || now_.has(p.id)))
     .map((player) => (isLegend(player.id)
-      ? { player, isNew: unlockOf(player.id) === period, leaving: false } // the legends arrive six at a time and stay
+      ? { player, isNew: legendArrived(player.id, period, now), leaving: false } // the legends arrive six at a time and stay
       : { player, isNew: !before.has(player.id), leaving: !after.has(player.id) }));
 }

@@ -6330,4 +6330,7 @@ mk-1518|Marwan Al-Sahafi|FW|22|69|Saudi
 mk-1519|Oumar Diakite|FW|22|70|Austria
 mk-1520|Yanis Issoufou|FW|20|68|Ligue1
 mk-1521|Karim Daraghmeh|MF|17|65|Arab
+mk-1522|Mahmoud El-Gohary|MF|30|86|Arab
+mk-1523|Walid Soliman|MF|30|85|Arab
+mk-1524|Nader El-Sayed|GK|30|84|Arab
 `;
