@@ -45,8 +45,8 @@ export default function HalftimePanel({
           ))}
         </div>
         <p className="ts-note">
-          {STYLES.find((s) => s.id === style)?.note}. Your eleven stays as it is. If someone gets hurt or is sent off, a
-          substitute comes on for him from the seven you picked.
+          {STYLES.find((s) => s.id === style)?.note}. Your eleven stays as it is. If someone gets hurt, a substitute
+          comes on for him from the seven you picked; a man sent off is not replaced.
         </p>
 
         <footer>

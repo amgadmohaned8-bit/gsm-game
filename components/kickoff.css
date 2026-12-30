@@ -35,6 +35,16 @@
 /* the banner is fixed to the bottom edge, so the page keeps room for exactly what it takes:
    the height is measured by the banner itself and left on the root as --ko-h */
 body:has(.ko-banner) main { padding-bottom: calc(var(--ko-h, 0px) + 18px); }
+/* the pages that fill the screen and scroll inside themselves keep the room at their own end:
+   the transfers list, the bank, and the club hub, which is a fixed-height grid and so has to take
+   the room off its own height - the standings table and the squad strip end above the banner
+   instead of running under it */
+body:has(.ko-banner) .tr,
+body:has(.ko-banner) .bk { padding-bottom: calc(var(--ko-h, 0px) + 18px); }
+/* the club hub is a fixed-height grid that clips what does not fit, so padding alone left its last
+   strip (the squad and pre-season card) under the banner with no way to scroll it clear: the box
+   itself gives up the banner's height, and the page scrolls the rest into view */
+body:has(.ko-banner) .dx { height: calc(100dvh - var(--ko-h, 0px) - 18px); min-height: 0; padding-bottom: 8px; }
 /* a bottom sheet is fixed to the same edge as the banner: it ends above it, so the last row of
    cards is never sitting under the button (the subs sheet hid its third forward row this way) */
 body:has(.ko-banner) .lu-veil { bottom: var(--ko-h, 0px); }
