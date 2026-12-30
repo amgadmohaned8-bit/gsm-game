@@ -718,3 +718,177 @@
   .lu .lu-title small { display: none; }
   .lu .lu-next { font-size: 10px; line-height: 1.25; margin-top: 2px; }
 }
+
+/* ============================================================================
+   the substitutes sheet, one place (2026-12-30)
+
+   His words: the bench should look cleaner, and any player should be able to go
+   on it, not one of each position. So the sheet lost its two modes and its
+   position rules: the seven he picked stand across the top as slots, every other
+   player at the club is listed below, and a tap moves a man between the two.
+   When a starter has been picked on the pitch, the seven become the men who can
+   come on for him, and the list below is not shown.
+   ========================================================================== */
+.lu-sheet.lu-subs {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  /* a definite height, not a cap: the rows can then be resolved and the list scrolls inside its
+     own row instead of pushing the sheet past the screen and painting over the row above it */
+  height: min(78vh, 620px);
+  height: min(78svh, 620px);
+  max-height: min(78vh, 620px);
+  max-height: min(78svh, 620px);
+  overflow: hidden;
+  padding: 12px clamp(10px, 2vw, 20px) 14px;
+}
+/* the header and the chips row stay above whatever the list does */
+.lu-sheet.lu-subs > header,
+.lu-subs-bar {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  background: #0b1116;
+}
+.lu-sheet > header .lu-subs-count {
+  flex: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(201, 161, 92, .34);
+  background: rgba(201, 161, 92, .10);
+  color: #f0d9a4;
+  font: 700 11px/1 "Chakra Petch", sans-serif;
+}
+.lu-sheet > header .lu-subs-count b { font: 800 15px/1 "Big Shoulders Display", sans-serif; }
+.lu-sheet > header .lu-subs-count.is-full {
+  color: #bff0d4;
+  border-color: rgba(90, 220, 160, .40);
+  background: rgba(90, 220, 160, .10);
+}
+.lu-sheet > header .lu-subs-say { flex: 1 1 auto; min-width: 0; }
+
+/* the seven: a slot each, filled or waiting */
+.lu-subs-rail {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  flex: 0 0 auto;
+  min-height: 0;
+  overflow-y: auto;
+  align-content: start;
+}
+.lu-slot {
+  position: relative;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 8px;
+  min-height: 46px;
+  padding: 6px 8px;
+  border: 1px solid rgba(255, 255, 255, .10);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .045);
+  color: #e4ecef;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+.lu-slot.is-empty {
+  place-items: center;
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, .12);
+  background: transparent;
+  color: #4e5d67;
+  font: 800 16px/1 "Chakra Petch", sans-serif;
+  cursor: default;
+}
+.lu-slot.is-taking:hover { border-color: rgba(239, 68, 68, .55); background: rgba(239, 68, 68, .07); }
+.lu-slot.is-bringing:hover { border-color: rgba(90, 220, 160, .55); background: rgba(90, 220, 160, .07); }
+.lu-slot-photo {
+  position: relative;
+  grid-row: 1 / span 2;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: radial-gradient(72% 84% at 50% 24%, #222a35, #0b0f14 80%);
+  box-shadow: inset 0 0 0 1px rgba(201, 161, 92, .18);
+}
+.lu-slot-photo .pf, .lu-slot-photo .pp {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.lu-slot-name {
+  align-self: end;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 700 11.5px/1.1 "Manrope", sans-serif;
+}
+.lu-slot-meta {
+  align-self: start;
+  font: 600 10px/1.1 "Chakra Petch", sans-serif;
+  letter-spacing: .06em;
+  color: #8aa3b0;
+}
+
+/* the list of everyone else */
+.lu-subs-bar { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+.lu-subs-bar h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font: 700 10.5px/1 "Chakra Petch", sans-serif;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: #8aa3b0;
+}
+.lu-subs-bar h3 em {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .07);
+  color: #cfe3da;
+  font: 700 10px/1 "Chakra Petch", sans-serif;
+  font-style: normal;
+  letter-spacing: .04em;
+}
+.lu-subs-bar .lu-tabs { margin-left: auto; }
+.lu-subs-pool {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 150px);
+  justify-content: start;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  align-content: start;
+  padding: 2px;
+}
+.lu-subs-note { margin: 0; color: #f7db96; font: 600 11.5px/1.3 "Manrope", sans-serif; }
+
+@media (max-width: 900px) { .lu-subs-rail { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 560px) {
+  .lu-sheet.lu-subs { height: 86vh; height: 86svh; max-height: 86vh; max-height: 86svh; }
+  .lu-subs-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lu-slot { min-height: 42px; }
+  .lu-sheet > header .lu-subs-count { order: 0; }
+  .lu-sheet > header .lu-subs-say { order: 9; }
+  .lu-subs-pool { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lu-subs-pool .fc-card { width: 100%; }
+}
+@media (max-height: 480px) {
+  .lu-sheet.lu-subs { height: 94vh; height: 94svh; max-height: 94vh; max-height: 94svh; }
+  .lu-subs-rail { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+}

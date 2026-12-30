@@ -157,11 +157,11 @@ export function savedEleven(saved: unknown, squad: Player[]): { formation: Forma
 }
 
 /**
- * The seven on the bench: the manager's own when he has picked one, otherwise one goalkeeper and two of
- * every other line, best first. Only men who can play today are on it.
+ * The seven on the bench: the manager's own when he has picked one, otherwise the best seven who can
+ * play. Any player goes on the bench whatever his position; the only limit is the seven places. Only
+ * men who can play today are on it.
  */
 function benchFor(userId: string, clubId: string, squad: Player[], starters: Player[], pool: Player[]): Player[] {
-  const shape: Record<Position, number> = { GK: 1, DF: 2, MF: 2, FW: 2 };
   const inXi = new Set(starters.map((p) => p.id));
   const canPlay = new Map(pool.map((p) => [p.id, p]));
   let saved: string[] | undefined;
@@ -171,27 +171,18 @@ function benchFor(userId: string, clubId: string, squad: Player[], starters: Pla
   } catch {
     /* the derived seven */
   }
-  const count: Record<Position, number> = { GK: 0, DF: 0, MF: 0, FW: 0 };
   const out: Player[] = [];
   for (const id of saved ?? []) {
     const p = canPlay.get(id);
     if (!p || inXi.has(p.id) || out.includes(p)) continue;
-    if (count[p.position] >= shape[p.position]) continue;
-    count[p.position] += 1;
+    if (out.length >= 7) break;
     out.push(p);
   }
   if (saved) return out;
-  const rest = squad
-    .filter((p) => canPlay.has(p.id) && !inXi.has(p.id) && !out.includes(p))
-    .sort((a, b) => b.rating - a.rating);
-  for (const pos of ["GK", "DF", "MF", "FW"] as Position[]) {
-    for (const p of rest.filter((x) => x.position === pos)) {
-      if (out.length >= 7 || count[pos] >= shape[pos]) break;
-      count[pos] += 1;
-      out.push(p);
-    }
-  }
-  return out;
+  return squad
+    .filter((p) => canPlay.has(p.id) && !inXi.has(p.id))
+    .sort((a, b) => b.rating - a.rating)
+    .slice(0, 7);
 }
 
 /** The formation and eleven for the next match: the saved lineup, with injured or banned players replaced. */
