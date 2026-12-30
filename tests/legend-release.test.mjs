@@ -2,6 +2,10 @@
 // 2026-12-29/30 market period, instead of waiting for the boundary two days later. The rotation
 // after them had to be untouched, so these checks are about the boundary on both sides of it.
 //
+// 2026-12-30: the owner put Egyptians in the coming drops, so the boundary of 2026-12-31 now brings
+// the 25 new Egyptian lines first (mk-1525 to mk-1549) and the European block that used to arrive
+// there moves behind them, whole: five of its men on 2027-01-08, Franco Baresi on 2027-01-10.
+//
 // Imports the shared copy of the market, which is the code the Edge Functions run: Node 22 strips
 // the types on import, and the shared copy is the one whose imports are plain relative paths.
 //
@@ -76,14 +80,29 @@ test('they stay on sale through the period and the boundary, and stop being new 
   }
 });
 
-test('at 2026-12-31 00:00 the normal next period takes over as it would have', () => {
+test('at 2026-12-31 00:00 the Egyptians take the boundary, and the European block moves behind them', () => {
   const sale = onSale(BOUNDARY);
-  // the batch the rotation had due for that period, untouched
-  for (const name of ['Radhi Jaidi', 'Ziad Jaziri', 'Johan Cruyff', 'Michel Platini', 'Marco van Basten', 'Franco Baresi']) {
+  // the owner's new order: the six Egyptians arrive at this boundary, and are the ones marked new
+  const egyptians = ['Hassan El-Shazly', 'Ahmed Ramzy', 'Abdallah El-Said', 'Hussein Hegazi', 'Mahmoud Mokhtar El-Tetsh', 'Mohamed Youssef'];
+  for (const name of egyptians) {
     const entry = [...sale.values()].find((e) => e.player.name === name);
     assert.ok(entry, `${name} did not arrive at the boundary`);
     assert.equal(entry.isNew, true, `${name} is not marked new at the boundary`);
   }
+  // the European block that used to be due here is untouched and whole, later: five on 2027-01-08
+  const later = onSale(cairo(2027, 1, 8));
+  for (const name of ['Radhi Jaidi', 'Ziad Jaziri', 'Johan Cruyff', 'Michel Platini', 'Marco van Basten']) {
+    const entry = [...later.values()].find((e) => e.player.name === name);
+    assert.ok(entry, `${name} did not arrive on 2027-01-08`);
+    assert.equal(entry.isNew, true, `${name} is not marked new on 2027-01-08`);
+    const early = [...sale.values()].find((e) => e.player.name === name);
+    assert.ok(!early, `${name} is on sale at the boundary, before his own date`);
+  }
+  // the last of that block, one period after the other five
+  const last = onSale(cairo(2027, 1, 10));
+  const baresi = [...last.values()].find((e) => e.player.name === 'Franco Baresi');
+  assert.ok(baresi, 'Franco Baresi did not arrive on 2027-01-10');
+  assert.equal(baresi.isNew, true, 'Franco Baresi is not marked new on 2027-01-10');
   // and the men released the night before are still there, one period older
   for (const id of six) assert.ok(sale.has(id));
 });
