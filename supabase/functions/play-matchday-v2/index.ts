@@ -12,6 +12,7 @@ import { clubPlan, loadSim, strengthBonus, type ClubPlan } from "../_shared/src/
 import { loadRoomDiscipline } from "../_shared/src/lib/football/discipline.ts";
 import { loadPlayerClears, setPlayerClears } from "../_shared/src/lib/football/availabilityClears.ts";
 import { mergeSavedPrefs, type PrefRow } from "../_shared/src/lib/football/prefsMerge.ts";
+import { fillUnmanagedResults } from "../_shared/src/lib/football/autoResults.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -214,6 +215,24 @@ async function handle(req: Request): Promise<Response> {
     } catch (e) {
       // the match is played and saved either way: a missing card log must not fail the round
       console.error("post-match save failed:", e);
+    }
+  }
+
+  /* A club whose manager has left keeps its fixtures; nobody is left to play them. The round that
+     was just played fills those in through the same engine and the same write, and catches up any
+     earlier round that is still missing them. shareScores never overwrites a result, so a fixture
+     the room has already decided stays exactly as it was recorded. */
+  if (contract?.room_id) {
+    try {
+      await fillUnmanagedResults(admin, {
+        roomId: contract.room_id,
+        season,
+        leagueId: contract.selected_league || "premier-league",
+        uptoMatchday: matchday,
+      });
+    } catch (e) {
+      // the round is played and saved either way: a club with no manager must not fail it
+      console.error("unmanaged results failed:", e);
     }
   }
 

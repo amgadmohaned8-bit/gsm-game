@@ -1,0 +1,58 @@
+// The plan for a room fixture whose club has no manager. What is checked here is the choice:
+// which fixtures are the generator's to play, and which are never its business.
+//
+// The clubs below are the live room's: al-ahly, zamalek, ghazl-el-mahalla, zed and pyramids have
+// a manager; al-masry, canal, petrojet, tala3-el-gaish and ittihad do not.
+//
+// Run: node --test tests/auto-results.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+const shared = new URL('../supabase/functions/_shared/src/lib/football/', import.meta.url);
+const { planUnmanaged, roomResultKey } = await import(new URL('unmanagedPlan.ts', shared));
+
+const managed = new Set(['zed', 'al-ahly', 'zamalek', 'ghazl-el-mahalla', 'pyramids']);
+const fixtures = [
+  { matchday: 29, home_club: 'tala3-el-gaish', away_club: 'al-masry' },
+  { matchday: 30, home_club: 'petrojet', away_club: 'al-masry' },
+  { matchday: 31, home_club: 'al-ahly', away_club: 'canal' },        // canal has no manager: ours
+  { matchday: 31, home_club: 'al-ittihad', away_club: 'al-masry' },
+  { matchday: 31, home_club: 'zed', away_club: 'al-ahly' },          // both managed: not ours
+  { matchday: 33, home_club: 'al-masry', away_club: 'zed' },         // not due yet
+];
+const none = () => false;
+
+test('a due fixture with a club nobody manages is planned', () => {
+  const plan = planUnmanaged(fixtures, managed, none, 31);
+  assert.deepEqual(plan.map((p) => p.matchday), [29, 30, 31, 31]);
+  assert.deepEqual(plan[0], { matchday: 29, home: 'tala3-el-gaish', away: 'al-masry' });
+});
+
+test('a fixture both clubs have a manager for is never planned', () => {
+  const plan = planUnmanaged(fixtures, managed, none, 31);
+  assert.equal(plan.some((p) => p.home === 'zed'), false);
+});
+
+test('a fixture with an official result is never planned, even with no manager', () => {
+  const played = new Set([roomResultKey(fixtures[0])]);
+  const plan = planUnmanaged(fixtures, managed, (f) => played.has(roomResultKey(f)), 31);
+  assert.equal(plan.some((p) => p.matchday === 29), false);
+  assert.equal(plan.length, 3);
+});
+
+test('a round that is not due yet waits for its own matchday', () => {
+  const plan = planUnmanaged(fixtures, managed, none, 31);
+  assert.equal(plan.some((p) => p.matchday === 33), false);
+  const later = planUnmanaged(fixtures, managed, none, 33);
+  assert.equal(later.some((p) => p.matchday === 33), true);
+});
+
+test('the plan comes out in matchday order', () => {
+  const shuffled = [fixtures[3], fixtures[0], fixtures[1]];
+  const plan = planUnmanaged(shuffled, managed, none, 31);
+  assert.deepEqual(plan.map((p) => p.matchday), [29, 30, 31]);
+});
+
+test('the result key is the one the room stores a result under', () => {
+  assert.equal(roomResultKey({ matchday: 31, home_club: 'al-ahly', away_club: 'canal' }), '31|al-ahly|canal');
+});
