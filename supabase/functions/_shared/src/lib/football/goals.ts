@@ -62,10 +62,12 @@ const STYLE_ASSIST: Record<StyleId, Partial<Record<Player["position"], number>>>
 
 /** Starters count fully, the rest of the first 16 a little. */
 function pool(squad: Player[], xi?: Player[]) {
-  const eleven = new Set((xi && xi.length === 11 ? xi : bestEleven(squad, "4-3-3")).map((p) => p.id));
-  const bench = [...squad].filter((p) => !eleven.has(p.id)).sort((a, b) => b.rating - a.rating).slice(0, 5);
-  const benchIds = new Set(bench.map((p) => p.id));
-  return squad.filter((p) => eleven.has(p.id) || benchIds.has(p.id)).map((p) => ({ p, depth: eleven.has(p.id) ? 1 : 0.2 }));
+  /* Only a man on the pitch can score or set one up. The caller hands in exactly that list - the
+     eleven, and the substitutes who came on - so the pool is that list and nothing else. Before
+     this the five best men behind the eleven were in the draw at a fifth of the weight, and a goal
+     or an assist could be credited to a man who never played. */
+  const onPitch = new Set((xi && xi.length ? xi : bestEleven(squad, "4-3-3")).map((p) => p.id));
+  return squad.filter((p) => onPitch.has(p.id)).map((p) => ({ p, depth: 1 }));
 }
 
 function draw<T>(items: { item: T; w: number }[], r: number): T | null {

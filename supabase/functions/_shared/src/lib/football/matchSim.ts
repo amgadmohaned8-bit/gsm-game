@@ -636,8 +636,11 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   }
 
   // goals go to the eleven that played and to the substitutes who actually came on
-  const homeWho = pickScorers([...homeLu.xi, ...cameOn.home], homeGoals, `${seedKey}|h`, homeLu.xi, homePlay);
-  const awayWho = pickScorers([...awayLu.xi, ...cameOn.away], awayGoals, `${seedKey}|a`, awayLu.xi, awayPlay);
+  // the men on the pitch are the men who can score: the eleven plus whoever came on, and nothing else
+  const homePitch = [...homeLu.xi, ...cameOn.home];
+  const awayPitch = [...awayLu.xi, ...cameOn.away];
+  const homeWho = pickScorers(homePitch, homeGoals, `${seedKey}|h`, homePitch, homePlay);
+  const awayWho = pickScorers(awayPitch, awayGoals, `${seedKey}|a`, awayPitch, awayPlay);
 
   const goalEvent = (team: "home" | "away", name: string, who: ReturnType<typeof pickScorers>[number] | undefined, minute: number): MatchEvent => ({
     minute,

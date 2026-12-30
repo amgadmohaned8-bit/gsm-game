@@ -13,6 +13,8 @@ const { simulateFixture } = await import(new URL('matchSim.ts', shared));
 const { mergeSavedPrefs } = await import(new URL('prefsMerge.ts', shared));
 const { squadOf, squads: shippedSquads } = await import(new URL('squads.ts', shared));
 const { cardedSide } = await import(new URL('../lib/football/cards.ts', import.meta.url));
+const { pickScorers } = await import(new URL('goals.ts', shared));
+const { buildBeat, landedAt, beatDuration } = await import(new URL('../lib/football/highlights.ts', import.meta.url));
 
 /* ---------- the league table ---------- */
 
@@ -156,4 +158,57 @@ test('the card is drawn on the side that was fouled against', () => {
   assert.equal(cardedSide('home'), 'away');
   assert.equal(cardedSide('away'), 'home');
   assert.equal(cardedSide(undefined), 'home');
+});
+
+
+/* ---------- who can score ---------- */
+
+test('a goal and an assist belong to a man on the pitch, never to the bench', () => {
+  const squad = squadOf('arsenal');
+  const eleven = squad.slice(0, 11);
+  const bench = squad.slice(11, 18);
+  const onPitch = new Set(eleven.map((p) => p.id));
+  const benchOnly = new Set(bench.map((p) => p.id));
+  let credited = 0;
+  for (let g = 0; g < 40; g++) {
+    // the caller shape halftime uses: the whole squad, with the eleven it fielded
+    const [credit] = pickScorers(squad, 1, `pool-${g}`, eleven);
+    assert.ok(credit, 'one goal has to have a scorer');
+    assert.ok(onPitch.has(credit.scorer.id), `${credit.scorer.name} scored but is not in the eleven`);
+    assert.ok(!benchOnly.has(credit.scorer.id), `${credit.scorer.name} scored from the bench`);
+    if (credit.assist) {
+      assert.ok(onPitch.has(credit.assist.id), `${credit.assist.name} assisted from outside the eleven`);
+      credited += 1;
+    }
+  }
+  assert.ok(credited > 0, 'the assists have to be tested too');
+});
+
+test('a substitute who came on can score, a man who stayed on the bench cannot', () => {
+  const squad = squadOf('arsenal');
+  const eleven = squad.slice(0, 11);
+  const sub = squad[11];
+  const benchOnly = new Set(squad.slice(12, 18).map((p) => p.id));
+  // the caller hands in the pitch list: the eleven plus the man who came on
+  const pitch = [...eleven, sub];
+  const allowed = new Set(pitch.map((p) => p.id));
+  for (let g = 0; g < 40; g++) {
+    const [credit] = pickScorers(pitch, 1, `pitch-${g}`, pitch);
+    assert.ok(allowed.has(credit.scorer.id), `${credit.scorer.name} is not on the pitch`);
+    assert.ok(!benchOnly.has(credit.scorer.id), `${credit.scorer.name} never came on`);
+  }
+});
+
+/* ---------- when the goal is called ---------- */
+
+test('a goal is called when the ball lands, not when the shot leaves the foot', () => {
+  const beat = buildBeat({ index: 7, kind: 'goal', team: 'home', seed: 'call-timing' });
+  assert.equal(beat.duration, beatDuration('goal'));
+  // the result phase opens at the shot; the ball needs the rest of the play to arrive
+  assert.ok(beat.shotAt > 0 && beat.shotAt < beat.duration, 'the shot is inside the play');
+  assert.ok(landedAt(beat) > 0, 'a goal has to wait for the ball to land');
+  assert.equal(beat.shotAt + landedAt(beat), beat.duration, 'the call lands exactly when the play ends');
+  // a beat that is already over lands at once rather than going negative
+  assert.equal(landedAt({ duration: 1000, shotAt: 1000 }), 0);
+  assert.equal(landedAt({ duration: 1000, shotAt: 1400 }), 0);
 });

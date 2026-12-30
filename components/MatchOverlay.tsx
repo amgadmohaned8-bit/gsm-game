@@ -9,7 +9,7 @@ import { commentatorFor, voiceOf } from "@/lib/football/commentators";
 import { savedExtras } from "@/lib/football/strength";
 import { type PitchPlayer, type VarCheck } from "@/components/PitchView";
 import PitchTheatre from "@/components/PitchTheatre";
-import { buildBeat, type Beat } from "@/lib/football/highlights";
+import { buildBeat, landedAt, type Beat } from "@/lib/football/highlights";
 import Shootout from "@/components/Shootout";
 import { photoOf } from "@/lib/football/playerPhotos";
 import { matchKits } from "@/lib/football/kits";
@@ -463,11 +463,15 @@ export function Match({
       // a foul moment belongs to the side of the player who committed it: the commentary talks about the side that was fouled
       const name = (current.kind === "foul" ? current.team !== "home" : current.team === "home") ? homeName : awayName;
       if (current.kind === "disallowed") {
-        // the ball is in the net, the crowd goes off, then the VAR takes it away
+        // the ball is in the net, the crowd goes off, then the VAR takes it away. The call waits for
+        // the ball to land: the result phase opens when the shot leaves the foot, not when it arrives.
+        const landed = landedAt(beat);
         const mineTeam = mineInvolved ? (current.team === "home") === myIsHome : null;
         const who = current.player ? ` ${current.player}` : "";
-        sfx(mineTeam === false ? "goalAgainst" : "goal");
-        say(mineTeam === false ? `جوووون…${who} بيسجل لـ${name}!` : `جوووووون!${who} بيهز الشباك لـ${name}!`, "goal");
+        timers.push(setTimeout(() => {
+          sfx(mineTeam === false ? "goalAgainst" : "goal");
+          say(mineTeam === false ? `جوووون…${who} بيسجل لـ${name}!` : `جوووووون!${who} بيهز الشباك لـ${name}!`, "goal");
+        }, gap(landed)));
         timers.push(setTimeout(() => {
           setVarCheck({ kind: "goal", cancel: true });
           say(pick(["استنوا… الفار بيراجع الهدف!", "الحكم بيشاور بإيده على الفار… في مراجعة!", "لحظة… في شك في الهدف، الفار بيشوف اللقطة"], `${seedBase}|${cursor}|dv`));
@@ -479,16 +483,19 @@ export function Match({
               : pick(["ياااه! الفار بيلغي الهدف! كان ملعوب تسلل بسنتيمترات!", "لا لا لا! الهدف اتلغى! مفيش جون… ده ظلم!"], `${seedBase}|${cursor}|dn`), "miss");
             timers.push(setTimeout(() => { setVarCheck(null); }, gap(900)));
           }, gap(3000)));
-        }, gap(2200)));
-        timers.push(setTimeout(() => { setVoided(false); setCursor((c) => c + 1); setStage("run"); }, gap(7600)));
+        }, gap(landed + 2200)));
+        timers.push(setTimeout(() => { setVoided(false); setCursor((c) => c + 1); setStage("run"); }, gap(landed + 7600)));
       } else if (current.kind === "goal") {
-        const mineScored = mineInvolved ? (current.team === "home") === myIsHome : true;
-        sfx(mineScored ? "goal" : "goalAgainst");
+        // a match that is not his has no "ours": every goal is called on its own club, never as his
+        const scoredMine = mineInvolved ? (current.team === "home") === myIsHome : null;
         const upTo = moments.slice(0, cursor + 1).filter((m) => m.kind === "goal");
         const h = upTo.filter((m) => m.team === "home").length;
         const a = upTo.filter((m) => m.team === "away").length;
-        const scoredMine = mineInvolved ? (current.team === "home") === myIsHome : null;
-        say(current.pen ? said.penGoal(name, h, a, scoredMine, `${seedBase}|${cursor}|g`, { player: current.player }) : said.goal(name, h, a, scoredMine, current.minute, `${seedBase}|${cursor}|g`, { player: current.player, assist: current.assist }), "goal");
+        // the goal is called when the ball lands, not when the shot leaves the foot
+        timers.push(setTimeout(() => {
+          sfx(scoredMine === false ? "goalAgainst" : "goal");
+          say(current.pen ? said.penGoal(name, h, a, scoredMine, `${seedBase}|${cursor}|g`, { player: current.player }) : said.goal(name, h, a, scoredMine, current.minute, `${seedBase}|${cursor}|g`, { player: current.player, assist: current.assist }), "goal");
+        }, gap(landedAt(beat))));
       } else if (current.kind === "foul") {
         if (current.card) sfx("card");
         say(said.foul(name, current.card ?? false, current.by, `${seedBase}|${cursor}|m`), "miss");

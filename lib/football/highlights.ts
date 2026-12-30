@@ -172,6 +172,17 @@ export function beatDuration(kind: BeatKind): number {
 }
 
 /**
+ * How long after the result phase opens the ball actually arrives.
+ *
+ * The screen moves to the result phase at `shotAt`, when the ball leaves the shooter's foot, and the
+ * pitch plays the rest of the shot inside that phase. A goal is called when it lands, not when the
+ * phase opens, so the commentary waits this long.
+ */
+export function landedAt(beat: Pick<Beat, "duration" | "shotAt">): number {
+  return Math.max(0, beat.duration - beat.shotAt);
+}
+
+/**
  * One play, from the event that happened to the pictures that show it.
  *
  * The ball starts in midfield, goes through two men, arrives at the shooter, and only
