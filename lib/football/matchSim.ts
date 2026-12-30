@@ -377,7 +377,10 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   type Side = (typeof sides)[number];
   const other = (s: Side): Side => (s === "home" ? "away" : "home");
   const nameOfSide = (s: Side) => (s === "home" ? homeName : awayName);
-  const outfield = (s: Side) => eligible(s === "home" ? key.homeClub : key.awayClub).filter((p) => p.position !== "GK");
+  /* A card belongs to a man who is playing: the eleven on the pitch, never the bench and never a
+     man who stayed in the stands. The sending-off path below looks the carded man up in that same
+     eleven, so with this list it always finds him. */
+  const outfield = (s: Side) => (s === "home" ? homeLu.xi : awayLu.xi).filter((p) => p.position !== "GK");
   // defenders and midfielders pick up more cards than forwards
   const CARD_W = { DF: 1.35, MF: 1.2, FW: 0.75, GK: 0 } as const;
   const er = createRng(seedFromString([key.leagueKey, key.season, key.matchday, key.homeClub, key.awayClub, "incidents", ...tag].join("|")));

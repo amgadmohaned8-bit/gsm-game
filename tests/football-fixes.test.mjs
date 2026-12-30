@@ -11,6 +11,8 @@ const shared = new URL('../supabase/functions/_shared/src/lib/football/', import
 const { calculateStandings } = await import(new URL('table.ts', shared));
 const { simulateFixture } = await import(new URL('matchSim.ts', shared));
 const { mergeSavedPrefs } = await import(new URL('prefsMerge.ts', shared));
+const { squadOf, squads: shippedSquads } = await import(new URL('squads.ts', shared));
+const { cardedSide } = await import(new URL('../lib/football/cards.ts', import.meta.url));
 
 /* ---------- the league table ---------- */
 
@@ -100,4 +102,58 @@ test('a key the table has never held comes from the device, stamped or not', () 
   const k = key('user-3');
   const merged = mergeSavedPrefs([], { [k]: 'only-on-this-device' }, own);
   assert.deepEqual(merged.entries, [[k, 'only-on-this-device']]);
+});
+
+
+/* ---------- who gets a card ---------- */
+
+/** an eleven and its bench, taken off a shipped squad: 4-3-3, the shape the game gives him */
+function elevenAndBench(club) {
+  const squad = squadOf(club);
+  const byPos = (pos) => squad.filter((p) => p.position === pos).sort((a, b) => b.rating - a.rating);
+  const xi = [...byPos('GK').slice(0, 1), ...byPos('DF').slice(0, 4), ...byPos('MF').slice(0, 3), ...byPos('FW').slice(0, 3)];
+  const bench = squad.filter((p) => !xi.includes(p)).slice(0, 7);
+  return { xi: xi.map((p) => p.id), bench: bench.map((p) => p.id), formation: '4-3-3' };
+}
+
+test('a booking goes to a man in the eleven, never to the bench', () => {
+  // the clubs the game actually ships a full squad for, so an eleven can always be named
+  const clubs = Object.keys(shippedSquads).filter((c) => squadOf(c).length >= 18).sort().slice(0, 20);
+  const pairs = Array.from({ length: 10 }, (_, i) => [clubs[i * 2], clubs[i * 2 + 1]]);
+  let cards = 0;
+  let matches = 0;
+  pairs.forEach(([homeClub, awayClub], i) => {
+    const home = elevenAndBench(homeClub);
+    const away = elevenAndBench(awayClub);
+    // a season of its own for each tie, so no ban or injury from an earlier one brings a stand-in on
+    const result = simulateFixture({
+      leagueKey: 'premier-league',
+      season: `cards-${i}`,
+      matchday: 1,
+      homeClub,
+      awayClub,
+      homeXi: { formation: home.formation, ids: home.xi, bench: home.bench },
+      awayXi: { formation: away.formation, ids: away.xi, bench: away.bench },
+    });
+    matches += 1;
+    const onPitch = { home: new Set(home.xi), away: new Set(away.xi) };
+    for (const event of result.events.filter((e) => e.card)) {
+      cards += 1;
+      // the event names the side that was fouled; the card is the other side's man
+      const side = cardedSide(event.team);
+      assert.ok(event.playerId, `a card at ${event.minute}' has no player`);
+      assert.ok(
+        onPitch[side].has(event.playerId),
+        `${event.player} was booked for ${side} in ${homeClub}-${awayClub} at ${event.minute}' but is not in that eleven`
+      );
+    }
+  });
+  assert.ok(matches === 10, 'ten ties were played');
+  assert.ok(cards > 0, 'ten matches have to produce at least one card, or this proves nothing');
+});
+
+test('the card is drawn on the side that was fouled against', () => {
+  assert.equal(cardedSide('home'), 'away');
+  assert.equal(cardedSide('away'), 'home');
+  assert.equal(cardedSide(undefined), 'home');
 });

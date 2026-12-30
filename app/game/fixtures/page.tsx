@@ -1052,8 +1052,14 @@ export default function FixturesPage() {
                 }
                 const m = item.league!;
                 const isHome = m.home_club === myClub;
+                const me = clubOf(myClub);
                 const opp = clubOf(isHome ? m.away_club : m.home_club);
                 const result = outcome(m, myClub);
+                /* the score, always his side first, so a home win can never read as the opponent's */
+                const ours = isHome ? m.home_score : m.away_score;
+                const theirs = isHome ? m.away_score : m.home_score;
+                const usName = me?.name ?? "Us";
+                const oppName = opp?.name ?? "Opponent";
                 const isNext = next?.id === m.id;
                 // a played match opens its report: the same statistics sheet the round view opens
                 const reportable = !!result && m.home_score !== null && m.away_score !== null;
@@ -1066,7 +1072,7 @@ export default function FixturesPage() {
                       ? {
                           role: "button",
                           tabIndex: 0,
-                          "aria-label": `Match report: ${opp?.name ?? "opponent"} ${isHome ? m.home_score + "-" + m.away_score : m.away_score + "-" + m.home_score}, matchday ${m.matchday}`,
+                          "aria-label": `Match report: ${usName} ${ours}-${theirs} ${oppName}, matchday ${m.matchday}`,
                           onClick: openReport,
                           onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openReport(); } },
                         }
@@ -1083,8 +1089,9 @@ export default function FixturesPage() {
                       {opp?.name}
                     </span>
                     {result ? (
-                      <span className="fx-score" data-result={result}>
-                        {m.home_score}-{m.away_score}
+                      <span className="fx-score" data-result={result} title={`${usName} ${ours}-${theirs} ${oppName}`}>
+                        <small className="fx-score-us">{usName}</small>
+                        {ours}-{theirs}
                       </span>
                     ) : (
                       <span className="fx-state">{isNext ? (ready ? "Ready" : "Next") : "Scheduled"}</span>
