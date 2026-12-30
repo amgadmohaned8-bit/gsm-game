@@ -377,6 +377,9 @@ export class TifoLayer {
          the seats and the people behind. The picture is drawn by the sheets themselves, one colour
          per sheet, so the crowd is what makes the print. */
       const grid = colourGrid(image, 256);
+      /* The colour the picture is printed on, read from its own border: the rest of the stand is
+         sheeted in it, and it is what tells ink from background when the artwork is laid out. */
+      const back = backgroundColour(image);
       /* The print has to resolve faces and stripes. Two sheets climb each terrace row, so the
          picture carries the stand's real detail. */
       const CARD_W = 0.5;
@@ -418,21 +421,111 @@ export class TifoLayer {
         const ch = (c: number) => Math.max(0, Math.min(255, (grey + (c - grey) * 1.35) * gain));
         return [ch(card[0]), ch(card[1]), ch(card[2])];
       };
+      /* ---------- the artwork laid across the stand ---------- */
+      /* The picture is not stretched to the stand and it is not shrunk into the middle of it: it is
+         read as ink on its own background, line by line and mark by mark, and each line is laid
+         across the whole width with the slack put into the gaps between the marks. The letters keep
+         their own shape; the words reach both ends of the stand. */
+      const ART_W = 320;
+      const ART_H = Math.max(8, Math.round((ART_W * image.naturalHeight) / Math.max(1, image.naturalWidth)));
+      const art = document.createElement("canvas");
+      art.width = ART_W;
+      art.height = ART_H;
+      const actx = art.getContext("2d", { willReadFrequently: true });
+      const pixels = actx ? (actx.drawImage(image, 0, 0, ART_W, ART_H), actx.getImageData(0, 0, ART_W, ART_H).data) : null;
+      const isInk = (x: number, y: number) => {
+        if (!pixels) return false;
+        const i = (y * ART_W + x) * 4;
+        if (pixels[i + 3] < 96) return false;
+        const dr = pixels[i] - back[0];
+        const dg = pixels[i + 1] - back[1];
+        const db = pixels[i + 2] - back[2];
+        return dr * dr + dg * dg + db * db > 3600;
+      };
+      /* lines: rows that carry ink, joined across the small gaps inside a line of type */
+      const inkRows: number[] = [];
+      for (let y = 0; y < ART_H; y++) {
+        let n = 0;
+        for (let x = 0; x < ART_W; x++) if (isInk(x, y)) n++;
+        inkRows.push(n);
+      }
+      const bands: { y0: number; y1: number; runs: { x0: number; x1: number }[] }[] = [];
+      {
+        let y = 0;
+        while (y < ART_H) {
+          if (inkRows[y] < 2) { y++; continue; }
+          let y1 = y;
+          let gap = 0;
+          while (y1 + 1 < ART_H && gap < 5) {
+            y1++;
+            if (inkRows[y1] < 2) gap++;
+            else gap = 0;
+          }
+          y1 -= gap;
+          if (y1 - y >= 3) {
+            const colInk: number[] = [];
+            for (let x = 0; x < ART_W; x++) {
+              let n = 0;
+              for (let yy = y; yy <= y1; yy++) if (isInk(x, yy)) n++;
+              colInk.push(n);
+            }
+            const runs: { x0: number; x1: number }[] = [];
+            let x = 0;
+            while (x < ART_W) {
+              if (colInk[x] === 0) { x++; continue; }
+              let x1 = x;
+              let g = 0;
+              /* every separate mark is its own run, so the slack goes into the gaps between the
+                 letters as well as between the words, and the line keeps its shape while it
+                 reaches both ends of the stand */
+              while (x1 + 1 < ART_W && g < 3) {
+                x1++;
+                if (colInk[x1] === 0) g++;
+                else g = 0;
+              }
+              x1 -= g;
+              if (x1 > x) runs.push({ x0: x, x1 });
+              x = x1 + 1;
+            }
+            if (runs.length) bands.push({ y0: y, y1, runs });
+          }
+          y = y1 + 1;
+        }
+      }
       const print = new Map<number, RGB>();
-      for (let pr = 0; pr < printRows; pr++) {
-        /* The rows climb from the bottom of the stand, and the picture is read from its own
-           bottom up, so the print stands the right way up: the first row carries the foot of it. */
-        const v = (pr + 0.5) / printRows;
-        for (let pc = 0; pc < printCols; pc++) {
-          const card = grid.at((pc + 0.5) / printCols, v);
-          if (card && card[3] >= 0.5) print.set((r0 + pr) * cols + c0 + pc, lift(card));
+      /* one scale for both directions, so a letter is never pulled out of shape, and the ink - not
+         the picture's empty margins - is what fills the stand from the bottom row to the top */
+      const inkTop = bands.length ? Math.min(...bands.map((b) => b.y0)) : 0;
+      const inkBot = bands.length ? Math.max(...bands.map((b) => b.y1)) : ART_H;
+      const artScale = bands.length ? standRows / Math.max(4, inkBot - inkTop) : 0;
+      for (const band of bands) {
+        const natural = band.runs.reduce((sum, r) => sum + (r.x1 - r.x0) * artScale, 0);
+        const gaps = Math.max(1, band.runs.length - 1);
+        const slack = Math.max(0, cols - natural) / gaps;
+        let cursor = 0;
+        for (let k = 0; k < band.runs.length; k++) {
+          const r = band.runs[k];
+          const w = (r.x1 - r.x0) * artScale;
+          const from = cursor;
+          const to = cursor + w;
+          cursor = to + slack;
+          /* the stand's first row is its lowest, the artwork's first row is its highest */
+          const srLo = Math.max(0, Math.round(standRows - (band.y1 - inkTop) * artScale));
+          const srHi = Math.min(standRows, Math.round(standRows - (band.y0 - inkTop) * artScale));
+          for (let sr = srLo; sr < srHi; sr++) {
+            const v = (inkTop + (standRows - sr) / artScale) / ART_H;
+            const cFrom = Math.round(from);
+            const cTo = Math.round(to);
+            for (let ci = Math.max(0, cFrom); ci < Math.min(cols, cTo); ci++) {
+              const u = (r.x0 + ((ci - from) / Math.max(1, to - from)) * (r.x1 - r.x0)) / ART_W;
+              const card = grid.at(Math.min(0.999, Math.max(0, u)), 1 - Math.min(0.999, Math.max(0, v)));
+              if (card && card[3] >= 0.5) print.set(sr * cols + ci, lift(card));
+            }
+          }
         }
       }
       /* plastic comes in a set of colours, not a photograph's thousands */
       const palette = sheetPalette([...print.values()], 18);
-      /* The colour the picture is printed on, read from its own border. The rest of the stand is
-         sheeted in it, so the mosaic runs the whole width without the artwork being stretched. */
-      const back = backgroundColour(image);
 
       /* ---------- the light ---------- */
       /* The floodlights sit above the bowl and behind the far touchline, so a sheet is lit from
