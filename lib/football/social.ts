@@ -18,8 +18,8 @@ import type { LogRow } from "./dealing";
 import { stillKey, type SigningStill } from "./signingStills";
 import { clubNameAr } from "./egyptAr";
 import { matchPrize } from "./finance";
-import {
 import { nextPaint } from "./feedCache";
+import {
   BEAT_WORD, JOURNALISTS, JOURNALIST_LIST, captionFor, prizeWords, talkUnder,
   type JBeat, type JFacts, type JournalistId,
 } from "./journalists";
