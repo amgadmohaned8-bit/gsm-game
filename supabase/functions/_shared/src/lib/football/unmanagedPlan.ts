@@ -4,8 +4,9 @@
  *
  * A room's table is built from the room's official results, so a club whose manager left keeps
  * its fixtures in the list and its record in the table - but nobody is there to play them. The
- * plan here is only the choice of fixtures: no result yet, due by the round being played, and at
- * least one of the two clubs without a manager in the room. The playing and the writing live in
+ * plan here is only the choice of fixtures: no result yet, due by the round being played, and
+ * neither club with a manager in the room. A fixture with a manager on one side is his to play,
+ * whoever is missing on the other. The playing and the writing live in
  * autoResults.ts, and they use the same engine and the same write the played path uses.
  *
  * A fixture that already has an official result is never in the plan, whoever manages the clubs
@@ -23,7 +24,9 @@ export function planUnmanaged(
 ): UnmanagedFixture[] {
   return fixtures
     .filter((f) => f.matchday <= uptoMatchday)
-    .filter((f) => !managed.has(f.home_club) || !managed.has(f.away_club))
+    /* both clubs, not either: a fixture with a manager on one side is that manager's to play,
+       even when the other club has nobody. */
+    .filter((f) => !managed.has(f.home_club) && !managed.has(f.away_club))
     .filter((f) => !hasResult(f))
     .slice()
     .sort((a, b) => a.matchday - b.matchday || a.home_club.localeCompare(b.home_club))
