@@ -7,6 +7,7 @@ import type { Renewal } from "@/lib/football/contracts";
 import type { TrainingRow } from "@/lib/football/development";
 import { applyDeals, type Deal } from "@/lib/football/transfers";
 import { marketValue } from "@/lib/football/squads";
+import { listedClub } from "@/lib/football/leaderCredit";
 import { supabase } from "@/lib/supabase";
 import { publishSquadValue } from "@/lib/football/squadValues";
 import { refreshRoomValues } from "@/lib/football/roomValuesClient";
@@ -104,6 +105,24 @@ export default function Leaders({
   // a player I bought belongs to my club in my list, whatever club he scored for before
   const mine = useMemo(() => new Set(mySquad.map((p) => p.id)), [mySquad]);
 
+  /* who holds each player in this room today: the club shown beside his name on every list, so a
+     man who moved is listed where he plays now and not at the club he left. The goals themselves
+     stay credited to the side that played the fixture (see lib/football/leaderCredit.ts). */
+  const [held, setHeld] = useState<Map<string, string>>(new Map());
+  useEffect(() => {
+    if (!roomId) return;
+    let off = false;
+    (async () => {
+      try {
+        const { data } = await supabase.from("room_player_owner").select("player_id, club_id").eq("room_id", roomId);
+        if (!off) setHeld(new Map(((data ?? []) as { player_id: string; club_id: string }[]).map((r) => [String(r.player_id), String(r.club_id)])));
+      } catch { /* the club he played for stands in */ }
+    })();
+    return () => { off = true; };
+  }, [roomId]);
+  // the clubs of this league: an owner row naming any other club (a CAF side) is not a league club
+  const inLeague = useMemo(() => new Set(matches.flatMap((m) => [m.home_club, m.away_club])), [matches]);
+
   /* The five lists are built on the server for the whole room and rendered as they arrive: one
      answer for every manager, with a fixed order and only players at the club that holds them.
      The computation below stays as the fallback for a page that cannot reach it. */
@@ -130,7 +149,7 @@ export default function Leaders({
     const served = remote?.[tab];
     if (served?.length) return served.map((r) => ({ key: r.id, name: r.name, club: r.club, value: r.value, extra: tidy(r.extra), position: r.position }));
     const fromPlayers = (list: PlayerStat[], value: (p: PlayerStat) => number, extra: (p: PlayerStat) => string): Row[] =>
-      list.slice(0, 15).map((p) => ({ key: p.id, name: p.name, club: mine.has(p.id) ? myClub : p.club, value: value(p), extra: extra(p), position: p.position }));
+      list.slice(0, 15).map((p) => ({ key: p.id, name: p.name, club: mine.has(p.id) ? myClub : listedClub(p.club, p.id, held, inLeague), value: value(p), extra: extra(p), position: p.position }));
     if (tab === "scorers") return fromPlayers(stats.scorers, (p) => p.goals, (p) => count(p.assists, "assist"));
     if (tab === "assists") return fromPlayers(stats.assisters, (p) => p.assists, (p) => count(p.goals, "goal"));
     if (tab === "best") return fromPlayers(stats.best.filter((p) => p.total > 0), (p) => p.total, (p) => `${p.goals}G · ${p.assists}A`);
@@ -152,7 +171,7 @@ export default function Leaders({
         .sort((a, b) => b.value - a.value);
     }
     return stats.teams.slice(0, 20).map((t) => ({ key: t.club, name: clubOf(t.club)?.name ?? t.club, club: t.club, value: t.goals, extra: `${t.per.toFixed(2)} per match` }));
-  }, [stats, tab, matches, myClub, published, myValue, mySquad, mine, remote]);
+  }, [stats, tab, matches, myClub, published, myValue, mySquad, mine, remote, held, inLeague]);
 
   const meta = TITLES[tab];
   const max = Math.max(1, ...rows.map((r) => r.value));

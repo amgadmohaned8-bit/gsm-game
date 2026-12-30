@@ -1,8 +1,13 @@
-// The league's two lists credit a goal to the club that played the fixture, never to the club the
+// The league's lists count a goal for the club that played the fixture, never for the club the
 // player is owned by today. `room_player_owner` holds one row per player for the whole room, and the
-// room's CAF competitions write their own clubs into it, so reading it threw league goals away: the
-// Golden Boot was missing Lucas Ribeiro's seven for Pyramids because his owner row says tp-mazembe,
-// and a player who moved was named at the club he joined.
+// room's CAF competitions write their own clubs into it, so reading that row to credit a goal threw
+// league goals away: the Golden Boot was missing Lucas Ribeiro's seven for Pyramids because his
+// owner row says tp-mazembe.
+//
+// The club shown beside a player's name is a separate question, and he asked for it on 30 Dec: a
+// man he buys is listed with him, not with the club he came from. So the owner row is read for that
+// label, through listedClub, and only when the club it names plays in this league: the CAF rows
+// still cannot move a league player, and no goal is moved or dropped by the label.
 //
 // Run: node --test tests/leaders-credit.test.mjs
 import test from 'node:test';
@@ -10,7 +15,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const shared = new URL('../supabase/functions/_shared/src/lib/football/', import.meta.url);
-const { goalCredits, sideClub } = await import(new URL('leaderCredit.ts', shared));
+const { goalCredits, listedClub, sideClub } = await import(new URL('leaderCredit.ts', shared));
 const { computeCupStats } = await import(new URL('cupStats.ts', shared));
 const { computeStats } = await import(new URL('stats.ts', shared));
 
@@ -42,11 +47,50 @@ test('anything that is not a goal credits nobody', () => {
   assert.deepEqual(goalCredits({ type: 'goal', team: 'home' }, PYRAMIDS, MASRY), []);
 });
 
-test('the served list does not read an owner table at all, so no CAF row can move or drop a league player', () => {
+test('the served list reads an owner row for the club shown, never for the goals', () => {
   const fn = fs.readFileSync(new URL('../supabase/functions/room-leaders/index.ts', import.meta.url), 'utf8');
-  assert.equal(/room_player_owner/.test(fn), false, 'room-leaders must not read room_player_owner');
+  assert.equal(/listedClub\(/.test(fn), true, 'the club beside a name comes from listedClub');
   assert.equal(/player_base_owner/.test(fn), false, 'room-leaders must not read player_base_owner');
   assert.equal(/clubOf\(/.test(fn), false, 'the old owner-first club lookup has to be gone');
+});
+
+test('a man bought back is listed at the club that holds him now, with every goal he scored', () => {
+  const LEAGUE = new Set(['zed', 'sharqia-enppi']);
+  // he scored nine for zed, was sold to enppi, scored two there, and zed has bought him back
+  const matches = [
+    { home_club: 'zed', away_club: 'sharqia-enppi', home_score: 3, away_score: 0, matchday: 8,
+      events: [{ type: 'goal', team: 'home', playerId: 'pyramids-28', player: 'Zalaka' },
+               { type: 'goal', team: 'home', playerId: 'pyramids-28', player: 'Zalaka' },
+               { type: 'goal', team: 'home', playerId: 'pyramids-28', player: 'Zalaka' }] },
+    { home_club: 'sharqia-enppi', away_club: 'zed', home_score: 2, away_score: 1, matchday: 30,
+      events: [{ type: 'goal', team: 'home', playerId: 'pyramids-28', player: 'Zalaka' },
+               { type: 'goal', team: 'home', playerId: 'pyramids-28', player: 'Zalaka' }] },
+  ];
+  const served = new Map();
+  for (const m of matches) {
+    for (const e of m.events) {
+      for (const c of goalCredits(e, m.home_club, m.away_club)) {
+        const had = served.get(c.id) ?? { goals: 0, club: c.club };
+        had.goals += 1;
+        had.club = c.club;
+        served.set(c.id, had);
+      }
+    }
+  }
+  const playedFor = served.get('pyramids-28');
+  assert.equal(playedFor.goals, 5, 'every goal he scored is counted, at both clubs');
+  assert.equal(playedFor.club, 'sharqia-enppi', 'last played for enppi, which is the club the events name');
+  const held = new Map([['pyramids-28', 'zed']]);
+  assert.equal(listedClub(playedFor.club, 'pyramids-28', held, LEAGUE), 'zed', 'the list shows the club that holds him now');
+  assert.equal(served.get('pyramids-28').goals, 5, 'the label does not change the count');
+});
+
+test('an owner row naming a club outside the league leaves the club he played for', () => {
+  const LEAGUE = new Set([PYRAMIDS, MASRY]);
+  const held = new Map([['mk-1113', 'tp-mazembe']]);
+  assert.equal(listedClub(PYRAMIDS, 'mk-1113', held, LEAGUE), PYRAMIDS, 'a CAF row cannot move a league player');
+  assert.equal(listedClub(MASRY, 'mk-1113', undefined, LEAGUE), MASRY, 'no owner row: the club he played for');
+  assert.equal(listedClub(PYRAMIDS, 'pyramids-8', new Map(), LEAGUE), PYRAMIDS, 'an empty map is the same as none');
 });
 
 test('the served rule and the browser fallback give the same goals, assists and club', () => {

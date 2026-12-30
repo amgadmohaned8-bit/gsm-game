@@ -4,7 +4,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { clubsOfLeague } from "../_shared/src/lib/football/leagueClubs.ts";
 import { marketValue, squadOf } from "../_shared/src/lib/football/squads.ts";
-import { goalCredits, sideClub } from "../_shared/src/lib/football/leaderCredit.ts";
+import { goalCredits, listedClub, sideClub } from "../_shared/src/lib/football/leaderCredit.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -95,10 +95,20 @@ Deno.serve(async (req) => {
     }
 
     const inLeague = new Set(clubsOfLeague(leagueId).map((c) => c.id));
+
+    /* Who holds each player in this room today, for the club shown beside his name and nothing else.
+       The goals and the appearances above are credited to the side that played the fixture; this
+       map only decides which club a man is listed at, so a player who moved is not shown at the
+       club he left (see listedClub in leaderCredit.ts). */
+    const held = new Map<string, string>();
+    if (roomId) {
+      const { data: owners } = await admin.from("room_player_owner").select("player_id, club_id").eq("room_id", roomId);
+      for (const o of (owners ?? []) as { player_id: string; club_id: string }[]) held.set(String(o.player_id), String(o.club_id));
+    }
     /* The base squads give the position and the name, which is what tells a goalkeeper from an
-       outfield player: the clean sheets and the appearances lists need both. Where a man is owned
-       today is deliberately not read here: the club that played the fixture is the club he is
-       listed at, for every list (see lib/football/leaderCredit.ts). */
+       outfield player: the clean sheets and the appearances lists need both. A man's club on every
+       list is the side that played the fixture, relabelled by the room's owner row where that names
+       a club in this league (see listedClub in lib/football/leaderCredit.ts). */
     const basePosition = new Map<string, string>();
     const baseName = new Map<string, string>();
     for (const club of inLeague) {
@@ -192,6 +202,7 @@ Deno.serve(async (req) => {
     }
 
     const all = [...players.values()];
+    for (const p of all) p.club = listedClub(p.club, p.id, held, inLeague);
     const scorers: Row[] = all.filter((p) => p.goals > 0)
       .sort((a, b) => b.goals - a.goals || b.assists - a.assists || byName(a, b)).slice(0, 15)
       .map((p) => ({ id: p.id, name: p.name, club: p.club, position: p.position, value: p.goals, extra: `${p.assists} assist${p.assists === 1 ? "" : "s"}` }));
