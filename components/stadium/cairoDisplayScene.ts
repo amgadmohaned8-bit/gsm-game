@@ -62,7 +62,7 @@ const PITCH_POSE: CameraPreset = {
 /* From the pitch, the shot looks at the stand he is working on, so a stand he picks comes to him
    rather than leaving him looking the other way. */
 const PITCH_ON_STAND: Record<StadiumSection, CameraPreset> = {
-  goal_end: { id: "pitch-goal", label: "From the pitch", hint: "", position: [0, 5.5, -34], target: [0, 13, END_Z], fov: 52 },
+  goal_end: { id: "pitch-goal", label: "From the pitch", hint: "", position: [0, 20, -86], target: [0, 13, END_Z], fov: 52 },
   left_sideline: { id: "pitch-left", label: "From the pitch", hint: "", position: [-34, 5.5, 0], target: [SIDE_X, 13, 0], fov: 52 },
   right_sideline: { id: "pitch-right", label: "From the pitch", hint: "", position: [34, 5.5, 0], target: [-SIDE_X, 13, 0], fov: 52 },
 };
