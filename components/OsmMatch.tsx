@@ -13,6 +13,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { cardedSide } from "@/lib/football/cards";
 import type { MatchEvent } from "@/lib/football/matchSim";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { commentatorFor, voiceOf } from "@/lib/football/commentators";
@@ -871,7 +872,8 @@ function buildRows(events: MatchEvent[]): Row[] {
     else if (e.type === "chance") list.push({ id, minute: e.minute, kind: "miss", team, player: e.player, pen: e.pen });
     else if (e.type === "pen_miss") list.push({ id, minute: e.minute, kind: "miss", team, player: e.player, pen: true });
     else if (e.type === "save") list.push({ id, minute: e.minute, kind: "save", team, player: e.player });
-    else if (e.type === "foul" && e.card) list.push({ id, minute: e.minute, kind: "card", team, player: e.out ?? e.player, card: e.card });
+    /* the card belongs to the side that was fouled against, not the side the event names */
+    else if (e.type === "foul" && e.card) list.push({ id, minute: e.minute, kind: "card", team: cardedSide(e.team), player: e.out ?? e.player, card: e.card });
     else if (e.type === "sub") list.push({ id, minute: e.minute, kind: "sub", team, player: e.out });
     else if (e.type === "possession" || e.type === "pass" || e.type === "corner" || e.type === "offside" || e.type === "injury" || (e.type === "foul" && !e.card))
       list.push({ id, minute: e.minute, kind: "note", team, text: e.text });

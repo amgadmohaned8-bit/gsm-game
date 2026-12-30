@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { cardedSide } from "@/lib/football/cards";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import type { MatchEvent, PlayedLineup } from "@/lib/football/matchSim";
 import { pick } from "@/lib/football/commentary";
@@ -335,7 +336,7 @@ export function Match({
       if (e.type === "goal" && e.team) list.push({ minute: e.minute, kind: "goal", team: e.team, player: e.player, pid: e.playerId, assist: e.assist, pen: !!e.pen });
       else if (e.type === "disallowed" && e.team) list.push({ minute: e.minute, kind: "disallowed", team: e.team, player: e.player, pid: e.playerId });
       else if (e.type === "pen_miss" && e.team) list.push({ minute: e.minute, kind: e.saved ? "save" : "chance", team: e.team, pen: true });
-      else if (e.type === "foul" && e.team && e.card) list.push({ minute: e.minute + 0.2, kind: "foul", team: e.team === "home" ? "away" : "home", card: e.card, by: e.player, pid: e.playerId });
+      else if (e.type === "foul" && e.team && e.card) list.push({ minute: e.minute + 0.2, kind: "foul", team: cardedSide(e.team), card: e.card, by: e.player, pid: e.playerId });
       else if (e.type === "sub" && e.team) list.push({ minute: e.minute, kind: "sub", team: e.team, player: e.player, pid: e.playerId, out: e.out, outPid: e.outId });
       else if ((e.type === "chance" || e.type === "save") && extras < 4) {
         extras++;
