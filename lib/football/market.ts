@@ -1143,6 +1143,14 @@ const LEGENDS_FIRST_PERIOD = 10398; // 2026-12-09: the first six legends arrive 
 // Appended last so every old id stays the same; every line now carries its id, so a line can be taken out without moving the rest.
 // 2026-12-13: the owner cut six of them from the catalogue (Percy Tau, Aliou Dieng, Anthony Modeste, Ferjani Sassi,
 // Seifeddine Jaziri, Hamdi Naguez), then Mahmoud Trezeguet and Achraf Bencharki. Their ids are retired, not reused, and the ledger no longer holds them.
+
+/* 2026-12-30: the owner asked for Egyptians in the coming drops, not the European block. The 25 new
+   Egyptian lines go in directly after the 2026-12-29/30 batch, so they fill the periods from
+   2026-12-31 on. The first 66 lines keep their exact order, every other line keeps its order
+   relative to the rest, and the 35 European legends stay whole behind them, later than before.
+   Nothing is removed, no rating changes, no id is reused: 1472, 1474 and 1475 are the three men
+   already in the block from the 2026-12-29 release (El-Gohary, Walid Soliman, Nader El-Sayed).
+   Nader El-Sayed is a Zamalek keeper; the club on his line is corrected here. */
 const LEGENDS = `
 Mahmoud_El-Khatib FW EG 30 88 Arab Al_Ahly #mk-1334
 Mohamed_Aboutrika MF EG 30 88 Arab Al_Ahly #mk-1335
@@ -1210,6 +1218,31 @@ Marouane_Chamakh FW MA 30 83 Arab Bordeaux #mk-1404
 Mbark_Boussoufa MF MA 30 82 Arab Anzhi #mk-1405
 Youssef_Hadji MF MA 30 82 Arab Nancy #mk-1406
 Riadh_Bouazizi MF TN 30 82 Arab Tunisia #mk-1407
+Hassan_El-Shazly FW EG 30 86 Arab Zamalek #mk-1470
+Ahmed_Ramzy DF EG 30 85 Arab Zamalek #mk-1471
+Abdallah_El-Said MF EG 30 84 Arab Al_Ahly #mk-1473
+Hussein_Hegazi FW EG 30 84 Arab Al_Ahly #mk-1476
+Mahmoud_Mokhtar_El-Tetsh FW EG 30 84 Arab Al_Ahly #mk-1477
+Mohamed_Youssef DF EG 30 83 Arab Al_Ahly #mk-1478
+Sherif_Abdel-Fadil DF EG 30 83 Arab Al_Ahly #mk-1479
+Hany_Said DF EG 30 83 Arab Al_Ahly #mk-1480
+Ibrahim_Said DF EG 30 83 Arab Al_Ahly #mk-1481
+Sherif_Ekramy GK EG 30 83 Arab Al_Ahly #mk-1482
+Wael_Reyad MF EG 30 83 Arab Al_Ahly #mk-1483
+Osama_Hosny FW EG 30 83 Arab Al_Ahly #mk-1484
+Ahmed_Belal FW EG 30 83 Arab Al_Ahly #mk-1485
+Taha_Basry MF EG 30 83 Arab Zamalek #mk-1486
+Ali_Abougreisha FW EG 30 83 Arab Ismaily #mk-1487
+Abdelrahman_Fawzi FW EG 30 83 Arab Al_Masry #mk-1488
+Mohamed_Latif MF EG 30 83 Arab Zamalek #mk-1489
+Moamen_Zakaria MF EG 30 83 Arab Al_Ahly #mk-1490
+Ahmed_Salah_Hosny FW EG 30 82 Arab Zamalek #mk-1491
+Mohamed_Ibrahim MF EG 30 82 Arab Zamalek #mk-1492
+Mahmoud_Alaa DF EG 30 82 Arab Zamalek #mk-1493
+Ahmed_Samir_Farag DF EG 30 82 Arab Ismaily #mk-1494
+Mahmoud_Fathallah DF EG 30 82 Arab Zamalek #mk-1495
+Walid_Salah_El-Din DF EG 30 82 Arab Al_Ahly #mk-1496
+Sayed_Abdel_Hafiz MF EG 30 82 Arab Al_Ahly #mk-1497
 Radhi_Jaidi DF TN 30 82 Arab Bolton #mk-1408
 Ziad_Jaziri FW TN 30 82 Arab Tunisia #mk-1409
 Johan_Cruyff FW NL 30 90 Arab Ajax #mk-1410
@@ -1272,7 +1305,7 @@ Abdo_Noshy MF EG 30 84 Arab Zamalek #mk-1466
 Firas_Al-Khatib FW SY 30 82 Arab Al_Ahli #mk-1400
 Mahmoud_El-Gohary MF EG 30 86 Arab Al_Ahly #mk-1522
 Walid_Soliman MF EG 30 85 Arab Al_Ahly #mk-1523
-Nader_El-Sayed GK EG 30 84 Arab Al_Ahly #mk-1524
+Nader_El-Sayed GK EG 30 84 Arab Zamalek #mk-1524
 `;
 const LEG_PER_PERIOD = 6; // how many legends arrive in the Egyptian market per refresh
 
