@@ -7,6 +7,7 @@ import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { activeSeason } from "@/lib/football/season";
 import { kitOf } from "@/lib/football/kits";
 import { loadFeed, type Feed, type Post, type RoundTifos, type Slide, type Story } from "@/lib/football/social";
+import { nextPaint, readAnyFeedCache, readFeedCache, roundFromRows, writeFeedCache } from "@/lib/football/feedCache";
 import { capturedStands, readRound } from "@/lib/stadiumCapture";
 import type { Tone } from "@/lib/football/press";
 import {
@@ -40,21 +41,9 @@ const NO_REACTIONS: PostReactions = { likes: 0, liked: false, comments: [] };
 const KEY = "gsm-social";
 /** the posts drawn on the first pass: the rest are one tap away */
 const FIRST_PAGE = 12;
-/* the last feed this device read: the screen paints it at once and swaps in the fresh one.
-   It lives in localStorage rather than sessionStorage so closing the game does not throw it
-   away: the next cold open starts from the posts it had, not from a loading line. */
-const FEED_KEY = "gsm-social-feed";
-function readFeedCache(): Feed | null {
-  try {
-    const raw = localStorage.getItem(FEED_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Feed;
-    return parsed && Array.isArray(parsed.posts) && parsed.posts.length ? parsed : null;
-  } catch { return null; }
-}
-function writeFeedCache(f: Feed) {
-  try { localStorage.setItem(FEED_KEY, JSON.stringify(f)); } catch { /* private mode, or too big */ }
-}
+/* the last feed this device read lives in lib/football/feedCache: it is stamped with the club,
+   the league, the season and the round, so a visit that finds the same round builds nothing and
+   a visit that finds an older one paints what it has and builds behind the paint. */
 function readMine(): Mine {
   try { return { liked: [], saved: [], comments: {}, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return { liked: [], saved: [], comments: {} }; }
 }
@@ -499,11 +488,11 @@ export default function SocialPage() {
     try { setSeen(JSON.parse(localStorage.getItem("gsm-social-seen") || "[]")); } catch { /* ignore */ }
     try { setSeenStories(JSON.parse(localStorage.getItem("gsm-story-seen") || "[]")); } catch { /* ignore */ }
     try { setLastLook(Number(localStorage.getItem("gsm-social-look") || "0")); } catch { /* ignore */ }
-    /* the last feed this device read is painted now, so coming back to the screen shows posts
-       instead of the loading line; the fresh feed replaces it when it arrives */
+    /* whatever this device kept last is painted at once, whatever round it is from: coming back
+       to the screen shows posts, not the loading line */
     try {
-      const cached = readFeedCache();
-      if (cached) setFeed(cached);
+      const kept = readAnyFeedCache<Feed>(localStorage);
+      if (kept) setFeed(kept.feed);
     } catch { /* a broken or full store just means no head start */ }
     let off = false;
     (async () => {
@@ -544,8 +533,32 @@ export default function SocialPage() {
           const m = await roundRead;
           if (m) roundTifos = capturedStands(m);
         } catch { /* a round with no pictures yet is not an error */ }
+        /* The round this device last built, so a visit that has nothing new to build does not
+           build it again. One row: the furthest matchday the club's season has reached. */
+        const stamp = { club: c.selected_club as string, league, season };
+        const { data: lastRows } = await supabase
+          .from("league_matches")
+          .select("matchday,status")
+          .eq("user_id", user.id)
+          .eq("league_id", league)
+          .eq("season", season)
+          .eq("status", "completed")
+          .order("matchday", { ascending: false })
+          .limit(1);
+        const round = roundFromRows(lastRows as { matchday?: number | null; status?: string | null }[] | null);
+        const kept = readFeedCache<Feed>(localStorage, { ...stamp, round });
+        if (kept) {
+          /* the same round, already built: paint it and build nothing */
+          if (off) return;
+          setFeed(kept.feed);
+        }
+        /* the thread is handed back before the build starts: the shell and whatever feed the
+           device kept are on screen first, and the build lands on top of a painted screen */
+        await nextPaint();
         const [f, sc, rc] = await Promise.all([
-          loadFeed(supabase, user.id, { club: c.selected_club, league, season, name: c.manager_name ?? "Manager", roomId: c.room_id ?? null, roundTifos }),
+          kept
+            ? Promise.resolve(kept.feed)
+            : loadFeed(supabase, user.id, { club: c.selected_club, league, season, name: c.manager_name ?? "Manager", roomId: c.room_id ?? null, roundTifos }),
           socialP,
           reactP,
         ]);
@@ -553,7 +566,7 @@ export default function SocialPage() {
         setFeed(f);
         setSoc(sc);
         setReact(rc);
-        writeFeedCache(f);
+        if (!kept) writeFeedCache(localStorage, { ...stamp, round }, f);
         /* No stadium is drawn on this screen. A stand capture mounts a whole 3D scene and prints
            a 1440x960 frame, and doing that here blocked the thread for 20-30 s on a phone (and
            for minutes where there is no GPU) right after the posts had painted, so the feed read

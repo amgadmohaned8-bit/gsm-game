@@ -18,6 +18,7 @@ import GameHud from "@/components/GameHud";
 import Icon from "@/components/Icon";
 import "./final-contract.css";
 import "@/app/game/scale.css";
+import ManagerPhoto from "@/components/ManagerPhoto";
 
 type Club = {
   id: string;
@@ -340,7 +341,7 @@ export default function FinalContractPage() {
 
             <div className="mini-manager">
               {manager.avatar ? (
-                <img src={manager.avatar} alt="Manager" />
+                <ManagerPhoto value={manager.avatar} alt="Manager" />
               ) : (
                 <div className="mini-avatar-placeholder">GSM</div>
               )}

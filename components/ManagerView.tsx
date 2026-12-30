@@ -6,6 +6,7 @@ import GameMenu from "@/components/GameMenu";
 import Icon from "@/components/Icon";
 import type { Progress } from "@/lib/football/badges";
 import "./manager-profile.css";
+import ManagerPhoto from "./ManagerPhoto";
 
 export type ManagerStat = { value: string | number; label: string };
 
@@ -41,8 +42,8 @@ const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavio
 /** A picture, or nothing when there is none: the letters stand in for it. */
 function Picture({ src, className, alt = "" }: { src?: string | null; className: string; alt?: string }) {
   if (!src) return null;
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img className={className} src={src} alt={alt} />;
+  /* a photo stored while the bucket was public now comes through the signed route */
+  return <ManagerPhoto value={src} className={className} alt={alt} />;
 }
 
 /**

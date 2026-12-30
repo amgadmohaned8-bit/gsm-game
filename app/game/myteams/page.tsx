@@ -20,6 +20,7 @@ import RoomCups from "@/components/RoomCups";
 import "@/components/dx-theme.css";
 import "./myteams.css";
 import "./myteams-palette.css";
+import ManagerPhoto from "@/components/ManagerPhoto";
 
 type Manager = { manager_name?: string | null; avatar?: string | null; selected_club: string | null; selected_league: string | null; room_id?: string | null; club_appointed_at?: string | null };
 type Slot = { key: string; comp: string; club: string; kind: "league" | "cup" | "qualified"; status: string; line?: string; career: Career; ended?: boolean };
@@ -310,7 +311,7 @@ export default function MyTeamsPage() {
                 {mark && <img className="mtm-mark" src={mark.logo} alt="" />}
               </div>
               <div className="mtm-me">
-                <span className="mtm-avatar">{loading ? <span className="mtm-sk mtm-sk-avatar" /> : face(manager?.avatar) ? <img src={face(manager?.avatar)!} alt="" /> : <b>{(manager?.manager_name ?? "M").slice(0, 1).toUpperCase()}</b>}</span>
+                <span className="mtm-avatar">{loading ? <span className="mtm-sk mtm-sk-avatar" /> : face(manager?.avatar) ? <ManagerPhoto value={face(manager?.avatar)} /> : <b>{(manager?.manager_name ?? "M").slice(0, 1).toUpperCase()}</b>}</span>
                 <h1>{loading ? <span className="mtm-sk mtm-sk-name" /> : manager?.manager_name || "Manager"}</h1>
               </div>
               <div className="mtm-rank">

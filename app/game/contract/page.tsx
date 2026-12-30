@@ -9,6 +9,7 @@ import GameHud from "@/components/GameHud";
 import Icon from "@/components/Icon";
 import "./contract.css";
 import "@/app/game/scale.css";
+import ManagerPhoto from "@/components/ManagerPhoto";
 
 const experiences = [
   { level: "C", title: "Beginner Coach" },
@@ -343,8 +344,8 @@ router.refresh();
 
           <div className="gsm-avatar">
             {displayedAvatar ? (
-              <img
-                src={displayedAvatar}
+              <ManagerPhoto
+                value={displayedAvatar}
                 alt="Manager portrait"
               />
             ) : (

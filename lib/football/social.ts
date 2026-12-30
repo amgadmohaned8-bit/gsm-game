@@ -19,6 +19,7 @@ import { stillKey, type SigningStill } from "./signingStills";
 import { clubNameAr } from "./egyptAr";
 import { matchPrize } from "./finance";
 import {
+import { nextPaint } from "./feedCache";
   BEAT_WORD, JOURNALISTS, JOURNALIST_LIST, captionFor, prizeWords, talkUnder,
   type JBeat, type JFacts, type JournalistId,
 } from "./journalists";
@@ -282,6 +283,10 @@ export async function loadFeed(
   const [kickoffs, own, pressRes, members, roundTransfers] = await Promise.all([
     indexP, ownP, pressP, membersP, logP,
   ]);
+
+  /* the build below is the expensive half: hand the thread back first, so a screen that is
+     already painted stays responsive while the posts are made */
+  await nextPaint();
 
   /* the one round the league is on, read through the same accessor so its scores are the shared
      ones: this is what the journalists' posts and the round's biggest result are drawn from.

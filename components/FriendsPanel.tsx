@@ -5,12 +5,13 @@ import { supabase } from "@/lib/supabase";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { answerRequest, loadFriends, removeFriend, searchManagers, sendRequest, type Card } from "@/lib/football/rooms";
 import Icon from "./Icon";
+import ManagerPhoto from "./ManagerPhoto";
 import "./friends.css";
 
 type Loaded = Awaited<ReturnType<typeof loadFriends>>;
 
 function Face({ card }: { card: Card }) {
-  return card.avatar ? <img className="fr-face" src={card.avatar} alt="" /> : <span className="fr-face fr-ph" aria-hidden="true">{card.manager_name.slice(0, 1).toUpperCase()}</span>;
+  return card.avatar ? <ManagerPhoto value={card.avatar} className="fr-face" /> : <span className="fr-face fr-ph" aria-hidden="true">{card.manager_name.slice(0, 1).toUpperCase()}</span>;
 }
 
 const clubName = (id: string | null) => clubs.find((c) => c.id === id)?.name ?? "No club yet";
