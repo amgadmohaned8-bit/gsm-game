@@ -19,7 +19,11 @@
 .tk-stylecard header { display: grid; gap: 2px; text-align: center; }
 .tk-stylecard header strong { font: 900 clamp(24px, 3vw, 32px) var(--font-display); color: var(--gold-hi); text-transform: uppercase; }
 .tk-stylecard header em { font-style: normal; color: #9fb0c9; font-size: 13px; line-height: 1.45; }
-.tk-board { width: min(100%, 340px); margin: 0 auto; display: block; background: repeating-linear-gradient(180deg, #14301f 0 10%, #112b1b 10% 20%); border: 1px solid var(--edge); border-radius: 6px; }
+/* The board is drawn on a 100 x 140 pitch, so a 340px width made it 476px tall: on a phone the back
+   line and the keeper fell below the fold, under the kickoff banner, and only six of the eleven were
+   on screen. The height leads now and the width follows the pitch's own ratio, so the whole eleven
+   is on the screen at every size; on a wide screen it is the same board it was. */
+.tk-board { height: min(48svh, 476px); width: auto; max-width: 100%; margin: 0 auto; display: block; background: repeating-linear-gradient(180deg, #14301f 0 10%, #112b1b 10% 20%); border: 1px solid var(--edge); border-radius: 6px; }
 .tk-needs { text-align: center; color: #8fa1bb; font-size: 12px; }
 
 /* style picker */

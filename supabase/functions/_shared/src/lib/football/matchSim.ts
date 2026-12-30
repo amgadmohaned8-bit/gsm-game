@@ -585,17 +585,9 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   const IN_MATCH_INJURY = 0.015;
   const SUB_LIMIT = 3;
   const forced: { minute: number; side: "home" | "away"; out: Player; why: "injury" | "red" }[] = [];
-  for (const inc of incidents) {
-    if (inc.card !== "red" || !inc.team) continue;
-    // the carded player is on the other side from the one that was fouled
-    const side: "home" | "away" = inc.team === "home" ? "away" : "home";
-    const lu = side === "home" ? homeLu : awayLu;
-    const sent = lu.xi.find((p) => p.id === inc.playerId);
-    const weakest = [...lu.xi]
-      .filter((p) => p.id !== sent?.id && p.position !== "GK")
-      .sort((a, b) => a.rating - b.rating)[0];
-    if (weakest) forced.push({ minute: inc.minute, side, out: weakest, why: "red" });
-  }
+  /* A red card is not a substitution: the sent-off man leaves the pitch and nobody comes on for him,
+     so the side really plays with ten. The men who can still score, shoot or be booked are the ones
+     on the pitch at that minute, which is what the lists below are built from. */
   for (const side of friendly || ET ? [] : (["home", "away"] as const)) {
     const lu = side === "home" ? homeLu : awayLu;
     for (const p of lu.xi) {
@@ -637,8 +629,69 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
 
   // goals go to the eleven that played and to the substitutes who actually came on
   // the men on the pitch are the men who can score: the eleven plus whoever came on, and nothing else
-  const homePitch = [...homeLu.xi, ...cameOn.home];
-  const awayPitch = [...awayLu.xi, ...cameOn.away];
+  /* Who was on the pitch, and when. A man who went off - substituted or sent off - cannot score,
+     shoot, assist or be booked after he has gone; a substitute can only do it after he came on. */
+  const leftAt: Record<"home" | "away", { id: string; minute: number }[]> = { home: [], away: [] };
+  for (const e of events) {
+    if (e.type !== "sub" || !e.outId || !e.team) continue;
+    leftAt[e.team].push({ id: e.outId, minute: e.minute });
+  }
+  const cameOnAt = (side: "home" | "away", id: string): number => {
+    const s2 = events.find((e) => e.type === "sub" && e.team === side && e.playerId === id);
+    return s2 ? s2.minute : Number.POSITIVE_INFINITY;
+  };
+  const onPitchAt = (side: "home" | "away", minute: number): Player[] => {
+    const lu = side === "home" ? homeLu : awayLu;
+    const gone = new Set(leftAt[side].filter((x) => x.minute <= minute).map((x) => x.id));
+    return [...lu.xi, ...cameOn[side].filter((p) => cameOnAt(side, p.id) <= minute)].filter((p) => !gone.has(p.id));
+  };
+
+  /* A card belongs to a man who was on the pitch when the referee gave it. The card is drawn from the
+     eleven, so the man picked can be one who had already gone off; when that happens the card is
+     moved to a man who was playing. Its own stream, so no other draw in the match moves and no score
+     changes - only the name on the card. */
+  const moveRng = createRng(seedFromString([key.leagueKey, key.season, key.matchday, key.homeClub, key.awayClub, "on-pitch-cards", ...tag].join("|")));
+  for (const inc of [...incidents].sort((a, b) => a.minute - b.minute)) {
+    if (!inc.card || !inc.playerId || !inc.team) continue;
+    const side: "home" | "away" = inc.team === "home" ? "away" : "home";
+    const playing = onPitchAt(side, inc.minute).filter((p) => p.position !== "GK");
+    if (!playing.length || playing.some((p) => p.id === inc.playerId)) continue;
+    const total = playing.reduce((n, p) => n + CARD_W[p.position], 0);
+    let at2 = moveRng() * total;
+    let chosen = playing[playing.length - 1];
+    for (const p of playing) { at2 -= CARD_W[p.position]; if (at2 < 0) { chosen = p; break; } }
+    inc.player = chosen.name;
+    inc.playerId = chosen.id;
+    inc.text =
+      inc.card === "red"
+        ? `Red card! ${chosen.name} (${nameOfSide(side)}) is sent off.`
+        : `Yellow card for ${chosen.name} (${nameOfSide(side)}).`;
+  }
+  for (const inc of incidents) {
+    if (inc.card !== "red" || !inc.playerId || !inc.team) continue;
+    const side: "home" | "away" = inc.team === "home" ? "away" : "home";
+    leftAt[side].push({ id: inc.playerId, minute: inc.minute });
+  }
+
+  /* A second yellow in the same match is a red and the man goes off. It does not touch the score: the
+     ten-men adjustment below stays with the straight reds, so a fixture replayed from its seed still
+     gives the score it always gave. */
+  const booked: Record<string, number> = {};
+  for (const inc of [...incidents].sort((a, b) => a.minute - b.minute)) {
+    if (inc.card !== "yellow" || !inc.playerId || !inc.team) continue;
+    const k2 = `${inc.team}|${inc.playerId}`;
+    booked[k2] = (booked[k2] ?? 0) + 1;
+    if (booked[k2] < 2) continue;
+    const side: "home" | "away" = inc.team === "home" ? "away" : "home";
+    inc.card = "red";
+    inc.text = `Second yellow, and it is red: ${inc.player} (${nameOfSide(side)}) is sent off.`;
+    leftAt[side].push({ id: inc.playerId, minute: inc.minute });
+  }
+
+  const homeGone = new Set(leftAt.home.map((x) => x.id));
+  const awayGone = new Set(leftAt.away.map((x) => x.id));
+  const homePitch = [...homeLu.xi, ...cameOn.home].filter((p) => !homeGone.has(p.id));
+  const awayPitch = [...awayLu.xi, ...cameOn.away].filter((p) => !awayGone.has(p.id));
   const homeWho = pickScorers(homePitch, homeGoals, `${seedKey}|h`, homePitch, homePlay);
   const awayWho = pickScorers(awayPitch, awayGoals, `${seedKey}|a`, awayPitch, awayPlay);
 
@@ -656,13 +709,49 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   for (let i = 0; i < homeGoals; i++) events.push(goalEvent("home", homeName, homeWho[i], homeGoalShots[i].minute));
   for (let i = 0; i < awayGoals; i++) events.push(goalEvent("away", awayName, awayWho[i], awayGoalShots[i].minute));
 
+  /* A goal belongs to a man who was playing at that minute. The scorer draw takes the whole list of
+     men who played - the eleven and whoever came on - so a substitute can be handed a goal from
+     before he came on. When that happens the credit moves to a man who was on the pitch then. Its own
+     stream, so the score and every other name stay exactly as they were. */
+  const creditRng = createRng(seedFromString([key.leagueKey, key.season, key.matchday, key.homeClub, key.awayClub, "on-pitch-goals", ...tag].join("|")));
+  const GOAL_W: Record<Player["position"], number> = { GK: 0, DF: 0.7, MF: 2.6, FW: 6 };
+  const pickFrom = (list: Player[], weight: (p: Player) => number): Player | undefined => {
+    const total = list.reduce((n, p) => n + weight(p), 0);
+    if (!list.length || total <= 0) return undefined;
+    let at3 = creditRng() * total;
+    for (const p of list) { at3 -= weight(p); if (at3 < 0) return p; }
+    return list[list.length - 1];
+  };
+  for (const e of events) {
+    if (e.type !== "goal" || !e.team) continue;
+    const playing = onPitchAt(e.team, e.minute);
+    if (!playing.length) continue;
+    let moved = false;
+    if (e.playerId && !playing.some((p) => p.id === e.playerId)) {
+      const man = pickFrom(playing, (p) => GOAL_W[p.position] * Math.pow(Math.max(p.rating, 40) / 75, 4));
+      if (man) { e.player = man.name; e.playerId = man.id; moved = true; }
+    }
+    if (e.assistId && (!playing.some((p) => p.id === e.assistId) || e.assistId === e.playerId)) {
+      const man = pickFrom(playing.filter((p) => p.id !== e.playerId), (p) => (p.position === "GK" ? 0.05 : 1.2));
+      if (man) { e.assist = man.name; e.assistId = man.id; moved = true; }
+      else { e.assist = undefined; e.assistId = undefined; moved = true; }
+    }
+    if (moved) e.text = `GOAL! ${e.player} (${nameOfSide(e.team)})${e.assist ? `, assist ${e.assist}` : ""}`;
+  }
+
   // a converted penalty is the first goal of that side, from the spot
   for (const s of sides) {
     if (!penalty[s]) continue;
     const g = events.find((e) => e.type === "goal" && e.team === s);
     const takerId = s === "home" ? key.homePen : key.awayPen;
     const taker = takerId ? (pool[s === "home" ? key.homeClub : key.awayClub] ?? []).find((x) => x.id === takerId) : undefined;
-    const takerOk = taker && (friendly ? (s === "home" ? homeLu.xi : awayLu.xi).some((p) => p.id === taker.id) : !absenceOn(key.absenceKey ?? key.leagueKey, key.season, taker.id, key.absenceMatchday ?? key.matchday)) && taker.position !== "GK";
+    // the taker has to be a man who was playing when the penalty was given, not merely in the squad
+    const takerOk =
+      taker &&
+      !!g &&
+      onPitchAt(s, g.minute).some((p) => p.id === taker.id) &&
+      (friendly ? true : !absenceOn(key.absenceKey ?? key.leagueKey, key.season, taker.id, key.absenceMatchday ?? key.matchday)) &&
+      taker.position !== "GK";
     if (g && takerOk) { g.player = taker.name; g.playerId = taker.id; }
     if (g) { g.pen = true; g.assist = undefined; g.assistId = undefined; g.text = `GOAL from the penalty spot! ${g.player ?? ""} (${nameOfSide(s)})`.replace("!  ", "! "); }
   }
@@ -674,16 +763,23 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
     const open = events.filter((e) => e.type === "goal" && e.team === s && !e.pen);
     const g = open[open.length - 1];
     if (!g) continue;
+    // a dead-ball man who had already gone off cannot take it: the goal keeps the scorer it was drawn with
+    if (!onPitchAt(s, g.minute).some((p) => p.id === sp.player.id)) continue;
     if (sp.job === "fk") {
       g.player = sp.player.name;
       g.playerId = sp.player.id;
       g.assist = undefined;
       g.assistId = undefined;
       g.text = `Free kick! ${sp.player.name} bends it over the wall and in for ${nameOfSide(s)}.`;
-    } else {
+    } else if (g.playerId !== sp.player.id) {
       g.assist = sp.player.name;
       g.assistId = sp.player.id;
       g.text = `Corner from ${sp.player.name}: ${g.player ?? nameOfSide(s)} rises and heads it in.`;
+    } else {
+      // the taker is the man who headed it in: nobody assists his own goal
+      g.assist = undefined;
+      g.assistId = undefined;
+      g.text = `Corner from ${sp.player.name}, and he heads his own delivery in for ${nameOfSide(s)}.`;
     }
   }
   events.push(...incidents);
@@ -693,8 +789,8 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
      corners, the offsides and the spells of possession. These are the numbers the statistics screen
      counts, so a side that had the ball and did nothing with it now shows exactly that. */
   const SHOOT_W = { GK: 0, DF: 0.5, MF: 2.4, FW: 4.6 } as const;
-  const shooterOf = (s: Side): Player | undefined => {
-    const list = (s === "home" ? homeLu : awayLu).xi.filter((p) => p.position !== "GK");
+  const shooterOf = (s: Side, minute: number): Player | undefined => {
+    const list = onPitchAt(s, minute).filter((p) => p.position !== "GK");
     if (!list.length) return undefined;
     const total = list.reduce((n, p) => n + SHOOT_W[p.position], 0);
     let at = ev() * total;
@@ -704,7 +800,7 @@ export function simulateFixture(key: FixtureKey): SimulationResult {
   const shotEvents: MatchEvent[] = [];
   for (const sh of shots) {
     if (sh.goal) continue;
-    const who = shooterOf(sh.side);
+    const who = shooterOf(sh.side, sh.minute);
     const name = nameOfSide(sh.side);
     shotEvents.push(
       sh.onTarget

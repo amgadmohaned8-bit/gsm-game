@@ -32,7 +32,7 @@ export function rng(text: string) {
   };
 }
 
-const SCORE_W = { GK: 0.01, DF: 0.7, MF: 2.6, FW: 6 } as const;
+export const SCORE_W = { GK: 0, DF: 0.7, MF: 2.6, FW: 6 } as const;
 const ASSIST_W = { GK: 0.05, DF: 1.2, MF: 4, FW: 3 } as const;
 
 /**
@@ -88,7 +88,9 @@ export function pickScorers(squad: Player[], goals: number, key: string, xi?: Pl
   const out: GoalCredit[] = [];
   for (let g = 0; g < goals; g++) {
     const quality = (p: Player) => Math.pow(Math.max(p.rating, 40) / 75, 4);
-    const scorer = draw(list.map(({ p, depth }) => ({ item: p, w: SCORE_W[p.position] * (STYLE_SCORE[style][p.position] ?? 1) * quality(p) * depth })), r())!;
+    const scorer = draw(list.map(({ p, depth }) => ({ item: p, w: SCORE_W[p.position] * (STYLE_SCORE[style][p.position] ?? 1) * quality(p) * depth })), r());
+    // a squad with nobody who can score (a keeper alone) has no scorer to name: no goal is credited
+    if (!scorer) break;
     let assist: Player | null = null;
     if (r() < 0.78) {
       assist = draw(
