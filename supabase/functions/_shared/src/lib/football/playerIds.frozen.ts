@@ -6430,7 +6430,6 @@ mk-1523|Walid Soliman|MF|30|85|Arab
 mk-1524|Nader El-Sayed|GK|30|84|Arab
 mk-1525|Hassan El-Shazly|FW|30|86|Arab
 mk-1526|Ahmed Ramzy|DF|30|85|Arab
-mk-1527|Abdallah El-Said|MF|30|84|Arab
 mk-1528|Hussein Hegazi|FW|30|84|Arab
 mk-1529|Mahmoud Mokhtar El-Tetsh|FW|30|84|Arab
 mk-1530|Mohamed Youssef|DF|30|83|Arab

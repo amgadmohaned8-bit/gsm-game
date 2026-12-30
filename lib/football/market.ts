@@ -1150,7 +1150,9 @@ const LEGENDS_FIRST_PERIOD = 10398; // 2026-12-09: the first six legends arrive 
    relative to the rest, and the 35 European legends stay whole behind them, later than before.
    Nothing is removed, no rating changes, no id is reused: their ids are 1525-1549, past the
    highest id in the ledger, and the three men already in the block from the 2026-12-29 release
-   keep 1522-1524. Nader El-Sayed is a Zamalek keeper; the club on his line is corrected here. */
+   keep 1522-1524. Nader El-Sayed is a Zamalek keeper; the club on his line is corrected here.
+   2026-12-30 later: Abdallah El-Said (mk-1527) came out at the owner's word, which leaves four
+   drops of six Egyptians. His id is retired, not reused. */
 const LEGENDS = `
 Mahmoud_El-Khatib FW EG 30 88 Arab Al_Ahly #mk-1334
 Mohamed_Aboutrika MF EG 30 88 Arab Al_Ahly #mk-1335
@@ -1220,7 +1222,6 @@ Youssef_Hadji MF MA 30 82 Arab Nancy #mk-1406
 Riadh_Bouazizi MF TN 30 82 Arab Tunisia #mk-1407
 Hassan_El-Shazly FW EG 30 86 Arab Zamalek #mk-1525
 Ahmed_Ramzy DF EG 30 85 Arab Zamalek #mk-1526
-Abdallah_El-Said MF EG 30 84 Arab Al_Ahly #mk-1527
 Hussein_Hegazi FW EG 30 84 Arab Al_Ahly #mk-1528
 Mahmoud_Mokhtar_El-Tetsh FW EG 30 84 Arab Al_Ahly #mk-1529
 Mohamed_Youssef DF EG 30 83 Arab Al_Ahly #mk-1530
@@ -1421,15 +1422,30 @@ const unlockOf = (id: string) => {
   return k < 20 ? EXTRA_FIRST_PERIOD + Math.floor(k / EXTRA_PER_PERIOD) : EXTRA_FIRST_PERIOD; // the second batch is all on sale right away
 };
 
-/** A legend on sale: from his own date in the rotation, or from the night the owner released him
+/* 2026-12-30: the owner moved the Egyptian drops to 1 January and every two days after that, so a
+   legend's batch now goes on sale a day into its period: the six of a period arrive at 00:00 Cairo
+   on its second day (1, 3, 5 and 7 January, then the European block). Nothing already on sale
+   moves: a legend whose period has passed stays out, and the 2026-12-29 release keeps its night. */
+const LEGEND_ARRIVAL_DELAY = DAY; // a legend's batch arrives a day into its period
+const periodOpens = (period: number) => (period * REFRESH_DAYS * DAY) - CAIRO;
+
+/** A legend on sale: from the second day of his own period, or from the night the owner released him
     ahead of it. Once he is out he stays out, the same as every other legend. */
-const legendOnSale = (id: string, period: number, now: number) =>
-  unlockOf(id) <= period || (LEGENDS_RELEASED.has(id) && now >= LEGENDS_RELEASED_AT);
+const legendOnSale = (id: string, period: number, now: number) => {
+  const due = unlockOf(id);
+  return (
+    due < period ||
+    (due === period && now >= periodOpens(period) + LEGEND_ARRIVAL_DELAY) ||
+    (LEGENDS_RELEASED.has(id) && now >= LEGENDS_RELEASED_AT)
+  );
+};
 
 /** Whether he counts as new in this period: the released six only in the period they were released
     in, never again on the date their own place in the rotation would have given them. */
 const legendArrived = (id: string, period: number, now: number) =>
-  LEGENDS_RELEASED.has(id) ? period === LEGENDS_RELEASE_PERIOD && now >= LEGENDS_RELEASED_AT : unlockOf(id) === period;
+  LEGENDS_RELEASED.has(id)
+    ? period === LEGENDS_RELEASE_PERIOD && now >= LEGENDS_RELEASED_AT
+    : unlockOf(id) === period && now >= periodOpens(period) + LEGEND_ARRIVAL_DELAY;
 
 /** How likely a player is on the market in a given period: stars come and go the most, small names stay longer. */
 function chance(p: Player & { origin: Origin }) {
