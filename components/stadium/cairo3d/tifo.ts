@@ -498,29 +498,39 @@ export class TifoLayer {
       const inkTop = bands.length ? Math.min(...bands.map((b) => b.y0)) : 0;
       const inkBot = bands.length ? Math.max(...bands.map((b) => b.y1)) : ART_H;
       const artScale = bands.length ? standRows / Math.max(4, inkBot - inkTop) : 0;
+      /* Each line is laid LEVEL across the whole stand. A picture is a photograph as often as it
+         is a flat design: the words in it climb, and a line of type that is copied mark for mark
+         climbs with them on the stand, which reads as the whole print sliding off to one side. So
+         the bottom of the ink is read column by column, and each column is sampled that much
+         higher or lower, which puts the line on one level baseline. The line then runs from one
+         end of the stand to the other instead of sitting in the middle of it: the ink's own span
+         is stretched over every column, so the words reach both ends. */
       for (const band of bands) {
-        const natural = band.runs.reduce((sum, r) => sum + (r.x1 - r.x0) * artScale, 0);
-        const gaps = Math.max(1, band.runs.length - 1);
-        const slack = Math.max(0, cols - natural) / gaps;
-        let cursor = 0;
-        for (let k = 0; k < band.runs.length; k++) {
-          const r = band.runs[k];
-          const w = (r.x1 - r.x0) * artScale;
-          const from = cursor;
-          const to = cursor + w;
-          cursor = to + slack;
+        const colBottom = new Int16Array(ART_W).fill(-1);
+        for (let x = 0; x < ART_W; x++) {
+          let lo = -1;
+          for (let y = band.y0; y <= band.y1; y++) if (isInk(x, y)) lo = y;
+          colBottom[x] = lo;
+        }
+        const bots: number[] = [];
+        for (let x = 0; x < ART_W; x++) if (colBottom[x] >= 0) bots.push(colBottom[x]);
+        bots.sort((a, b) => a - b);
+        const baseBot = bots.length ? bots[bots.length >> 1] : band.y1;
+        const xStart = Math.min(...band.runs.map((r) => r.x0));
+        const xEnd = Math.max(...band.runs.map((r) => r.x1));
+        for (let ci = 0; ci < cols; ci++) {
+          const ax = Math.round(xStart + (ci / Math.max(1, cols - 1)) * (xEnd - xStart));
+          const axi = Math.max(0, Math.min(ART_W - 1, ax));
+          /* how far this column's ink sits from the line's level baseline */
+          const shift = colBottom[axi] >= 0 ? colBottom[axi] - baseBot : 0;
+          const u = axi / ART_W;
           /* the stand's first row is its lowest, the artwork's first row is its highest */
-          const srLo = Math.max(0, Math.round(standRows - (band.y1 - inkTop) * artScale));
-          const srHi = Math.min(standRows, Math.round(standRows - (band.y0 - inkTop) * artScale));
+          const srLo = Math.max(0, Math.round(standRows - (band.y1 + shift - inkTop) * artScale));
+          const srHi = Math.min(standRows, Math.round(standRows - (band.y0 + shift - inkTop) * artScale));
           for (let sr = srLo; sr < srHi; sr++) {
-            const v = (inkTop + (standRows - sr) / artScale) / ART_H;
-            const cFrom = Math.round(from);
-            const cTo = Math.round(to);
-            for (let ci = Math.max(0, cFrom); ci < Math.min(cols, cTo); ci++) {
-              const u = (r.x0 + ((ci - from) / Math.max(1, to - from)) * (r.x1 - r.x0)) / ART_W;
-              const card = grid.at(Math.min(0.999, Math.max(0, u)), 1 - Math.min(0.999, Math.max(0, v)));
-              if (card && card[3] >= 0.5) print.set(sr * cols + ci, lift(card));
-            }
+            const v = (inkTop + (standRows - sr) / artScale - shift) / ART_H;
+            const card = grid.at(Math.min(0.999, Math.max(0, u)), 1 - Math.min(0.999, Math.max(0, v)));
+            if (card && card[3] >= 0.5) print.set(sr * cols + ci, lift(card));
           }
         }
       }
