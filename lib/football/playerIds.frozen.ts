@@ -6427,4 +6427,29 @@ mk-1400|Firas Al-Khatib|FW|30|82|Arab
 mk-1522|Mahmoud El-Gohary|MF|30|86|Arab
 mk-1523|Walid Soliman|MF|30|85|Arab
 mk-1524|Nader El-Sayed|GK|30|84|Arab
+mk-1525|Hassan El-Shazly|FW|30|86|Arab
+mk-1526|Ahmed Ramzy|DF|30|85|Arab
+mk-1527|Abdallah El-Said|MF|30|84|Arab
+mk-1528|Hussein Hegazi|FW|30|84|Arab
+mk-1529|Mahmoud Mokhtar El-Tetsh|FW|30|84|Arab
+mk-1530|Mohamed Youssef|DF|30|83|Arab
+mk-1531|Sherif Abdel-Fadil|DF|30|83|Arab
+mk-1532|Hany Said|DF|30|83|Arab
+mk-1533|Ibrahim Said|DF|30|83|Arab
+mk-1534|Sherif Ekramy|GK|30|83|Arab
+mk-1535|Wael Reyad|MF|30|83|Arab
+mk-1536|Osama Hosny|FW|30|83|Arab
+mk-1537|Ahmed Belal|FW|30|83|Arab
+mk-1538|Taha Basry|MF|30|83|Arab
+mk-1539|Ali Abougreisha|FW|30|83|Arab
+mk-1540|Abdelrahman Fawzi|FW|30|83|Arab
+mk-1541|Mohamed Latif|MF|30|83|Arab
+mk-1542|Moamen Zakaria|MF|30|83|Arab
+mk-1543|Ahmed Salah Hosny|FW|30|82|Arab
+mk-1544|Mohamed Ibrahim|MF|30|82|Arab
+mk-1545|Mahmoud Alaa|DF|30|82|Arab
+mk-1546|Ahmed Samir Farag|DF|30|82|Arab
+mk-1547|Mahmoud Fathallah|DF|30|82|Arab
+mk-1548|Walid Salah El-Din|DF|30|82|Arab
+mk-1549|Sayed Abdel Hafiz|MF|30|82|Arab
 `;
