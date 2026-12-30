@@ -198,20 +198,26 @@ export type PlayedLineup = { formation: string; ids: string[]; bench?: string[];
 
 const AI_FORMATIONS: FormationName[] = ["4-3-3", "4-4-2", "4-2-3-1", "3-5-2", "4-3-3", "4-4-2"];
 
-/** one goalkeeper and two of every other line, which is the bench this game plays with */
-const BENCH_SHAPE: Record<Player["position"], number> = { GK: 1, DF: 2, MF: 2, FW: 2 };
-
-/** the seven behind an eleven, best first, when nobody picked them */
+/**
+ * The seven behind an eleven: the manager's own when he picked them, otherwise the best seven left.
+ * Any position goes on the bench; the only limit is the seven places, and his order is kept so the
+ * first man he listed is the first one he would bring on.
+ */
 function derivedBench(avail: Player[], xi: Player[], chosen?: string[]): Player[] {
   const inXi = new Set(xi.map((p) => p.id));
-  const rest = avail.filter((p) => !inXi.has(p.id)).sort((a, b) => b.rating - a.rating);
-  const out: Player[] = [];
-  for (const pos of ["GK", "DF", "MF", "FW"] as Player["position"][]) {
-    const candidates = rest.filter((p) => p.position === pos);
-    const picked = chosen ? candidates.filter((p) => chosen.includes(p.id)).sort((a, b) => chosen.indexOf(a.id) - chosen.indexOf(b.id)) : candidates;
-    out.push(...picked.slice(0, BENCH_SHAPE[pos]));
+  const rest = avail.filter((p) => !inXi.has(p.id));
+  if (chosen) {
+    const byId = new Map(rest.map((p) => [p.id, p]));
+    const out: Player[] = [];
+    for (const id of chosen) {
+      const p = byId.get(id);
+      if (!p || out.includes(p)) continue;
+      if (out.length >= 7) break;
+      out.push(p);
+    }
+    return out;
   }
-  return out;
+  return [...rest].sort((a, b) => b.rating - a.rating).slice(0, 7);
 }
 
 /**

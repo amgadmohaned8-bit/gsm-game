@@ -1,6 +1,5 @@
 "use client";
 
-import Flag from "@/components/Flag";
 import { pushPref } from "@/lib/prefsSync";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
@@ -16,10 +15,11 @@ import {
 } from "@/lib/football/squads";
 import { matchEffect, savedEleven, savedExtras, slotPositions } from "@/lib/football/strength";
 import { kitOf } from "@/lib/football/kits";
-import { absenceOn, yellowsOf, YELLOWS_FOR_BAN } from "@/lib/football/availability";
+import { absenceOn, yellowsOf } from "@/lib/football/availability";
 import { useTransfers } from "@/lib/football/useTransfers";
 import { resolveNextMatch } from "@/lib/football/nextMatch";
-import PlayerPhoto from "@/components/PlayerPhoto";
+import SquadCard from "@/components/SquadCard";
+import SubsSheet, { BENCH_TOTAL, type BenchFilter } from "@/components/SubsSheet";
 import PlayerStatsPanel from "@/components/PlayerStatsPanel";
 import GsmMark from "@/components/GsmMark";
 import GameMenu from "@/components/GameMenu";
@@ -32,8 +32,6 @@ import "./lineup-premium.css";
 import "./lineup-broadcast.css";
 import "./lineup-field.css";
 import "@/app/game/scale.css";
-
-type Filter = "ALL" | Position;
 
 /** run something the screen only decorates with, and keep the screen if it fails */
 function guarded<T>(run: () => T, fallback: T): T {
@@ -60,28 +58,20 @@ function signed(n: number) {
   return `${n > 0 ? "+" : ""}${n.toFixed(1)}`;
 }
 
-function tone(rating: number) {
-  return rating >= 85 ? "elite" : rating >= 78 ? "high" : rating >= 70 ? "mid" : "low";
-}
-
-/** the game's own bench shape: one goalkeeper and two of every other line, seven in all */
-const BENCH_SIZE: Record<Position, number> = { GK: 1, DF: 2, MF: 2, FW: 2 };
-
 /**
- * The saved seven, kept only where it still makes sense: the player is still at the club, is not in the
- * eleven, and the shape holds. Anything that fails is dropped, so a sale or a formation change can never
- * leave the bench short of a keeper or with a man who is already starting.
+ * The saved seven, kept only where it still makes sense: the player is still at the club and is not in
+ * the eleven. Any player can be on the bench, whatever his position: the only limit is the seven places.
+ * Anything that fails is dropped, so a sale or a formation change can never leave a man on the bench who
+ * is already starting.
  */
 function cleanBench(raw: unknown, players: Player[], starters: string[]): string[] {
   if (!Array.isArray(raw)) return [];
   const byId = new Map(players.map((p) => [p.id, p]));
-  const count: Record<Position, number> = { GK: 0, DF: 0, MF: 0, FW: 0 };
   const out: string[] = [];
   for (const id of raw) {
     const p = typeof id === "string" ? byId.get(id) : undefined;
     if (!p || starters.includes(p.id) || out.includes(p.id)) continue;
-    if (count[p.position] >= BENCH_SIZE[p.position]) continue;
-    count[p.position] += 1;
+    if (out.length >= BENCH_TOTAL) break;
     out.push(p.id);
   }
   return out;
@@ -95,12 +85,9 @@ export default function SquadPage() {
   const [starters, setStarters] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
-  const [filter, setFilter] = useState<Filter>("ALL");
-  const [showAll, setShowAll] = useState(false);
+  const [filter, setFilter] = useState<BenchFilter>("ALL");
   const [formsOpen, setFormsOpen] = useState(false);
   const [subsOpen, setSubsOpen] = useState(false);
-  /** which list the sheet shows: the bench, or the eleven when a substitute needs a starter to replace */
-  const [sheetStep, setSheetStep] = useState<"bench" | "eleven" | "edit">("bench");
   /** the seven on the bench, his choice; empty means the game works them out for him */
   const [benchPick, setBenchPick] = useState<string[] | null>(null);
   /** true once the bench is edited on this device: until then a save must not rewrite it */
@@ -289,14 +276,13 @@ export default function SquadPage() {
   const rating = guarded(() => teamRating(eleven.length ? eleven : players, formation), 0);
   // the same number the tactics board and the match itself use: this eleven plus this tactic
   const effect = guarded(() => matchEffect(userId, clubId, eleven, formation), { xi: 0, tactics: 0, captain: 0, total: 0 });
-  // the bench: one goalkeeper and two of every other line, his choice when he has made one
-  const derived = ORDER.map((g) => ({ g, list: bench.filter((p) => p.position === g && !outOf(p)).slice(0, BENCH_SIZE[g]) }));
-  const chosen = benchPick !== null
-    ? ORDER.map((g) => ({ g, list: benchPick.map((id) => byId.get(id)).filter((p): p is Player => !!p && p.position === g) }))
-    : derived;
-  const onBench = new Set(chosen.flatMap(({ list }) => list).map((p) => p.id));
-  const offBench = players.filter((p) => !starters.includes(p.id) && !onBench.has(p.id));
-  const everyone = filter === "ALL" ? bench : bench.filter((p) => p.position === filter);
+  // the seven: his own pick, or the best seven who can play. Any player goes on the bench, whatever his
+  // position: the only limit is the seven places.
+  const benchIds = benchPick ?? bench.filter((p) => !outOf(p)).slice(0, BENCH_TOTAL).map((p) => p.id);
+  const benchList = benchIds.map((id) => byId.get(id)).filter((p): p is Player => !!p);
+  const onBench = new Set(benchList.map((p) => p.id));
+  const offBench = bench.filter((p) => !onBench.has(p.id));
+  const everyone = filter === "ALL" ? offBench : offBench.filter((p) => p.position === filter);
 
   if (loading || !ctx || !ready) {
     // a load that failed says so and offers the retry, instead of spinning forever
@@ -329,68 +315,32 @@ export default function SquadPage() {
   /** what the statistics panel reads: this season's matches, with this career's deals and training */
   const statsSource = { matches: ctx.matches };
 
-  const roleName: Record<Position, string> = { GK: "Goalkeeper", DF: "Defender", MF: "Midfielder", FW: "Forward" };
-  const groupName: Record<Position, string> = { GK: "Goalkeepers", DF: "Defenders", MF: "Midfielders", FW: "Forwards" };
-
-  /** a card tapped inside the sheet. A tap that pairs a starter with a substitute finishes the swap and the
-   *  sheet closes; picking a substitute on his own keeps the sheet open and turns it to the eleven, so the
-   *  second tap of the pair happens in the same place instead of behind the sheet. */
+  /** a card tapped inside the sheet: it either finishes a substitution or picks a man up, and the sheet
+   *  closes so the next tap lands on the pitch, where the eleven are. */
   function tapSubSheet(p: Player) {
-    const beforeIsStarter = !!picked && starters.includes(picked);
-    const isStarter = starters.includes(p.id);
     tapPlayer(p);
-    if (isStarter || beforeIsStarter) {
-      setSubsOpen(false);
-      setSheetStep("bench");
-      return;
-    }
-    setSheetStep("eleven");
+    closeSheet();
   }
 
   function closeSheet() {
     setSubsOpen(false);
-    setSheetStep("bench");
-    setShowAll(false);
   }
 
-  const badges = (p: Player, cls = "lu") => {
-    const a = outOf(p);
-    const y = yellows(p);
-    if (!a && !y) return null;
-    return (
-      <span className={`${cls}-flags`}>
-        {a && <i className={`${cls}-out is-${a.kind}`} title={a.label}>{a.kind === "ban" ? "BAN" : "INJ"}</i>}
-        {y > 0 && <i className={`${cls}-yc ${y >= YELLOWS_FOR_BAN - 1 ? "is-warn" : ""}`} title={`${y} yellow card${y === 1 ? "" : "s"}. Wiped after two matches without another; ${YELLOWS_FOR_BAN} means a ban.`}>{y}</i>}
-      </span>
-    );
-  };
-
-  /** a square card: the photo (or the player's initials when there is none), the overall, his position and name */
-  const card = (p: Player, opts: { slot?: Position; small?: boolean; onTap: () => void }) => {
-    const off = !!opts.slot && p.position !== opts.slot;
-    const gone = outOf(p);
-    return (
-      <button key={p.id} type="button" data-pos={p.position}
-        className={`fc-card t-${tone(p.rating)} ${opts.small ? "is-small" : ""} ${picked === p.id ? "is-picked" : ""} ${off ? "is-off" : ""} ${gone ? "is-out" : ""}`}
-        onClick={opts.onTap}
-        aria-pressed={picked === p.id}
-        aria-label={`${p.name}, ${p.position}${off ? ` playing as ${opts.slot}` : ""}, rating ${p.rating}${captain === p.id ? ", captain" : ""}${penalty === p.id ? ", penalty taker" : ""}${gone ? `, out: ${gone.label}` : ""}`}>
-        <span className="fc-photo" aria-hidden="true">
-          <PlayerPhoto player={p} />
-        </span>
-        {badges(p, "fc")}
-        <span className="fc-top"><em className="fc-pos">{off ? `${p.position}>${opts.slot}` : p.position}</em></span>
-        {(captain === p.id || penalty === p.id) && (
-          <span className="fc-roles">
-            {captain === p.id && <i className="fc-cap" title="Captain">C</i>}
-            {penalty === p.id && <i className="fc-pk" title="Penalty taker">P</i>}
-          </span>
-        )}
-        <b className="fc-rate">{p.rating}</b>
-        <span className="fc-name"><Flag code={p.nationality} />{p.name}</span>
-      </button>
-    );
-  };
+  /** a player's card, with the state this screen holds: picked, captain, penalty taker, out, carded */
+  const card = (p: Player, opts: { slot?: Position; small?: boolean; onTap: () => void }) => (
+    <SquadCard
+      key={p.id}
+      player={p}
+      slot={opts.slot}
+      small={opts.small}
+      picked={picked === p.id}
+      captain={captain === p.id}
+      penalty={penalty === p.id}
+      out={outOf(p)}
+      yellows={yellows(p)}
+      onTap={opts.onTap}
+    />
+  );
 
   return (
     <main className="lu" style={{ "--kit": kit, "--kit-2": kitAlt, "--kit-ink": inkOn(kit) } as CSSProperties}>
@@ -443,7 +393,7 @@ export default function SquadPage() {
           <button type="button" className="lu-btn" onClick={() => router.push("/game/tactics")}>
             <Icon name="tactics" size={18} /><span>Tactics</span>
           </button>
-          <button type="button" className="lu-btn lu-subs" onClick={() => { setShowAll(false); setSheetStep(picked && starters.includes(picked) ? "bench" : "edit"); setSubsOpen(true); }} aria-haspopup="dialog" aria-expanded={subsOpen}>
+          <button type="button" className="lu-btn lu-subs" onClick={() => setSubsOpen(true)} aria-haspopup="dialog" aria-expanded={subsOpen}>
             <span>Subs</span><b>{onBench.size}</b>
           </button>
         </div>
@@ -483,62 +433,27 @@ export default function SquadPage() {
       </p>
 
       {subsOpen && (
-        <div className="lu-veil" onClick={closeSheet}>
-          <section className="lu-sheet" role="dialog" aria-label="Substitutes" onClick={(e) => e.stopPropagation()}>
-            <header>
-              <strong>Substitutes</strong>
-              <span>{sheetStep === "edit"
-                ? "Tap a player to put him on the bench, or one of the seven to take him off"
-                : pickedPlayer && starters.includes(pickedPlayer.id)
-                ? `Pick who replaces ${pickedPlayer.name}`
-                : sheetStep === "eleven" && pickedPlayer
-                ? `Pick the starter ${pickedPlayer.name} replaces`
-                : "Pick a substitute, then the starter he replaces"}</span>
-              <button type="button" className="lu-toggle" aria-pressed={showAll} onClick={() => { setShowAll((v) => !v); setSheetStep("bench"); }}>{showAll ? "Chosen bench" : "All players"}</button>
-              <button type="button" className="lu-toggle" aria-pressed={sheetStep === "edit"} onClick={() => setSheetStep(sheetStep === "edit" ? "bench" : "edit")}>{sheetStep === "edit" ? "Done" : "Edit the seven"}</button>
-              <button type="button" className="lu-icon" onClick={closeSheet} aria-label="Close"><Icon name="close" size={20} /></button>
-            </header>
-
-            {sheetStep === "edit" ? (
-              <div className="lu-bench-editor">
-                <p className="lu-none">On the bench: {chosen.flatMap(({ list }) => list).length} of 7</p>
-                <div className="lu-bench lu-selected-seven" aria-label="Chosen substitutes">
-                  {chosen.flatMap(({ list }) => list).map((p) => card(p, { small: true, onTap: () => saveBench([...onBench].filter((id) => id !== p.id)) }))}
-                </div>
-                <p className="lu-none">Everyone else{note && <span role="status"> · {note}</span>}</p>
-                <div className="lu-bench lu-other-reserves" aria-label="Other reserves">
-                  {offBench.map((p) => card(p, { small: true, onTap: () => {
-                    if (outOf(p)) return setNote(`${p.name} cannot play the next match.`);
-                    const same = chosen.find(({ g }) => g === p.position)?.list ?? [];
-                    if (same.length >= BENCH_SIZE[p.position]) return setNote(`Take a ${roleName[p.position].toLowerCase()} off the bench first.`);
-                    saveBench([...onBench, p.id]);
-                    setNote("");
-                  } }))}
-                </div>
-              </div>
-            ) : sheetStep === "eleven" ? (
-              <div className="lu-bench lu-eleven">
-                {eleven.map((p) => card(p, { small: true, onTap: () => tapSubSheet(p) }))}
-              </div>
-            ) : !showAll ? (
-              <div className="lu-bench">
-                {chosen.flatMap(({ list }) => list).map((p) => card(p, { small: true, onTap: () => tapSubSheet(p) }))}
-              </div>
-            ) : (
-              <>
-                <div className="lu-tabs" role="tablist" aria-label="Filter by position">
-                  {(["ALL", "GK", "DF", "MF", "FW"] as Filter[]).map((f) => (
-                    <button key={f} type="button" role="tab" aria-selected={filter === f} className={filter === f ? "is-on" : ""} onClick={() => setFilter(f)}>{f === "ALL" ? "All" : f}</button>
-                  ))}
-                </div>
-                <div className="lu-all">
-                  {everyone.map((p) => card(p, { small: true, onTap: () => tapSubSheet(p) }))}
-                  {everyone.length === 0 && <p className="lu-none">No substitutes in this position.</p>}
-                </div>
-              </>
-            )}
-          </section>
-        </div>
+        <SubsSheet
+          bench={benchList}
+          pool={everyone}
+          filter={filter}
+          onFilter={setFilter}
+          replacing={pickedPlayer && starters.includes(pickedPlayer.id) ? pickedPlayer : null}
+          note={note}
+          onAdd={(p) => {
+            if (outOf(p)) return setNote(`${p.name} cannot play the next match.`);
+            if (benchList.length >= BENCH_TOTAL) return setNote("The bench is full: tap one of the seven to take him off first.");
+            saveBench([...benchList.map((x) => x.id), p.id]);
+            setNote("");
+          }}
+          onRemove={(p) => {
+            saveBench(benchList.filter((x) => x.id !== p.id).map((x) => x.id));
+            setNote("");
+          }}
+          onBringOn={(p) => tapSubSheet(p)}
+          onClose={closeSheet}
+          renderCard={(p, opts) => card(p, opts)}
+        />
       )}
     </main>
   );
