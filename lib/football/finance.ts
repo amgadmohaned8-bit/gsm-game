@@ -280,6 +280,70 @@ export function buildFinance(
   };
 }
 
+/** The step the finances screen prints in: one tenth of a million. */
+export const MONEY_STEP = 100_000;
+const onGrid = (value: number) => Math.round(value / MONEY_STEP) * MONEY_STEP;
+
+export type FinanceDisplay = {
+  opening: number;
+  incomeByType: FinanceSummary["incomeByType"];
+  expensesByType: FinanceSummary["expensesByType"];
+  totalIncome: number;
+  totalExpenses: number;
+  net: number;
+  balance: number;
+  ledger: LedgerEntry[];
+};
+
+/**
+ * The books exactly as the screen prints them.
+ *
+ * Every figure is put on the step the screen shows (a tenth of a million) before it is added up,
+ * and every total is the sum of those figures: the five income lines add up to Income, the three
+ * spending lines to Spending, Income less Spending is the Net, and Opening plus Net is the Balance
+ * - and the last row of the ledger lands on that same balance. Rounding the lines and the totals
+ * separately is what made the screen read "Opening €2.6M + Net €137.8M" beside a balance of
+ * €140.5M: each number was right on its own and the column did not add up.
+ */
+export function displayFinance(f: FinanceSummary): FinanceDisplay {
+  const incomeByType = { tv: 0, sponsors: 0, deals: 0, gate: 0, prize: 0 };
+  const expensesByType = { wages: 0, operations: 0, bonuses: 0 };
+  let running = onGrid(f.opening);
+  const ledger = f.ledger.map((entry) => {
+    const income = {
+      tv: onGrid(entry.income.tv),
+      sponsors: onGrid(entry.income.sponsors),
+      deals: onGrid(entry.income.deals),
+      gate: onGrid(entry.income.gate),
+      prize: onGrid(entry.income.prize),
+    };
+    const expenses = {
+      wages: onGrid(entry.expenses.wages),
+      operations: onGrid(entry.expenses.operations),
+      bonuses: onGrid(entry.expenses.bonuses),
+    };
+    const totalIncome = income.tv + income.sponsors + income.deals + income.gate + income.prize;
+    const totalExpenses = expenses.wages + expenses.operations + expenses.bonuses;
+    for (const k of Object.keys(incomeByType) as (keyof typeof incomeByType)[]) incomeByType[k] += income[k];
+    for (const k of Object.keys(expensesByType) as (keyof typeof expensesByType)[]) expensesByType[k] += expenses[k];
+    const net = totalIncome - totalExpenses;
+    running += net;
+    return { ...entry, income, expenses, totalIncome, totalExpenses, net, balanceAfter: running };
+  });
+  const totalIncome = Object.values(incomeByType).reduce((a, b) => a + b, 0);
+  const totalExpenses = Object.values(expensesByType).reduce((a, b) => a + b, 0);
+  return {
+    opening: onGrid(f.opening),
+    incomeByType,
+    expensesByType,
+    totalIncome,
+    totalExpenses,
+    net: totalIncome - totalExpenses,
+    balance: running,
+    ledger,
+  };
+}
+
 /** 250000000 -> "€250.0M", 850000 -> "€850K", -1200000 -> "-€1.2M".
  *  `decimals` is for a column whose numbers have to add up on screen: at one decimal, three
  *  figures rounded apart can miss each other by 0.1M, and the row then looks like a mistake. */

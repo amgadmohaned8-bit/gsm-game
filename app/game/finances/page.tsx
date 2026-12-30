@@ -8,6 +8,7 @@ import { readResults } from "@/lib/football/results";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import {
   buildFinance,
+  displayFinance,
   formatMoney,
   type FinanceMatch,
 } from "@/lib/football/finance";
@@ -174,7 +175,11 @@ export default function FinancesPage() {
     [manager, matches, net, fedNet, prizesCarried, sponsorPerWin, sponsorSince]
   );
 
-  const animatedBalance = useCountUp(finance?.balance ?? 0);
+  // every figure on this screen comes off one grid, so the lines and the totals agree to the
+  // last decimal shown (see displayFinance)
+  const shown = useMemo(() => (finance ? displayFinance(finance) : null), [finance]);
+
+  const animatedBalance = useCountUp(shown?.balance ?? 0);
 
   if (loading) {
     return (
@@ -196,21 +201,20 @@ export default function FinancesPage() {
     );
   }
 
-  const delta = finance.balance - finance.opening;
+  const books = shown ?? displayFinance(finance);
+  const delta = books.net;
 
   const incomeRows = [
-    { label: "TV rights", value: finance.incomeByType.tv },
-    { label: "Sponsors", value: finance.incomeByType.sponsors },
-    ...(sponsorPerWin > 0
-      ? [{ label: "Sponsor deals (per win)", value: finance.incomeByType.deals }]
-      : []),
-    { label: "Matchday tickets", value: finance.incomeByType.gate },
-    { label: "Match prizes", value: finance.incomeByType.prize },
+    { label: "TV rights", value: books.incomeByType.tv },
+    { label: "Sponsors", value: books.incomeByType.sponsors },
+    ...(sponsorPerWin > 0 ? [{ label: "Sponsor deals (per win)", value: books.incomeByType.deals }] : []),
+    { label: "Matchday tickets", value: books.incomeByType.gate },
+    { label: "Match prizes", value: books.incomeByType.prize },
   ];
   const expenseRows = [
-    { label: "Player wages", value: finance.expensesByType.wages },
-    { label: "Club operations", value: finance.expensesByType.operations },
-    { label: "Win bonuses", value: finance.expensesByType.bonuses },
+    { label: "Player wages", value: books.expensesByType.wages },
+    { label: "Club operations", value: books.expensesByType.operations },
+    { label: "Win bonuses", value: books.expensesByType.bonuses },
   ];
 
   const incomeMax = Math.max(1, ...incomeRows.map((row) => row.value));
@@ -242,7 +246,7 @@ export default function FinancesPage() {
             <span className={delta >= 0 ? "is-up" : "is-down"}>
               {formatMoney(delta, true)} since the season started
             </span>
-            <em>Opening balance {formatMoney(finance.opening)}</em>
+            <em>Opening balance {formatMoney(books.opening)}</em>
             {fedDebt > 0 ? (
               <em className="is-down">
                 Federation fines {formatMoney(fedFines)} taken · {formatMoney(fedDebt)} still owed
@@ -257,18 +261,18 @@ export default function FinancesPage() {
           <div className="fn-kpi">
             <Icon name="arrow-right" size={18} className="fn-kpi-up" />
             <span>Income</span>
-            <strong>{formatMoney(finance.totalIncome)}</strong>
+            <strong>{formatMoney(books.totalIncome)}</strong>
           </div>
           <div className="fn-kpi">
             <Icon name="arrow-left" size={18} className="fn-kpi-down" />
             <span>Spending</span>
-            <strong>{formatMoney(finance.totalExpenses)}</strong>
+            <strong>{formatMoney(books.totalExpenses)}</strong>
           </div>
           <div className="fn-kpi">
             <Icon name="wallet" size={18} />
             <span>Net this season</span>
-            <strong className={finance.net >= 0 ? "is-up" : "is-down"}>
-              {formatMoney(finance.net, true)}
+            <strong className={books.net >= 0 ? "is-up" : "is-down"}>
+              {formatMoney(books.net, true)}
             </strong>
           </div>
         </section>
@@ -340,7 +344,7 @@ export default function FinancesPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {[...finance.ledger].reverse().map((entry) => {
+                  {[...books.ledger].reverse().map((entry) => {
                     const opponent = clubs.find((item) => item.id === entry.opponentId);
                     return (
                       <tr key={`${entry.matchday}-${entry.opponentId}`}>
@@ -356,12 +360,12 @@ export default function FinancesPage() {
                             </em>
                           </div>
                         </td>
-                        <td className="is-up">{formatMoney(entry.totalIncome, true, 2)}</td>
-                        <td className="is-down">-{formatMoney(entry.totalExpenses, false, 2).replace("-", "")}</td>
+                        <td className="is-up">{formatMoney(entry.totalIncome, true)}</td>
+                        <td className="is-down">-{formatMoney(entry.totalExpenses, false).replace("-", "")}</td>
                         <td className={entry.net >= 0 ? "is-up" : "is-down"}>
-                          {formatMoney(entry.net, true, 2)}
+                          {formatMoney(entry.net, true)}
                         </td>
-                        <td className="fn-bal">{formatMoney(entry.balanceAfter, false, 2)}</td>
+                        <td className="fn-bal">{formatMoney(entry.balanceAfter, false)}</td>
                       </tr>
                     );
                   })}

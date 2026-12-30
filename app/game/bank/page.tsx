@@ -105,13 +105,16 @@ export default function BankPage() {
   const active = bank.loans.filter((l) => l.status === "active");
   const closed = bank.loans.filter((l) => l.status !== "active");
 
-  const loansTotal = active.reduce((s, l) => s + l.principal, 0);
+  // the totals are sums of the figures the rows print, not of the exact values behind them, or a
+  // column of loans can add up to one tenth of a million more or less than its own total
+  const tenth = (v: number) => Math.round(v * 10) / 10;
+  const loansTotal = active.reduce((s, l) => s + tenth(l.principal), 0);
   // what the federation is still owed is debt on the club too: a fine took what the club
   // held and left the rest on its books, so it counts here and on the finances page.
   const fedFines = Math.round((ctx.federationFinesM ?? 0) * 10) / 10;
   const fedDebt = Math.round((ctx.federationDebtM ?? 0) * 10) / 10;
-  const debt = Math.round((active.reduce((s, l) => s + owed(l), 0) + fedDebt) * 10) / 10;
-  const costs = active.reduce((s, l) => s + l.interest + l.fees + l.penalties, 0);
+  const debt = tenth(active.reduce((s, l) => s + tenth(owed(l)), 0) + fedDebt);
+  const costs = active.reduce((s, l) => s + tenth(l.interest + l.fees + l.penalties), 0);
   const next = [...active].sort((a, b) => daysUntilDue(a, day) - daysUntilDue(b, day))[0];
   const left = next ? daysUntilDue(next, day) : null;
   const worst = active.reduce((m, l) => Math.max(m, l.stage, stageForLate(lateDays(l, day))), 0);
