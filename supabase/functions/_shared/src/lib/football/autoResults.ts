@@ -18,8 +18,9 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { baseSim, shareScores, sharedSeason } from "./strength.ts";
-import { replayFixture, type StoredMatch } from "./matchday.ts";
+import { simulateFixture } from "./matchSim.ts";
 import { planUnmanaged, roomResultKey, type RoomFixture, type UnmanagedFixture } from "./unmanagedPlan.ts";
+import type { MatchEvent } from "./matchSim.ts";
 
 export type UnmanagedOutcome = {
   /** what was chosen to play, in matchday order */
@@ -57,24 +58,21 @@ export async function fillUnmanagedResults(
   const plan = planUnmanaged((fixtures ?? []) as RoomFixture[], managed, hasResult, opts.uptoMatchday);
   if (!plan.length) return { plan, written: [] };
 
-  const rows: (UnmanagedFixture & { hs: number; as: number; events: ReturnType<typeof replayFixture>["events"] })[] = [];
+  const rows: (UnmanagedFixture & { hs: number; as: number; events: MatchEvent[] })[] = [];
   for (const f of plan) {
-    const match: StoredMatch = {
-      id: `unmanaged-${opts.season}-${f.matchday}-${f.home}-${f.away}`,
-      user_id: "",
-      league_id: opts.leagueId,
+    /* the clubs as they ship: an unmanaged club has no built team, no training and no saved tactic,
+       so the engine plays the same squads a competition played on its own plays.
+       Not replayFixture: that one replays an already-played match from its saved score, and an
+       unplayed fixture has none - it would write 0-0 for every one of them. */
+    const sim = baseSim([{ home_club: f.home, away_club: f.away }], f.home);
+    const result = simulateFixture({
+      leagueKey: opts.leagueId,
       season: opts.season,
       matchday: f.matchday,
-      home_club: f.home,
-      away_club: f.away,
-      home_score: null,
-      away_score: null,
-      status: "scheduled",
-      kickoff_at: null,
-    };
-    /* the clubs as they ship: an unmanaged club has no built team, no training and no saved tactic */
-    const sim = baseSim([{ home_club: f.home, away_club: f.away }], f.home);
-    const result = replayFixture(match, opts.leagueId, sim);
+      homeClub: f.home,
+      awayClub: f.away,
+      squads: sim.squads,
+    });
     rows.push({ ...f, hs: result.home_score, as: result.away_score, events: result.events });
   }
 

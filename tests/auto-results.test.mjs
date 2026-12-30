@@ -72,3 +72,21 @@ test('the three due al-masry fixtures are the back-fill, and al-ahly v canal is 
 test('the result key is the one the room stores a result under', () => {
   assert.equal(roomResultKey({ matchday: 31, home_club: 'al-ahly', away_club: 'canal' }), '31|al-ahly|canal');
 });
+
+test('the engine plays the planned fixtures instead of replaying them as 0-0', async () => {
+  const { baseSim } = await import(new URL('strength.ts', shared));
+  const { simulateFixture } = await import(new URL('matchSim.ts', shared));
+  const due = [
+    { matchday: 29, home: 'tala3-el-gaish', away: 'al-masry' },
+    { matchday: 30, home: 'petrojet', away: 'al-masry' },
+    { matchday: 31, home: 'al-ittihad', away: 'al-masry' },
+  ];
+  let goals = 0;
+  for (const f of due) {
+    const sim = baseSim([{ home_club: f.home, away_club: f.away }], f.home);
+    const r = simulateFixture({ leagueKey: 'egyptian-premier-league', season: '2026-2027', matchday: f.matchday, homeClub: f.home, awayClub: f.away, squads: sim.squads });
+    goals += r.home_score + r.away_score;
+  }
+  // replayFixture would give 0-0 three times: an unplayed fixture has no saved score to replay
+  assert.ok(goals > 0, `the three due fixtures must be played, not replayed (${goals} goals)`);
+});
