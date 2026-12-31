@@ -107,14 +107,30 @@ function leagueTrainingLog(client: SupabaseClient, leagueId: string): Promise<Tr
   if (hit && now - hit.at < LEAGUE_LOG_TTL) return hit.value;
   const value = (async (): Promise<TrainingRow[]> => {
     const rows: TrainingRow[] = [];
+    /* The window is asked for as an argument of the function, not as a Range header on its answer.
+       PostgREST applies the range to a table, not to a set-returning function: every page came back
+       as the first thousand rows of the log, so a player whose sessions were in that page had his
+       gains counted again on every page, and a player whose sessions came after it was valued at
+       his day-one rating. See supabase/085_league_training_gains_pages.sql. */
     for (let from = 0; ; from += LEAGUE_LOG_PAGE) {
-      const { data: leagueGains } = await client
-        .rpc("league_training_gains", { p_league: leagueId })
-        .order("created_at", { ascending: true })
-        .order("player_id", { ascending: true })
-        .order("season", { ascending: true })
-        .order("matchday", { ascending: true })
-        .range(from, from + LEAGUE_LOG_PAGE - 1);
+      const { data: leagueGains, error } = await client.rpc("league_training_gains", {
+        p_league: leagueId,
+        p_offset: from,
+        p_limit: LEAGUE_LOG_PAGE,
+      });
+      if (error) {
+        /* a database that has not run 085 yet does not take the window: one page, read the old way,
+           is better than valuing every other club's squad at its day-one ratings */
+        const { data: first } = await client
+          .rpc("league_training_gains", { p_league: leagueId })
+          .order("created_at", { ascending: true })
+          .order("player_id", { ascending: true })
+          .order("season", { ascending: true })
+          .order("matchday", { ascending: true })
+          .range(0, LEAGUE_LOG_PAGE - 1);
+        rows.push(...((first ?? []) as TrainingRow[]));
+        break;
+      }
       const page = (leagueGains ?? []) as TrainingRow[];
       rows.push(...page);
       if (page.length < LEAGUE_LOG_PAGE) break;

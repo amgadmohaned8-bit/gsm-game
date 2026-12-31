@@ -108,14 +108,25 @@ function leagueTrainingLog(client: SupabaseClient, leagueId: string): Promise<Tr
   if (hit && now - hit.at < LEAGUE_LOG_TTL) return hit.value;
   const value = (async (): Promise<TrainingRow[]> => {
     const rows: TrainingRow[] = [];
+    /* the window is an argument of the function: a Range header is not applied to a set-returning
+       function, so paging with it read the first thousand rows of the log again and again */
     for (let from = 0; ; from += LEAGUE_LOG_PAGE) {
-      const { data: leagueGains } = await client
-        .rpc("league_training_gains", { p_league: leagueId })
-        .order("created_at", { ascending: true })
-        .order("player_id", { ascending: true })
-        .order("season", { ascending: true })
-        .order("matchday", { ascending: true })
-        .range(from, from + LEAGUE_LOG_PAGE - 1);
+      const { data: leagueGains, error } = await client.rpc("league_training_gains", {
+        p_league: leagueId,
+        p_offset: from,
+        p_limit: LEAGUE_LOG_PAGE,
+      });
+      if (error) {
+        const { data: first } = await client
+          .rpc("league_training_gains", { p_league: leagueId })
+          .order("created_at", { ascending: true })
+          .order("player_id", { ascending: true })
+          .order("season", { ascending: true })
+          .order("matchday", { ascending: true })
+          .range(0, LEAGUE_LOG_PAGE - 1);
+        rows.push(...((first ?? []) as TrainingRow[]));
+        break;
+      }
       const page = (leagueGains ?? []) as TrainingRow[];
       rows.push(...page);
       if (page.length < LEAGUE_LOG_PAGE) break;
