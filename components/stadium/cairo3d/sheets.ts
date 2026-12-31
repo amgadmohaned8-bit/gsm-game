@@ -117,19 +117,19 @@ export function creaseAtlas(): HTMLCanvasElement {
 
     /* the top edge catches the light; the foot is in shadow under the sheet */
     const tg = ctx.createLinearGradient(0, 0, 0, 7);
-    tg.addColorStop(0, "rgba(255,255,255,0.75)");
+    tg.addColorStop(0, "rgba(255,255,255,0.62)");
     tg.addColorStop(1, "rgba(255,255,255,0)");
     ctx.fillStyle = tg;
     ctx.fillRect(0, 0, W, 7);
     const bg = ctx.createLinearGradient(0, H - 9, 0, H);
     bg.addColorStop(0, "rgba(0,0,0,0)");
-    bg.addColorStop(1, "rgba(0,0,0,0.42)");
+    bg.addColorStop(1, "rgba(0,0,0,0.26)");
     ctx.fillStyle = bg;
     ctx.fillRect(0, H - 9, W, 9);
 
     /* a dark rim on every edge, so at a distance the mosaic reads as thousands of separate
        sheets instead of one printed cloth */
-    ctx.strokeStyle = "rgba(12,12,12,0.5)";
+    ctx.strokeStyle = "rgba(12,12,12,0.12)";
     ctx.lineWidth = 1.5;
     ctx.strokeRect(0.75, 0.75, W - 1.5, H - 1.5);
     ctx.strokeStyle = "rgba(255,255,255,0.22)";

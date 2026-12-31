@@ -84,7 +84,7 @@ function colourGrid(image: HTMLImageElement, side: number): CardGrid {
       const dn = i + side * 4;
       for (let c = 0; c < 3; c++) {
         const blur = (data[l + c] + data[r + c] + data[up + c] + data[dn + c]) / 4;
-        const v = data[i + c] + 0.7 * (data[i + c] - blur);
+        const v = data[i + c] + 1.05 * (data[i + c] - blur);
         sharp[i + c] = v < 0 ? 0 : v > 255 ? 255 : v;
       }
     }
@@ -127,8 +127,8 @@ function colourGrid(image: HTMLImageElement, side: number): CardGrid {
   }
   lums.sort((a, b) => a - b);
   if (!lums.length) return { at, lo: 0, hi: 255 };
-  const lo = lums[Math.floor(lums.length * 0.08)];
-  const hi = Math.max(lo + 24, lums[Math.min(lums.length - 1, Math.floor(lums.length * 0.94))]);
+  const lo = lums[Math.floor(lums.length * 0.03)];
+  const hi = Math.max(lo + 24, lums[Math.min(lums.length - 1, Math.floor(lums.length * 0.97))]);
   return { at, lo, hi };
 }
 
@@ -305,7 +305,7 @@ export class TifoLayer {
     if (!mat) {
       const map = new THREE.CanvasTexture(kind === "cards" ? creaseAtlas() : glintAtlas());
       map.colorSpace = THREE.SRGBColorSpace;
-      map.anisotropy = 4;
+      map.anisotropy = 8;
       mat = kind === "cards"
         ? new THREE.MeshBasicMaterial({ map, vertexColors: true, side: THREE.DoubleSide, toneMapped: false })
         : new THREE.MeshBasicMaterial({
@@ -345,7 +345,7 @@ export class TifoLayer {
     const { mid, half } = extent(section, size);
     const tex = new THREE.Texture(image);
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
+    tex.anisotropy = 8;
     tex.wrapS = THREE.ClampToEdgeWrapping;
     tex.needsUpdate = true;
 
@@ -376,19 +376,19 @@ export class TifoLayer {
          the middle, and catches the floodlights at its own angle. Where nobody holds one you see
          the seats and the people behind. The picture is drawn by the sheets themselves, one colour
          per sheet, so the crowd is what makes the print. */
-      const grid = colourGrid(image, 256);
+      const grid = colourGrid(image, 1024);
       /* The colour the picture is printed on, read from its own border: the rest of the stand is
          sheeted in it, and it is what tells ink from background when the artwork is laid out. */
       const back = backgroundColour(image);
       /* The print has to resolve faces and stripes. Two sheets climb each terrace row, so the
          picture carries the stand's real detail. */
-      const CARD_W = 0.5;
+      const CARD_W = 0.4;
       const CARD_ROWS = 2;
       const CARD_H = SHEET_H / CARD_ROWS;
       /* A hand's width of daylight between sheets, so the grid of the mosaic reads from the pitch
          the way a real one does, and so the people behind show through it. */
-      const GAP_U = 0.035;
-      const GAP_V = 0.03;
+      const GAP_U = 0.006;
+      const GAP_V = 0.005;
       /* The sheets are held overhead, not laid on the terrace: their foot sits above the seated
          row, which leaves the row of supporters below them in plain sight. */
       const HOLD = 0.9;
@@ -415,10 +415,15 @@ export class TifoLayer {
          and the stripes separate. */
       const lift = (card: Card): RGB => {
         const lum = 0.2126 * card[0] + 0.7152 * card[1] + 0.0722 * card[2];
-        const t = Math.min(1, Math.max(0, (lum - grid.lo) / Math.max(1, grid.hi - grid.lo)));
-        const gain = (20 + 235 * t) / Math.max(6, lum);
+        const raw = Math.min(1, Math.max(0, (lum - grid.lo) / Math.max(1, grid.hi - grid.lo)));
+        /* The picture's own band of brightness is stretched to the whole range, then bowed so the
+           middle of it does not sit in a grey haze: the bright stays bright and the dark goes
+           dark, which is what makes lettering read at the far end of the ground. The colours are
+           pushed apart by the same amount, so a yellow stays yellow instead of turning cream. */
+        const t = 0.1 + 0.9 * Math.pow(raw, 0.82);
+        const gain = (12 + 243 * t) / Math.max(6, lum);
         const grey = (card[0] + card[1] + card[2]) / 3;
-        const ch = (c: number) => Math.max(0, Math.min(255, (grey + (c - grey) * 1.35) * gain));
+        const ch = (c: number) => Math.max(0, Math.min(255, (grey + (c - grey) * 1.5) * gain));
         return [ch(card[0]), ch(card[1]), ch(card[2])];
       };
       /* ---------- the artwork laid across the stand ---------- */
@@ -426,13 +431,19 @@ export class TifoLayer {
          read as ink on its own background, line by line and mark by mark, and each line is laid
          across the whole width with the slack put into the gaps between the marks. The letters keep
          their own shape; the words reach both ends of the stand. */
-      const ART_W = 320;
+      const ART_W = 640;
       const ART_H = Math.max(8, Math.round((ART_W * image.naturalHeight) / Math.max(1, image.naturalWidth)));
       const art = document.createElement("canvas");
       art.width = ART_W;
       art.height = ART_H;
       const actx = art.getContext("2d", { willReadFrequently: true });
       const pixels = actx ? (actx.drawImage(image, 0, 0, ART_W, ART_H), actx.getImageData(0, 0, ART_W, ART_H).data) : null;
+      const inkColour = (card: Card) => {
+        const dr = card[0] - back[0];
+        const dg = card[1] - back[1];
+        const db = card[2] - back[2];
+        return dr * dr + dg * dg + db * db > 3600;
+      };
       const isInk = (x: number, y: number) => {
         if (!pixels) return false;
         const i = (y * ART_W + x) * 4;
@@ -530,12 +541,16 @@ export class TifoLayer {
           for (let sr = srLo; sr < srHi; sr++) {
             const v = (inkTop + (standRows - sr) / artScale - shift) / ART_H;
             const card = grid.at(Math.min(0.999, Math.max(0, u)), 1 - Math.min(0.999, Math.max(0, v)));
-            if (card && card[3] >= 0.5) print.set(sr * cols + ci, lift(card));
+            /* Only what is ink goes up: a cell that is the picture's own background is left to
+               the stand's sheeting, so a letter's edge is the letter's edge and not the box the
+               line was measured in. Without this the dark cloth around the letters was lifted
+               into the print and read as a black patch behind every word. */
+            if (card && card[3] >= 0.5 && inkColour(card)) print.set(sr * cols + ci, lift(card));
           }
         }
       }
       /* plastic comes in a set of colours, not a photograph's thousands */
-      const palette = sheetPalette([...print.values()], 18);
+      const palette = sheetPalette([...print.values()], 40);
 
       /* ---------- the light ---------- */
       /* The floodlights sit above the bowl and behind the far touchline, so a sheet is lit from
@@ -557,11 +572,11 @@ export class TifoLayer {
         const h4 = cardShade(ci + 83, sr + 97);
         return {
           hold: h1,
-          lean: 0.05 + h2 * 0.26,
-          roll: (h3 - 0.5) * 0.06,
-          bow: (h4 - 0.5) * 0.11,
-          drop: (h2 - 0.5) * 0.08,
-          sway: (h3 - 0.5) * 0.07,
+          lean: 0.03 + h2 * 0.12,
+          roll: (h3 - 0.5) * 0.03,
+          bow: (h4 - 0.5) * 0.06,
+          drop: (h2 - 0.5) * 0.05,
+          sway: (h3 - 0.5) * 0.04,
           flash: h4,
         };
       };
@@ -577,9 +592,14 @@ export class TifoLayer {
       };
       /* A sheet that nobody is holding: a few holes scattered through the print, more of them at
          its edges, where a block of supporters has not joined in. */
-      const absent = (sr: number, ci: number, h: number) => {
+      const absent = (sr: number, ci: number, h: number, printed: boolean) => {
+        /* A sheet nobody is holding leaves a hole. Inside the picture there are almost none: a
+           hole in a line of type is a hole in the word, and a print that is dotted with the seats
+           behind it reads as damage rather than as a tifo. The holes stay at the edges of the
+           stand and in the colour the picture is printed on. */
+        if (printed) return h < 0.004;
         const edge = ci < 2 || ci > cols - 3 || sr < 2 || sr > standRows - 3;
-        return h < (edge ? 0.11 : 0.035);
+        return h < (edge ? 0.11 : 0.03);
       };
 
       const colours: number[] = [];
@@ -611,9 +631,10 @@ export class TifoLayer {
           const own = print.get(sr * cols + ci);
           const base: RGB = own ? nearest(palette, own) : back;
           const st = stance(sr, ci);
-          if (absent(sr, ci, st.hold)) continue;
+          if (absent(sr, ci, st.hold, !!own)) continue;
           const cellTauMid = sheetLeft + (standSpan * (ci + 0.5)) / cols;
-          if (inAisle(row.d - 0.35, cellTauMid)) continue;
+          /* the radial aisles break the mosaic of the stand, but not the picture on it */
+          if (!own && inAisle(row.d - 0.35, cellTauMid)) continue;
           /* the supporter who holds it, so the crowd can stand under every sheet */
           if (sr % CARD_ROWS === 0) spots.push({ tau: cellTauMid, d: row.d - 0.35, y: row.y });
 
@@ -625,8 +646,8 @@ export class TifoLayer {
           /* the stand is brighter where the lamps pool on it, and darker at its far ends and up
              under the roof */
           const across = Math.abs((2 * ci) / Math.max(1, cols - 1) - 1);
-          const field = (0.9 + 0.16 * (1 - across)) * (0.97 + 0.08 * (1 - sr / standRows));
-          const k = field * (0.88 + st.flash * 0.22);
+          const field = (0.95 + 0.1 * (1 - across)) * (0.98 + 0.05 * (1 - sr / standRows));
+          const k = field * (0.95 + st.flash * 0.1);
 
           /* one sheet: a pair of hands that are never quite level, a top edge leaning back, a
              slight bow in the middle */
