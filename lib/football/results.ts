@@ -57,6 +57,10 @@ async function roomOf(client: SupabaseClient, userId: string): Promise<string | 
  * A manager's league rows with the room's shared score laid over them.
  * `leagueId` and `season` narrow the read; without them every row of every season comes back.
  */
+/** a room's season, read once and reused for a few seconds (see readRoom below) */
+const ROOM_TTL = 30_000;
+const roomCache = new Map<string, { at: number; value: Promise<{ data: unknown; error: unknown }> }>();
+
 export async function readResults(
   client: SupabaseClient,
   opts: {
@@ -106,7 +110,21 @@ export async function readResults(
       q = narrow(q, { home: "home_club", away: "away_club", matchday: "matchday" });
       return q;
     };
-    let roomRead = await readRoom(!!opts.events);
+    /* The room's whole season is the widest read any screen makes: measured at 0.6-1.1s, and it
+       was paid again on every screen and again on every tap between screens. The rows only change
+       when a matchday is played, and every screen reloads after that, so a short memory is safe -
+       the same rule matchCache.ts already applies to league_matches. One read is shared by every
+       caller that asks for the same room and the same shape while it is in flight. */
+    const roomKey = `${roomId}|${opts.season ?? ""}|${!!opts.events}|${opts.club ?? ""}|${opts.matchday ?? ""}`;
+    const cached = roomCache.get(roomKey);
+    let roomRead: { data: unknown; error: unknown };
+    if (cached && Date.now() - cached.at < ROOM_TTL) {
+      roomRead = await cached.value;
+    } else {
+      const value = readRoom(!!opts.events);
+      roomCache.set(roomKey, { at: Date.now(), value });
+      roomRead = await value;
+    }
     if (roomRead.error && opts.events) roomRead = await readRoom(false);
     const { data: roomRows, error: roomError } = roomRead;
     // a room read that fails leaves the manager's own results in place: a screen never blanks for it

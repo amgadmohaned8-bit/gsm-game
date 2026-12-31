@@ -87,7 +87,7 @@ export function useTransfers() {
     try {
       // the server settling due sales needs nothing from the contract or the season, so it starts
       // here and runs under everything else: it used to be one more wait in the middle of the chain
-      const settle = withTimeout(settleOnServer(supabase).catch(() => false), 900).catch(() => false);
+      const settle = withTimeout(settleOnServer(supabase).catch(() => false), 250).catch(() => false);
       const {
         data: { user },
       } = await withTimeout(Promise.resolve(supabase.auth.getUser()), LOAD_TIMEOUT_MS);
