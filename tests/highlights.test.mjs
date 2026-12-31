@@ -11,7 +11,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { beatAt, beatDuration, buildBeat, buildBeats } from "../lib/football/highlights.ts";
+import { beatAt, beatDuration, buildBeat, buildBeats, inDefaultReel, reelDuration } from "../lib/football/highlights.ts";
 
 const SEED = "zed|al-ahly|2026-2027|5";
 
@@ -132,4 +132,30 @@ test("the camera is a real move, not a cut", () => {
     assert.ok(Math.abs(z - last) < 0.2, "the camera does not snap");
     last = z;
   }
+});
+
+test("the default reel plays the goals and the cards, and leaves the rest for the full replay", () => {
+  assert.equal(inDefaultReel({ kind: "goal" }), true, "a goal is on the reel");
+  assert.equal(inDefaultReel({ kind: "half" }), true, "the half-time whistle is on the reel");
+  assert.equal(inDefaultReel({ kind: "foul", card: "yellow" }), true, "a yellow card is on the reel");
+  assert.equal(inDefaultReel({ kind: "foul", card: "red" }), true, "a red card is on the reel");
+  assert.equal(inDefaultReel({ kind: "foul" }), false, "a foul without a card is not");
+  assert.equal(inDefaultReel({ kind: "chance" }), false, "a chance is not a goal");
+  assert.equal(inDefaultReel({ kind: "save" }), false, "a save is not");
+  assert.equal(inDefaultReel({ kind: "sub" }), false, "a substitution is not");
+  assert.equal(inDefaultReel({ kind: "disallowed" }), false, "a disallowed goal is not a goal");
+});
+
+test("a play on the reel is the same play in less time, and the whistles are untouched", () => {
+  for (const kind of ["goal", "chance", "save", "foul"]) {
+    const reel = reelDuration(kind);
+    assert.ok(reel < beatDuration(kind), `${kind} is shorter on the reel`);
+    assert.ok(reel > beatDuration(kind) * 0.5, `${kind} is not cut in half`);
+    // the beat the screen builds from it keeps the shape, only the length changes
+    const b = buildBeat({ index: 3, kind, team: "home", seed: SEED, duration: reel });
+    assert.equal(b.duration, reel);
+    assert.ok(Number.isFinite(b.shotAt) && b.shotAt > 0 && b.shotAt < reel, "the shot still happens inside the play");
+  }
+  assert.equal(reelDuration("kickoff"), beatDuration("kickoff"), "the kick-off beat is not shortened");
+  assert.equal(reelDuration("full"), beatDuration("full"), "nor the full-time beat");
 });
