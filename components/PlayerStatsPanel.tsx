@@ -4,6 +4,7 @@ import Flag from "@/components/Flag";
 import Icon from "@/components/Icon";
 import PlayerCutout from "@/components/PlayerCutout";
 import { cardTier } from "@/lib/football/cardTier";
+import { clubBlockColor } from "@/lib/football/crestColors";
 import { allClubs } from "@/lib/football/leagueClubs";
 import { formatMoney } from "@/lib/football/finance";
 import { playerSeasonStats, type StatsSource } from "@/lib/football/playerStats";
@@ -97,7 +98,7 @@ export default function PlayerStatsPanel({
         role="dialog"
         aria-modal="true"
         aria-label={`${player.name}, statistics`}
-        style={{ "--kit": club?.colors?.[0] ?? "#1b2740" } as CSSProperties}
+        style={{ "--kit": clubBlockColor(player.club) } as CSSProperties}
       >
         <button ref={close} type="button" className="tb-close" onClick={onClose} aria-label="Close">
           <Icon name="close" size={20} />
