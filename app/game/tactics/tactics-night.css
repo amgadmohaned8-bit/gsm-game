@@ -1,0 +1,100 @@
+/* Tactics as a game screen (2026-12-31): a tilted pitch with the eleven on it, energy meters on one side,
+   instructions as badges on the other, and the styles as cards along the bottom.
+   No class here ends in "-bg" or "-shade": teal.css hides those. */
+html .gsm-teal > main.tg, main.tg {
+  --gold: linear-gradient(180deg, #fff0b8, #f2b72e); --green: #4df0a0; --red: #ff6d7a;
+  position: relative; box-sizing: border-box; height: 100dvh; overflow: hidden;
+  display: grid; gap: clamp(6px, 1.6vh, 10px); padding: clamp(6px, 1.6vh, 12px);
+  grid-template-columns: clamp(170px, 21vw, 212px) minmax(0, 1fr) clamp(170px, 21vw, 212px);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "top top top" "stats pitch side" "styles styles styles";
+  color: #fff; font-family: "Barlow Condensed", "Roboto Condensed", "Liberation Sans Narrow", "Arial Narrow", var(--font-text, system-ui), sans-serif; font-weight: 700; font-style: italic; text-transform: uppercase;
+  background: linear-gradient(180deg, rgba(10, 20, 60, 0.35), rgba(5, 8, 20, 0.82)), #060a16 url("/images/stadium-night.jpg") center / cover no-repeat;
+}
+.tg button { box-sizing: border-box; margin: 0; font: inherit; text-transform: inherit; color: #fff; cursor: pointer; }
+.tg button:disabled { cursor: default; }
+.tg-panel, .tg-styles button, .tg-ico, .tg-vs { background: linear-gradient(180deg, rgba(24, 34, 58, 0.94), rgba(8, 12, 24, 0.96)); border: 1px solid rgba(130, 170, 255, 0.28); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12); }
+
+.tg-top { grid-area: top; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.tg-ico { flex: none; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 12px; }
+.tg-title { flex: 1; min-width: 0; }
+.tg-title h1 { margin: 0; font-size: clamp(22px, 5.6vh, 32px); line-height: 1; }
+.tg-title small { display: block; font-size: 14px; color: #ffd45e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tg-vs { flex: 0 1 420px; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 3px 12px; border-radius: 14px; color: #fff; text-decoration: none; }
+.tg-vs img { width: 34px; height: 34px; object-fit: contain; }
+.tg-vs > b { font-size: 26px; }
+.tg-vs > span { flex: 1; min-width: 0; display: grid; gap: 2px; text-align: center; }
+.tg-vs em { font-size: 14px; color: var(--green); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tg-vs em.is-down { color: var(--red); }
+.tg-vs i { display: flex; gap: 3px; height: 7px; transform: skewX(-18deg); }
+.tg-vs u { flex-basis: 0; background: var(--green); }
+.tg-vs u + u { background: var(--red); }
+.tg-vs small { font-size: 11px; color: #aeb9d6; white-space: nowrap; }
+.tg button.tg-save { flex: none; min-height: 44px; padding: 0 22px; border: 0; border-radius: 12px; background: var(--gold); color: #201600; box-shadow: 0 4px 0 #8a5d08; font-size: clamp(18px, 4.2vh, 23px); }
+.tg button.tg-save:disabled { background: rgba(24, 34, 58, 0.94); color: #aeb9d6; box-shadow: none; }
+
+.tg-pitch { grid-area: pitch; min-width: 0; min-height: 0; display: flex; justify-content: center; }
+.tg-field { display: block; width: 100%; height: 100%; overflow: visible; }
+.tg-field.is-tall { display: none; }
+.tg-num { font-size: 19px; }
+.tg-name { font-size: 13px; fill: #fff; }
+.tg-rating { font-size: 13px; fill: #241800; }
+.tg-man { transition: transform 0.25s ease; }
+.tg-arrow path { stroke: #ffe066; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 11 7; animation: tg-march 0.9s linear infinite; }
+.tg-arrow polygon { fill: #ffe066; }
+@keyframes tg-march { to { stroke-dashoffset: -18; } }
+@media (prefers-reduced-motion: reduce) { .tg-arrow path { animation: none; } .tg-man { transition: none; } }
+
+.tg-stats { grid-area: stats; display: flex; flex-direction: column; justify-content: space-around; padding: 4px 10px; border-radius: 16px; min-height: 0; overflow-y: auto; }
+.tg-stat p { display: flex; justify-content: space-between; gap: 6px; margin: 0 0 2px; font-size: 15px; line-height: 1.1; }
+.tg-stat p b { color: #ffd45e; }
+.tg-stat > div { display: flex; align-items: center; gap: 5px; }
+.tg-stat button { flex: none; width: 40px; height: clamp(30px, 7.4vh, 40px); padding: 0; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 10px; background: rgba(255, 255, 255, 0.08); font-size: 22px; line-height: 1; }
+.tg-stat button:disabled { opacity: 0.4; }
+.tg-cells { flex: 1; min-width: 0; display: flex; gap: 2px; }
+.tg-cells i { flex: 1; height: 14px; transform: skewX(-18deg); border-radius: 2px; background: rgba(255, 255, 255, 0.14); }
+.tg-cells i.is-on { background: var(--green); }
+/* the notch the chosen style asks for */
+.tg-cells i.is-want { box-shadow: 0 4px 0 #ffd45e; }
+
+.tg-side { grid-area: side; display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border-radius: 16px; min-height: 0; overflow-y: auto; }
+.tg-boost { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 15px; }
+.tg-boost small { display: block; font-size: 12px; color: #aeb9d6; }
+.tg-boost strong { font-size: clamp(24px, 6.4vh, 34px); color: var(--green); text-shadow: 0 0 16px rgba(77, 240, 160, 0.6); }
+.tg-boost strong.is-down { color: var(--red); text-shadow: none; }
+.tg-perks { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: space-evenly; gap: 4px 6px; }
+.tg-perks button { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; }
+.tg-perks i { display: grid; place-items: center; width: clamp(36px, 8.4vh, 50px); aspect-ratio: 13 / 14; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: linear-gradient(180deg, #2b3654, #141b30); color: #8fa0c8; }
+.tg-perks .is-fit i { background: linear-gradient(180deg, #3d4f7c, #1c2744); color: #ffd45e; }
+.tg-perks .is-on i { background: var(--gold); color: #201600; }
+.tg-perks svg { width: 52%; height: 52%; }
+.tg-perks span { font-size: clamp(11px, 2.3vh, 13px); line-height: 1.05; text-align: center; color: #aeb9d6; }
+.tg-perks .is-on span { color: #ffd45e; }
+
+.tg-styles { grid-area: styles; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; padding-top: 6px; }
+.tg-styles button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(1px, 0.8vh, 5px); min-width: 0; height: clamp(70px, 17vh, 100px); padding: 2px; border-radius: 14px; transition: transform 0.15s ease; }
+.tg-styles button.is-on { background: var(--gold); color: #201600; border: 2px solid #fff; box-shadow: 0 0 22px rgba(255, 205, 60, 0.75); transform: translateY(-6px); }
+.tg-styles svg { width: clamp(20px, 5.4vh, 30px); height: clamp(20px, 5.4vh, 30px); }
+.tg-styles strong { font-size: clamp(13px, 3.2vh, 17px); line-height: 1.05; text-align: center; }
+.tg-styles button > span { display: flex; gap: 5px; }
+.tg-styles button > span i { width: 8px; height: 8px; transform: rotate(45deg); background: rgba(128, 128, 128, 0.35); }
+.tg-styles button > span i.is-on { background: currentColor; }
+
+/* an upright phone: one column that scrolls */
+@media (orientation: portrait) {
+  html .gsm-teal > main.tg, main.tg { display: flex; flex-direction: column; height: auto; min-height: 100dvh; overflow: visible; padding-bottom: 76px; background-size: auto 700px; background-position: top center; background-repeat: no-repeat; }
+  .tg-top { flex-wrap: wrap; }
+  /* the save button sits under the thumb, clear of the title */
+  .tg button.tg-save { position: fixed; z-index: 5; left: 12px; right: 12px; bottom: max(10px, env(safe-area-inset-bottom)); min-height: 52px; font-size: 22px; }
+  .tg button.tg-save:disabled { background: #18223a; }
+  .tg-vs { order: 2; flex: 1 0 100%; }
+  .tg-vs em { font-size: 13px; }
+  .tg-vs { gap: 6px; padding: 3px 8px; }
+  .tg-field.is-wide { display: none; }
+  .tg-field.is-tall { display: block; height: auto; }
+  .tg-styles { order: 1; display: flex; overflow-x: auto; padding: 8px 2px 4px; }
+  .tg-styles button { flex: none; width: 112px; height: 106px; }
+  .tg-stats { order: 2; gap: 10px; padding: 12px; overflow: visible; }
+  .tg-stat button { width: 44px; height: 40px; }
+  .tg-side { order: 3; padding: 12px; gap: 12px; overflow: visible; }
+}
