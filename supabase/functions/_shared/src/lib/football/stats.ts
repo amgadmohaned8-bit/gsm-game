@@ -8,10 +8,11 @@
 
 import type { MatchEvent } from "./matchSim.ts";
 import { applyDeals, type Deal } from "./transfers.ts";
+import { marketPlayers } from "./market.ts";
 import type { Renewal } from "./contracts.ts";
 import type { TrainingRow } from "./development.ts";
 import type { Squads } from "./goals.ts";
-import type { Position } from "./squads.ts";
+import { squadOf, type Position } from "./squads.ts";
 
 export type StatMatch = {
   home_club: string;
@@ -47,6 +48,31 @@ export type TeamStat = { club: string; goals: number; played: number; per: numbe
 /** The squads as they were when a matchday was played: deals up to that day. */
 export function squadsAt(deals: Deal[], season: string, matchday: number, training: TrainingRow[] = [], own?: { club: string; renewals: Renewal[] }): Squads {
   return applyDeals(deals.filter((d) => d.season !== season || d.matchday <= matchday), { season, training, matchday, own });
+}
+
+/**
+ * The position and the name of every man who can appear on this league's lists: the clubs' squads
+ * and the market. A man signed from the market is in no club's squad, so a map built from the clubs
+ * alone gives him no position at all - and a goalkeeper with no position is not a goalkeeper: he
+ * takes no clean sheet and never reaches the Golden Glove, however many shut-outs he keeps.
+ * The Edge Function that serves the same lists reads this, so the two cannot drift apart again.
+ */
+export function positionsAndNames(clubIds: string[]): { position: Map<string, string>; name: Map<string, string> } {
+  const position = new Map<string, string>();
+  const name = new Map<string, string>();
+  for (const club of clubIds) {
+    for (const p of squadOf(club)) {
+      position.set(p.id, p.position);
+      name.set(p.id, p.name);
+    }
+  }
+  for (const p of marketPlayers) {
+    if (!position.has(p.id)) {
+      position.set(p.id, p.position);
+      name.set(p.id, p.name);
+    }
+  }
+  return { position, name };
 }
 
 /** A fixed order that does not depend on the device's language, the same one room-leaders uses. */

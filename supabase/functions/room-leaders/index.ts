@@ -4,6 +4,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { clubsOfLeague } from "../_shared/src/lib/football/leagueClubs.ts";
 import { marketValue, squadOf } from "../_shared/src/lib/football/squads.ts";
+import { positionsAndNames } from "../_shared/src/lib/football/stats.ts";
 import { goalCredits, listedClub, sideClub } from "../_shared/src/lib/football/leaderCredit.ts";
 
 const cors = {
@@ -109,14 +110,10 @@ Deno.serve(async (req) => {
        outfield player: the clean sheets and the appearances lists need both. A man's club on every
        list is the side that played the fixture, relabelled by the room's owner row where that names
        a club in this league (see listedClub in lib/football/leaderCredit.ts). */
-    const basePosition = new Map<string, string>();
-    const baseName = new Map<string, string>();
-    for (const club of inLeague) {
-      for (const p of squadOf(club)) {
-        basePosition.set(p.id, p.position);
-        baseName.set(p.id, p.name);
-      }
-    }
+    /* The position and the name of every man who can appear on a list, the market included: a man
+       signed from the market is in no club's squad, and without a position a bought goalkeeper was
+       never a goalkeeper on these lists. */
+    const { position: basePosition, name: baseName } = positionsAndNames([...inLeague]);
 
     /* A match is counted from the events it saved, and a match that saved none contributes nothing:
        a rebuilt one would give a different set of scorers here than in the browser. */
