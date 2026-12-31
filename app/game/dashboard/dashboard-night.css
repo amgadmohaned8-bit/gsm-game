@@ -2,7 +2,7 @@
    crests face to face with the countdown between them, one gold button, and three cards along the bottom.
    Sits over dashboard.css, which keeps the drawer, the modals and the loading screens. */
 .dx.mn { position: relative; isolation: isolate; --serif: "Times New Roman", Tinos, "Liberation Serif", serif; --gold: #ffe7a3; --glass: rgba(9, 13, 22, 0.78); --edge: rgba(255, 255, 255, 0.12); gap: clamp(6px, 1.8vh, 12px); color: #fff; }
-.mn .mn-bg { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+.mn .mn-scene { position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background:
     linear-gradient(180deg, rgba(7, 9, 15, 0) 45%, rgba(7, 9, 15, 0.92) 100%),
     linear-gradient(100deg, color-mix(in srgb, var(--home) 55%, transparent), transparent 42%),

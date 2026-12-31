@@ -103,7 +103,7 @@ export default function DashboardView(p: ZdViewProps) {
 
   return (
     <>
-      <div className="mn-bg" aria-hidden="true" style={{ "--home": side(m.home), "--away": side(m.away) } as CSSProperties} />
+      <div className="mn-scene" aria-hidden="true" style={{ "--home": side(m.home), "--away": side(m.away) } as CSSProperties} />
 
       <header className="mn-top">
         <button type="button" className="mn-ico" onClick={p.onMenu} aria-label="Open game menu" aria-expanded={p.menuOpen} aria-controls="dx-drawer">
