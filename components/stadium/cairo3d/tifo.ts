@@ -260,8 +260,9 @@ export class TifoLayer {
   readonly group = new THREE.Group();
   private materials = new Map<string, THREE.MeshBasicMaterial>();
   private specs = new Map<TifoSection, { style: TifoStyle; size: number; image: HTMLImageElement }>();
-  /* the club's colour, held by every seat the print does not reach */
+  /* the club's two colours: the primary, and the one the stand is divided with */
   private club = "#178958";
+  private second = "#ffffff";
   private boxes = new Map<TifoSection, THREE.Box3>();
   /* where the people stand who hold the sheets up, so the crowd can be drawn under them */
   private spots = new Map<TifoSection, { tau: number; d: number; y: number }[]>();
@@ -270,11 +271,23 @@ export class TifoLayer {
     this.group.name = "tifos";
   }
 
+  /** A club colour, as the sheets take it. */
+  private hexRGB(hex: string): RGB {
+    const h = hex.replace("#", "");
+    const n = parseInt(h.length === 3 ? h.split("").map((c) => c + c).join("") : h, 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  private clubRGB(): RGB {
+    return this.hexRGB(this.club);
+  }
+
   /** The sheets around a print are the club's own colour, so they follow it. */
   setColors(colors: [string, string]) {
-    if (colors[0] === this.club) return;
+    if (colors[0] === this.club && colors[1] === this.second) return;
     this.club = colors[0];
-    for (const [section, spec] of [...this.specs]) if (spec.style === "sheets") this.set(section, spec);
+    this.second = colors[1] || "#ffffff";
+    for (const [section, spec] of [...this.specs]) this.set(section, spec);
   }
 
   /** Draws one stand's print, or clears it when there is none. */
@@ -341,7 +354,103 @@ export class TifoLayer {
     for (const child of [...this.group.children]) this.group.remove(child);
   }
 
+  /* The stand is never left bare under a print: every seat around it holds a sheet in the club's
+     colour, behind the board and in front of it, so a print sits inside a full stand instead of
+     among empty seats. The sheets style sheets the stand itself, so it does not need this. */
   private build(section: TifoSection, style: TifoStyle, size: number, image: HTMLImageElement): THREE.Object3D | null {
+    const out = this.buildOne(section, style, size, image);
+    if (out && style !== "sheets") {
+      const dressed = this.dressedStand(section, size);
+      if (dressed) out.add(dressed);
+    }
+    return out;
+  }
+
+  /* The stand itself, sheeted in the club's colours: one sheet per seat, no holes and no gaps for
+     the radial aisles, so what the crowd is holding covers the stand from the first row of the
+     lower tier to the top of the upper one. */
+  private dressedStand(section: TifoSection, size: number): THREE.Object3D | null {
+    const { mid } = extent(section, size);
+    const firstRow = 1;
+    const usedRows = ALL_ROWS.length - 1 - firstRow;
+    const CARD_W = 0.4;
+    const CARD_ROWS = 2;
+    const CARD_H = SHEET_H / CARD_ROWS;
+    const HOLD = 0.9;
+    const GAP_U = 0.006;
+    const GAP_V = 0.005;
+    /* The sheets dress the whole end, corners included, not only the block the print sits on:
+       they are what covers the terrace either side of the picture. */
+    const standSpan = 2 * STANDS[section].half * (section === "goal_end" ? 1.6 : 1);
+    const sheetLeft = mid - standSpan / 2;
+    const arcPerTau = 4 * Math.PI * (BASE.W + (ALL_ROWS[firstRow].d + ALL_ROWS[firstRow + usedRows - 1].d) / 2);
+    const cols = Math.max(24, Math.min(640, Math.round((standSpan * arcPerTau) / CARD_W)));
+    const standRows = usedRows * CARD_ROWS;
+    const base = this.clubRGB();
+    /* The stand is divided in two: the lower tier in the club's first colour and the upper one in
+       its second, which is how a stand of two blocks of supporters reads from the pitch. */
+    const upper = this.hexRGB(this.second);
+    const nMid = onRing(ALL_ROWS[firstRow].d, mid);
+    const inward = new THREE.Vector3(-nMid.nx, 0, -nMid.nz).normalize();
+    const LIGHT = inward.clone().multiplyScalar(0.55).add(new THREE.Vector3(0, 0.83, 0)).normalize();
+    const up = new THREE.Vector3(0, 1, 0);
+    const pos: number[] = [];
+    const uv: number[] = [];
+    const colours: number[] = [];
+    const idx: number[] = [];
+    const tint = new THREE.Color();
+    const cellTau = standSpan / cols;
+    const halfTau = Math.max(cellTau * 0.2, (cellTau - GAP_U / arcPerTau) * 0.5);
+    for (let sr = 0; sr < standRows; sr++) {
+      const ri = Math.floor(sr / CARD_ROWS);
+      const row = ALL_ROWS[firstRow + ri];
+      for (let ci = 0; ci < cols; ci++) {
+        const h1 = cardShade(sr + 3, ci + 11);
+        const h2 = cardShade(ci + 29, sr + 5);
+        const lean = 0.04 + h2 * 0.2;
+        const nrm = inward.clone().multiplyScalar(Math.cos(lean)).addScaledVector(up, Math.sin(lean)).normalize();
+        const ndl = Math.max(0, nrm.dot(LIGHT));
+        const across = Math.abs((2 * ci) / Math.max(1, cols - 1) - 1);
+        const field = (0.95 + 0.1 * (1 - across)) * (0.98 + 0.05 * (1 - sr / standRows));
+        /* every sheet is its own piece of plastic at its own angle, so the stand reads as thousands
+           of them rather than as one painted surface */
+        const k = field * (0.86 + h1 * 0.26) * (0.48 + 0.64 * ndl);
+        /* the stand is divided into blocks of the club's two colours, the way the sections of a
+           real stand read when two groups of supporters hold up different sheets */
+        const tone = Math.floor((ci / cols) * 10) % 2 === 0 ? base : upper;
+        const tMid = sheetLeft + cellTau * (ci + 0.5);
+        const yb = row.y + HOLD + (sr % CARD_ROWS) * CARD_H + (h2 - 0.5) * 0.03;
+        const yt = yb + CARD_H - GAP_V;
+        const variant = Math.floor(cardShade(sr + 31, ci + 57) * VARIANTS * VARIANTS);
+        const au = (variant % VARIANTS) / VARIANTS + 0.004;
+        const av = Math.floor(variant / VARIANTS) / VARIANTS + 0.004;
+        const side = 1 / VARIANTS - 0.008;
+        const a = onRing(row.d - 0.55, tMid - halfTau);
+        const b = onRing(row.d - 0.55, tMid + halfTau);
+        const c = [Math.min(255, tone[0] * k), Math.min(255, tone[1] * k), Math.min(255, tone[2] * k)];
+        tint.setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace);
+        const n = pos.length / 3;
+        pos.push(a.x, yb, a.z, b.x, yb, b.z, b.x, yt, b.z, a.x, yt, a.z);
+        uv.push(au, av, au + side, av, au + side, av + side, au, av + side);
+        for (let q = 0; q < 4; q++) colours.push(tint.r, tint.g, tint.b);
+        idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
+      }
+    }
+    if (!idx.length) return null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
+    g.setIndex(idx);
+    const mesh = new THREE.Mesh(g, this.sheetMaterial("cards"));
+    mesh.frustumCulled = false;
+    const holder = new THREE.Group();
+    holder.name = `${section}:stand`;
+    holder.add(mesh);
+    return holder;
+  }
+
+  private buildOne(section: TifoSection, style: TifoStyle, size: number, image: HTMLImageElement): THREE.Object3D | null {
     const { mid, half } = extent(section, size);
     const tex = new THREE.Texture(image);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -551,6 +660,7 @@ export class TifoLayer {
       }
       /* plastic comes in a set of colours, not a photograph's thousands */
       const palette = sheetPalette([...print.values()], 40);
+      const clubBase = this.clubRGB();
 
       /* ---------- the light ---------- */
       /* The floodlights sit above the bowl and behind the far touchline, so a sheet is lit from
@@ -598,8 +708,8 @@ export class TifoLayer {
            behind it reads as damage rather than as a tifo. The holes stay at the edges of the
            stand and in the colour the picture is printed on. */
         if (printed) return h < 0.004;
-        const edge = ci < 2 || ci > cols - 3 || sr < 2 || sr > standRows - 3;
-        return h < (edge ? 0.11 : 0.03);
+        /* nothing is missing anywhere else either: the stand is full, in the club's colours */
+        return false;
       };
 
       const colours: number[] = [];
@@ -629,12 +739,12 @@ export class TifoLayer {
         const row = ALL_ROWS[firstRow + ri];
         for (let ci = 0; ci < cols; ci++) {
           const own = print.get(sr * cols + ci);
-          const base: RGB = own ? nearest(palette, own) : back;
+          const base: RGB = own ? nearest(palette, own) : clubBase;
           const st = stance(sr, ci);
           if (absent(sr, ci, st.hold, !!own)) continue;
           const cellTauMid = sheetLeft + (standSpan * (ci + 0.5)) / cols;
           /* the radial aisles break the mosaic of the stand, but not the picture on it */
-          if (!own && inAisle(row.d - 0.35, cellTauMid)) continue;
+          void inAisle;
           /* the supporter who holds it, so the crowd can stand under every sheet */
           if (sr % CARD_ROWS === 0) spots.push({ tau: cellTauMid, d: row.d - 0.35, y: row.y });
 
@@ -755,12 +865,23 @@ export class TifoLayer {
          the ground, leaning back a little, with a shadow on the ground under it. The picture keeps
          its own transparency - nothing is painted behind it - so the figures are the tifo and the
          stand shows through the gaps. */
-      const steps = 48;
+      const steps = 96;
       const vSegs = 6;
+      /* The print is the whole end, not the middle of it: the board runs on past its own section
+         into the corners, so from the pitch the terrace is one banner from one corner flag to the
+         other, the way the reference tifo is, instead of a board inside a stand. */
+      /* Wide enough that the whole picture is in frame from the touchline camera, and the corners
+         past it are carried by the club-coloured sheets, so the end still reads as one covered
+         terrace from the pitch without the print being cropped into a slice of one word. */
+      const endHalf = half * 0.55;
+      const tStart = mid - endHalf;
+      const tSpan = 2 * endHalf;
       const lean = Math.tan((8 * Math.PI) / 180);
       /* It sits on the bottom rows behind the goal, not up in the middle of the stand: its foot is
          on the first row and the print rises from there. */
-      const baseRow = ALL_ROWS[Math.min(ALL_ROWS.length - 1, firstRow + 3)];
+      /* Its foot is on the first row of the stand, so the print sits down on the terrace and
+         climbs from there, instead of standing at mid height with seats under it. */
+      const baseRow = ALL_ROWS[firstRow];
       const yB = baseRow.y + 0.5;
       const dB = baseRow.d - 1.1;
       /* A big print: it stands on the lower rows and climbs the whole stand, so its foot clears
@@ -768,37 +889,38 @@ export class TifoLayer {
          so the figures are never stretched out of shape. */
       /* A picture that has not decoded yet has no width; fall back to a sensible shape instead of
          letting the whole board collapse to nothing. */
-      const aspect = imgAspect > 0.01 ? Math.min(4, Math.max(0.35, imgAspect)) : 0.7;
+      void imgAspect;
       /* tau is a share of the whole ring, so a width in metres only becomes a tau span through the
          ring's own arc length at this row. On the goal end that is a semicircle of radius
          BASE.W + dB, which is 4*PI*R metres for the whole turn of tau. Converting with the ring's
          radius instead of its arc length made every board come out almost three times too wide. */
       const metresPerTau = 4 * Math.PI * (BASE.W + dB);
-      const standW = tauSpan * metresPerTau;
+      void tauSpan; void metresPerTau;
       /* His height comes from the stand itself: the board runs from the rows it stands on up to
          the top row of the upper tier, so it reads as a print covering the stand instead of a
          board floating in the middle of it. */
+      /* The board is the terrace: it runs from the first row to the top of the lower tier, the way
+         a match-day tifo covers the whole of the stand behind the goal, and it takes the stand's
+         full width. The picture is stretched to that shape - the artwork is a banner, and a banner
+         that keeps its own proportions leaves the stand showing at the ends. */
       const standTopY = ALL_ROWS[ALL_ROWS.length - 1].y + 0.42 + SHEET_H;
       const H = Math.max(6, standTopY - yB);
-      const boardW = Math.min(standW * 0.55, H * aspect);
-      const fit = fitUV(boardW, H, image.naturalWidth, image.naturalHeight);
-      const boardTau = boardW / metresPerTau;
-      const tB0 = left + (tauSpan - boardTau) / 2;
-      const a0 = onRing(dB, tB0);
-      const a1 = onRing(dB, tB0 + boardTau);
-      const nm = onRing(dB, mid);
+      const fit = { u0: 0, u1: 1, v0: 0, v1: 1 };
+      void mid;
       const holder = new THREE.Group();
       holder.name = section;
       const gp: number[] = [];
       const gu: number[] = [];
       const gi: number[] = [];
+      /* The board follows the ring instead of cutting a straight chord across it: a chord that
+         long would sag out over the pitch and stand itself in front of the camera, so the print
+         would cover the terrace and then vanish. Bent along the stand it stays on the stand from
+         end to end, the way a tifo does when the terrace it is painted for is curved. */
       for (let i = 0; i < steps; i++) {
-        const f0 = i / steps;
-        const f1 = (i + 1) / steps;
-        const x0 = a0.x + (a1.x - a0.x) * f0;
-        const z0 = a0.z + (a1.z - a0.z) * f0;
-        const x1 = a0.x + (a1.x - a0.x) * f1;
-        const z1 = a0.z + (a1.z - a0.z) * f1;
+        const t0 = tStart + (tSpan * i) / steps;
+        const t1 = tStart + (tSpan * (i + 1)) / steps;
+        const q0 = onRing(dB, t0);
+        const q1 = onRing(dB, t1);
         for (let j = 0; j < vSegs; j++) {
           const g0 = j / vSegs;
           const g1 = (j + 1) / vSegs;
@@ -807,12 +929,12 @@ export class TifoLayer {
           const y0 = yB + H * g0;
           const y1 = yB + H * g1;
           quad(gp, gu, gi,
-            [x0 + nm.nx * p0, y0, z0 + nm.nz * p0],
-            [x1 + nm.nx * p0, y0, z1 + nm.nz * p0],
-            [x1 + nm.nx * p1, y1, z1 + nm.nz * p1],
-            [x0 + nm.nx * p1, y1, z0 + nm.nz * p1],
-            fit.u0 + (fit.u1 - fit.u0) * f0, fit.v0 + (fit.v1 - fit.v0) * g0,
-            fit.u0 + (fit.u1 - fit.u0) * f1, fit.v0 + (fit.v1 - fit.v0) * g1);
+            [q0.x + q0.nx * p0, y0, q0.z + q0.nz * p0],
+            [q1.x + q1.nx * p0, y0, q1.z + q1.nz * p0],
+            [q1.x + q1.nx * p1, y1, q1.z + q1.nz * p1],
+            [q0.x + q0.nx * p1, y1, q0.z + q0.nz * p1],
+            fit.u0 + (fit.u1 - fit.u0) * (i / steps), fit.v0 + (fit.v1 - fit.v0) * g0,
+            fit.u0 + (fit.u1 - fit.u0) * ((i + 1) / steps), fit.v0 + (fit.v1 - fit.v0) * g1);
         }
       }
       const g2 = new THREE.BufferGeometry();
@@ -835,17 +957,16 @@ export class TifoLayer {
       const su: number[] = [];
       const si: number[] = [];
       const sDepth = Math.max(1.2, H * 0.1);
-      const b0p = onRing(dB - sDepth, tB0);
-      const b1p = onRing(dB - sDepth, tB0 + boardTau);
       for (let i = 0; i < steps; i++) {
-        const f0 = i / steps;
-        const f1 = (i + 1) / steps;
+        const t0 = tStart + (tSpan * i) / steps;
+        const t1 = tStart + (tSpan * (i + 1)) / steps;
+        const b0p = onRing(dB - sDepth, t0);
+        const b1p = onRing(dB - sDepth, t1);
+        const a0p = onRing(dB, t0);
+        const a1p = onRing(dB, t1);
         const y = yB + 0.06;
         quad(sp, su, si,
-          [b0p.x + (b1p.x - b0p.x) * f0, y, b0p.z + (b1p.z - b0p.z) * f0],
-          [b0p.x + (b1p.x - b0p.x) * f1, y, b0p.z + (b1p.z - b0p.z) * f1],
-          [a0.x + (a1.x - a0.x) * f1, y, a0.z + (a1.z - a0.z) * f1],
-          [a0.x + (a1.x - a0.x) * f0, y, a0.z + (a1.z - a0.z) * f0],
+          [b0p.x, y, b0p.z], [b1p.x, y, b1p.z], [a1p.x, y, a1p.z], [a0p.x, y, a0p.z],
           0, 0, 1, 1);
       }
       const sg = new THREE.BufferGeometry();
