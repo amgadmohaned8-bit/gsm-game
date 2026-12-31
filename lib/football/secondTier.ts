@@ -91,10 +91,12 @@ export function isSecondTierPlayer(playerId: string): boolean {
  * The players of the division below who have a real photograph: id -> file in public/players.
  *
  * Every one of them is a man his club publishes a picture of AND who is still in that club's
- * current squad (Transfermarkt 2026/27). Nobody else in this division gets one: the squads here
- * are the clubs' real men where a source exists and placeholders where none does, and a name
- * match must never hand a stranger's face to either. The drawn portrait is the answer for
- * everyone outside this map.
+ * squad: the club's own site lists him among its current players (the Egyptian clubs publish
+ * their squads at <club site>/player-category/players/, December 2026), and Transfermarkt's
+ * 2026/27 squad for the club has him too where the two disagree about the rest. Nobody else in
+ * this division gets one: the squads here are the clubs' real men where a source exists and
+ * placeholders where none does, and a name match must never hand a stranger's face to either.
+ * The drawn portrait is the answer for everyone outside this map.
  */
 export const secondTierPhotos: Record<string, string> = {
   "tanta-3": "taher-ramadan-tanta.png",
@@ -102,6 +104,9 @@ export const secondTierPhotos: Record<string, string> = {
   "tanta-14": "hassoun-mohamed-tanta.png",
   "tanta-10": "mohamed-aboul-ela-tanta.png",
   "tanta-25": "ahmed-fawzi-tanta.png",
+  "tanta-16": "ahmed-el-hanafy-tanta.png",
+  "tanta-17": "sherif-el-feki-tanta.png",
+  "tanta-26": "karim-osama-tanta.png",
   "farco-10": "islam-el-mizzayn-farco.png",
   "farco-13": "mohamed-gaber-farco.png",
   "farco-14": "camacho-farco.png",
@@ -116,22 +121,34 @@ export const secondTierPhotos: Record<string, string> = {
   "el-dakhleya-10": "shokoko-dakhleya.png",
   "el-entag-el-harby-15": "onyema-henry-entag.png",
   "el-entag-el-harby-20": "mahmoud-ragab-entag.png",
+  "el-entag-el-harby-7": "moamen-atef-entag.png",
   "haras-el-hodoud-18": "youssef-marie-haras.png",
   "kahrabaa-ismailia-1": "farag-shawky-kahrabaa.png",
   "kahrabaa-ismailia-13": "mostafa-koshari-kahrabaa.png",
+  "kahrabaa-ismailia-0": "mohamed-hagras-kahrabaa.png",
+  "kahrabaa-ismailia-4": "ibrahim-awad-kahrabaa.png",
+  "kahrabaa-ismailia-5": "mohamed-medhat-kahrabaa.png",
+  "kahrabaa-ismailia-9": "essam-el-fayoumi-kahrabaa.png",
+  "kahrabaa-ismailia-18": "youssef-galal-kahrabaa.png",
+  "kahrabaa-ismailia-21": "islam-abdelnaim-kahrabaa.png",
+  "kahrabaa-ismailia-26": "abdallah-maradona-kahrabaa.png",
   "la-viena-3": "karim-alaa-laviena.png",
   "la-viena-6": "hazem-khaled-laviena.png",
   "la-viena-21": "hawal-adedamola-laviena.png",
+  "la-viena-18": "abdelrahman-mostafa-laviena.png",
   "maleyat-kafr-el-zayat-0": "mahmoud-hamdi-maleyat.png",
   "maleyat-kafr-el-zayat-9": "ahmed-afifi-maleyat.png",
   "maleyat-kafr-el-zayat-13": "hassan-tarek-maleyat.png",
   "maleyat-kafr-el-zayat-15": "mahmoud-sotohi-maleyat.png",
   "maleyat-kafr-el-zayat-17": "mahmoud-salah-maleyat.png",
   "maleyat-kafr-el-zayat-18": "ahmed-abou-egela-maleyat.png",
+  "maleyat-kafr-el-zayat-22": "mannan-mudasiru-maleyat.png",
   "proxy-0": "beltagy-samir-proxy.png",
   "proxy-2": "ahmed-emad-proxy.png",
   "proxy-10": "mohamed-yousri-proxy.png",
   "proxy-14": "hassan-mousa-proxy.png",
+  "proxy-12": "allassane-doumbia-proxy.png",
+  "proxy-17": "amr-marei-proxy.png",
 };
 
 /** The photograph of a player of the division below, or null when he keeps the drawn portrait. */
