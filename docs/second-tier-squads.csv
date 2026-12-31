@@ -1,0 +1,575 @@
+club,player_id,number,name,position,position_source,nationality,age,birthday,rating,arabic_name,photo,photo_source,source_url
+tanta,tanta-28,10,Mohamed El Wakil Weka,MF,club page,EG,24,0000-00-00,54,محمد الوكيل ويكا,mohamed-el-wakil-weka-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-26,7,Karim Osama,FW,club page,EG,30,1996-09-27,52,كريم أسامة,karim-osama-tanta.png,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-25,18,Ahmed Fawzi,FW,club page,EG,27,1999-06-13,53,أحمد فوزي,ahmed-fawzi-tanta.png,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-29,11,Mohamed Mohsen Shika,FW,club list order,EG,24,0000-00-00,52,محمد محسن شيكا,mohamed-mohsen-shika-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-30,9,Galal El Sharkawy,FW,club page,EG,30,1996-09-14,52,جلال الشرقاوي,galal-el-sharkawy-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-31,-,Ahmed Rashed,FW,club page,EG,32,1994-07-26,52,أحمد راشد,,,https://tantaclub.net
+tanta,tanta-32,-,Walid Ateya,FW,club page,EG,28,1998-02-14,52,وليد عطية,walid-ateya-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-33,27,Mohamed El Attar,FW,club page,EG,28,1998-10-01,52,محمد العطار,mohamed-el-attar-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-34,25,Said Hany,FW,club page,EG,24,2002-04-05,52,سعيد هاني,said-hany-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-35,10,Islam Gamal,FW,club page,EG,32,1994-05-10,52,إسلام جمال,islam-gamal-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-36,99,Abdallah El Dah,FW,club page,EG,24,2002-03-21,52,عبدالله الدح,,,https://tantaclub.net
+tanta,tanta-37,-,Kouria Alain Serge,FW,club list order,CI,24,0000-00-00,52,كورية آلن سيرجي,kouria-alain-serge-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-38,19,Ahmed El Sayed,MF,club page,EG,27,1999-09-18,54,أحمد السيد,ahmed-el-sayed-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-17,66,Sherif El Feki,MF,club page,EG,20,2006-09-08,54,شريف الفقي,sherif-el-feki-tanta.png,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-16,77,Ahmed El Hanafy,MF,club page,EG,20,2006-01-01,55,أحمد الحنفي,ahmed-el-hanafy-tanta.png,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-13,33,Shehab Fathi,MF,club page,EG,25,2001-02-03,54,شهاب فتحي,,,https://tantaclub.net
+tanta,tanta-39,14,Hossam Ghali,MF,club page,EG,33,1993-01-01,54,حسام غالي,hossam-ghali-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-40,34,Abdelrahman Mano,MF,club page,EG,27,1999-06-28,54,عبد الرحمن مانو,,,https://tantaclub.net
+tanta,tanta-41,-,Hagag Oweis,MF,club page,EG,30,1996-09-05,54,حجاج عويس,,,https://tantaclub.net
+tanta,tanta-10,32,Mohamed Aboul-Ela,MF,club list order,EG,23,0000-00-00,52,محمد أبو العلا,mohamed-aboul-ela-tanta.png,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-14,3,Hassoun Mohamed,MF,club page,EG,26,2000-04-05,53,حسون محمد,hassoun-mohamed-tanta.png,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-42,20,Zaghloul Mohamed,DF,club page,EG,24,2002-01-01,52,زغلول محمد,zaghloul-mohamed-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-43,30,Fares Tarek,DF,club page,EG,26,2000-01-14,52,فارس طارق,fares-tarek-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-44,26,Hesham Raafat,DF,club page,EG,31,1995-09-19,52,هشام رأفت,hesham-raafat-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-45,-,Abdelrahman Abdel Nabi,DF,club page,EG,28,1998-06-04,52,عبد الرحمن عبد النبي,abdelrahman-abdel-nabi-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-8,6,Ahmed El Kohy,DF,club page,EG,27,1999-09-28,54,أحمد الكوهي,,,https://tantaclub.net
+tanta,tanta-7,5,Mido Hossam,DF,club page,EG,26,2000-01-12,51,ميدو حسام,mido-hossam-tanta.png,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-46,22,Taha Ibrahim,DF,club page,EG,36,1990-09-25,52,طه إبراهيم,taha-ibrahim-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-3,1,Taher Ramadan,GK,club page,EG,25,2001-01-01,53,طاهر رمضان,taher-ramadan-tanta.png,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-1,16,Mostafa El Koumy,GK,club page,EG,25,2001-04-24,55,مصطفى الكومي,,,https://tantaclub.net
+tanta,tanta-47,13,Mahmoud Abdelmonsef,GK,club page,EG,29,1997-03-01,55,محمود عبد المنصف,mahmoud-abdelmonsef-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
+farco,farco-30,9,Mahmoud Farhat,FW,club page,EG,23,2003-04-24,52,محمود فرحات,mahmoud-farhat-farco.webp,https://pharcofc.com/player-category/players/,https://pharcofc.com
+farco,farco-35,90,Shawky El Danin,FW,club page,EG,20,2006-08-16,52,شوقي الضنين,,,https://pharcofc.com
+farco,farco-36,99,Ali Yasser,FW,club page,EG,23,2003-05-25,52,علي ياسر,ali-yasser-farco.webp,https://pharcofc.com/player-category/players/,https://pharcofc.com
+farco,farco-31,32,Aliou Ndiay,FW,club page,SN,27,1999-10-10,51,أليو نداي,aliou-ndiay-farco.webp,https://pharcofc.com/player-category/players/,https://pharcofc.com
+farco,farco-32,66,Moamen Khaled,FW,club page,EG,18,2008-01-01,54,مؤمن خالد,,,https://pharcofc.com
+farco,farco-33,77,Ramez Medhat,FW,club page,EG,27,1999-08-10,53,رامز مدحت,,,https://pharcofc.com
+farco,farco-29,7,Karim El Tayeb,FW,club page,EG,27,1999-01-13,53,كريم الطيب,karim-el-tayeb-farco.png,https://pharcofc.com/player-category/players/,https://pharcofc.com
+farco,farco-27,47,Seif Eldin Rafik,FW,club page,EG,21,2005-01-01,51,سيف الدين رفيق,,,https://pharcofc.com
+farco,farco-26,10,Mohab Yasser,FW,club page,EG,29,1997-03-18,52,مهاب ياسر,mohab-yasser-farco.png,https://pharcofc.com/player-category/players/,https://pharcofc.com
+farco,farco-24,12,Hassan Yassin,MF,club page,EG,30,1996-11-05,55,حسن ياسين,hassan-yassin-farco.png,https://pharcofc.com/player-category/players/,https://pharcofc.com
+farco,farco-37,15,Mostafa Tarek,MF,club page,EG,25,2001-06-22,54,مصطفى طارق,,,https://pharcofc.com
+farco,farco-25,34,Abdallah Mohamed,MF,club page,EG,23,2003-09-24,54,عبدالله محمد,,,https://pharcofc.com
+farco,farco-38,11,Walid Mostafa,MF,club page,EG,23,2003-09-24,54,وليد مصطفى,walid-mostafa-farco.webp,https://pharcofc.com/player-category/players/,https://pharcofc.com
+farco,farco-23,19,Ahmed Shaaban,MF,club page,EG,27,1999-12-22,52,أحمد شعبان,,,https://pharcofc.com
+farco,farco-21,23,Mohamed Sayed,MF,club page,EG,23,2003-09-24,54,محمد السيد,,,https://pharcofc.com
+farco,farco-20,14,Mazen Adel,MF,club page,EG,23,2003-06-08,55,مازن عادل,mazen-adel-farco.webp,https://pharcofc.com/player-category/players/,https://pharcofc.com
+farco,farco-39,22,Mohamed Ezz,MF,club page,EG,23,2003-03-18,54,محمد عز,mohamed-ezz-farco.webp,https://pharcofc.com/player-category/players/,https://pharcofc.com
+farco,farco-22,24,Ahmed El Bahrawi,MF,club page,EG,37,1989-04-27,53,أحمد البحراوي,ahmed-el-bahrawi-farco.webp,https://pharcofc.com/player-category/players/,https://pharcofc.com
+farco,farco-40,4,Mohamed Fakhry,MF,club page,EG,27,1999-03-04,54,محمد فخري,mohamed-fakhry-farco.webp,https://pharcofc.com/player-category/players/,https://pharcofc.com
+farco,farco-18,39,Youssef Galal,MF,club page,EG,21,2005-01-01,53,يوسف جلال,,,https://pharcofc.com
+farco,farco-19,57,Hossam Reda,MF,club page,EG,21,2005-02-16,52,حسام رضا,,,https://pharcofc.com
+farco,farco-41,20,Halimo,MF,club page,EG,31,1995-01-01,54,حليمو,halimo-farco.webp,https://pharcofc.com/player-category/players/,https://pharcofc.com
+farco,farco-42,5,Abdelrahman Ashry,MF,club page,EG,25,2001-09-20,54,عبدالرحمن عشري,,,https://pharcofc.com
+farco,farco-17,8,Hussein Hosny,MF,club page,EG,26,2000-01-05,54,حسين حسني,,,https://pharcofc.com
+farco,farco-43,13,Yassin El Mallah,MF,club page,EG,22,2004-01-01,54,ياسين الملاح,yassin-el-mallah-farco.webp,https://pharcofc.com/player-category/players/,https://pharcofc.com
+farco,farco-44,70,Fathy Mohamed,DF,club page,EG,21,2005-01-01,52,فتحي محمد,,,https://pharcofc.com
+farco,farco-14,18,Camacho,DF,club page,ENG,28,1998-01-20,52,كاماتشو -,camacho-farco.png,https://pharcofc.com/player-category/players/,https://pharcofc.com
+farco,farco-13,17,Mohamed Gaber,DF,club page,EG,36,1990-04-05,53,محمد جابر,mohamed-gaber-farco.png,https://pharcofc.com/player-category/players/,https://pharcofc.com
+farco,farco-45,21,Azmi Goma,DF,club page,TN,28,1998-02-27,52,عزمي جوما,,,https://pharcofc.com
+farco,farco-46,6,Gaber Kamel,DF,club page,EG,30,1996-08-25,52,جابر كامل,,,https://pharcofc.com
+farco,farco-9,2,Ahmed Refai,DF,club page,EG,23,2003-01-01,53,أحمد رفاعي,,,https://pharcofc.com
+farco,farco-47,74,Mohamed Hussein,DF,club page,EG,22,2004-01-26,52,محمد حسين,,,https://pharcofc.com
+farco,farco-48,44,Abdelrahman Rashdan,DF,club page,EG,23,2003-01-01,52,عبدالرحمن رشدان,,,https://pharcofc.com
+farco,farco-49,31,Moaz Ahmed,DF,club page,EG,23,2003-04-25,52,معاذ أحمد,moaz-ahmed-farco.webp,https://pharcofc.com/player-category/players/,https://pharcofc.com
+farco,farco-10,28,Islam El Mizzayn,DF,club page,EG,25,2001-10-01,52,إسلام المزين,islam-el-mizzayn-farco.png,https://pharcofc.com/player-category/players/,https://pharcofc.com
+farco,farco-50,33,Babacar Ndiay,DF,club page,SN,22,2004-10-25,52,باباكر نداي,,,https://pharcofc.com
+farco,farco-0,1,Fares El Sayed,GK,club page,EG,25,2001-10-15,56,فارس السيد,,,https://pharcofc.com
+farco,farco-2,52,Ahmed Daador,GK,club page,EG,31,1995-04-10,54,أحمد دعدور,,,https://pharcofc.com
+farco,farco-1,16,Mohamed Nadim,GK,club page,EG,25,2001-07-20,55,محمد نديم,,,https://pharcofc.com
+farco,farco-51,25,Mohamed Shika,GK,club page,EG,33,1993-02-09,54,محمد شيكا,mohamed-shika-farco.webp,https://pharcofc.com/player-category/players/,https://pharcofc.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-24,9,Ahmed El Shami,FW,club page,EG,26,2000-01-26,52,أحمد الشامي,ahmed-el-shami-baladiyat.webp,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-22,66,Obakimi Joshua,FW,club page,NG,20,2006-12-27,52,أوباكيمي جوشوا,,,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-25,32,Adnan Othman,FW,club page,EG,22,2004-01-01,52,عدنان عثمان,adnan-othman-baladiyat.webp,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-26,20,Mohamed Ragab Riaho,FW,club list order,EG,24,0000-00-00,52,محمد رجب ريعو,,,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-27,40,Sadik Mohamed,FW,club page,NG,24,0000-00-00,52,صديق محمد,,,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-28,11,Emad El Sawaf,FW,club page,EG,24,0000-00-00,52,عماد الصواف,,,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-29,35,Emmanuel Edjil,FW,club list order,NG,24,0000-00-00,52,إيمانويل إدجيل,,,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-30,21,Saad Saleh,FW,club page,EG,26,2000-01-23,52,سعد صالح,,,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-31,25,Mohamed Felix,FW,club list order,EG,24,0000-00-00,52,محمد فيليكس,mohamed-felix-baladiyat.webp,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-17,12,Mohamed Khaled,FW,club page,EG,29,1997-03-07,53,محمد خالد,,,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-16,10,Mohamed El Sabahi,MF,club page,EG,32,1994-06-14,55,محمد الصباحي,mohamed-el-sabahi-baladiyat.png,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-32,22,Ali Oscar,MF,club list order,EG,24,0000-00-00,54,علي أوسكار,,,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-33,29,Moses Candidos,MF,club page,NG,24,2002-07-11,54,موسيس كانديدوس,,,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-12,17,Ibrahim Sheta,MF,club page,EG,24,2002-08-01,55,إبراهيم شتا,ibrahim-sheta-baladiyat.webp,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-34,14,Islam Marzouk,MF,club page,EG,29,1997-10-01,54,إسلام مرزوق,islam-marzouk-baladiyat.webp,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-35,18,Ziad Tarek,MF,club list order,EG,24,0000-00-00,54,زياد طارق,ziad-tarek-baladiyat.webp,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-36,6,Moamen Ibrahim,MF,club page,EG,35,1991-11-03,54,مؤمن إبراهيم,,,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-13,8,Ahmed El Tayeb,MF,club page,EG,22,2004-09-19,54,أحمد الطيب,,,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-6,28,Belal Gamal,MF,club page,EG,36,1990-11-25,52,بلال جمال,,,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-37,2,Karim Raafat,DF,club page,EG,29,1997-05-19,52,كريم رأفت,,,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-38,2,Mohamed Khatar,DF,club page,EG,25,2001-04-25,52,محمد خطر,,,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-39,24,Hossam Hassan,DF,club page,EG,34,1992-01-19,52,حسام حسن,hossam-hassan-baladiyat.webp,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-40,32,Mohamed Aboul-Ela,DF,club page,EG,23,2003-03-05,52,محمد أبو العلا,,,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-41,3,Mahmoud Alaa,DF,club page,EG,28,1998-02-21,52,محمود علاء,,,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-42,26,Ahmed Salah,DF,club page,EG,30,1996-01-01,52,أحمد صلاح,,,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-8,4,Mohamed Awad,DF,club page,EG,28,1998-02-01,54,محمد عوض,mohamed-awad-baladiyat.png,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-43,33,Moamen Abdel Rabbo,DF,club page,EG,26,2000-09-21,52,مؤمن عبد ربه,,,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-5,15,Mohamed Tarek,DF,club page,EG,24,2002-04-20,53,محمد طارق,mohamed-tarek-baladiyat.png,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-44,5,Ahmed Fawzy,DF,club list order,EG,24,0000-00-00,52,أحمد فوزي,ahmed-fawzy-baladiyat.webp,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-7,77,Mohamed Nabih,DF,club page,EG,18,2008-01-01,51,محمد نبيه,,,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-2,-,Ahmed Abbas,DF,club page,EG,29,1997-07-06,54,أحمد أباظة,,,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-45,31,Ahmed Shawky,GK,club page,EG,31,1995-04-13,55,أحمد شوقي,ahmed-shawky-baladiyat.webp,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-46,23,Mahmoud Yasser El Almany,GK,club page,EG,24,2002-05-10,55,محمود ياسر الألماني,mahmoud-yasser-el-almany-baladiyat.webp,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-47,16,Mohamed Fawzy,GK,club page,EG,33,1993-07-10,55,محمد فوزي,,,https://baladiyatelmahalla.com
+el-dakhleya,el-dakhleya-33,25,Ahmed Wael,FW,club page,EG,22,2004-04-17,52,أحمد وائل,ahmed-wael-dakhleya.webp,https://eldakhliasc.com/player-category/players/,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-31,-,Mohamed El Araby,FW,club page,EG,29,1997-02-10,51,محمد العربي,,,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-34,9,Ali Amr,FW,club page,EG,24,2002-09-02,52,علي عمرو,,,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-29,-,Mahmoud El Alamy,FW,club page,EG,25,2001-02-21,53,محمود العالمي,,,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-35,-,Mohamed Shahin,FW,club page,EG,34,1992-09-16,52,محمد شاهين,,,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-36,-,Mohamed Shika,FW,club page,EG,33,1993-05-15,52,محمد شيكا,,,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-27,4,Abdelnaser Mohamed,FW,club page,EG,30,1996-08-01,51,عبدالناصر محمد,,,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-25,-,Mahmoud Kashlat,FW,club page,EG,32,1994-12-01,53,محمود كشلات,,,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-23,20,Hossam Hassan,FW,club page,EG,25,2001-01-12,51,حسام حسن,,,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-20,19,Allan Kyambadde,MF,club page,UG,30,1996-01-15,55,ألان كيامبادي,,,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-19,29,Ali Wafik,MF,club page,EG,22,2004-07-09,52,علي وفيق,,,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-18,23,Mohamed Samir,MF,club page,EG,24,2002-10-01,53,محمد سمير,,,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-16,-,Yassin Hesham,MF,club page,EG,20,2006-01-01,55,ياسين هشام,,,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-15,8,Mostafa Hesham,MF,club page,EG,30,1996-06-09,52,مصطفى هشام,,,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-37,27,Abdelrahman Ramadan,MF,club page,EG,26,2000-06-18,54,عبدالرحمن رمضان,,,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-14,15,Amédée Bangelier Mouanda,MF,club page,GA,34,1992-09-26,53,أميدي بانجاليير مواندا,,,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-38,-,El Amir Hossam,MF,club page,EG,29,1997-01-30,54,الأمير حسام,,,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-13,14,Mohamed Rizk,MF,club page,EG,33,1993-06-01,54,محمد رزق,,,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-39,24,Mahmoud Sakr,DF,club page,EG,32,1994-08-01,53,محمود صقر,,,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-11,-,Nader Ramadan,DF,club page,EG,36,1990-12-01,51,نادر رمضان,,,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-10,12,Shokoko,DF,club page,EG,25,2001-10-20,52,أحمد رضا شوكوكو,shokoko-dakhleya.png,https://eldakhliasc.com/player-category/players/,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-8,7,Zizo,DF,club page,EG,32,1994-01-16,54,عبد العزيز السيد زيزو,zizo-dakhleya.png,https://eldakhliasc.com/player-category/players/,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-40,5,Mohamed Samy Kalosha,DF,club page,EG,28,1998-09-15,53,محمد سامي كالوشا,,,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-6,3,Metwaly Hafez,DF,club page,EG,31,1995-01-01,52,متولي حافظ,,,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-5,26,Mekky,DF,club page,EG,26,2000-03-20,53,أحمد رمضان ميكي,mekky-dakhleya.png,https://eldakhliasc.com/player-category/players/,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-41,-,Abdo Smeida,DF,club page,EG,23,2003-08-08,53,عبده صميدة,,,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-3,28,Omar Wael,GK,club page,EG,23,2003-08-11,53,عمر وائل,,,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-42,13,Ahmed El Saadani,GK,club page,EG,34,1992-02-24,54,أحمد السعدني,,,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-43,1,Masaad Awad,GK,club page,EG,33,1993-01-15,54,مسعد عوض,,,https://eldakhliasc.com
+el-entag-el-harby,el-entag-el-harby-23,66,Khaled Rabia,FW,club page,EG,21,2005-01-01,52,خالد ربيعة,,,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-24,9,Akram Abdel Rabbo,FW,club page,EG,31,1995-06-01,52,أكرم عبد ربه,,,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-22,-,Fadel Sherif,FW,club page,EG,24,2002-01-19,52,فاضل شريف,,,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-25,18,Mostafa Dahy,FW,club page,EG,28,1998-01-21,52,مصطفى ضاحي,mostafa-dahy-entag.webp,https://entagharby.com/player-category/players/,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-20,7,Mahmoud Ragab,FW,club page,EG,26,2000-03-02,54,محمود رجب,mahmoud-ragab-entag.png,https://entagharby.com/player-category/players/,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-26,-,Karim Mamdouh,FW,club page,EG,33,1993-03-11,52,كريم ممدوح,,,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-27,10,Youssef Ali,FW,club page,EG,27,1999-03-27,52,يوسف علي,,,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-28,30,Alaa Shaaban,FW,club page,EG,26,2000-01-15,52,علاء شعبان,alaa-shaaban-entag.webp,https://entagharby.com/player-category/players/,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-29,22,Medhat Faosaa,MF,club page,EG,29,1997-03-21,54,مدحت فقوسة,medhat-faosaa-entag.webp,https://entagharby.com/player-category/players/,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-30,8,Walid Adel,MF,club page,EG,34,1992-12-18,54,وليد عادل,,,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-31,27,Mohamed El Fayoumi,MF,club page,EG,28,1998-04-11,54,محمد الفيومي,,,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-15,17,Onyema Henry,MF,club page,NG,22,2004-06-08,52,أونييما هنري,onyema-henry-entag.png,https://entagharby.com/player-category/players/,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-32,-,Khaled El Akhmimy,MF,club page,EG,30,1996-01-02,54,خالد الأخميمي,,,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-13,-,Mohamed Hegazi,MF,club page,EG,26,2000-01-01,54,محمد حجازي,,,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-33,14,Abdelrahman Rezk El Lembi,MF,club page,EG,27,1999-01-01,54,عبد الرحمن رزق اللمبي,,,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-12,6,Mostafa Abdelrasoul,MF,club page,EG,28,1998-02-14,55,مصطفى عبد الرسول,,,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-11,-,Mahmoud Abdelnabi,MF,club page,EG,31,1995-12-05,52,محمود عبدالنبي,,,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-10,2,Ahmed Saad,DF,club page,EG,23,2003-01-01,52,أحمد سعد,,,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-9,-,Shaker Ashraf,DF,club page,EG,27,1999-12-11,53,شاكر أشرف,,,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-34,24,Osama El Liby,DF,club page,EG,30,1996-01-01,52,أسامة الليبي,osama-el-liby-entag.webp,https://entagharby.com/player-category/players/,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-35,19,Mohamed Ayman,DF,club page,EG,23,2003-02-01,52,محمد أيمن,mohamed-ayman-entag.webp,https://entagharby.com/player-category/players/,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-7,21,Moamen Atef,DF,club page,EG,28,0000-00-00,51,مؤمن عاطف,moamen-atef-entag.png,https://entagharby.com/player-category/players/,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-6,3,Abdallah Adel,DF,club page,EG,27,1999-01-31,52,عبدالله عادل,,,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-3,20,Mohamed Hossam,DF,club page,EG,28,1998-07-21,51,محمد حسام,,,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-2,12,Abdallah Mahmoud,DF,club page,EG,29,1997-12-25,52,عبدالله محمود,,,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-36,5,Mostafa Abdelwahab,DF,club page,EG,31,1995-08-29,52,مصطفى عبدالوهاب,,,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-37,4,Fahd Aboul-Fetouh,DF,club page,EG,30,1996-11-20,52,فهد أبو الفتوح,fahd-aboul-fetouh-entag.webp,https://entagharby.com/player-category/players/,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-38,-,Karim Yakan,DF,club page,EG,34,1992-04-28,52,كريم يكن,,,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-39,16,Maher Ibrahim,GK,club page,EG,26,2000-03-15,56,ماهر إبراهيم,,,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-0,1,Ahmed Abdelfattah,GK,club page,EG,30,1996-08-22,56,أحمد عبد الفتاح,,,https://entagharby.com
+haras-el-hodoud,haras-el-hodoud-35,9,Amr Gamal,FW,club page,EG,35,1991-08-03,52,عمرو جمال,amr-gamal-haras.webp,https://haraselhodoud.com/player-category/players/,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-33,-,Moses Gyabaah Twum,FW,club page,GH,24,2002-09-20,53,موسيس جاباه تووم,,,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-36,99,Mohamed Hamdy Zaki,FW,club page,EG,35,1991-12-13,52,محمد حمدي زكي,mohamed-hamdy-zaki-haras.webp,https://haraselhodoud.com/player-category/players/,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-32,29,Mohamed El Negely,FW,club page,EG,26,2000-01-01,54,محمد النيجلي,,,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-30,90,Ahmed Nayel,FW,club page,EG,21,2005-04-08,52,أحمد نايل,,,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-37,72,Ziad Tarek,FW,club page,EG,26,2000-09-06,52,زياد طارق,,,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-29,40,Emmanuel Damilola,FW,club page,NG,21,2005-08-20,53,إيمانويل داميلولا,,,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-38,21,Mohab Yasser,FW,club page,EG,29,1997-03-18,52,مهاب ياسر,,,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-39,19,Ahmed El Sheikh,FW,club page,EG,36,1990-06-12,52,أحمد الشيخ,,,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-40,25,Ismail Ashraf,FW,club page,EG,27,1999-04-27,52,إسماعيل أشرف,,,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-26,-,Aziz Abid,FW,club page,TN,23,2003-04-03,52,عزيز عبيد,,,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-25,11,Mohamed Mostafa,MF,club page,EG,24,2002-03-09,54,محمد مصطفى,,,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-41,-,Mohamed Ashraf Marazik,MF,club page,EG,20,2006-08-24,54,محمد أشرف مرازق,,,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-22,12,Mohamed Bayoumi,MF,club page,EG,26,2000-04-07,53,محمد بيومي,,,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-42,74,Mahmoud Oka,MF,club page,EG,23,2003-01-05,54,محمود أوكا,,,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-20,22,Omar Saviola,MF,club page,EG,32,1994-03-17,55,عمر سافيولا,,,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-21,6,Mohamed Magli,MF,club page,EG,30,1996-01-05,54,محمد مجلي,,,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-17,-,Ikenna Cooper,MF,club page,NG,24,2002-04-30,54,إيكينا كوبر,,,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-18,8,Youssef Marie,MF,club page,EG,27,1999-02-17,53,يوسف مرعي,youssef-marie-haras.png,https://haraselhodoud.com/player-category/players/,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-43,20,Emeka Christian Eze,MF,club page,NG,34,1992-12-22,54,إيميكا كريستيان إيزي,,,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-44,14,Mohamed Ashraf Rouqa,MF,club page,EG,33,1993-05-20,54,محمد أشرف روقة,mohamed-ashraf-rouqa-haras.webp,https://haraselhodoud.com/player-category/players/,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-14,55,Mohamed Hassan,DF,club page,EG,21,2005-01-01,52,محمد حسان,,,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-45,17,Mohamed El Deghemy,DF,club page,EG,33,1993-11-11,53,محمد الدغيمي,,,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-46,3,Mahmoud El Badry,DF,club page,EG,27,1999-03-24,53,محمود البدري,,,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-47,10,Fawzy El Hanawy,DF,club page,EG,28,1998-09-29,53,فوزي الحناوي,,,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-5,44,Youssef Sabra,DF,club page,EG,23,2003-08-26,53,يوسف صبرة,,,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-4,45,Kouassi Kouadja,DF,club page,CI,31,1995-06-22,54,كواسي كوادجا,,,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-48,24,Moamen Awad,DF,club page,EG,25,2001-05-05,53,مؤمن عوض,,,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-49,33,Moataz Mohamed,DF,club page,EG,21,2005-03-19,53,معتز محمد,moataz-mohamed-haras.webp,https://haraselhodoud.com/player-category/players/,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-50,4,Islam Abou Salima,DF,club page,EG,33,1993-06-25,53,إسلام أبو سليمة,,,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-7,5,Ibrahim Abdelhakim,DF,club page,EG,23,2003-05-27,51,إبراهيم عبد الحكيم,,,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-3,16,Adham Seha,GK,club page,EG,23,2003-01-08,53,أدهم سيحا,,,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-0,1,Ayman Ragab,GK,club page,EG,29,1997-10-01,56,أيمن رجب,,,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-1,13,Amr Shaaban,GK,club page,EG,33,1993-10-10,55,عمرو شعبان,,,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-51,18,Mahmoud El Zanfaly,GK,club page,EG,34,1992-04-28,54,محمود الزنفلي,mahmoud-el-zanfaly-haras.webp,https://haraselhodoud.com/player-category/players/,https://haraselhodoud.com
+kahrabaa-ismailia,kahrabaa-ismailia-33,11,Omar El Said,FW,club page,EG,36,1990-06-23,53,عمر السعيد,omar-el-said-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-34,13,Ali Soliman,FW,club page,ER,26,2000-09-12,53,علي سليمان,ali-soliman-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-35,29,Mohamed Shika,FW,club page,EG,29,1997-02-05,53,محمد شيكا,mohamed-shika-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-36,24,Karim Mamdouh,FW,club page,EG,33,1993-03-11,53,كريم ممدوح,,,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-37,14,Mohamed Farouk,FW,club page,EG,28,1998-11-25,53,محمد فاروق,mohamed-farouk-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-26,10,Abdallah Maradona,FW,club page,EG,24,2002-01-01,52,عبد الله مارادونا,abdallah-maradona-kahrabaa.png,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-38,25,Mohamed Said Zika,FW,club page,EG,26,2000-04-20,53,محمد سعيد زيكا,mohamed-said-zika-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-23,44,Abdelrahman Boda,MF,club page,EG,20,2006-01-01,52,عبد الرحمن رضا,abdelrahman-boda-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-22,21,Mohamed Hamdi,MF,club page,EG,23,2003-04-04,53,محمد حمدي,,,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-21,18,Islam Abdelnaim,MF,club page,EG,34,1992-09-08,54,إسلام عبد النعيم,islam-abdelnaim-kahrabaa.png,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-39,45,Jordan Agwa Nkengafac,MF,club page,CM,21,2005-05-24,53,جوردان أجواه نكنجافاك,,,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-18,19,Youssef Galal,MF,club page,EG,24,2002-07-11,53,يوسف جلال,youssef-galal-kahrabaa.png,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-40,15,Maged Hany,MF,club page,EG,23,2003-04-01,53,ماجد هاني,maged-hany-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-41,26,Mohamed El Darf,MF,club page,EG,27,1999-07-02,53,محمد الدرف,mohamed-el-darf-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-42,20,Seif El Agouz,MF,club page,EG,25,2001-11-03,53,سيف العجوز,seif-el-agouz-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-43,6,Mamadou Sila,MF,club page,GN,23,2003-11-02,53,مامادو سيلا,,,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-44,8,Ahmed Hamzawy,MF,club page,EG,30,1996-01-01,53,أحمد حمزاوي,ahmed-hamzawy-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-45,22,Abdel Fattah Sheta,MF,club page,EG,24,2002-07-07,53,عبد الفتاح شتا,abdel-fattah-sheta-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-46,30,Hassan El Shazly,DF,club page,EG,31,1995-02-02,52,حسن الشاذلي,hassan-el-shazly-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-13,7,Mostafa Koshari,DF,club page,EG,32,1994-12-31,53,مصطفى كشري,mostafa-koshari-kahrabaa.png,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-47,2,Karim Yehia,DF,club page,EG,28,1998-05-21,52,كريم يحيى,karim-yehia-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-48,12,Mohamed Said,DF,club page,EG,33,1993-11-17,52,محمد سعيد,,,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-9,3,Essam El Fayoumi,DF,club page,EG,33,1993-12-07,53,عصام الفيومي,essam-el-fayoumi-kahrabaa.png,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-14,33,Mohamed Abdelmonem,DF,club page,EG,22,2004-01-01,52,محمد عبد المنعم,,,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-49,35,Mohamed Osama,DF,club page,EG,24,2002-11-14,52,محمد أسامة,mohamed-osama-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-4,4,Ibrahim Awad,DF,club page,EG,30,1996-02-15,54,إبراهيم عوض,ibrahim-awad-kahrabaa.png,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-5,66,Mohamed Medhat,DF,club page,EG,20,2006-05-11,53,محمد مدحت,mohamed-medhat-kahrabaa.png,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-50,5,Seif El Khashab,DF,club page,EG,28,1998-07-26,52,سيف الخشاب,seif-el-khashab-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-51,28,Mohamed Yassin Abou Zaraa,DF,club page,MA,30,1996-10-07,52,محمد ياسين أبو زرع,,,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-1,23,Farag Shawky,GK,club page,EG,29,1997-05-01,55,فرج شوقي,farag-shawky-kahrabaa.png,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-52,31,Ali El Gabry,GK,club page,EG,25,2001-02-14,55,علي الجبري,ali-el-gabry-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-0,16,Mohamed Hagras,GK,club page,EG,29,1997-09-21,56,محمد هجرس,mohamed-hagras-kahrabaa.png,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+la-viena,la-viena-22,9,Adel Nour,FW,club page,EG,24,0000-00-00,53,عادل نور,adel-nour-laviena.webp,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
+la-viena,la-viena-23,15,Mohamed Sameh,FW,club page,EG,23,2003-08-01,53,محمد سامح,,,https://lavienafootballclub.com
+la-viena,la-viena-24,20,Shi Corrence Bodny,FW,club page,CM,24,2002-08-10,53,شي كورينس بودني,shi-corrence-bodny-laviena.webp,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
+la-viena,la-viena-25,17,Asem Mohamed,FW,club list order,EG,24,0000-00-00,53,عاصم محمد,asem-mohamed-laviena.webp,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
+la-viena,la-viena-26,27,Mohamed Gebril Afrato,FW,club list order,EG,24,0000-00-00,53,محمد جبريل عفرتو,,,https://lavienafootballclub.com
+la-viena,la-viena-27,21,Abdelrahman Bogy,FW,club page,EG,27,1999-07-28,53,عبد الرحمن بوجي,,,https://lavienafootballclub.com
+la-viena,la-viena-21,41,Hawal Adedamola,FW,club page,NG,23,2003-03-08,53,هاوال أديدمولا,hawal-adedamola-laviena.png,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
+la-viena,la-viena-28,22,Yehia Yasser,FW,club page,EG,24,2002-04-18,53,يحيى ياسر,yehia-yasser-laviena.webp,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
+la-viena,la-viena-29,7,Youssef Fouad,FW,club page,EG,27,1999-11-04,53,يوسف فؤاد,,,https://lavienafootballclub.com
+la-viena,la-viena-18,25,Abdelrahman Mostafa,FW,club page,EG,28,1998-10-17,52,عبدالرحمن مصطفى “ميسي”,abdelrahman-mostafa-laviena.png,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
+la-viena,la-viena-15,-,Amar Shehata,FW,club page,EG,29,1997-10-22,51,عمار شحاتة,,,https://lavienafootballclub.com
+la-viena,la-viena-30,19,Shiko Moareb,MF,club page,EG,26,2000-08-11,54,شيكو محارب,,,https://lavienafootballclub.com
+la-viena,la-viena-31,10,Hussein Wafik,MF,club list order,EG,24,0000-00-00,54,حسين وفيق,,,https://lavienafootballclub.com
+la-viena,la-viena-32,8,Omar Barakat,MF,club page,EG,26,2000-01-01,54,عمر بركات,,,https://lavienafootballclub.com
+la-viena,la-viena-33,42,Michael Ejemba,MF,club page,CM,21,2005-10-19,54,مايكل إيجبمبا,michael-ejemba-laviena.webp,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
+la-viena,la-viena-34,40,Mohamed Oweis,MF,club page,EG,22,2004-01-15,54,محمد عويس,,,https://lavienafootballclub.com
+la-viena,la-viena-35,-,Wilfred Tyokio,MF,club page,CM,21,2005-05-09,54,ويلفريد تيوكيو,,,https://lavienafootballclub.com
+la-viena,la-viena-36,14,Said El Wansh,MF,club page,EG,25,2001-09-15,54,سعيد الونش,said-el-wansh-laviena.webp,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
+la-viena,la-viena-8,-,Awad Fathi,DF,club page,EG,21,2005-01-03,54,عوض فتحي,,,https://lavienafootballclub.com
+la-viena,la-viena-37,11,Karim Omar Maradona,DF,club page,EG,23,2003-12-20,52,كريم عمر مارادونا,karim-omar-maradona-laviena.webp,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
+la-viena,la-viena-6,13,Hazem Khaled,DF,club page,EG,26,2000-07-18,52,حازم خالد,hazem-khaled-laviena.png,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
+la-viena,la-viena-38,24,Islam Salama,DF,club list order,EG,24,0000-00-00,52,إسلام سلامة,islam-salama-laviena.webp,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
+la-viena,la-viena-3,2,Karim Alaa,DF,club page,EG,27,1999-01-10,51,كريم علاء,karim-alaa-laviena.png,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
+la-viena,la-viena-39,12,Marwan El Nagar,DF,club page,EG,29,1997-02-23,52,مروان النجار,,,https://lavienafootballclub.com
+la-viena,la-viena-40,33,Moussa Mohamed Abdel Sadek,DF,club page,EG,24,0000-00-00,52,موسى محمد عبد الصادق,moussa-mohamed-abdel-sadek-laviena.webp,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
+la-viena,la-viena-41,26,Abdallah Ebady,DF,club list order,EG,24,0000-00-00,52,عبد الله عبادي,,,https://lavienafootballclub.com
+la-viena,la-viena-42,4,Youssef Ahmed Sefina,DF,club page,EG,24,0000-00-00,52,يوسف أحمد سفينة,youssef-ahmed-sefina-laviena.webp,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
+la-viena,la-viena-43,29,Mahmoud El Sayed,GK,club page,EG,24,0000-00-00,55,محمود السيد,mahmoud-el-sayed-laviena.webp,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
+la-viena,la-viena-44,31,Mohamed Ayman,GK,club page,EG,24,0000-00-00,55,محمد أيمن,,,https://lavienafootballclub.com
+la-viena,la-viena-2,16,Kameni,GK,club page,EG,35,1991-10-01,54,برعي أبو القاسم كاميني,,,https://lavienafootballclub.com
+la-viena,la-viena-0,-,Mostafa Abdelsatar,GK,club page,EG,34,1992-02-09,56,مصطفى عبد الستار,,,https://lavienafootballclub.com
+maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-18,9,Ahmed Abou-Egela,FW,club page,EG,26,2000-06-18,52,أحمد أبو عجيلة,ahmed-abou-egela-maleyat.png,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
+maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-22,27,Mannan Mudasiru,FW,club page,GH,31,1995-11-22,52,مانان موداسيرو,mannan-mudasiru-maleyat.png,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
+maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-21,-,Samuel Amoto,FW,club page,GH,30,1996-08-05,53,صامويل أموتو,,,https://maleyatkafrelzayat.com
+maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-25,-,Mohamed Samara,FW,club page,EG,31,1995-04-01,52,محمد سمارة,mohamed-samara-maleyat.webp,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
+maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-17,-,Mahmoud Salah,FW,club page,EG,32,1994-10-10,53,محمود صلاح,mahmoud-salah-maleyat.png,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
+maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-26,-,Mohamed Abdallah,FW,club list order,EG,24,0000-00-00,52,محمد عبد الله,mohamed-abdallah-maleyat.webp,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
+maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-15,27,Mahmoud Sotohi,FW,club page,EG,23,2003-09-18,51,محمود السطوحي,mahmoud-sotohi-maleyat.png,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
+maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-13,5,Hassan Tarek,MF,club page,EG,31,1995-03-23,54,حسن طارق,hassan-tarek-maleyat.png,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
+maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-27,-,Mohamed Fawzy,MF,club page,EG,33,1993-05-05,54,محمد فوزي,,,https://maleyatkafrelzayat.com
+maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-9,-,Ahmed Afifi,MF,club page,EG,33,1993-05-24,54,أحمد عفيفي,ahmed-afifi-maleyat.png,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
+maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-28,-,Abdallah El Rwainy,MF,club page,EG,31,1995-01-01,54,عبدالله الرويني,,,https://maleyatkafrelzayat.com
+maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-29,-,Alaa El Badry,MF,club page,EG,33,1993-04-15,54,علاء البدري,alaa-el-badry-maleyat.webp,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
+maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-30,12,Mohamed El Shazly,DF,club page,EG,37,1989-07-10,52,محمد الشاذلي,,,https://maleyatkafrelzayat.com
+maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-31,22,Nasser El Bohy,DF,club page,EG,31,1995-05-12,52,ناصر البوهي,nasser-el-bohy-maleyat.webp,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
+maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-6,-,Ahmed Riyad,DF,club page,EG,37,1989-01-12,52,أحمد رياض,,,https://maleyatkafrelzayat.com
+maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-5,-,Hesham Yehia,DF,club page,EG,28,1998-02-20,53,هشام يحيى,,,https://maleyatkafrelzayat.com
+maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-4,17,Basem Adel,DF,club page,EG,33,1993-08-01,54,باسم عادل,,,https://maleyatkafrelzayat.com
+maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-32,-,Soliman Khaled,DF,club page,EG,26,2000-09-24,52,سليمان خالد,soliman-khaled-maleyat.webp,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
+maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-33,-,Sadek Ahmed Sadek,DF,club page,EG,43,1983-05-22,52,صادق أحمد صادق,,,https://maleyatkafrelzayat.com
+maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-0,1,Mahmoud Hamdi,GK,club page,EG,31,1995-11-20,56,محمود حمدي,mahmoud-hamdi-maleyat.png,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
+maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-34,13,Mohamed El Bashbishy,GK,club page,EG,33,1993-01-04,56,محمد البشبيشي,,,https://maleyatkafrelzayat.com
+proxy,proxy-18,32,Mohamed Hamoudi,FW,club page,EG,25,2001-07-17,52,محمد حمودي,,,https://proxysportclub.com
+proxy,proxy-19,9,Hossam Barakat,FW,club page,EG,24,0000-00-00,53,حسام بركات,,,https://proxysportclub.com
+proxy,proxy-20,-,Mohamed Bahnasy,FW,club page,EG,20,2006-01-01,53,محمد بهنسي,,,https://proxysportclub.com
+proxy,proxy-17,18,Amr Marei,FW,club page,EG,34,1992-01-01,53,عمرو مرعي,amr-marei-proxy.png,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
+proxy,proxy-21,10,Kamel Kaporia,FW,club page,EG,29,1997-03-15,53,كامل كابوريا,kamel-kaporia-proxy.webp,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
+proxy,proxy-22,15,Ahmed Abdel Razek,FW,club page,EG,32,1994-01-15,53,أحمد عبد الرازق,,,https://proxysportclub.com
+proxy,proxy-12,23,Allassane Doumbia,FW,club page,CI,24,0000-00-00,54,الحسن دومبيا,allassane-doumbia-proxy.png,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
+proxy,proxy-23,11,Abdelrahman Shehata,FW,club list order,EG,24,0000-00-00,53,عبد الرحمن شحاتة,abdelrahman-shehata-proxy.webp,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
+proxy,proxy-24,7,Ammar Sharaf Eldin,FW,club page,EG,31,1995-01-01,53,عمار شرف الدين,,,https://proxysportclub.com
+proxy,proxy-10,14,Mohamed Yousri,MF,club page,EG,33,1993-11-18,53,محمد يسري,mohamed-yousri-proxy.png,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
+proxy,proxy-9,25,Karim Essam,MF,club page,EG,23,2003-01-03,54,كريم عصام,karim-essam-proxy.webp,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
+proxy,proxy-25,22,Mostafa Osama,MF,club page,EG,24,2002-07-19,54,مصطفى أسامة,,,https://proxysportclub.com
+proxy,proxy-14,8,Hassan Mousa,FW,club page,EG,26,0000-00-00,52,حسن موسى,hassan-mousa-proxy.png,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
+proxy,proxy-26,17,Amr Barakat,MF,club page,EG,35,1991-10-01,54,عمرو بركات,amr-barakat-proxy.webp,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
+proxy,proxy-7,20,Essam Sobhy,MF,club list order,EG,38,0000-00-00,51,عصام صبحي,,,https://proxysportclub.com
+proxy,proxy-27,30,Mohamed El Karta,MF,club list order,EG,24,0000-00-00,54,محمد الكارته,,,https://proxysportclub.com
+proxy,proxy-28,24,Mohamed Kamal,MF,club page,EG,25,2001-03-03,54,محمد كمال,,,https://proxysportclub.com
+proxy,proxy-29,3,Mostafa Kajo,DF,club page,EG,29,1997-04-04,52,مصطفى كاجو,mostafa-kajo-proxy.webp,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
+proxy,proxy-30,21,Mahmoud Hamouda,DF,club page,EG,24,0000-00-00,52,محمود حمودة,,,https://proxysportclub.com
+proxy,proxy-31,88,Omar Kamal,DF,club list order,EG,24,0000-00-00,52,عمر كمال,,,https://proxysportclub.com
+proxy,proxy-32,44,Omar Adel,DF,club page,EG,20,2006-03-16,52,عمر عادل,,,https://proxysportclub.com
+proxy,proxy-4,23,Mahmoud Ayman,DF,club list order,EG,24,0000-00-00,54,محمود أيمن,,,https://proxysportclub.com
+proxy,proxy-33,26,Ahmed El Amour,DF,club page,EG,31,1995-08-05,52,أحمد الأمور,,,https://proxysportclub.com
+proxy,proxy-2,4,Ahmed Emad,DF,club page,EG,28,1998-01-10,52,أحمد عماد,ahmed-emad-proxy.png,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
+proxy,proxy-34,5,Mostafa El Safty,DF,club page,EG,34,1992-11-03,52,مصطفى الصفتي,mostafa-el-safty-proxy.webp,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
+proxy,proxy-35,27,Ahmed Hussein,DF,club page,EG,24,0000-00-00,52,أحمد حسين,ahmed-hussein-proxy.webp,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
+proxy,proxy-8,-,Mohamed Gamal,DF,club page,EG,34,1992-09-30,55,محمد جمال,,,https://proxysportclub.com
+proxy,proxy-36,31,Mohamed Haidar,GK,club page,EG,24,0000-00-00,56,محمد حيدر,mohamed-haidar-proxy.webp,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
+proxy,proxy-1,16,Mahmoud Maher,GK,club page,EG,31,1995-08-18,55,محمود ماهر,,,https://proxysportclub.com
+proxy,proxy-0,1,Beltagy Samir,GK,club page,EG,29,1997-02-01,56,بلتاجي سمير,beltagy-samir-proxy.png,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
+dayrout,dayrout-24,-,Basel El Khenini,FW,club page,EG,25,2001-01-01,54,باسل الخنيني,,,https://dayroutsc.com
+dayrout,dayrout-22,77,Abdulkareem Mumuni,FW,club page,NG,23,2003-01-01,52,عبدالكريم موموني,,,https://dayroutsc.com
+dayrout,dayrout-25,11,Mahmoud Agib,FW,club page,EG,25,2001-01-01,52,محمود عجيب,,,https://dayroutsc.com
+dayrout,dayrout-20,33,Mohamed Ibrahim,FW,club page,EG,23,2003-01-01,54,محمد إبراهيم,,,https://dayroutsc.com
+dayrout,dayrout-26,-,Amr El Morsi,FW,club page,EG,25,2001-05-15,52,عمرو المرسي,,,https://dayroutsc.com
+dayrout,dayrout-19,66,Abasi Kyeyune,FW,club page,UG,21,2005-02-02,51,أباسي كييوني,,,https://dayroutsc.com
+dayrout,dayrout-17,10,Mahmoud Gamal,FW,club page,EG,29,1997-10-14,53,محمود جمال,,,https://dayroutsc.com
+dayrout,dayrout-15,7,Ahmed Said,FW,club page,EG,30,1996-02-01,51,أحمد سعيد,,,https://dayroutsc.com
+dayrout,dayrout-27,-,Youssef Alaa,MF,club page,EG,29,1997-02-23,54,يوسف علاء,,,https://dayroutsc.com
+dayrout,dayrout-28,20,Mohamed Essam,MF,club page,EG,21,2005-04-01,54,محمد عصام,mohamed-essam-dayrout.webp,https://dayroutsc.com/player-category/players/,https://dayroutsc.com
+dayrout,dayrout-14,6,Mohamed Hendy,MF,club page,EG,26,2000-11-14,53,محمد هندي,,,https://dayroutsc.com
+dayrout,dayrout-29,8,Ahmed Selim,MF,club page,EG,25,2001-03-31,54,أحمد سليم,,,https://dayroutsc.com
+dayrout,dayrout-11,14,Samy Sherif,MF,club page,EG,27,1999-12-16,52,سامي شريف,,,https://dayroutsc.com
+dayrout,dayrout-10,27,Adeoye Ifeoluwa,MF,club page,NG,22,2004-10-04,53,أديوي إفيولوا,,,https://dayroutsc.com
+dayrout,dayrout-30,-,Abdallah Ebady,MF,club page,EG,25,2001-08-10,54,عبد الله عبادي,,,https://dayroutsc.com
+dayrout,dayrout-9,-,Mohamed Fayez,MF,club page,EG,23,2003-09-29,54,محمد فايز,,,https://dayroutsc.com
+dayrout,dayrout-31,-,Adel Fadaly,DF,club page,EG,22,2004-01-02,52,عادل فضالي,,,https://dayroutsc.com
+dayrout,dayrout-7,30,Mahmoud El Ziny,DF,club page,EG,25,2001-01-27,51,محمود الزيني,,,https://dayroutsc.com
+dayrout,dayrout-32,5,Ali Mahran,DF,club page,EG,31,1995-02-15,52,علي مهران,ali-mahran-dayrout.webp,https://dayroutsc.com/player-category/players/,https://dayroutsc.com
+dayrout,dayrout-33,32,Mazen Osama,DF,club page,EG,23,2003-02-27,52,مازن أسامة,,,https://dayroutsc.com
+dayrout,dayrout-5,-,Abdallah Adel,DF,club page,EG,25,2001-11-25,53,عبدالله عادل,,,https://dayroutsc.com
+dayrout,dayrout-34,-,Ibrahim Fadel,DF,club page,EG,31,1995-01-23,52,إبراهيم فاضل,,,https://dayroutsc.com
+dayrout,dayrout-2,26,Mohamed Hossam,DF,club page,EG,27,1999-10-01,52,محمد حسام,,,https://dayroutsc.com
+dayrout,dayrout-35,24,Ahmed Abdelrahman,DF,club page,EG,28,1998-12-05,52,أحمد عبد الرحمن,,,https://dayroutsc.com
+dayrout,dayrout-36,4,Mahmoud Mangawy,DF,club page,EG,28,1998-03-01,52,محمود منجاوي,,,https://dayroutsc.com
+dayrout,dayrout-37,-,Islam Salah,DF,club page,EG,35,1991-01-07,52,إسلام صلاح,,,https://dayroutsc.com
+dayrout,dayrout-38,16,Shady Sherif Abdel Moneim,GK,club page,EG,25,2001-02-10,56,شادي شريف عبد المنعم,,,https://dayroutsc.com
+dayrout,dayrout-39,1,Ahmed Omar,GK,club page,EG,29,1997-01-09,56,أحمد عمر,ahmed-omar-dayrout.webp,https://dayroutsc.com/player-category/players/,https://dayroutsc.com
+ismaily,ismaily-0,-,Abdelrahman Mahrous,GK,ismailyclub.org preliminary list,EG,20,,56,عبد الرحمن محروس,,,https://ismailyclub.org/players/
+ismaily,ismaily-1,-,Abdallah Gamal,GK,ismailyclub.org preliminary list,EG,23,,55,عبد الله جمال,,,https://ismailyclub.org/players/
+ismaily,ismaily-5,-,Ahmed Ayman,DF,ismailyclub.org preliminary list,EG,22,,53,أحمد أيمن,,,https://ismailyclub.org/players/
+ismaily,ismaily-7,-,Hassan Mansour,DF,ismailyclub.org preliminary list,EG,22,,51,حسن منصور,,,https://ismailyclub.org/players/
+ismaily,ismaily-4,-,Abdallah Hassan,DF,ismailyclub.org preliminary list,EG,21,,54,عبد الله حسن (بيدو),,,https://ismailyclub.org/players/
+ismaily,ismaily-9,-,Mohamed Konta,DF,ismailyclub.org preliminary list,EG,19,,54,محمد سمير (كونتا),,,https://ismailyclub.org/players/
+ismaily,ismaily-19,5,Abdallah Mohamed,DF,ismailyclub.org preliminary list + Sofascore birth date,EG,24,2002-09-01,52,عبد الله محمد,,,https://ismailyclub.org/players/
+ismaily,ismaily-10,-,Abdelrahman El Dah,MF,ismailyclub.org preliminary list,EG,27,,53,عبد الرحمن الدح,,,https://ismailyclub.org/players/
+ismaily,ismaily-8,-,Abdelrahman Katkot,MF,ismailyclub.org preliminary list,EG,21,,55,عبد الرحمن كتكوت,,,https://ismailyclub.org/players/
+ismaily,ismaily-11,-,Ibrahim Abdelaal,MF,ismailyclub.org preliminary list,EG,20,,52,إبراهيم عبد العال,,,https://ismailyclub.org/players/
+ismaily,ismaily-12,-,Nader Alaa,MF,ismailyclub.org preliminary list,EG,20,,55,نادر علاء,,,https://ismailyclub.org/players/
+ismaily,ismaily-16,-,Ali El Malawany,MF,ismailyclub.org preliminary list,EG,22,,54,علي الملواني,,,https://ismailyclub.org/players/
+ismaily,ismaily-13,-,Batikha,MF,ismailyclub.org preliminary list,EG,19,,54,بطيخة,,,https://ismailyclub.org/players/
+ismaily,ismaily-18,-,Anwar Sakr,MF,ismailyclub.org preliminary list,EG,20,,52,أنور صقر,,,https://ismailyclub.org/players/
+ismaily,ismaily-14,-,Nader Farag,FW,ismailyclub.org preliminary list,EG,25,,52,نادر فرج,,,https://ismailyclub.org/players/
+ismaily,ismaily-15,-,Mohamed Khatary,FW,ismailyclub.org preliminary list,EG,27,,51,محمد خطاري,,,https://ismailyclub.org/players/
+ismaily,ismaily-6,-,Omar El Kot,FW,ismailyclub.org preliminary list,EG,21,,52,عمر القط,,,https://ismailyclub.org/players/
+ismaily,ismaily-20,-,Islam El Nagawy,FW,ismailyclub.org preliminary list + Sofascore birth date,EG,18,2008-08-23,52,إسلام النجاوي,,,https://ismailyclub.org/players/
+ismaily,ismaily-17,-,Hassan Saber,FW,ismailyclub.org preliminary list,EG,21,,53,حسن صابر,,,https://ismailyclub.org/players/
+tersana,tersana-20,-,Islam Soliman,GK,Transfermarkt squad page birth date,EG,29,1997-07-25,54,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-21,1,Mohamed Tolba,GK,Transfermarkt squad page birth date,EG,34,1992-08-20,54,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-22,16,Mohamed Mordy,GK,Transfermarkt squad page birth date,EG,32,1994-06-16,54,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-23,-,Khaled Mostafa,DF,Transfermarkt squad page birth date,EG,27,1999-01-02,53,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-24,-,Abdo Semida,DF,Transfermarkt squad page birth date,EG,23,2003-08-06,53,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-25,-,Ahmed Khaled,DF,Transfermarkt squad page birth date,EG,27,1999-10-01,53,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-26,-,Omar Shehta,DF,Transfermarkt squad page birth date,EG,21,2005-01-01,53,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-30,-,Karim Hany,DF,Transfermarkt squad page birth date,EG,20,2006-01-01,53,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-32,-,Mohamed Khattar,DF,Transfermarkt squad page birth date,EG,25,2001-04-25,53,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-33,-,Alaa Mosbah,DF,Transfermarkt squad page birth date,EG,21,2005-01-01,53,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-27,4,Hesham Roshdy,DF,Transfermarkt squad page birth date,EG,23,2003-05-14,53,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-28,5,Mesho Emara,DF,Transfermarkt squad page birth date,EG,28,1998-01-01,53,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-31,12,Mohamed Kamal,DF,Transfermarkt squad page birth date,EG,25,2001-03-22,53,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-29,24,Hossam Ashraf,DF,Transfermarkt squad page birth date,EG,28,1998-07-23,53,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-34,-,Momen Atef,MF,Transfermarkt squad page birth date,EG,31,1995-02-27,54,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-35,-,Said El Wensh,MF,Transfermarkt squad page birth date,EG,25,2001-09-15,54,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-37,-,Abdelrahman Saad,MF,Transfermarkt squad page birth date,EG,26,2000-12-29,54,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-43,-,Mohamed Orabi,MF,Transfermarkt squad page birth date,EG,29,1997-01-10,54,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-44,-,Asalia,MF,Transfermarkt squad page birth date,EG,29,1997-09-30,54,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-38,6,Ibrahima Kalil Camara,MF,Transfermarkt squad page birth date,EG,28,1998-06-09,54,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-42,6,Mohamed Homos,MF,Transfermarkt squad page birth date,EG,23,2003-02-14,54,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-39,8,Islam Magdy,MF,Transfermarkt squad page birth date,EG,29,1997-11-15,54,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-45,18,Seif Ezzat,MF,Transfermarkt squad page birth date,EG,25,2001-05-18,54,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-40,22,Marwan Abbas,MF,Transfermarkt squad page birth date,EG,23,2003-10-31,54,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-41,32,Mohamed Essam,MF,Transfermarkt squad page birth date,EG,30,1996-12-23,54,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-36,90,Balde Bah,MF,Transfermarkt squad page birth date,EG,20,2006-01-25,54,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-46,-,Gedo,FW,Transfermarkt squad page birth date,EG,23,2003-09-01,54,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-48,-,Mazen Khaled,FW,Transfermarkt squad page birth date,EG,21,2005-03-09,54,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-49,-,Mostafa Gamil,FW,Transfermarkt squad page birth date,EG,31,1995-11-01,54,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-52,-,Mohamed Fouad,FW,Transfermarkt squad page birth date,EG,21,2005-01-01,54,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-54,-,Mahmoud Abdelaati,FW,Transfermarkt squad page birth date,EG,31,1995-05-28,54,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-47,7,Omar Tarek,FW,Transfermarkt squad page birth date,EG,31,1995-05-03,54,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-56,9,Awad El Tohamy,FW,Transfermarkt squad page birth date,EG,29,1997-01-18,54,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-50,19,Mohamed El-Attar,FW,Transfermarkt squad page birth date,EG,28,1998-10-01,54,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-53,25,Tohamy Said,FW,Transfermarkt squad page birth date,EG,22,2004-02-25,54,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-51,27,Ramez Zidan,FW,Transfermarkt squad page birth date,EG,30,1996-07-21,54,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-55,29,Augustine Otu,FW,Transfermarkt squad page birth date,EG,28,1998-04-08,54,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+tersana,tersana-57,30,Mohammed Shiraz,FW,Transfermarkt squad page birth date,EG,26,2000-01-01,54,,,,https://www.efa.com.eg/ar/أندية/الترسانة/
+el-sekka-el-hadid,el-sekka-el-hadid-1,1,Hossam Hasabo,GK,Transfermarkt squad page birth date,EG,33,1993-07-12,55,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-0,16,Mohamed Fawzi,GK,Transfermarkt squad page birth date,EG,33,1993-07-10,56,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-2,23,Ahmed Omar,GK,Transfermarkt squad page birth date,EG,29,1997-01-09,54,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-6,-,Ahmed Fawzy,DF,Transfermarkt squad page birth date,EG,29,1997-06-07,52,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-7,2,Ziad Ashraf,DF,Transfermarkt squad page birth date,EG,21,2005-01-01,51,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-4,4,Mohamed Gebs,DF,Transfermarkt squad page birth date,EG,27,1999-08-23,54,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-10,5,Abdallah Hosny,DF,Transfermarkt squad page birth date,EG,23,2003-10-01,52,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-3,6,Fahd Aboul-Fetouh,DF,Transfermarkt squad page birth date,EG,30,1996-11-20,51,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-11,15,Samy Abdelsattar,DF,Transfermarkt squad page birth date,EG,32,1994-01-06,51,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-8,17,Islam Adel,DF,Transfermarkt squad page birth date,EG,28,1998-04-14,54,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-12,24,Karim Ibrahim,DF,Transfermarkt squad page birth date,EG,24,2002-05-09,54,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-5,29,Gamal Magdy,DF,Transfermarkt squad page birth date,EG,22,2004-01-24,53,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-9,33,Mohamed Negm,DF,Transfermarkt squad page birth date,EG,20,2006-01-01,53,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-16,-,Youssef Magdy,MF,Transfermarkt squad page birth date,EG,32,1994-10-06,55,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-13,3,Abdelrahman Ashri,MF,Transfermarkt squad page birth date,EG,25,2001-09-20,54,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-17,8,Mohamed Osama,MF,Transfermarkt squad page birth date,EG,27,1999-09-07,54,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-19,14,Omar Barakat,MF,Transfermarkt squad page birth date,EG,26,2000-01-01,52,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-18,18,Ahmed Said,MF,Transfermarkt squad page birth date,EG,29,1997-01-03,53,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-22,19,Ahmed Fathi,MF,Transfermarkt squad page birth date,EG,23,2003-02-19,53,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-21,20,Walid Adel,MF,Transfermarkt squad page birth date,EG,34,1992-12-18,54,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-20,22,Mohamed Khalifa,MF,Transfermarkt squad page birth date,EG,27,1999-06-20,55,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-14,25,Ahmed Adel,MF,Transfermarkt squad page birth date,EG,31,1995-07-10,53,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-15,27,Naser Naser,MF,Transfermarkt squad page birth date,EG,30,1996-04-01,52,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-24,7,Ahmed Essam,FW,Transfermarkt squad page birth date,EG,22,2004-05-10,54,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-28,9,Mido El Attar,FW,Transfermarkt squad page birth date,EG,29,1997-01-01,54,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-29,11,Diyaa El Sayed,FW,Transfermarkt squad page birth date,EG,25,2001-05-12,53,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-27,12,Islam Salah,FW,Transfermarkt squad page birth date,EG,30,1996-09-23,51,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-23,21,Mahmoud Morsi,FW,Transfermarkt squad page birth date,EG,23,2003-03-13,51,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-26,26,João Echel,FW,Transfermarkt squad page birth date,EG,24,2002-05-21,52,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-30,28,Erick Silva,FW,Transfermarkt squad page birth date,EG,26,2000-05-31,52,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-31,30,Vitão,FW,Transfermarkt squad page birth date,EG,26,2000-03-30,51,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+el-sekka-el-hadid,el-sekka-el-hadid-25,77,Zein Ahmed,FW,Transfermarkt squad page birth date,EG,19,2007-01-01,53,,,,https://www.efa.com.eg/ar/أندية/السكة-الحديد/
+telecom-egypt,telecom-egypt-20,1,Hussein Zikry,GK,Transfermarkt squad page birth date,EG,27,1999-08-22,56,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+telecom-egypt,telecom-egypt-21,16,Hamza Moawad,GK,Transfermarkt squad page birth date,EG,26,2000-06-27,56,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+telecom-egypt,telecom-egypt-22,26,Mohamed Ashraf,GK,Transfermarkt squad page birth date,EG,29,1997-04-01,56,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+telecom-egypt,telecom-egypt-23,-,Ahmed Hakam,DF,Transfermarkt squad page birth date,EG,28,1998-04-26,55,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+telecom-egypt,telecom-egypt-24,-,Mahmoud Labib,DF,Transfermarkt squad page birth date,EG,21,2005-05-07,55,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+telecom-egypt,telecom-egypt-25,-,Ali Abdelmaguid,DF,Transfermarkt squad page birth date,EG,20,2006-06-04,55,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+telecom-egypt,telecom-egypt-26,-,Hazem Said,DF,Transfermarkt squad page birth date,EG,21,2005-01-01,55,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+telecom-egypt,telecom-egypt-27,2,Youssef Hany,DF,Transfermarkt squad page birth date,EG,23,2003-10-08,55,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+telecom-egypt,telecom-egypt-28,6,Moaz Ateya,DF,Transfermarkt squad page birth date,EG,21,2005-03-21,55,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+telecom-egypt,telecom-egypt-30,10,Hossam Ahmed,DF,Transfermarkt squad page birth date,EG,30,1996-03-10,55,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+telecom-egypt,telecom-egypt-31,12,Ahmed Abdelsayed,DF,Transfermarkt squad page birth date,EG,23,2003-02-11,55,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+telecom-egypt,telecom-egypt-33,17,Mohamed Ezzat,DF,Transfermarkt squad page birth date,EG,31,1995-12-28,55,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+telecom-egypt,telecom-egypt-32,23,Afroto,DF,Transfermarkt squad page birth date,EG,29,1997-10-30,55,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+telecom-egypt,telecom-egypt-29,29,Mahmoud Samaka,DF,Transfermarkt squad page birth date,EG,28,1998-07-01,55,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+telecom-egypt,telecom-egypt-34,-,Mohamed Nosseir,MF,Transfermarkt squad page birth date,EG,27,1999-05-07,52,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+telecom-egypt,telecom-egypt-35,-,Mahmoud Manga,MF,Transfermarkt squad page birth date,EG,22,2004-01-01,52,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+telecom-egypt,telecom-egypt-39,-,Amo,MF,Transfermarkt squad page birth date,EG,27,1999-02-10,52,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+telecom-egypt,telecom-egypt-36,11,Zohlek,MF,Transfermarkt squad page birth date,EG,31,1995-11-06,52,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+telecom-egypt,telecom-egypt-37,14,Faisal Gharib,MF,Transfermarkt squad page birth date,EG,31,1995-05-20,52,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+telecom-egypt,telecom-egypt-38,18,Ahmed Selim,MF,Transfermarkt squad page birth date,EG,25,2001-03-31,52,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+telecom-egypt,telecom-egypt-40,-,Fernando Wisdom Bassey,FW,Transfermarkt squad page birth date,EG,24,2002-02-28,54,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+telecom-egypt,telecom-egypt-41,-,Karim Halawa,FW,Transfermarkt squad page birth date,EG,30,1996-09-12,54,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+telecom-egypt,telecom-egypt-43,-,Ziad Tarek,FW,Transfermarkt squad page birth date,EG,26,2000-09-06,54,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+telecom-egypt,telecom-egypt-45,-,Ekaa,FW,Transfermarkt squad page birth date,EG,19,2007-01-01,54,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+telecom-egypt,telecom-egypt-47,-,Ismaila Bamba,FW,Transfermarkt squad page birth date,EG,34,1992-11-20,54,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+telecom-egypt,telecom-egypt-46,7,Mohamed Bahaa,FW,Transfermarkt squad page birth date,EG,32,1994-02-06,54,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+telecom-egypt,telecom-egypt-42,9,Ahmed Eid,FW,Transfermarkt squad page birth date,EG,27,1999-01-02,54,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+telecom-egypt,telecom-egypt-48,15,Adham Alaa,FW,Transfermarkt squad page birth date,EG,20,2006-01-01,54,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+telecom-egypt,telecom-egypt-49,19,Nwanna Okechukwu,FW,Transfermarkt squad page birth date,EG,23,2003-10-01,54,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+telecom-egypt,telecom-egypt-44,20,Ahmed Ashraf,FW,Transfermarkt squad page birth date,EG,22,2004-03-01,54,,,,https://www.efa.com.eg/ar/أندية/المصرية-للاتصالات/
+el-mansoura,el-mansoura-0,-,Mahmoud Abdelmonsef,GK,Transfermarkt squad page birth date,EG,29,1997-03-01,56,,,,https://www.efa.com.eg/ar/أندية/المنصورة/
+el-mansoura,el-mansoura-1,-,Marwan El Nagar,DF,Transfermarkt squad page birth date,EG,29,1997-02-23,53,,,,https://www.efa.com.eg/ar/أندية/المنصورة/
+el-mansoura,el-mansoura-2,-,Hazem Hany,DF,Transfermarkt squad page birth date,EG,25,2001-03-10,52,,,,https://www.efa.com.eg/ar/أندية/المنصورة/
+el-mansoura,el-mansoura-3,-,Mohamed Amin,DF,Transfermarkt squad page birth date,EG,29,1997-07-20,51,,,,https://www.efa.com.eg/ar/أندية/المنصورة/
+el-mansoura,el-mansoura-4,-,Bebo,DF,Transfermarkt squad page birth date,EG,31,1995-07-16,54,,,,https://www.efa.com.eg/ar/أندية/المنصورة/
+el-mansoura,el-mansoura-5,-,Ahmed Ayman,DF,Transfermarkt squad page birth date,EG,29,1997-09-01,53,,,,https://www.efa.com.eg/ar/أندية/المنصورة/
+el-mansoura,el-mansoura-6,-,Mahmoud Refaat,DF,Transfermarkt squad page birth date,EG,29,1997-10-28,52,,,,https://www.efa.com.eg/ar/أندية/المنصورة/
+el-mansoura,el-mansoura-7,-,Mohanad Rashad,DF,Transfermarkt squad page birth date,EG,24,2002-02-13,51,,,,https://www.efa.com.eg/ar/أندية/المنصورة/
+el-mansoura,el-mansoura-8,-,Mohamed Gabal,MF,Transfermarkt squad page birth date,EG,34,1992-09-22,55,,,,https://www.efa.com.eg/ar/أندية/المنصورة/
+el-mansoura,el-mansoura-9,-,Hany El Tamy,MF,Transfermarkt squad page birth date,EG,27,1999-09-09,54,,,,https://www.efa.com.eg/ar/أندية/المنصورة/
+el-mansoura,el-mansoura-10,-,Kasem Rabia,MF,Transfermarkt squad page birth date,EG,31,1995-01-22,53,,,,https://www.efa.com.eg/ar/أندية/المنصورة/
+el-mansoura,el-mansoura-11,-,Ahmed Shahin,MF,Transfermarkt squad page birth date,EG,24,2002-01-01,52,,,,https://www.efa.com.eg/ar/أندية/المنصورة/
+el-mansoura,el-mansoura-12,-,Fekri Abed,MF,Transfermarkt squad page birth date,EG,25,2001-03-19,55,,,,https://www.efa.com.eg/ar/أندية/المنصورة/
+el-mansoura,el-mansoura-13,-,Medhat Faosaa,MF,Transfermarkt squad page birth date,EG,29,1997-03-21,54,,,,https://www.efa.com.eg/ar/أندية/المنصورة/
+el-mansoura,el-mansoura-14,-,Khaled Raslan,FW,Transfermarkt squad page birth date,EG,30,1996-03-23,52,,,,https://www.efa.com.eg/ar/أندية/المنصورة/
+el-mansoura,el-mansoura-15,-,Ahmed Azazy,FW,Transfermarkt squad page birth date,EG,24,2002-04-10,51,,,,https://www.efa.com.eg/ar/أندية/المنصورة/
+el-mansoura,el-mansoura-16,-,Islam Gamal,FW,Transfermarkt squad page birth date,EG,32,1994-05-10,54,,,,https://www.efa.com.eg/ar/أندية/المنصورة/
+el-mansoura,el-mansoura-17,-,Mohamed Emara,FW,Transfermarkt squad page birth date,EG,31,1995-12-10,53,,,,https://www.efa.com.eg/ar/أندية/المنصورة/
+el-mansoura,el-mansoura-18,-,Walid Ateya,FW,Transfermarkt squad page birth date,EG,28,1998-02-14,52,,,,https://www.efa.com.eg/ar/أندية/المنصورة/
+el-mansoura,el-mansoura-19,-,Mohamed Eid,FW,Transfermarkt squad page birth date,EG,27,1999-07-27,51,,,,https://www.efa.com.eg/ar/أندية/المنصورة/
+el-mansoura,el-mansoura-20,-,Karim Barakat,FW,Transfermarkt squad page birth date,EG,24,2002-04-11,54,,,,https://www.efa.com.eg/ar/أندية/المنصورة/
+el-mansoura,el-mansoura-21,-,Ahmed Abdelsattar,FW,Transfermarkt squad page birth date,EG,37,1989-09-19,53,,,,https://www.efa.com.eg/ar/أندية/المنصورة/
+masar,masar-20,1,Ibrahim Zayed,GK,Transfermarkt squad page birth date,EG,24,2002-04-05,54,,,,https://www.transfermarkt.com/fc-masar/kader/verein/111546/saison_id/2026
+masar,masar-21,16,Ahmed Mostafa,GK,Transfermarkt squad page birth date,EG,24,2002-12-27,54,,,,https://www.transfermarkt.com/fc-masar/kader/verein/111546/saison_id/2026
+masar,masar-22,26,Ahmed Haggag,GK,Transfermarkt squad page birth date,EG,31,1995-01-11,54,,,,https://www.transfermarkt.com/fc-masar/kader/verein/111546/saison_id/2026
+masar,masar-23,2,Abdelrahman Body,DF,Transfermarkt squad page birth date,EG,29,1997-12-29,51,,,,https://www.transfermarkt.com/fc-masar/kader/verein/111546/saison_id/2026
+masar,masar-24,3,Ahmed Abdelrahman,DF,Transfermarkt squad page birth date,EG,28,1998-12-05,51,,,,https://www.transfermarkt.com/fc-masar/kader/verein/111546/saison_id/2026
+masar,masar-25,5,Mohamed Atta,DF,Transfermarkt squad page birth date,EG,30,1996-05-16,51,,,,https://www.transfermarkt.com/fc-masar/kader/verein/111546/saison_id/2026
+masar,masar-30,6,Abdelrahman Fathallah,DF,Transfermarkt squad page birth date,EG,29,1997-03-08,51,,,,https://www.transfermarkt.com/fc-masar/kader/verein/111546/saison_id/2026
+masar,masar-26,15,Adam Babajide,DF,Transfermarkt squad page birth date,EG,20,2006-05-17,51,,,,https://www.transfermarkt.com/fc-masar/kader/verein/111546/saison_id/2026
+masar,masar-29,20,Abdoul Aziz Coulibaly,DF,Transfermarkt squad page birth date,EG,20,2006-01-01,51,,,,https://www.transfermarkt.com/fc-masar/kader/verein/111546/saison_id/2026
+masar,masar-27,24,Hamdy Mousa,DF,Transfermarkt squad page birth date,EG,24,2002-01-25,51,,,,https://www.transfermarkt.com/fc-masar/kader/verein/111546/saison_id/2026
+masar,masar-28,28,Ahmed Talha,DF,Transfermarkt squad page birth date,EG,26,2000-12-10,51,,,,https://www.transfermarkt.com/fc-masar/kader/verein/111546/saison_id/2026
+masar,masar-32,12,Mostafa Anani,MF,Transfermarkt squad page birth date,EG,25,2001-07-01,52,,,,https://www.transfermarkt.com/fc-masar/kader/verein/111546/saison_id/2026
+masar,masar-34,14,Ahmed Chico,MF,Transfermarkt squad page birth date,EG,29,1997-11-04,52,,,,https://www.transfermarkt.com/fc-masar/kader/verein/111546/saison_id/2026
+masar,masar-35,17,Mohamed Farhan,MF,Transfermarkt squad page birth date,EG,25,2001-01-17,52,,,,https://www.transfermarkt.com/fc-masar/kader/verein/111546/saison_id/2026
+masar,masar-33,18,Islam Marzouk,MF,Transfermarkt squad page birth date,EG,29,1997-10-01,52,,,,https://www.transfermarkt.com/fc-masar/kader/verein/111546/saison_id/2026
+masar,masar-38,19,Mostafa Soltan,MF,Transfermarkt squad page birth date,EG,34,1992-02-20,52,,,,https://www.transfermarkt.com/fc-masar/kader/verein/111546/saison_id/2026
+masar,masar-36,22,Samir Bilya,MF,Transfermarkt squad page birth date,EG,30,1996-05-01,52,,,,https://www.transfermarkt.com/fc-masar/kader/verein/111546/saison_id/2026
+masar,masar-31,33,Kalosha,MF,Transfermarkt squad page birth date,EG,23,2003-02-15,52,,,,https://www.transfermarkt.com/fc-masar/kader/verein/111546/saison_id/2026
+masar,masar-37,41,Zeyad Yasser,MF,Transfermarkt squad page birth date,EG,18,2008-08-18,52,,,,https://www.transfermarkt.com/fc-masar/kader/verein/111546/saison_id/2026
+masar,masar-42,7,Abdelrahman Abouda,FW,Transfermarkt squad page birth date,EG,26,2000-10-19,52,,,,https://www.transfermarkt.com/fc-masar/kader/verein/111546/saison_id/2026
+masar,masar-46,9,Ahmed Rafat,FW,Transfermarkt squad page birth date,EG,25,2001-04-01,52,,,,https://www.transfermarkt.com/fc-masar/kader/verein/111546/saison_id/2026
+masar,masar-39,10,Mohamed Hambozo,FW,Transfermarkt squad page birth date,EG,29,1997-06-15,52,,,,https://www.transfermarkt.com/fc-masar/kader/verein/111546/saison_id/2026
+masar,masar-43,11,Ayman Nada,FW,Transfermarkt squad page birth date,EG,29,1997-04-10,52,,,,https://www.transfermarkt.com/fc-masar/kader/verein/111546/saison_id/2026
+masar,masar-40,21,Marwan Magdy,FW,Transfermarkt squad page birth date,EG,23,2003-11-01,52,,,,https://www.transfermarkt.com/fc-masar/kader/verein/111546/saison_id/2026
+masar,masar-44,23,Mazen Yasser,FW,Transfermarkt squad page birth date,EG,23,2003-06-24,52,,,,https://www.transfermarkt.com/fc-masar/kader/verein/111546/saison_id/2026
+masar,masar-47,25,Mahmoud Agib,FW,Transfermarkt squad page birth date,EG,25,2001-01-01,52,,,,https://www.transfermarkt.com/fc-masar/kader/verein/111546/saison_id/2026
+masar,masar-48,29,Ahmed El Shamy,FW,Transfermarkt squad page birth date,EG,26,2000-01-26,52,,,,https://www.transfermarkt.com/fc-masar/kader/verein/111546/saison_id/2026
+masar,masar-41,30,Godwin Friday,FW,Transfermarkt squad page birth date,EG,24,2002-06-30,52,,,,https://www.transfermarkt.com/fc-masar/kader/verein/111546/saison_id/2026
+masar,masar-45,74,Zizo,FW,Transfermarkt squad page birth date,EG,20,2006-12-19,52,,,,https://www.transfermarkt.com/fc-masar/kader/verein/111546/saison_id/2026
+al-nasr,al-nasr-20,-,Ahmed Naamien,GK,Transfermarkt squad page birth date,EG,25,2001-03-14,52,,,,https://www.transfermarkt.com/el-nasr/kader/verein/23469/saison_id/2026
+al-nasr,al-nasr-21,-,Hussein El Husseiny,DF,Transfermarkt squad page birth date,EG,35,1991-04-21,51,,,,https://www.transfermarkt.com/el-nasr/kader/verein/23469/saison_id/2026
+al-nasr,al-nasr-22,-,Mahmoud Tete,DF,Transfermarkt squad page birth date,EG,22,2004-09-19,51,,,,https://www.transfermarkt.com/el-nasr/kader/verein/23469/saison_id/2026
+al-nasr,al-nasr-24,-,Mahmoud Gomaa,DF,Transfermarkt squad page birth date,EG,35,1991-04-20,51,,,,https://www.transfermarkt.com/el-nasr/kader/verein/23469/saison_id/2026
+al-nasr,al-nasr-25,-,Youssef Gamal,DF,Transfermarkt squad page birth date,EG,21,2005-01-01,51,,,,https://www.transfermarkt.com/el-nasr/kader/verein/23469/saison_id/2026
+al-nasr,al-nasr-23,70,Dukher Mohamed,DF,Transfermarkt squad page birth date,EG,40,1986-09-07,51,,,,https://www.transfermarkt.com/el-nasr/kader/verein/23469/saison_id/2026
+al-nasr,al-nasr-26,-,Ahmed Kasem,MF,Transfermarkt squad page birth date,EG,26,2000-02-25,50,,,,https://www.transfermarkt.com/el-nasr/kader/verein/23469/saison_id/2026
+al-nasr,al-nasr-27,-,Hossam Hassouna,MF,Transfermarkt squad page birth date,EG,25,2001-01-01,50,,,,https://www.transfermarkt.com/el-nasr/kader/verein/23469/saison_id/2026
+al-nasr,al-nasr-28,-,Youssef Afifi,MF,Transfermarkt squad page birth date,EG,21,2005-01-01,50,,,,https://www.transfermarkt.com/el-nasr/kader/verein/23469/saison_id/2026
+al-nasr,al-nasr-29,-,Islam Masoud,MF,Transfermarkt squad page birth date,EG,31,1995-03-27,50,,,,https://www.transfermarkt.com/el-nasr/kader/verein/23469/saison_id/2026
+al-nasr,al-nasr-30,-,Mohab Ashraf,MF,Transfermarkt squad page birth date,EG,26,2000-08-30,50,,,,https://www.transfermarkt.com/el-nasr/kader/verein/23469/saison_id/2026
+al-nasr,al-nasr-31,-,Walid Fawzi,MF,Transfermarkt squad page birth date,EG,29,1997-11-16,50,,,,https://www.transfermarkt.com/el-nasr/kader/verein/23469/saison_id/2026
+al-nasr,al-nasr-32,-,Amir Hussein,MF,Transfermarkt squad page birth date,EG,21,2005-01-01,50,,,,https://www.transfermarkt.com/el-nasr/kader/verein/23469/saison_id/2026
+al-nasr,al-nasr-33,-,Mostafa Bahaa,FW,Transfermarkt squad page birth date,EG,31,1995-09-29,50,,,,https://www.transfermarkt.com/el-nasr/kader/verein/23469/saison_id/2026
+al-nasr,al-nasr-34,-,Mohamed Kota,FW,Transfermarkt squad page birth date,EG,31,1995-09-18,50,,,,https://www.transfermarkt.com/el-nasr/kader/verein/23469/saison_id/2026
+al-nasr,al-nasr-35,-,Ahmed Hussein,FW,Transfermarkt squad page birth date,EG,30,1996-08-01,50,,,,https://www.transfermarkt.com/el-nasr/kader/verein/23469/saison_id/2026
+al-nasr,al-nasr-36,-,Abdelrahman Naser,FW,Transfermarkt squad page birth date,EG,23,2003-01-01,50,,,,https://www.transfermarkt.com/el-nasr/kader/verein/23469/saison_id/2026
+al-nasr,al-nasr-37,-,Mostafa Abdelkader,FW,Transfermarkt squad page birth date,EG,24,2002-01-01,50,,,,https://www.transfermarkt.com/el-nasr/kader/verein/23469/saison_id/2026
+al-nasr,al-nasr-38,-,Islam Adel Bassiouni,FW,Transfermarkt squad page birth date,EG,22,2004-01-01,50,,,,https://www.transfermarkt.com/el-nasr/kader/verein/23469/saison_id/2026
+al-nasr,al-nasr-39,-,Ahmed Nadi,FW,Transfermarkt squad page birth date,EG,23,2003-09-05,50,,,,https://www.transfermarkt.com/el-nasr/kader/verein/23469/saison_id/2026
+team-fc,team-fc-20,-,Hassan El Hattab,GK,Transfermarkt squad page birth date,EG,31,1995-02-23,50,,,,https://www.transfermarkt.com/team-football-club/kader/verein/51214/plus/1
+team-fc,team-fc-21,-,Koto,GK,Transfermarkt squad page birth date,EG,25,2001-08-18,50,,,,https://www.transfermarkt.com/team-football-club/kader/verein/51214/plus/1
+team-fc,team-fc-23,-,Hesham Nouh,DF,Transfermarkt squad page birth date,EG,29,1997-01-01,50,,,,https://www.transfermarkt.com/team-football-club/kader/verein/51214/plus/1
+team-fc,team-fc-24,-,Mohamed Morsy,DF,Transfermarkt squad page birth date,EG,31,1995-02-01,50,,,,https://www.transfermarkt.com/team-football-club/kader/verein/51214/plus/1
+team-fc,team-fc-25,-,Naser El Bouhy,DF,Transfermarkt squad page birth date,EG,31,1995-05-12,50,,,,https://www.transfermarkt.com/team-football-club/kader/verein/51214/plus/1
+team-fc,team-fc-26,-,Youssef Mabrouk,DF,Transfermarkt squad page birth date,EG,26,2000-05-16,50,,,,https://www.transfermarkt.com/team-football-club/kader/verein/51214/plus/1
+team-fc,team-fc-27,-,Mohamed Adel,DF,Transfermarkt squad page birth date,EG,28,1998-01-08,50,,,,https://www.transfermarkt.com/team-football-club/kader/verein/51214/plus/1
+team-fc,team-fc-28,-,Galal Fares,DF,Transfermarkt squad page birth date,EG,24,2002-01-05,50,,,,https://www.transfermarkt.com/team-football-club/kader/verein/51214/plus/1
+team-fc,team-fc-29,-,Islam El Sayed,DF,Transfermarkt squad page birth date,EG,26,2000-01-01,50,,,,https://www.transfermarkt.com/team-football-club/kader/verein/51214/plus/1
+team-fc,team-fc-22,3,Ibrahim Abuimeir,DF,Transfermarkt squad page birth date,EG,24,2002-10-18,50,,,,https://www.transfermarkt.com/team-football-club/kader/verein/51214/plus/1
+team-fc,team-fc-30,-,Abdallah El Roueini,MF,Transfermarkt squad page birth date,EG,31,1995-01-01,49,,,,https://www.transfermarkt.com/team-football-club/kader/verein/51214/plus/1
+team-fc,team-fc-31,-,Shehta El Afriki,MF,Transfermarkt squad page birth date,EG,26,2000-01-01,49,,,,https://www.transfermarkt.com/team-football-club/kader/verein/51214/plus/1
+team-fc,team-fc-32,-,Ali Sobhy,MF,Transfermarkt squad page birth date,EG,30,1996-03-17,49,,,,https://www.transfermarkt.com/team-football-club/kader/verein/51214/plus/1
+team-fc,team-fc-33,-,Youssef Faheed,FW,Transfermarkt squad page birth date,EG,27,1999-11-04,50,,,,https://www.transfermarkt.com/team-football-club/kader/verein/51214/plus/1
+team-fc,team-fc-34,-,Khairy Abdellatif,FW,Transfermarkt squad page birth date,EG,25,2001-01-01,50,,,,https://www.transfermarkt.com/team-football-club/kader/verein/51214/plus/1
+team-fc,team-fc-35,-,Raafat El Malky,FW,Transfermarkt squad page birth date,EG,21,2005-01-01,50,,,,https://www.transfermarkt.com/team-football-club/kader/verein/51214/plus/1
+team-fc,team-fc-36,-,Mohamed Hamdi,FW,Transfermarkt squad page birth date,EG,28,1998-08-19,50,,,,https://www.transfermarkt.com/team-football-club/kader/verein/51214/plus/1
+team-fc,team-fc-37,-,Karim Abdoun,FW,Transfermarkt squad page birth date,EG,23,2003-01-01,50,,,,https://www.transfermarkt.com/team-football-club/kader/verein/51214/plus/1
+team-fc,team-fc-38,-,Weeka,FW,Transfermarkt squad page birth date,EG,27,1999-09-19,50,,,,https://www.transfermarkt.com/team-football-club/kader/verein/51214/plus/1
+team-fc,team-fc-39,-,Mahmoud Fahmi,FW,Transfermarkt squad page birth date,EG,27,1999-12-17,50,,,,https://www.transfermarkt.com/team-football-club/kader/verein/51214/plus/1
+team-fc,team-fc-40,-,Ali Khalil,FW,Transfermarkt squad page birth date,EG,29,1997-06-18,50,,,,https://www.transfermarkt.com/team-football-club/kader/verein/51214/plus/1
+team-fc,team-fc-41,-,Olaniyi Ijaola,FW,Transfermarkt squad page birth date,EG,25,2001-07-16,50,,,,https://www.transfermarkt.com/team-football-club/kader/verein/51214/plus/1
+team-fc,team-fc-42,-,Omar Abdelhamid,FW,Transfermarkt squad page birth date,EG,22,2004-06-09,50,,,,https://www.transfermarkt.com/team-football-club/kader/verein/51214/plus/1
+mega-sport,mega-sport-20,-,Ahmed Shawky,GK,Transfermarkt squad page birth date,EG,31,1995-04-13,50,,,,https://www.transfermarkt.com/delta-united-fc/kader/verein/89903/saison_id/2026
+mega-sport,mega-sport-21,-,Soliman Abd Rabo,DF,Transfermarkt squad page birth date,EG,36,1990-04-06,49,,,,https://www.transfermarkt.com/delta-united-fc/kader/verein/89903/saison_id/2026
+mega-sport,mega-sport-22,-,Ibrahim Nagy,DF,Transfermarkt squad page birth date,EG,23,2003-02-13,49,,,,https://www.transfermarkt.com/delta-united-fc/kader/verein/89903/saison_id/2026
+mega-sport,mega-sport-23,-,Ahmed Fawzi,DF,Transfermarkt squad page birth date,EG,36,1990-01-30,49,,,,https://www.transfermarkt.com/delta-united-fc/kader/verein/89903/saison_id/2026
+mega-sport,mega-sport-24,-,Ahmed Refo,DF,Transfermarkt squad page birth date,EG,27,1999-01-03,49,,,,https://www.transfermarkt.com/delta-united-fc/kader/verein/89903/saison_id/2026
+mega-sport,mega-sport-25,-,Mohamed Nagaty,DF,Transfermarkt squad page birth date,EG,35,1991-01-01,49,,,,https://www.transfermarkt.com/delta-united-fc/kader/verein/89903/saison_id/2026
+mega-sport,mega-sport-26,-,Amir Alaa,DF,Transfermarkt squad page birth date,EG,20,2006-08-20,49,,,,https://www.transfermarkt.com/delta-united-fc/kader/verein/89903/saison_id/2026
+mega-sport,mega-sport-27,-,Mohamed El Shazly,DF,Transfermarkt squad page birth date,EG,37,1989-07-10,49,,,,https://www.transfermarkt.com/delta-united-fc/kader/verein/89903/saison_id/2026
+mega-sport,mega-sport-28,-,Osama El Liby,DF,Transfermarkt squad page birth date,EG,30,1996-01-01,49,,,,https://www.transfermarkt.com/delta-united-fc/kader/verein/89903/saison_id/2026
+mega-sport,mega-sport-29,-,Mohamed Ayman,DF,Transfermarkt squad page birth date,EG,23,2003-02-01,49,,,,https://www.transfermarkt.com/delta-united-fc/kader/verein/89903/saison_id/2026
+mega-sport,mega-sport-30,-,Hossam Ghaly,MF,Transfermarkt squad page birth date,EG,33,1993-01-01,50,,,,https://www.transfermarkt.com/delta-united-fc/kader/verein/89903/saison_id/2026
+mega-sport,mega-sport-31,-,Marwan Shahin,MF,Transfermarkt squad page birth date,EG,32,1994-08-20,50,,,,https://www.transfermarkt.com/delta-united-fc/kader/verein/89903/saison_id/2026
+mega-sport,mega-sport-32,-,Yosri Mohamed,MF,Transfermarkt squad page birth date,EG,33,1993-01-01,50,,,,https://www.transfermarkt.com/delta-united-fc/kader/verein/89903/saison_id/2026
+mega-sport,mega-sport-33,-,Hany Roshdi,FW,Transfermarkt squad page birth date,EG,27,1999-08-13,48,,,,https://www.transfermarkt.com/delta-united-fc/kader/verein/89903/saison_id/2026
+mega-sport,mega-sport-34,-,Hatem Awad,FW,Transfermarkt squad page birth date,EG,25,2001-06-01,48,,,,https://www.transfermarkt.com/delta-united-fc/kader/verein/89903/saison_id/2026
+mega-sport,mega-sport-35,-,Ibrahim Said,FW,Transfermarkt squad page birth date,EG,21,2005-01-13,48,,,,https://www.transfermarkt.com/delta-united-fc/kader/verein/89903/saison_id/2026
+mega-sport,mega-sport-36,-,Ibrahim Hassan,FW,Transfermarkt squad page birth date,EG,35,1991-06-27,48,,,,https://www.transfermarkt.com/delta-united-fc/kader/verein/89903/saison_id/2026
+mega-sport,mega-sport-37,-,Mido Gamal,FW,Transfermarkt squad page birth date,EG,30,1996-02-01,48,,,,https://www.transfermarkt.com/delta-united-fc/kader/verein/89903/saison_id/2026
+mega-sport,mega-sport-38,-,Ibrahim Galal,FW,Transfermarkt squad page birth date,EG,34,1992-01-28,48,,,,https://www.transfermarkt.com/delta-united-fc/kader/verein/89903/saison_id/2026
+mega-sport,mega-sport-39,-,Hossam Barakat,FW,Transfermarkt squad page birth date,EG,27,1999-01-17,48,,,,https://www.transfermarkt.com/delta-united-fc/kader/verein/89903/saison_id/2026

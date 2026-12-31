@@ -1,51 +1,144 @@
 player_id,file,club,player,position,photo_source,current_squad_source
-tanta-3,taher-ramadan-tanta.png,tanta,Taher Ramadan,GK,https://tantaclub.net/player-category/players/,https://www.transfermarkt.com/tanta-sc/kader/verein/23223/saison_id/2026/plus/1
-tanta-7,mido-hossam-tanta.png,tanta,Mido Hossam,DF,https://tantaclub.net/player-category/players/,https://www.transfermarkt.com/tanta-sc/kader/verein/23223/saison_id/2026/plus/1
-tanta-14,hassoun-mohamed-tanta.png,tanta,Hassoun Mohamed,MF,https://tantaclub.net/player-category/players/,https://www.transfermarkt.com/tanta-sc/kader/verein/23223/saison_id/2026/plus/1
-tanta-10,mohamed-aboul-ela-tanta.png,tanta,Mohamed Aboul-Ela,DF,https://tantaclub.net/player-category/players/,https://www.transfermarkt.com/tanta-sc/kader/verein/23223/saison_id/2026/plus/1
-tanta-25,ahmed-fawzi-tanta.png,tanta,Ahmed Fawzi,FW,https://tantaclub.net/player-category/players/,https://www.transfermarkt.com/tanta-sc/kader/verein/23223/saison_id/2026/plus/1
-farco-10,islam-el-mizzayn-farco.png,farco,Islam El Mizzayn,DF,https://pharcofc.com/player-category/players/,https://www.transfermarkt.com/pharco-fc/kader/verein/47058/saison_id/2026/plus/1
-farco-13,mohamed-gaber-farco.png,farco,Mohamed Gaber,DF,https://pharcofc.com/player-category/players/,https://www.transfermarkt.com/pharco-fc/kader/verein/47058/saison_id/2026/plus/1
-farco-14,camacho-farco.png,farco,Camacho,DF,https://pharcofc.com/player-category/players/,https://www.transfermarkt.com/pharco-fc/kader/verein/47058/saison_id/2026/plus/1
-farco-24,hassan-yassin-farco.png,farco,Hassan Yassin,MF,https://pharcofc.com/player-category/players/,https://www.transfermarkt.com/pharco-fc/kader/verein/47058/saison_id/2026/plus/1
-farco-26,mohab-yasser-farco.png,farco,Mohab Yasser,FW,https://pharcofc.com/player-category/players/,https://www.transfermarkt.com/pharco-fc/kader/verein/47058/saison_id/2026/plus/1
-farco-29,karim-el-tayeb-farco.png,farco,Karim El Tayeb,FW,https://pharcofc.com/player-category/players/,https://www.transfermarkt.com/pharco-fc/kader/verein/47058/saison_id/2026/plus/1
-baladeyet-el-mahalla-5,mohamed-tarek-baladiyat.png,baladiyat,Mohamed Tarek,DF,https://baladiyatelmahalla.com/player-category/players/,https://www.transfermarkt.com/baladiya-mahalla/kader/verein/9093/saison_id/2026/plus/1
-baladeyet-el-mahalla-8,mohamed-awad-baladiyat.png,baladiyat,Mohamed Awad,DF,https://baladiyatelmahalla.com/player-category/players/,https://www.transfermarkt.com/baladiya-mahalla/kader/verein/9093/saison_id/2026/plus/1
-baladeyet-el-mahalla-16,mohamed-el-sabahi-baladiyat.png,baladiyat,Mohamed El Sabahi,MF,https://baladiyatelmahalla.com/player-category/players/,https://www.transfermarkt.com/baladiya-mahalla/kader/verein/9093/saison_id/2026/plus/1
-el-dakhleya-5,mekky-dakhleya.png,dakhleya,Mekky,DF,https://eldakhliasc.com/player-category/players/,https://www.transfermarkt.com/el-dakhlia-sc/kader/verein/22707/saison_id/2026/plus/1
-el-dakhleya-8,zizo-dakhleya.png,dakhleya,Zizo,DF,https://eldakhliasc.com/player-category/players/,https://www.transfermarkt.com/el-dakhlia-sc/kader/verein/22707/saison_id/2026/plus/1
-el-dakhleya-10,shokoko-dakhleya.png,dakhleya,Shokoko,DF,https://eldakhliasc.com/player-category/players/,https://www.transfermarkt.com/el-dakhlia-sc/kader/verein/22707/saison_id/2026/plus/1
-el-entag-el-harby-15,onyema-henry-entag.png,entag,Onyema Henry,MF,https://entagharby.com/player-category/players/,https://www.transfermarkt.com/entag-el-harby/kader/verein/23222/saison_id/2026/plus/1
-el-entag-el-harby-20,mahmoud-ragab-entag.png,entag,Mahmoud Ragab,FW,https://entagharby.com/player-category/players/,https://www.transfermarkt.com/entag-el-harby/kader/verein/23222/saison_id/2026/plus/1
-haras-el-hodoud-18,youssef-marie-haras.png,haras,Youssef Marie,MF,https://haraselhodoud.com/player-category/players/,https://www.transfermarkt.com/harras-el-hodoud/kader/verein/12093/saison_id/2026/plus/1
-kahrabaa-ismailia-1,farag-shawky-kahrabaa.png,kahrabaa,Farag Shawky,GK,https://kahrabaismailiasc.com/player-category/players/,https://www.transfermarkt.com/kahraba-ismailia/kader/verein/43316/saison_id/2026/plus/1
-kahrabaa-ismailia-13,mostafa-koshari-kahrabaa.png,kahrabaa,Mostafa Koshari,DF,https://kahrabaismailiasc.com/player-category/players/,https://www.transfermarkt.com/kahraba-ismailia/kader/verein/43316/saison_id/2026/plus/1
-la-viena-3,karim-alaa-laviena.png,laviena,Karim Alaa,DF,https://lavienafootballclub.com/player-category/players/,https://www.transfermarkt.com/la-viena-fc/kader/verein/87769/saison_id/2026/plus/1
-la-viena-6,hazem-khaled-laviena.png,laviena,Hazem Khaled,DF,https://lavienafootballclub.com/player-category/players/,https://www.transfermarkt.com/la-viena-fc/kader/verein/87769/saison_id/2026/plus/1
-la-viena-21,hawal-adedamola-laviena.png,laviena,Hawal Adedamola,FW,https://lavienafootballclub.com/player-category/players/,https://www.transfermarkt.com/la-viena-fc/kader/verein/87769/saison_id/2026/plus/1
-maleyat-kafr-el-zayat-0,mahmoud-hamdi-maleyat.png,maleyat,Mahmoud Hamdi,GK,https://maleyatkafrelzayat.com/player-category/players/,https://www.transfermarkt.com/maleyat-kafr-elzayat/kader/verein/42178/saison_id/2026/plus/1
-maleyat-kafr-el-zayat-9,ahmed-afifi-maleyat.png,maleyat,Ahmed Afifi,MF,https://maleyatkafrelzayat.com/player-category/players/,https://www.transfermarkt.com/maleyat-kafr-elzayat/kader/verein/42178/saison_id/2026/plus/1
-maleyat-kafr-el-zayat-13,hassan-tarek-maleyat.png,maleyat,Hassan Tarek,MF,https://maleyatkafrelzayat.com/player-category/players/,https://www.transfermarkt.com/maleyat-kafr-elzayat/kader/verein/42178/saison_id/2026/plus/1
-maleyat-kafr-el-zayat-15,mahmoud-sotohi-maleyat.png,maleyat,Mahmoud Sotohi,FW,https://maleyatkafrelzayat.com/player-category/players/,https://www.transfermarkt.com/maleyat-kafr-elzayat/kader/verein/42178/saison_id/2026/plus/1
-maleyat-kafr-el-zayat-17,mahmoud-salah-maleyat.png,maleyat,Mahmoud Salah,FW,https://maleyatkafrelzayat.com/player-category/players/,https://www.transfermarkt.com/maleyat-kafr-elzayat/kader/verein/42178/saison_id/2026/plus/1
-maleyat-kafr-el-zayat-18,ahmed-abou-egela-maleyat.png,maleyat,Ahmed Abou-Egela,FW,https://maleyatkafrelzayat.com/player-category/players/,https://www.transfermarkt.com/maleyat-kafr-elzayat/kader/verein/42178/saison_id/2026/plus/1
-proxy-0,beltagy-samir-proxy.png,proxy,Beltagy Samir,GK,https://proxysportclub.com/player-category/players/,https://www.transfermarkt.com/proxy-fc/kader/verein/100147/saison_id/2026/plus/1
-proxy-2,ahmed-emad-proxy.png,proxy,Ahmed Emad,DF,https://proxysportclub.com/player-category/players/,https://www.transfermarkt.com/proxy-fc/kader/verein/100147/saison_id/2026/plus/1
-proxy-10,mohamed-yousri-proxy.png,proxy,Mohamed Yousri,MF,https://proxysportclub.com/player-category/players/,https://www.transfermarkt.com/proxy-fc/kader/verein/100147/saison_id/2026/plus/1
-proxy-14,hassan-mousa-proxy.png,proxy,Hassan Mousa,FW,https://proxysportclub.com/player-category/players/,https://www.transfermarkt.com/proxy-fc/kader/verein/100147/saison_id/2026/plus/1
-tanta-16,ahmed-el-hanafy-tanta.png,tanta,Ahmed El Hanafy,MF,https://tantaclub.net/player-category/players/,https://tantaclub.net/player-category/players/
-tanta-17,sherif-el-feki-tanta.png,tanta,Sherif El Feki,MF,https://tantaclub.net/player-category/players/,https://tantaclub.net/player-category/players/
+tanta-28,mohamed-el-wakil-weka-tanta.webp,tanta,Mohamed El Wakil Weka,MF,https://tantaclub.net/player-category/players/,https://tantaclub.net/player-category/players/
 tanta-26,karim-osama-tanta.png,tanta,Karim Osama,FW,https://tantaclub.net/player-category/players/,https://tantaclub.net/player-category/players/
-el-entag-el-harby-7,moamen-atef-entag.png,entag,Moamen Atef,DF,https://entagharby.com/player-category/players/,https://entagharby.com/player-category/players/
-kahrabaa-ismailia-0,mohamed-hagras-kahrabaa.png,kahrabaa,Mohamed Hagras,GK,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
-kahrabaa-ismailia-4,ibrahim-awad-kahrabaa.png,kahrabaa,Ibrahim Awad,DF,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
-kahrabaa-ismailia-5,mohamed-medhat-kahrabaa.png,kahrabaa,Mohamed Medhat,DF,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
-kahrabaa-ismailia-9,essam-el-fayoumi-kahrabaa.png,kahrabaa,Essam El Fayoumi,DF,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
-kahrabaa-ismailia-18,youssef-galal-kahrabaa.png,kahrabaa,Youssef Galal,MF,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
-kahrabaa-ismailia-21,islam-abdelnaim-kahrabaa.png,kahrabaa,Islam Abdelnaim,MF,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
-kahrabaa-ismailia-26,abdallah-maradona-kahrabaa.png,kahrabaa,Abdallah Maradona,FW,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
-la-viena-18,abdelrahman-mostafa-laviena.png,laviena,Abdelrahman Mostafa,FW,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com/player-category/players/
-maleyat-kafr-el-zayat-22,mannan-mudasiru-maleyat.png,maleyat,Mannan Mudasiru,FW,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com/player-category/players/
-proxy-12,allassane-doumbia-proxy.png,proxy,Allassane Doumbia,FW,https://proxysportclub.com/player-category/players/,https://proxysportclub.com/player-category/players/
+tanta-25,ahmed-fawzi-tanta.png,tanta,Ahmed Fawzi,FW,https://tantaclub.net/player-category/players/,https://tantaclub.net/player-category/players/
+tanta-29,mohamed-mohsen-shika-tanta.webp,tanta,Mohamed Mohsen Shika,FW,https://tantaclub.net/player-category/players/,https://tantaclub.net/player-category/players/
+tanta-30,galal-el-sharkawy-tanta.webp,tanta,Galal El Sharkawy,FW,https://tantaclub.net/player-category/players/,https://tantaclub.net/player-category/players/
+tanta-32,walid-ateya-tanta.webp,tanta,Walid Ateya,FW,https://tantaclub.net/player-category/players/,https://tantaclub.net/player-category/players/
+tanta-33,mohamed-el-attar-tanta.webp,tanta,Mohamed El Attar,FW,https://tantaclub.net/player-category/players/,https://tantaclub.net/player-category/players/
+tanta-34,said-hany-tanta.webp,tanta,Said Hany,FW,https://tantaclub.net/player-category/players/,https://tantaclub.net/player-category/players/
+tanta-35,islam-gamal-tanta.webp,tanta,Islam Gamal,FW,https://tantaclub.net/player-category/players/,https://tantaclub.net/player-category/players/
+tanta-37,kouria-alain-serge-tanta.webp,tanta,Kouria Alain Serge,FW,https://tantaclub.net/player-category/players/,https://tantaclub.net/player-category/players/
+tanta-38,ahmed-el-sayed-tanta.webp,tanta,Ahmed El Sayed,MF,https://tantaclub.net/player-category/players/,https://tantaclub.net/player-category/players/
+tanta-17,sherif-el-feki-tanta.png,tanta,Sherif El Feki,MF,https://tantaclub.net/player-category/players/,https://tantaclub.net/player-category/players/
+tanta-16,ahmed-el-hanafy-tanta.png,tanta,Ahmed El Hanafy,MF,https://tantaclub.net/player-category/players/,https://tantaclub.net/player-category/players/
+tanta-39,hossam-ghali-tanta.webp,tanta,Hossam Ghali,MF,https://tantaclub.net/player-category/players/,https://tantaclub.net/player-category/players/
+tanta-10,mohamed-aboul-ela-tanta.png,tanta,Mohamed Aboul-Ela,MF,https://tantaclub.net/player-category/players/,https://tantaclub.net/player-category/players/
+tanta-14,hassoun-mohamed-tanta.png,tanta,Hassoun Mohamed,MF,https://tantaclub.net/player-category/players/,https://tantaclub.net/player-category/players/
+tanta-42,zaghloul-mohamed-tanta.webp,tanta,Zaghloul Mohamed,DF,https://tantaclub.net/player-category/players/,https://tantaclub.net/player-category/players/
+tanta-43,fares-tarek-tanta.webp,tanta,Fares Tarek,DF,https://tantaclub.net/player-category/players/,https://tantaclub.net/player-category/players/
+tanta-44,hesham-raafat-tanta.webp,tanta,Hesham Raafat,DF,https://tantaclub.net/player-category/players/,https://tantaclub.net/player-category/players/
+tanta-45,abdelrahman-abdel-nabi-tanta.webp,tanta,Abdelrahman Abdel Nabi,DF,https://tantaclub.net/player-category/players/,https://tantaclub.net/player-category/players/
+tanta-7,mido-hossam-tanta.png,tanta,Mido Hossam,DF,https://tantaclub.net/player-category/players/,https://tantaclub.net/player-category/players/
+tanta-46,taha-ibrahim-tanta.webp,tanta,Taha Ibrahim,DF,https://tantaclub.net/player-category/players/,https://tantaclub.net/player-category/players/
+tanta-3,taher-ramadan-tanta.png,tanta,Taher Ramadan,GK,https://tantaclub.net/player-category/players/,https://tantaclub.net/player-category/players/
+tanta-47,mahmoud-abdelmonsef-tanta.webp,tanta,Mahmoud Abdelmonsef,GK,https://tantaclub.net/player-category/players/,https://tantaclub.net/player-category/players/
+farco-30,mahmoud-farhat-farco.webp,farco,Mahmoud Farhat,FW,https://pharcofc.com/player-category/players/,https://pharcofc.com/player-category/players/
+farco-36,ali-yasser-farco.webp,farco,Ali Yasser,FW,https://pharcofc.com/player-category/players/,https://pharcofc.com/player-category/players/
+farco-31,aliou-ndiay-farco.webp,farco,Aliou Ndiay,FW,https://pharcofc.com/player-category/players/,https://pharcofc.com/player-category/players/
+farco-29,karim-el-tayeb-farco.png,farco,Karim El Tayeb,FW,https://pharcofc.com/player-category/players/,https://pharcofc.com/player-category/players/
+farco-26,mohab-yasser-farco.png,farco,Mohab Yasser,FW,https://pharcofc.com/player-category/players/,https://pharcofc.com/player-category/players/
+farco-24,hassan-yassin-farco.png,farco,Hassan Yassin,MF,https://pharcofc.com/player-category/players/,https://pharcofc.com/player-category/players/
+farco-38,walid-mostafa-farco.webp,farco,Walid Mostafa,MF,https://pharcofc.com/player-category/players/,https://pharcofc.com/player-category/players/
+farco-20,mazen-adel-farco.webp,farco,Mazen Adel,MF,https://pharcofc.com/player-category/players/,https://pharcofc.com/player-category/players/
+farco-39,mohamed-ezz-farco.webp,farco,Mohamed Ezz,MF,https://pharcofc.com/player-category/players/,https://pharcofc.com/player-category/players/
+farco-22,ahmed-el-bahrawi-farco.webp,farco,Ahmed El Bahrawi,MF,https://pharcofc.com/player-category/players/,https://pharcofc.com/player-category/players/
+farco-40,mohamed-fakhry-farco.webp,farco,Mohamed Fakhry,MF,https://pharcofc.com/player-category/players/,https://pharcofc.com/player-category/players/
+farco-41,halimo-farco.webp,farco,Halimo,MF,https://pharcofc.com/player-category/players/,https://pharcofc.com/player-category/players/
+farco-43,yassin-el-mallah-farco.webp,farco,Yassin El Mallah,MF,https://pharcofc.com/player-category/players/,https://pharcofc.com/player-category/players/
+farco-14,camacho-farco.png,farco,Camacho,DF,https://pharcofc.com/player-category/players/,https://pharcofc.com/player-category/players/
+farco-13,mohamed-gaber-farco.png,farco,Mohamed Gaber,DF,https://pharcofc.com/player-category/players/,https://pharcofc.com/player-category/players/
+farco-49,moaz-ahmed-farco.webp,farco,Moaz Ahmed,DF,https://pharcofc.com/player-category/players/,https://pharcofc.com/player-category/players/
+farco-10,islam-el-mizzayn-farco.png,farco,Islam El Mizzayn,DF,https://pharcofc.com/player-category/players/,https://pharcofc.com/player-category/players/
+farco-51,mohamed-shika-farco.webp,farco,Mohamed Shika,GK,https://pharcofc.com/player-category/players/,https://pharcofc.com/player-category/players/
+baladeyet-el-mahalla-24,ahmed-el-shami-baladiyat.webp,baladeyet-el-mahalla,Ahmed El Shami,FW,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com/player-category/players/
+baladeyet-el-mahalla-25,adnan-othman-baladiyat.webp,baladeyet-el-mahalla,Adnan Othman,FW,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com/player-category/players/
+baladeyet-el-mahalla-31,mohamed-felix-baladiyat.webp,baladeyet-el-mahalla,Mohamed Felix,FW,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com/player-category/players/
+baladeyet-el-mahalla-16,mohamed-el-sabahi-baladiyat.png,baladeyet-el-mahalla,Mohamed El Sabahi,MF,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com/player-category/players/
+baladeyet-el-mahalla-12,ibrahim-sheta-baladiyat.webp,baladeyet-el-mahalla,Ibrahim Sheta,MF,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com/player-category/players/
+baladeyet-el-mahalla-34,islam-marzouk-baladiyat.webp,baladeyet-el-mahalla,Islam Marzouk,MF,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com/player-category/players/
+baladeyet-el-mahalla-35,ziad-tarek-baladiyat.webp,baladeyet-el-mahalla,Ziad Tarek,MF,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com/player-category/players/
+baladeyet-el-mahalla-39,hossam-hassan-baladiyat.webp,baladeyet-el-mahalla,Hossam Hassan,DF,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com/player-category/players/
+baladeyet-el-mahalla-8,mohamed-awad-baladiyat.png,baladeyet-el-mahalla,Mohamed Awad,DF,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com/player-category/players/
+baladeyet-el-mahalla-5,mohamed-tarek-baladiyat.png,baladeyet-el-mahalla,Mohamed Tarek,DF,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com/player-category/players/
+baladeyet-el-mahalla-44,ahmed-fawzy-baladiyat.webp,baladeyet-el-mahalla,Ahmed Fawzy,DF,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com/player-category/players/
+baladeyet-el-mahalla-45,ahmed-shawky-baladiyat.webp,baladeyet-el-mahalla,Ahmed Shawky,GK,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com/player-category/players/
+baladeyet-el-mahalla-46,mahmoud-yasser-el-almany-baladiyat.webp,baladeyet-el-mahalla,Mahmoud Yasser El Almany,GK,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com/player-category/players/
+el-dakhleya-33,ahmed-wael-dakhleya.webp,el-dakhleya,Ahmed Wael,FW,https://eldakhliasc.com/player-category/players/,https://eldakhliasc.com/player-category/players/
+el-dakhleya-10,shokoko-dakhleya.png,el-dakhleya,Shokoko,DF,https://eldakhliasc.com/player-category/players/,https://eldakhliasc.com/player-category/players/
+el-dakhleya-8,zizo-dakhleya.png,el-dakhleya,Zizo,DF,https://eldakhliasc.com/player-category/players/,https://eldakhliasc.com/player-category/players/
+el-dakhleya-5,mekky-dakhleya.png,el-dakhleya,Mekky,DF,https://eldakhliasc.com/player-category/players/,https://eldakhliasc.com/player-category/players/
+el-entag-el-harby-25,mostafa-dahy-entag.webp,el-entag-el-harby,Mostafa Dahy,FW,https://entagharby.com/player-category/players/,https://entagharby.com/player-category/players/
+el-entag-el-harby-20,mahmoud-ragab-entag.png,el-entag-el-harby,Mahmoud Ragab,FW,https://entagharby.com/player-category/players/,https://entagharby.com/player-category/players/
+el-entag-el-harby-28,alaa-shaaban-entag.webp,el-entag-el-harby,Alaa Shaaban,FW,https://entagharby.com/player-category/players/,https://entagharby.com/player-category/players/
+el-entag-el-harby-29,medhat-faosaa-entag.webp,el-entag-el-harby,Medhat Faosaa,MF,https://entagharby.com/player-category/players/,https://entagharby.com/player-category/players/
+el-entag-el-harby-15,onyema-henry-entag.png,el-entag-el-harby,Onyema Henry,MF,https://entagharby.com/player-category/players/,https://entagharby.com/player-category/players/
+el-entag-el-harby-34,osama-el-liby-entag.webp,el-entag-el-harby,Osama El Liby,DF,https://entagharby.com/player-category/players/,https://entagharby.com/player-category/players/
+el-entag-el-harby-35,mohamed-ayman-entag.webp,el-entag-el-harby,Mohamed Ayman,DF,https://entagharby.com/player-category/players/,https://entagharby.com/player-category/players/
+el-entag-el-harby-7,moamen-atef-entag.png,el-entag-el-harby,Moamen Atef,DF,https://entagharby.com/player-category/players/,https://entagharby.com/player-category/players/
+el-entag-el-harby-37,fahd-aboul-fetouh-entag.webp,el-entag-el-harby,Fahd Aboul-Fetouh,DF,https://entagharby.com/player-category/players/,https://entagharby.com/player-category/players/
+haras-el-hodoud-35,amr-gamal-haras.webp,haras-el-hodoud,Amr Gamal,FW,https://haraselhodoud.com/player-category/players/,https://haraselhodoud.com/player-category/players/
+haras-el-hodoud-36,mohamed-hamdy-zaki-haras.webp,haras-el-hodoud,Mohamed Hamdy Zaki,FW,https://haraselhodoud.com/player-category/players/,https://haraselhodoud.com/player-category/players/
+haras-el-hodoud-18,youssef-marie-haras.png,haras-el-hodoud,Youssef Marie,MF,https://haraselhodoud.com/player-category/players/,https://haraselhodoud.com/player-category/players/
+haras-el-hodoud-44,mohamed-ashraf-rouqa-haras.webp,haras-el-hodoud,Mohamed Ashraf Rouqa,MF,https://haraselhodoud.com/player-category/players/,https://haraselhodoud.com/player-category/players/
+haras-el-hodoud-49,moataz-mohamed-haras.webp,haras-el-hodoud,Moataz Mohamed,DF,https://haraselhodoud.com/player-category/players/,https://haraselhodoud.com/player-category/players/
+haras-el-hodoud-51,mahmoud-el-zanfaly-haras.webp,haras-el-hodoud,Mahmoud El Zanfaly,GK,https://haraselhodoud.com/player-category/players/,https://haraselhodoud.com/player-category/players/
+kahrabaa-ismailia-33,omar-el-said-kahrabaa.webp,kahrabaa-ismailia,Omar El Said,FW,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
+kahrabaa-ismailia-34,ali-soliman-kahrabaa.webp,kahrabaa-ismailia,Ali Soliman,FW,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
+kahrabaa-ismailia-35,mohamed-shika-kahrabaa.webp,kahrabaa-ismailia,Mohamed Shika,FW,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
+kahrabaa-ismailia-37,mohamed-farouk-kahrabaa.webp,kahrabaa-ismailia,Mohamed Farouk,FW,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
+kahrabaa-ismailia-26,abdallah-maradona-kahrabaa.png,kahrabaa-ismailia,Abdallah Maradona,FW,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
+kahrabaa-ismailia-38,mohamed-said-zika-kahrabaa.webp,kahrabaa-ismailia,Mohamed Said Zika,FW,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
+kahrabaa-ismailia-23,abdelrahman-boda-kahrabaa.webp,kahrabaa-ismailia,Abdelrahman Boda,MF,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
+kahrabaa-ismailia-21,islam-abdelnaim-kahrabaa.png,kahrabaa-ismailia,Islam Abdelnaim,MF,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
+kahrabaa-ismailia-18,youssef-galal-kahrabaa.png,kahrabaa-ismailia,Youssef Galal,MF,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
+kahrabaa-ismailia-40,maged-hany-kahrabaa.webp,kahrabaa-ismailia,Maged Hany,MF,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
+kahrabaa-ismailia-41,mohamed-el-darf-kahrabaa.webp,kahrabaa-ismailia,Mohamed El Darf,MF,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
+kahrabaa-ismailia-42,seif-el-agouz-kahrabaa.webp,kahrabaa-ismailia,Seif El Agouz,MF,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
+kahrabaa-ismailia-44,ahmed-hamzawy-kahrabaa.webp,kahrabaa-ismailia,Ahmed Hamzawy,MF,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
+kahrabaa-ismailia-45,abdel-fattah-sheta-kahrabaa.webp,kahrabaa-ismailia,Abdel Fattah Sheta,MF,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
+kahrabaa-ismailia-46,hassan-el-shazly-kahrabaa.webp,kahrabaa-ismailia,Hassan El Shazly,DF,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
+kahrabaa-ismailia-13,mostafa-koshari-kahrabaa.png,kahrabaa-ismailia,Mostafa Koshari,DF,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
+kahrabaa-ismailia-47,karim-yehia-kahrabaa.webp,kahrabaa-ismailia,Karim Yehia,DF,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
+kahrabaa-ismailia-9,essam-el-fayoumi-kahrabaa.png,kahrabaa-ismailia,Essam El Fayoumi,DF,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
+kahrabaa-ismailia-49,mohamed-osama-kahrabaa.webp,kahrabaa-ismailia,Mohamed Osama,DF,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
+kahrabaa-ismailia-4,ibrahim-awad-kahrabaa.png,kahrabaa-ismailia,Ibrahim Awad,DF,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
+kahrabaa-ismailia-5,mohamed-medhat-kahrabaa.png,kahrabaa-ismailia,Mohamed Medhat,DF,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
+kahrabaa-ismailia-50,seif-el-khashab-kahrabaa.webp,kahrabaa-ismailia,Seif El Khashab,DF,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
+kahrabaa-ismailia-1,farag-shawky-kahrabaa.png,kahrabaa-ismailia,Farag Shawky,GK,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
+kahrabaa-ismailia-52,ali-el-gabry-kahrabaa.webp,kahrabaa-ismailia,Ali El Gabry,GK,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
+kahrabaa-ismailia-0,mohamed-hagras-kahrabaa.png,kahrabaa-ismailia,Mohamed Hagras,GK,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com/player-category/players/
+la-viena-22,adel-nour-laviena.webp,la-viena,Adel Nour,FW,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com/player-category/players/
+la-viena-24,shi-corrence-bodny-laviena.webp,la-viena,Shi Corrence Bodny,FW,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com/player-category/players/
+la-viena-25,asem-mohamed-laviena.webp,la-viena,Asem Mohamed,FW,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com/player-category/players/
+la-viena-21,hawal-adedamola-laviena.png,la-viena,Hawal Adedamola,FW,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com/player-category/players/
+la-viena-28,yehia-yasser-laviena.webp,la-viena,Yehia Yasser,FW,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com/player-category/players/
+la-viena-18,abdelrahman-mostafa-laviena.png,la-viena,Abdelrahman Mostafa,FW,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com/player-category/players/
+la-viena-33,michael-ejemba-laviena.webp,la-viena,Michael Ejemba,MF,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com/player-category/players/
+la-viena-36,said-el-wansh-laviena.webp,la-viena,Said El Wansh,MF,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com/player-category/players/
+la-viena-37,karim-omar-maradona-laviena.webp,la-viena,Karim Omar Maradona,DF,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com/player-category/players/
+la-viena-6,hazem-khaled-laviena.png,la-viena,Hazem Khaled,DF,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com/player-category/players/
+la-viena-38,islam-salama-laviena.webp,la-viena,Islam Salama,DF,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com/player-category/players/
+la-viena-3,karim-alaa-laviena.png,la-viena,Karim Alaa,DF,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com/player-category/players/
+la-viena-40,moussa-mohamed-abdel-sadek-laviena.webp,la-viena,Moussa Mohamed Abdel Sadek,DF,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com/player-category/players/
+la-viena-42,youssef-ahmed-sefina-laviena.webp,la-viena,Youssef Ahmed Sefina,DF,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com/player-category/players/
+la-viena-43,mahmoud-el-sayed-laviena.webp,la-viena,Mahmoud El Sayed,GK,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com/player-category/players/
+maleyat-kafr-el-zayat-18,ahmed-abou-egela-maleyat.png,maleyat-kafr-el-zayat,Ahmed Abou-Egela,FW,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com/player-category/players/
+maleyat-kafr-el-zayat-22,mannan-mudasiru-maleyat.png,maleyat-kafr-el-zayat,Mannan Mudasiru,FW,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com/player-category/players/
+maleyat-kafr-el-zayat-25,mohamed-samara-maleyat.webp,maleyat-kafr-el-zayat,Mohamed Samara,FW,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com/player-category/players/
+maleyat-kafr-el-zayat-17,mahmoud-salah-maleyat.png,maleyat-kafr-el-zayat,Mahmoud Salah,FW,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com/player-category/players/
+maleyat-kafr-el-zayat-26,mohamed-abdallah-maleyat.webp,maleyat-kafr-el-zayat,Mohamed Abdallah,FW,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com/player-category/players/
+maleyat-kafr-el-zayat-15,mahmoud-sotohi-maleyat.png,maleyat-kafr-el-zayat,Mahmoud Sotohi,FW,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com/player-category/players/
+maleyat-kafr-el-zayat-13,hassan-tarek-maleyat.png,maleyat-kafr-el-zayat,Hassan Tarek,MF,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com/player-category/players/
+maleyat-kafr-el-zayat-9,ahmed-afifi-maleyat.png,maleyat-kafr-el-zayat,Ahmed Afifi,MF,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com/player-category/players/
+maleyat-kafr-el-zayat-29,alaa-el-badry-maleyat.webp,maleyat-kafr-el-zayat,Alaa El Badry,MF,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com/player-category/players/
+maleyat-kafr-el-zayat-31,nasser-el-bohy-maleyat.webp,maleyat-kafr-el-zayat,Nasser El Bohy,DF,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com/player-category/players/
+maleyat-kafr-el-zayat-32,soliman-khaled-maleyat.webp,maleyat-kafr-el-zayat,Soliman Khaled,DF,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com/player-category/players/
+maleyat-kafr-el-zayat-0,mahmoud-hamdi-maleyat.png,maleyat-kafr-el-zayat,Mahmoud Hamdi,GK,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com/player-category/players/
 proxy-17,amr-marei-proxy.png,proxy,Amr Marei,FW,https://proxysportclub.com/player-category/players/,https://proxysportclub.com/player-category/players/
+proxy-21,kamel-kaporia-proxy.webp,proxy,Kamel Kaporia,FW,https://proxysportclub.com/player-category/players/,https://proxysportclub.com/player-category/players/
+proxy-12,allassane-doumbia-proxy.png,proxy,Allassane Doumbia,FW,https://proxysportclub.com/player-category/players/,https://proxysportclub.com/player-category/players/
+proxy-23,abdelrahman-shehata-proxy.webp,proxy,Abdelrahman Shehata,FW,https://proxysportclub.com/player-category/players/,https://proxysportclub.com/player-category/players/
+proxy-10,mohamed-yousri-proxy.png,proxy,Mohamed Yousri,MF,https://proxysportclub.com/player-category/players/,https://proxysportclub.com/player-category/players/
+proxy-9,karim-essam-proxy.webp,proxy,Karim Essam,MF,https://proxysportclub.com/player-category/players/,https://proxysportclub.com/player-category/players/
+proxy-14,hassan-mousa-proxy.png,proxy,Hassan Mousa,FW,https://proxysportclub.com/player-category/players/,https://proxysportclub.com/player-category/players/
+proxy-26,amr-barakat-proxy.webp,proxy,Amr Barakat,MF,https://proxysportclub.com/player-category/players/,https://proxysportclub.com/player-category/players/
+proxy-29,mostafa-kajo-proxy.webp,proxy,Mostafa Kajo,DF,https://proxysportclub.com/player-category/players/,https://proxysportclub.com/player-category/players/
+proxy-2,ahmed-emad-proxy.png,proxy,Ahmed Emad,DF,https://proxysportclub.com/player-category/players/,https://proxysportclub.com/player-category/players/
+proxy-34,mostafa-el-safty-proxy.webp,proxy,Mostafa El Safty,DF,https://proxysportclub.com/player-category/players/,https://proxysportclub.com/player-category/players/
+proxy-35,ahmed-hussein-proxy.webp,proxy,Ahmed Hussein,DF,https://proxysportclub.com/player-category/players/,https://proxysportclub.com/player-category/players/
+proxy-36,mohamed-haidar-proxy.webp,proxy,Mohamed Haidar,GK,https://proxysportclub.com/player-category/players/,https://proxysportclub.com/player-category/players/
+proxy-0,beltagy-samir-proxy.png,proxy,Beltagy Samir,GK,https://proxysportclub.com/player-category/players/,https://proxysportclub.com/player-category/players/
+dayrout-28,mohamed-essam-dayrout.webp,dayrout,Mohamed Essam,MF,https://dayroutsc.com/player-category/players/,https://dayroutsc.com/player-category/players/
+dayrout-32,ali-mahran-dayrout.webp,dayrout,Ali Mahran,DF,https://dayroutsc.com/player-category/players/,https://dayroutsc.com/player-category/players/
+dayrout-39,ahmed-omar-dayrout.webp,dayrout,Ahmed Omar,GK,https://dayroutsc.com/player-category/players/,https://dayroutsc.com/player-category/players/
