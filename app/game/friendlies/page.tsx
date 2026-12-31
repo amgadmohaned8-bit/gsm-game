@@ -214,9 +214,13 @@ export default function FriendliesPage() {
       }
       // the server names the round it played: the page counts its five in that round, not in its own guess
       if (typeof served.slot === "number" && served.slot !== slot) setPlayedRound(served.slot);
-      // the five he has used in this round have to show as used at once, not after a reload
-      await refresh(userId, season);
+      /* The match screen opens first. The board behind used to be refreshed before it, and the
+         refresh is a round trip to the server: the slot he had just played filled with its final
+         score, and only then did the match screen come up - the result arrived before the match.
+         The board fills in behind the match now, and again when he closes it. */
       setPlayed({ home: homeClub, away: awayClub, result, income });
+      // the five he has used in this round show as used behind the match, not after a reload
+      void refresh(userId, season);
     } catch (err) {
       console.error("Friendly error:", err);
       setError(failureText(err, "Could not play the friendly", { missingTable: "supabase/009_scorers_friendlies_managers.sql", missingColumn: "supabase/042_friendly_events.sql" }));
