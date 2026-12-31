@@ -2,12 +2,13 @@
 
 import Flag from "@/components/Flag";
 import Icon from "@/components/Icon";
-import PlayerPhoto from "@/components/PlayerPhoto";
+import PlayerCutout from "@/components/PlayerCutout";
+import { cardTier } from "@/lib/football/cardTier";
 import { allClubs } from "@/lib/football/leagueClubs";
 import { formatMoney } from "@/lib/football/finance";
 import { playerSeasonStats, type StatsSource } from "@/lib/football/playerStats";
 import { marketValue, type Player } from "@/lib/football/squads";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 import "./transfers.css";
 import "./player-stats.css";
 
@@ -91,24 +92,31 @@ export default function PlayerStatsPanel({
 
   return (
     <div className="tb ps-veil" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="tb-panel ps-panel gx-cut" role="dialog" aria-modal="true" aria-label={`${player.name}, statistics`}>
+      <div
+        className={`tb-panel ps-panel m-${cardTier(player.rating)}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${player.name}, statistics`}
+        style={{ "--kit": club?.colors?.[0] ?? "#1b2740" } as CSSProperties}
+      >
         <button ref={close} type="button" className="tb-close" onClick={onClose} aria-label="Close">
           <Icon name="close" size={20} />
         </button>
 
-        <header className="ps-head">
-          <div className="ps-face">
-            <PlayerPhoto player={player} />
-            <em className="ps-pos">{player.position}</em>
+        <header className="ps-hero">
+          <span className="ps-ghost" aria-hidden="true">{player.rating}</span>
+          <p className="ps-ovr"><b>{player.rating}</b><small>{player.position}</small></p>
+          <div className="ps-face" aria-hidden="true">
+            <PlayerCutout player={player} />
           </div>
           <div className="ps-who">
-            <h2><Flag code={player.nationality} />{player.name}</h2>
-            <p className="ps-meta">{player.age} years{player.nationality ? ` · ${player.nationality}` : ""}</p>
+            <h2>{player.name}</h2>
+            <p className="ps-meta"><Flag code={player.nationality} />{player.age} years{player.nationality ? ` · ${player.nationality}` : ""}</p>
             <p className="ps-club">{club?.logo && <img src={club.logo} alt="" />}{subtitle ?? club?.name ?? player.club}</p>
           </div>
-          <p className="ps-ovr"><small>Overall</small><b className={player.rating >= 85 ? "is-elite" : player.rating >= 78 ? "is-high" : ""}>{player.rating}</b></p>
         </header>
 
+        <div className="ps-body">
         <p className="ps-season">{stats.season ? `${stats.season} season` : "This season"}</p>
 
         <ul className="ps-lead" aria-label="Season totals">
@@ -137,7 +145,7 @@ export default function PlayerStatsPanel({
         )}
 
         {action && (
-          <button type="button" className="ps-action gx-cut" onClick={action.onClick} disabled={action.disabled} title={action.title}>
+          <button type="button" className="ps-action" onClick={action.onClick} disabled={action.disabled} title={action.title}>
             {action.label}
             {action.note && <small>{action.note}</small>}
           </button>
@@ -146,6 +154,7 @@ export default function PlayerStatsPanel({
         {hasPlayed && stats.rating === null && (
           <p className="ps-note">Only the eleven that start are given a match rating, so he has none yet.</p>
         )}
+        </div>
       </div>
     </div>
   );

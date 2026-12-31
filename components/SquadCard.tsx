@@ -1,8 +1,9 @@
 "use client";
 
 import Flag from "@/components/Flag";
-import PlayerPhoto from "@/components/PlayerPhoto";
+import PlayerCutout from "@/components/PlayerCutout";
 import { YELLOWS_FOR_BAN } from "@/lib/football/availability";
+import { cardTier } from "@/lib/football/cardTier";
 import type { Player, Position } from "@/lib/football/squads";
 
 /** who cannot play the next match, as the screen already works it out */
@@ -45,13 +46,13 @@ export default function SquadCard({
     <button
       type="button"
       data-pos={p.position}
-      className={`fc-card t-${tone(p.rating)} ${small ? "is-small" : ""} ${picked ? "is-picked" : ""} ${off ? "is-off" : ""} ${out ? "is-out" : ""}`}
+      className={`fc-card t-${tone(p.rating)} m-${cardTier(p.rating)} ${small ? "is-small" : ""} ${picked ? "is-picked" : ""} ${off ? "is-off" : ""} ${out ? "is-out" : ""}`}
       onClick={onTap}
       aria-pressed={picked}
       aria-label={`${p.name}, ${p.position}${off ? ` playing as ${slot}` : ""}, rating ${p.rating}${captain ? ", captain" : ""}${penalty ? ", penalty taker" : ""}${out ? `, out: ${out.label}` : ""}`}
     >
       <span className="fc-photo" aria-hidden="true">
-        <PlayerPhoto player={p} />
+        <PlayerCutout player={p} />
       </span>
       {!out && y === 0 ? null : (
         <span className="fc-flags">

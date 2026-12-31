@@ -7,48 +7,54 @@
    numbers a manager judges a player by lead; the rest supports them.
    ========================================================= */
 
-/* the card sits in the middle of the screen, with air around it, not pinned to the bottom edge */
-.tb.ps-veil { align-items: center; padding: 12px; }
-.ps-panel {
-  max-height: calc(100svh - 24px);
+/* The profile is one still sheet: the man on his club's colour, his season beside him (under him on an
+   upright phone). Nothing moves and, at the usual sizes, nothing scrolls. */
+.tb.ps-veil { align-items: center; padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); animation: none; }
+.tb-panel.ps-panel {
   --brass: #e3b258;
   --brass-hi: #f7db96;
-  --brass-lo: #a47a2c;
   --brass-ink: #1a1204;
-  --ink-1: #0d1424;
-  --ink-2: #0a0f1b;
   --chalk: #f2ede0;
   --chalk-2: #b4b9c4;
   --chalk-3: #8a93a3;
   --line: rgba(236, 228, 208, 0.1);
-  --line-2: rgba(236, 228, 208, 0.18);
-  --pitch: #3fd79a;
-  --card-red: #ee6a60;
-  --bg: linear-gradient(180deg, #0e1526, #06080c 70%);
-  --bd: rgba(227, 178, 88, 0.28);
-  width: min(520px, 100%);
-  padding: 13px 15px 12px;
+  --metal: #e7be63;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  grid-template-rows: minmax(0, 1fr);
+  width: min(860px, 100%);
+  height: min(520px, 100%);
+  max-height: 100%;
+  padding: 0;
+  overflow: hidden;
   color: var(--chalk);
+  background: #07090f;
+  border: 2px solid var(--metal);
+  border-radius: 20px;
+  animation: none;
 }
+.tb-panel.ps-panel.m-silver { --metal: #c9d2e0; }
+.tb-panel.ps-panel.m-bronze { --metal: #d99a6c; }
+.ps-panel .tb-close { z-index: 5; top: 8px; right: 8px; width: 44px; height: 44px; border-radius: 12px; background: rgba(7, 9, 15, 0.72); }
 
 /* ---------- who he is ---------- */
-.ps-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding-right: 54px; }
-.ps-face { position: relative; width: 94px; height: 112px; overflow: hidden; border: 1px solid rgba(227, 178, 88, 0.3); border-radius: 8px; background: radial-gradient(circle at 50% 30%, #1b2740, #0a0f1b 70%); }
-.ps-face .pf, .ps-face .pp { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 6%; border: 0; border-radius: 0; }
-.ps-pos { position: absolute; right: 0; top: 0; z-index: 2; padding: 3px 7px; font: 800 10px/1 var(--font-display); font-style: normal; letter-spacing: 0.12em; color: var(--brass-ink); background: var(--brass-hi); border-bottom-left-radius: 6px; }
+.ps-hero { position: relative; min-width: 0; min-height: 0; overflow: hidden; container-type: size; background: linear-gradient(165deg, color-mix(in srgb, var(--kit) 82%, #000) 0%, color-mix(in srgb, var(--kit) 40%, #07090f) 48%, #07090f 100%); }
+.ps-ghost { position: absolute; right: -2%; top: 2%; font: 900 62cqh/1 var(--font-display); color: rgba(255, 255, 255, 0.09); }
+.ps-face { position: absolute; left: 26%; right: 0; top: 9%; bottom: 19%; }
+.ps-face .pf, .ps-face .pp { display: block; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; border: 0; border-radius: 0; }
+.ps-ovr { position: absolute; z-index: 2; left: 18px; top: 16px; display: grid; justify-items: center; gap: 2px; margin: 0; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7); }
+.ps-ovr b { font: 900 clamp(48px, 20cqh, 92px)/0.9 var(--font-display); color: var(--metal); font-variant-numeric: tabular-nums; }
+.ps-ovr small { font: 800 15px/1 var(--font-display); letter-spacing: 0.3em; color: #fff; }
+.ps-who { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; display: grid; gap: 4px; padding: 10px 18px 12px; border-top: 2px solid var(--metal); background: rgba(7, 9, 15, 0.92); }
+.ps-who h2 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: clamp(22px, 9cqw, 40px); line-height: 1; text-transform: uppercase; overflow-wrap: break-word; }
+.ps-meta { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--chalk-2); font-size: 13px; }
+.ps-club { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--metal); font: 800 12px/1.2 var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; }
+.ps-club img { width: 20px; height: 20px; object-fit: contain; flex: none; }
 
-.ps-who { display: grid; gap: 3px; min-width: 0; }
-.ps-who h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--font-display); font-weight: 900; font-size: clamp(22px, 6vw, 32px); line-height: 1.02; text-transform: uppercase; letter-spacing: 0.01em; overflow-wrap: normal; word-break: normal; hyphens: none; }
-.ps-meta { margin: 0; color: var(--chalk-2); font-size: 12.5px; }
-.ps-club { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--brass); font: 800 11.5px/1.2 var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; }
-.ps-club img { width: 20px; height: 20px; object-fit: contain; flex: none; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.6)); }
-
-/* the overall: the biggest number on the panel, the one the card is judged by */
-.ps-ovr { display: grid; justify-items: center; gap: 1px; margin: 0; padding: 6px 10px; border: 1px solid rgba(227, 178, 88, 0.3); border-top: 2px solid rgba(227, 178, 88, 0.6); border-radius: 6px; background: linear-gradient(180deg, rgba(15, 23, 40, 0.95), rgba(8, 12, 21, 0.98)); }
-.ps-ovr small { font: 800 9px/1 var(--font-display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--chalk-3); }
-.ps-ovr b { font: 900 34px/1 var(--font-display); color: var(--chalk); font-variant-numeric: tabular-nums; }
-.ps-ovr b.is-high { color: var(--brass-hi); }
-.ps-ovr b.is-elite { color: var(--brass-hi); text-shadow: 0 0 18px rgba(247, 219, 150, 0.45); }
+/* the numbers: the one part that may scroll, and only on a screen too short for them */
+.ps-body { min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: safe center; padding: 12px 18px; }
+.ps-body > * { flex: none; }
+.ps-body .ps-season { margin: 0 48px 8px 0; }
 
 /* ---------- the season ---------- */
 .ps-season { display: flex; align-items: center; gap: 10px; margin: 11px 0 7px; color: var(--brass); font: 800 10.5px/1 var(--font-display); letter-spacing: 0.22em; text-transform: uppercase; }
@@ -68,7 +74,7 @@
 .ps-facts dd small { display: block; margin-top: 2px; font: 600 10px/1.2 var(--font-text); color: var(--chalk-3); }
 
 /* ---------- the way out that does something ---------- */
-.ps-action { --bg: linear-gradient(180deg, #f7db96, #e3b258); --bd: #f7db96; display: grid; gap: 2px; width: 100%; margin-top: 12px; min-height: 50px; padding: 9px 18px; color: var(--brass-ink); font-family: var(--font-display); font-size: 19px; font-weight: 900; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; }
+.ps-action { border: 0; border-radius: 12px; background: linear-gradient(180deg, #f7db96, #e3b258); display: grid; gap: 2px; width: 100%; margin-top: 12px; min-height: 50px; padding: 9px 18px; color: var(--brass-ink); font-family: var(--font-display); font-size: 19px; font-weight: 900; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; }
 .ps-action small { font-family: var(--font-text); font-size: 11.5px; font-weight: 700; letter-spacing: 0; text-transform: none; opacity: 0.72; }
 .ps-action:hover { filter: brightness(1.05); }
 .ps-action:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -78,32 +84,27 @@
 .ps-note { margin: 8px 0 0; color: var(--chalk-2); font-size: 11.5px; line-height: 1.45; }
 .ps-note.is-warn { color: var(--brass-hi); }
 
-@media (max-width: 520px) {
-  .ps-panel { padding: 11px 12px 9px; }
-  .ps-head { gap: 10px; padding-right: 44px; }
-  .ps-face { width: 76px; height: 92px; }
-  .ps-who h2 { font-size: 24px; }
-  .ps-meta { font-size: 12px; }
-  .ps-ovr { padding: 4px 7px; }
-  .ps-ovr b { font-size: 25px; }
-  .ps-season { margin: 9px 0 6px; }
-  .ps-lead li { padding: 7px 9px 8px; }
-  .ps-lead b { font-size: 25px; }
-  .ps-facts { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .ps-facts div { padding: 4px 2px; }
-  .ps-facts dd { font-size: 16px; }
-  .ps-action { margin-top: 10px; min-height: 46px; padding: 7px 16px; font-size: 17px; }
-  .ps-foot { margin-top: 8px; padding-top: 7px; font-size: 10.5px; }
+/* an upright screen: the man on top, his numbers under him */
+@media (orientation: portrait) and (max-width: 700px) {
+  .tb-panel.ps-panel { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(150px, 1fr) auto; width: min(460px, 100%); height: min(780px, 100%); }
+  .ps-body { max-height: 62svh; padding: 10px 14px 12px; }
+  .ps-body .ps-season { margin-right: 0; }
+  .ps-who { padding: 8px 14px 9px; gap: 2px; }
 }
 
-/* On a phone the name gets the full width of the panel: the face and the overall keep the top
-   row and the name, age and club drop under them. In a narrow column a long name broke inside
-   itself ("MOHAME / D AL- / DEAYEA"), which reads as a broken screen. */
-@media (max-width: 640px) {
-  /* the space on the right is the close button's: without it the overall box runs under the X */
-  .ps-head { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; padding-right: 54px; row-gap: 6px; }
-  .ps-who { grid-column: 1 / -1; grid-row: 2; }
-  .ps-who h2 { font-size: clamp(21px, 6.2vw, 30px); }
-  /* the overall stays the small block it is: a stretched box with one number in it reads as a bug */
-  .ps-ovr { justify-self: end; align-self: start; }
+/* a phone held sideways: every line a little tighter */
+@media (max-height: 500px) {
+  .tb-panel.ps-panel { height: 100%; }
+  .ps-body { padding: 8px 14px; }
+  .ps-body .ps-season { margin-bottom: 5px; }
+  .ps-body .ps-lead { margin-bottom: 5px; }
+  .ps-body .ps-lead li { padding: 5px 9px 6px; }
+  .ps-body .ps-lead b { font-size: 22px; }
+  .ps-body .ps-facts div { padding: 3px 2px; }
+  .ps-body .ps-facts dd { font-size: 15px; }
+  .ps-body .ps-facts dd small { display: inline; margin-left: 6px; }
+  .ps-body .ps-note { margin-top: 5px; }
+  .ps-body .ps-action { margin-top: 7px; min-height: 44px; padding: 5px 14px; font-size: 16px; }
+  .ps-who h2 { font-size: clamp(20px, 8cqw, 28px); }
+  .ps-meta { font-size: 12px; }
 }

@@ -1,0 +1,30 @@
+/* Gold, silver and bronze player cards (2026-12-31): the metal says how good he is at a glance, and
+   the photograph, trimmed of its empty margins, fills the card. Sits over lineup-field.css. */
+.lu .fc-card.m-gold { --metal: #e7be63; --hi: #f6da8e; --deep: #4a3408; }
+.lu .fc-card.m-silver { --metal: #c9d2e0; --hi: #eef2f8; --deep: #2b3446; }
+.lu .fc-card.m-bronze { --metal: #d99a6c; --hi: #f0b88a; --deep: #3b2013; }
+
+.lu .lu-pitch > .lu-line > .fc-card[class*="m-"],
+.lu .lu-sheet .fc-card[class*="m-"] {
+  border: 1px solid var(--metal);
+  background: linear-gradient(165deg, var(--hi) 0%, color-mix(in srgb, var(--metal) 55%, var(--deep)) 30%, var(--deep) 70%, #0b0d12 100%);
+}
+.lu .lu-pitch > .lu-line > .fc-card.is-picked[class*="m-"] { box-shadow: 0 0 0 3px #fff, 0 12px 22px -12px rgba(0, 0, 0, .95); }
+
+/* on the pitch: the man fills the top, the name sits on a dark plate under him */
+.lu .lu-pitch > .lu-line > .fc-card[class*="m-"] .fc-photo { left: 0; right: 0; top: 9%; bottom: 27%; background: none; box-shadow: none; border-radius: 0; }
+.lu .lu-pitch > .lu-line > .fc-card[class*="m-"] .fc-photo .pf { object-fit: contain; object-position: 50% 100%; }
+.lu .lu-pitch > .lu-line > .fc-card[class*="m-"] .fc-name {
+  left: 0; right: 0; bottom: 0; height: 27%; max-height: none; box-sizing: border-box;
+  padding: .4cqh .6cqh;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  background: #0b0d12; border-top: 1px solid var(--metal); color: #fff;
+}
+.lu .lu-pitch > .lu-line > .fc-card[class*="m-"] .fc-rate { left: 5%; right: auto; top: 6%; padding: 0; background: none; box-shadow: none; color: #fff; font-size: 2.9cqh; text-shadow: 0 1px 4px #000; z-index: 6; }
+.lu .lu-pitch > .lu-line > .fc-card[class*="m-"] .fc-top { left: auto; right: 5%; top: 6%; }
+.lu .lu-pitch > .lu-line > .fc-card[class*="m-"] .fc-roles { top: 22%; right: 5%; }
+.lu .lu-pitch > .lu-line > .fc-card[class*="m-"] .fc-flags { left: 5%; bottom: 29%; }
+
+/* in the substitutes sheet: the same metal, photo on the left */
+.lu .lu-sheet .fc-card[class*="m-"] .fc-photo { top: 14px; bottom: 0; left: 4px; width: 56px; height: auto; background: none; box-shadow: none; border-radius: 0; }
+.lu .lu-sheet .fc-card[class*="m-"] .fc-photo .pf { object-fit: contain; object-position: 50% 100%; border-radius: 0; }

@@ -31,6 +31,7 @@ import "./lineup-cards.css";
 import "./lineup-premium.css";
 import "./lineup-broadcast.css";
 import "./lineup-field.css";
+import "./card-metal.css";
 import "@/app/game/scale.css";
 
 /** run something the screen only decorates with, and keep the screen if it fails */
