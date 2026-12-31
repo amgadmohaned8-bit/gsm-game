@@ -303,19 +303,6 @@
 .fmb-card:disabled { opacity: 0.5; cursor: default; }
 .fmb-card.is-best { border-color: rgba(247, 219, 150, 0.75); background: linear-gradient(180deg, rgba(38, 32, 18, 0.9), rgba(10, 13, 22, 0.95)); }
 .fmb-card.is-pal { border-color: rgba(63, 215, 154, 0.45); }
-.fmb-card-tag {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 2px 9px;
-  border-radius: 0 0 6px 6px;
-  background: var(--brass);
-  color: var(--brass-ink);
-  font: 800 7px/1.5 var(--font-display);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
 .fmb-card-plate {
   display: grid;
   place-items: center;
@@ -354,6 +341,15 @@
 }
 .fmb-card-num i { font-style: normal; font-size: 8.5px; font-family: var(--font-text), system-ui, sans-serif; color: var(--chalk-3); }
 .fmb-card-num i.is-up { color: #ff9a92; }
+/* a card that cannot be played says so instead of showing a Play that does nothing */
+.fmb-card-go.is-off {
+  background: none;
+  box-shadow: none;
+  border: 1px solid var(--line-2);
+  color: var(--chalk-3);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
 .fmb-card-go {
   margin-top: auto;
   padding: 6px 16px;

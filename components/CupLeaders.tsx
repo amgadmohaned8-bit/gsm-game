@@ -15,12 +15,15 @@ const clubLogo = (id: string) => allClubs.find((c) => c.id === id)?.logo;
 
 export default function CupLeaders({ stats, emptyNote }: { stats: CupStats; emptyNote: string }) {
   const row = (label: string, name: string, club: string, value: number, extra: string) => (
+    /* the club row's name IS the club, so it is not printed a second time underneath it */
     <li key={label} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderTop: "1px solid rgba(255,255,255,.08)" }}>
       <span style={{ minWidth: 96, fontSize: 11, letterSpacing: ".08em", textTransform: "uppercase", opacity: 0.6 }}>{label}</span>
       {clubLogo(club) && <img src={clubLogo(club)} alt="" width={18} height={18} style={{ objectFit: "contain" }} />}
       <span style={{ flex: 1, minWidth: 0 }}>
         <strong style={{ display: "block", fontSize: 13, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{name}</strong>
-        <small style={{ opacity: 0.6, fontSize: 11 }}>{clubName(club)}{extra ? ` · ${extra}` : ""}</small>
+        <small style={{ opacity: 0.6, fontSize: 11 }}>
+          {name === clubName(club) ? extra : `${clubName(club)}${extra ? ` · ${extra}` : ""}`}
+        </small>
       </span>
       <b style={{ fontSize: 18 }}>{value}</b>
     </li>

@@ -58,6 +58,7 @@ type Props = {
 };
 
 const outcomeWord = { win: "Win", draw: "Draw", loss: "Loss" } as const;
+const subOf = (o: Opponent) => (o.friend ? `Friend · ${o.friend}` : o.tier);
 
 /**
  * Friendly night, as it looks: the round's five scoreboards, the clubs nearest
@@ -188,17 +189,19 @@ export default function FriendliesBoard({
               {rail.map((o, i) => (
                 <li key={o.id}>
                   <button type="button" className={`fmb-card ${i === 0 ? "is-best" : ""} ${o.friend ? "is-pal" : ""}`} onClick={() => pick(o.id)} disabled={!canPlay}>
-                    {i === 0 && <span className="fmb-card-tag">Best</span>}
                     <span className="fmb-card-plate">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       {o.logo && <img src={o.logo} alt="" />}
                     </span>
                     <strong className="fmb-card-name">{o.name}</strong>
-                    <small className="fmb-card-sub">{o.friend ? `Friend · ${o.friend}` : o.tier}</small>
+                    {/* the gold badge sat on top of the club's name and its B was cut off, so the
+                        card read "REST": the best club is named in the line under its name instead */}
+                    <small className="fmb-card-sub">{i === 0 ? `Best · ${subOf(o)}` : subOf(o)}</small>
                     {/* the strength on its own: a +1 or a -2 beside it read as if the
                         number were a guess that needed correcting */}
                     <span className="fmb-card-num">{o.rating}</span>
-                    <span className="fmb-card-go">{busy ? "…" : "Play"}</span>
+                    {/* a closed round used to leave seven Play buttons on screen that did nothing */}
+                    <span className={`fmb-card-go ${canPlay ? "" : "is-off"}`}>{busy ? "…" : canPlay ? "Play" : closed ? "Closed" : "No slot"}</span>
                   </button>
                 </li>
               ))}

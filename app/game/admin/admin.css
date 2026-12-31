@@ -153,6 +153,9 @@ button.ad-row:hover { background: #241536; border-color: #4A2F6B; }
 
 /* a phone upright: the same table, one step smaller, still no sideways scroll */
 @media (max-width: 560px) {
+  /* five tabs, two rows: Cheat flags and Money used to sit off the right edge */
+  .ad-tabs { flex-wrap: wrap; overflow-x: visible; gap: 6px; }
+  .ad-tabs button { flex: 1 1 auto; justify-content: center; min-height: 34px; padding: 0 10px; font-size: 12px; }
   .ad-money { gap: 9px; }
   .ad-mrow { grid-template-columns: minmax(0, 1fr) repeat(6, minmax(34px, 1fr)) 36px; gap: 3px; padding: 5px 7px; font-size: 10.5px; }
   .ad-mrow small { font-size: 9.5px; }

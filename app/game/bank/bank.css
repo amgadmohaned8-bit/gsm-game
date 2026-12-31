@@ -98,6 +98,17 @@
 
 @keyframes bk-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @keyframes bk-drift { from { transform: scale(1.04) translateX(0); } to { transform: scale(1.08) translateX(-1.5%); } }
+/* held sideways: the hall was 42vw tall, which pushed the balance and the loan button off the
+   screen. The picture gives the height back so the two numbers he opens the bank for are visible. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .bk-hero { display: block; min-height: 0; }
+  .bk-hero-pic { position: relative; inset: auto; height: clamp(96px, 30vh, 160px); background-position: 50% 22%; -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent); mask-image: linear-gradient(180deg, #000 55%, transparent); }
+  .bk-hero-in { margin-top: -42px; padding: 8px clamp(14px, 2vw, 24px) 12px; gap: 6px; }
+  .bk-hero h1 { font-size: clamp(28px, 5vw, 44px); }
+  .bk-hero-act { margin-top: 2px; gap: 12px; }
+  .bk-hero-act .gx-btn { min-height: 40px; }
+}
+
 @media (prefers-reduced-motion: reduce) { .bk-hero, .bk-alert { animation: none; } .bk-hero-pic { animation: none; } .bk-arc, .bk-bar i { transition: none; } }
 
 @media (max-width: 980px) {

@@ -327,6 +327,8 @@ export default function ContinentalPage() {
   if (!setup || !cup || !status || (!manager && !superCup)) {
     return (
       <main className="cf cf--gold">
+        {/* the way back is in the header on every other competition screen: this one had none */}
+        <GameHud onBack={back} menu={<GameMenu items={CAF_NAV} />} />
         <div className="cf-empty-card">
           <p>{error || "No continental competition yet. Finish the Egyptian league season in the top four and you qualify for the CAF Champions League (1st-2nd) or the Confederation Cup (3rd-4th) in the next season."}</p>
           <p>The Egyptian Super Cup is the other way in: the top four of your league at the end of the season play it there and then, first against fourth and second against third, then the final.</p>
