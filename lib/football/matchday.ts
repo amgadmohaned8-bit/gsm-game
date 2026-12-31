@@ -129,7 +129,10 @@ export async function playMatchday(
   leagueKey: string,
   sim?: SimContext,
   /** scores the server already decided and saved: they are shown, nothing is rolled or written here */
-  authority?: { scores: Map<string, { home: number; away: number; events?: MatchEvent[] }>; playedAt: string }
+  authority?: { scores: Map<string, { home: number; away: number; events?: MatchEvent[] }>; playedAt: string },
+  /** called the moment the round is decided, before the rows are written: the screen can show the
+      score while the ten updates are still going up. The writes are unchanged and still awaited. */
+  opts?: { onSimulated?: (out: PlayedMatchday) => void }
 ): Promise<PlayedMatchday> {
   const round = all.filter(
     (match) => match.matchday === matchday && match.status === "scheduled"
@@ -195,6 +198,27 @@ export async function playMatchday(
     }
   }
 
+  /* The round is decided here: every score and every event of the ten fixtures is in `results`.
+     The entries are built first so the caller can draw them, and only then are the rows written. */
+  for (const match of round) {
+    const result = results.get(match.id);
+    if (!result) continue;
+    const entry = {
+      match: {
+        ...match,
+        home_score: result.home_score,
+        away_score: result.away_score,
+        status: "completed" as const,
+        played_at: playedAt,
+        events: result.events,
+      },
+      result,
+    };
+    if (match.home_club === myClub || match.away_club === myClub) out.mine = entry;
+    else out.others.push(entry);
+  }
+  opts?.onSimulated?.(out);
+
   await Promise.all(
     round.map(async (match) => {
       const result = results.get(match.id);
@@ -220,24 +244,6 @@ export async function playMatchday(
       }
 
       if (error) throw error;
-
-      const entry = {
-        match: {
-          ...match,
-          home_score: result.home_score,
-          away_score: result.away_score,
-          status: "completed" as const,
-          played_at: playedAt,
-          events: result.events,
-        },
-        result,
-      };
-
-      if (match.home_club === myClub || match.away_club === myClub) {
-        out.mine = entry;
-      } else {
-        out.others.push(entry);
-      }
     })
   );
 

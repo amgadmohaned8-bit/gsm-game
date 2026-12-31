@@ -19,7 +19,7 @@ import { loadRoomPoints } from "@/lib/football/fifa";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import { myRoom, nextSeasonPlanFor, seasonRows } from "@/lib/football/rooms";
 import { sendFriendNotice } from "@/lib/football/friendlies";
-import { currentLineup, loadSim, withTimeout } from "@/lib/football/strength";
+import { currentLineup, loadSim, withTimeout, type SimContext } from "@/lib/football/strength";
 import { playOnServer, playRoundOnServer, halftimeOnServer, ownPrefs, seasonTurnOnServer } from "@/lib/football/serverPlay";
 import { activeSeason, nextSeason, seasonLabel } from "@/lib/football/season";
 import { isCafCup } from "@/lib/football/africa";
@@ -461,17 +461,27 @@ export default function FixturesPage() {
     setError("");
 
     try {
-      const sim = await withTimeout(loadSim(supabase, { userId, clubId: myClub, roomId: manager.room_id, season, matchday: next.matchday, leagueId: manager.selected_league }), 8000).catch(() => ({ bonus: {} as Record<string, number>, roomId: manager.room_id, squads: undefined }));
-      // the server decides the scores (it reads the same lineup and tactic): the page only shows them
-      const served = await withTimeout(playOnServer(supabase, season, next.matchday, ownPrefs(userId)), 25000);
-      const result = await withTimeout(
-        playMatchday(supabase, matches, next.matchday, myClub, manager.room_id ?? userId, sim, served),
-        20000
-      );
+      /* The squads and the server's scores do not need each other: the server reads the saved
+         lineup and the tactic by itself. They used to go one after the other, which was two
+         round trips before the match could even start. */
+      const [sim, served] = await Promise.all([
+        withTimeout(loadSim(supabase, { userId, clubId: myClub, roomId: manager.room_id, season, matchday: next.matchday, leagueId: manager.selected_league }), 8000)
+          .catch((): SimContext => ({ bonus: {}, roomId: manager.room_id, squads: undefined })),
+        // the server decides the scores (it reads the same lineup and tactic): the page only shows them
+        withTimeout(playOnServer(supabase, season, next.matchday, ownPrefs(userId)), 25000),
+      ]);
       liveSquad.current = sim.squads?.[myClub] ?? squadOf(myClub);
       setMyRating(teamRating(currentLineup(userId, myClub, liveSquad.current, { key: manager.room_id ?? userId, season, matchday: next.matchday }).starters));
       // the eleven that play are saved: it is what tires them
       void saveLineup(supabase, userId, season, next.matchday, myClub, currentLineup(userId, myClub, liveSquad.current, { key: manager.room_id ?? userId, season, matchday: next.matchday }).starters.map((p) => p.id));
+      const result = await withTimeout(
+        playMatchday(supabase, matches, next.matchday, myClub, manager.room_id ?? userId, sim, served, {
+          /* the round is decided before the ten rows are written: draw it there, so the result is
+             on screen while the save finishes behind it. The writes are the same writes. */
+          onSimulated: (out) => { if (out.mine) setPlaying(out); },
+        }),
+        20000
+      );
       setPlaying(result);
       // he played this round himself, so the "you have not watched it" prompt has nothing to say about it
       markRoundSeen(userId, season, next.matchday);

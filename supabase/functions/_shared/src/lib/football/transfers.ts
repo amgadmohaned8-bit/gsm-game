@@ -479,11 +479,11 @@ export async function loadTransferState(
   })();
 
   const [{ data: dealRows0 }, { data: listingRows0 }, room, bankRead, friendlyRows, trainingRows, renewalRows, analystRows, awardRows] = await Promise.all([
-    client.from("transfers").select("*").eq("user_id", userId),
-    client.from("transfer_listings").select("*").eq("user_id", userId).eq("status", "open"),
+    client.from("transfers").select("id, user_id, season, player_id, from_club, to_club, fee, kind, matchday, created_at, league_id").eq("user_id", userId),
+    client.from("transfer_listings").select("id, user_id, season, player_id, asking, listed_matchday, status, league_id, created_at").eq("user_id", userId).eq("status", "open"),
     roomBatch,
     bankBatch,
-    (async () => { try { return await loadFriendlies(client, userId, undefined, { leagueId }); } catch { return []; } })(),
+    (async () => { try { return await loadFriendlies(client, userId, undefined, { leagueId }, { events: false }); } catch { return []; } })(),
     // his own log is read the same way: one response carries at most a thousand rows, and a
     // manager who has trained for long enough passes that, which would quietly drop the oldest
     // sessions and take the rating back down for the players they belong to

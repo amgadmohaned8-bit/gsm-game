@@ -167,6 +167,9 @@ export default function DashboardPage() {
   const router = useRouter();
 
   const [loading, setLoading] = useState(true);
+  /* true the moment the club and its fixture are known, which is before the money, the table
+     deductions and the trophy shelf have come back: the screen draws then and fills in after */
+  const [shellReady, setShellReady] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [manager, setManager] = useState<Manager | null>(null);
   const [club, setClub] = useState<Club | null>(null);
@@ -308,7 +311,10 @@ export default function DashboardPage() {
             supabase,
             authData.user.id,
             data.selected_league || "premier-league",
-            season
+            season,
+            /* the dashboard shows the table, the form and one fixture: it never reads a single
+               match event, and asking for them was reading ~13KB x 380 with the rows */
+            { events: false }
           );
 
           seasonMatches = (matchData ?? []) as PresMatch[];
@@ -317,6 +323,34 @@ export default function DashboardPage() {
           if (evaluateBoard((matchData ?? []) as never[], data.selected_club, boardFrom).sacked) {
             router.replace("/game/sacked");
             return;
+          }
+
+          /* Draw now, fill later. Everything below this line - the transfer branch, the club's
+             money, the room's points, the trophy shelf, the cup tie, the continental place - is
+             the tail of the load, and the screen does not need any of it to be a correct screen:
+             the fixture, the two crests and the countdown are the page. It used to wait for the
+             whole chain before painting anything, which is what he saw as the game hanging. */
+          const firstUp = (matchData ?? [])
+            .filter((m) => m.status === "scheduled" && (m.home_club === data.selected_club || m.away_club === data.selected_club))
+            .sort((a, b) => a.matchday - b.matchday)[0];
+          if (!cancelled) {
+            setManager(data as Manager);
+            setClub(selectedClub);
+            setUserId(authData.user.id);
+            setRoomId((data as { room_id?: string | null }).room_id ?? null);
+            setSeason(currentSeason);
+            setMatches(seasonMatches);
+            if (firstUp) {
+              const atHome = firstUp.home_club === data.selected_club;
+              setNextMatch({
+                id: firstUp.id,
+                matchday: firstUp.matchday,
+                opponent: atHome ? firstUp.away_club : firstUp.home_club,
+                home: atHome,
+                kickoff: firstUp.kickoff_at,
+              });
+            }
+            setShellReady(true);
           }
 
           // the transfer state and the room points do not need each other, and neither
@@ -583,7 +617,7 @@ export default function DashboardPage() {
     kickoff(()=>{markDashboardKickoff(kickoffPath,nextMatch.id,userId);router.push(kickoffPath);});
   }
 
-  if (loading) {
+  if (loading && !shellReady) {
     return (
       <main className="gsm-dashboard-loading">
         <div className="loading-emblem"><GsmMark size={64} /></div>
@@ -692,7 +726,9 @@ export default function DashboardPage() {
         }}
         /* the button used to read PLAY MATCH for a league fixture that has not kicked off either:
            tapping it only sent him to the fixtures page. It is locked whenever the match cannot start. */
-        playLocked={!!nextMatch && !canPlay}
+        /* locked until the tail of the load is in: the eleven and the money are not known yet,
+           and a Play that cannot start the match is the thing this button was fixed to stop */
+        playLocked={!!nextMatch && (!canPlay || loading)}
         onPlay={requestDashboardMatch}
         onTactics={() => router.push("/game/tactics")}
         onSquad={() => router.push("/game/squad")}

@@ -42,8 +42,22 @@ export type FriendNotice = {
  * A manager's friendlies. `scope` keeps one career apart from another: only
  * this league, and only matches of the club he manages now.
  */
-export async function loadFriendlies(client: SupabaseClient, userId: string, season?: string, scope?: { leagueId?: string; club?: string }): Promise<Friendly[]> {
+export async function loadFriendlies(client: SupabaseClient, userId: string, season?: string, scope?: { leagueId?: string; club?: string }, opts?: { events?: boolean }): Promise<Friendly[]> {
   try {
+    /* The events of a friendly are the goals, the cards and the two elevens: about 13KB a match.
+       The friendlies screen needs them for the match statistics; the transfer state only needs the
+       income, and it was pulling every friendly's events with it. */
+    if (opts?.events === false) {
+      let lq = client
+        .from("friendlies")
+        .select("after_matchday, home_club, away_club, home_score, away_score, income, league_id, opp_manager")
+        .eq("user_id", userId);
+      if (season) lq = lq.eq("season", season);
+      if (scope?.leagueId) lq = lq.eq("league_id", scope.leagueId);
+      const { data } = await lq;
+      const lean = ((data ?? []) as unknown) as Friendly[];
+      return scope?.club ? lean.filter((f) => f.home_club === scope.club || f.away_club === scope.club) : lean;
+    }
     let q = client.from("friendlies").select("*").eq("user_id", userId);
     if (season) q = q.eq("season", season);
     if (scope?.leagueId) q = q.eq("league_id", scope.leagueId);

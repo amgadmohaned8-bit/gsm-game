@@ -56,15 +56,21 @@ export async function seasonMatchRows(
   client: SupabaseClient,
   userId: string,
   leagueId: string,
-  season: string
+  season: string,
+  opts?: { events?: boolean }
 ): Promise<Payload> {
-  const key = `${userId}|${leagueId}|${season}`;
+  /* A screen that only shows scores, the table and the form asks for the rows without the events:
+     that column carries every shot, goal and lineup of a match, about 13KB a match, and the
+     dashboard was reading it for all 380. The two shapes are cached apart, so a later read that
+     does need the events never gets the lean rows. */
+  const withEvents = opts?.events !== false;
+  const key = `${userId}|${leagueId}|${season}|${withEvents ? "events" : "scores"}`;
   const now = Date.now();
   const kept = eventSlots.get(key);
   if (kept && now - kept.at < TTL) return kept.value;
   const value = (async (): Promise<Payload> => {
     try {
-      const { data, error } = await readResults(client, { userId, leagueId, season, events: true });
+      const { data, error } = await readResults(client, { userId, leagueId, season, events: withEvents });
       if (error) return { data: null, error };
       return { data: (data ?? []) as MatchRow[], error: null };
     } catch (error) {
