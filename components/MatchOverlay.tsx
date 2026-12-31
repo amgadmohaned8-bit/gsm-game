@@ -7,8 +7,7 @@ import type { MatchEvent, PlayedLineup } from "@/lib/football/matchSim";
 import { pick } from "@/lib/football/commentary";
 import { commentatorFor, voiceOf } from "@/lib/football/commentators";
 import { savedExtras } from "@/lib/football/strength";
-import { type PitchPlayer, type VarCheck } from "@/components/PitchView";
-import PitchTheatre from "@/components/PitchTheatre";
+import PitchView, { type PitchEvent, type PitchPlayer, type VarCheck } from "@/components/PitchView";
 import { buildBeat, landedAt, type Beat } from "@/lib/football/highlights";
 import Shootout from "@/components/Shootout";
 import { photoOf } from "@/lib/football/playerPhotos";
@@ -605,6 +604,25 @@ export function Match({
   const beatFrom = playing && stage === "result" ? beat.shotAt : 0;
   const beatTo = playing && stage !== "result" ? beat.shotAt : beat.duration;
 
+  // the moment on the pitch, with the man on the ball: what the board shows while the
+  // commentary lands. The stage timing above still comes from the beat, so the match runs
+  // at exactly the length it runs today.
+  const pitchEvent = useMemo<PitchEvent | null>(() => {
+    if (done || !current) return null;
+    if (current.kind === "half" || current.kind === "sub") return null;
+    if (stage !== "build" && stage !== "result") return null;
+    return {
+      id: cursor,
+      kind: current.kind === "disallowed" ? "goal" : current.kind,
+      cancel: current.kind === "disallowed" && voided,
+      team: current.kind === "foul" ? (current.team === "home" ? "away" : "home") : current.team,
+      stage: stage === "build" ? "build" : "result",
+      pen: current.pen,
+      card: current.card,
+      pid: current.pid ?? current.outPid,
+    };
+  }, [done, current, stage, cursor, voided]);
+
   const feedMoments = useMemo(
     () => moments.slice(0, revealed),
     [moments, revealed]
@@ -622,19 +640,15 @@ export function Match({
   );
   const pitchEl = useMemo(
     () => (
-      <PitchTheatre
-        beat={beat}
-        from={beatFrom}
-        to={beatTo}
+      <PitchView
+        check={!done ? varCheck : null}
         home={pitchHome}
         away={pitchAway}
-        homeCrest={home?.logo}
-        awayCrest={away?.logo}
-        cancel={voided}
-        slate={stage === "result" || !playing}
+        seed={seedBase}
+        ev={pitchEvent}
       />
     ),
-    [beat, beatFrom, beatTo, pitchHome, pitchAway, home, away, voided, stage, playing]
+    [done, varCheck, pitchHome, pitchAway, seedBase, pitchEvent]
   );
   const feedEl = useMemo(
     () => (
