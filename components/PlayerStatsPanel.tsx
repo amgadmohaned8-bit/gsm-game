@@ -1,37 +1,38 @@
 "use client";
 
-import Flag from "@/components/Flag";
 import Icon from "@/components/Icon";
 import PlayerCutout from "@/components/PlayerCutout";
-import { cardTier } from "@/lib/football/cardTier";
 import { clubBlockColor } from "@/lib/football/crestColors";
-import { allClubs } from "@/lib/football/leagueClubs";
-import { formatMoney } from "@/lib/football/finance";
 import { playerSeasonStats, type StatsSource } from "@/lib/football/playerStats";
-import { marketValue, type Player } from "@/lib/football/squads";
+import type { Player } from "@/lib/football/squads";
 import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 import "./transfers.css";
 import "./player-stats.css";
 
+export type ProfileAction = { label: string; onClick: () => void; disabled?: boolean; title?: string };
+
+/** the three-letter country the profile prints */
+const NATION: Record<string, string> = {
+  EG: "EGY", MA: "MAR", TN: "TUN", DZ: "ALG", SD: "SDN", ML: "MLI", NG: "NGA", SN: "SEN", GH: "GHA", CI: "CIV",
+  CM: "CMR", ZA: "RSA", BR: "BRA", AR: "ARG", UY: "URU", CO: "COL", FR: "FRA", ES: "ESP", IT: "ITA", DE: "GER",
+  PT: "POR", NL: "NED", BE: "BEL", HR: "CRO", RS: "SRB", PL: "POL", NO: "NOR", SE: "SWE", DK: "DEN", CH: "SUI",
+};
+
 /**
- * A player's statistics panel: his picture, his overall, and what he has done this season.
- * Opened from any screen that lists a player: his record this season, what he is worth, and what can
- * be done with him. The statistics it does not keep are left out rather than explained away.
+ * A player's profile: the man on his club's colour, three facts about him, this season's four numbers
+ * and what can be done with him. A still screen: nothing animates.
  */
 export default function PlayerStatsPanel({
   player,
   source,
   onClose,
-  subtitle,
-  action,
+  actions = [],
 }: {
   player: Player;
   source: StatsSource;
   onClose: () => void;
-  /** a line under the name, when the screen knows something the record does not (a different club, say) */
-  subtitle?: string;
-  /** what can be done with him from here: sell him, or bid for him */
-  action?: { label: string; note?: string; onClick: () => void; disabled?: boolean; title?: string };
+  /** what can be done with him from here; the first is the gold one */
+  actions?: ProfileAction[];
 }) {
   const close = useRef<HTMLButtonElement>(null);
   // the club he plays for now: the matches the game has no lineup for are counted for this club, not the league
@@ -52,109 +53,72 @@ export default function PlayerStatsPanel({
     };
   }, [onClose]);
 
-  const club = allClubs.find((c) => c.id === player.club);
   const keeper = player.position === "GK";
-  const hasPlayed = stats.played > 0;
-  /** some of this club's matches cannot speak for a player: no lineup saved, or one rebuilt with the game's own eleven */
-  const gap = stats.unrecorded > 0 || stats.rebuilt > 0;
-
-  /** the three that lead. For a keeper goals and assists are the same zero on every keeper, so his
-   *  clean sheets and the goals he has conceded lead instead and his goals drop into the list below. */
-  const lead = keeper
-    ? [
-        // a keeper with no recorded appearance has kept no clean sheet and conceded nothing on record:
-        // the tiles say so with a dash rather than a pair of zeros that read like a season
-        { value: hasPlayed ? String(stats.cleanSheets ?? 0) : "—", label: "Clean sheets" },
-        { value: hasPlayed ? String(stats.conceded ?? 0) : "—", label: "Goals conceded" },
-        { value: stats.rating === null ? "—" : stats.rating.toFixed(1), label: "Avg rating" },
-      ]
-    : [
-        { value: String(stats.goals), label: "Goals" },
-        { value: String(stats.assists), label: "Assists" },
-        { value: stats.rating === null ? "—" : stats.rating.toFixed(1), label: "Avg rating" },
-      ];
-
-  /** the supporting numbers, in the order they matter */
-  const facts: { label: string; value: string; sub?: string }[] = [
-    { label: "Appearances", value: String(stats.played), sub: stats.played ? `${stats.starts} starts` : stats.unrecorded || stats.rebuilt ? "not complete" : "not yet" },
-    {
-      label: "Best rating",
-      value: stats.best ? stats.best.rating.toFixed(1) : "—",
-      sub: stats.best ? `matchday ${stats.best.matchday} ${stats.best.home ? "v" : "at"} ${stats.best.opponent}` : undefined,
-    },
+  const rating = stats.rating === null ? "—" : stats.rating.toFixed(1);
+  const season: { value: string; label: string; good?: boolean }[] = [
+    { value: String(stats.played), label: "Matches" },
+    ...(keeper
+      ? [
+          { value: stats.played ? String(stats.cleanSheets ?? 0) : "—", label: "Clean sheets" },
+          { value: stats.played ? String(stats.conceded ?? 0) : "—", label: "Conceded" },
+        ]
+      : [
+          { value: String(stats.goals), label: "Goals" },
+          { value: String(stats.assists), label: "Assists" },
+        ]),
+    { value: rating, label: "Rating", good: stats.rating !== null },
   ];
-  if (keeper) {
-    facts.push({ label: "Goals", value: String(stats.goals) });
-    facts.push({ label: "Assists", value: String(stats.assists) });
-  }
-  facts.push({ label: "Market value", value: formatMoney(marketValue(player) * 1_000_000) });
-  facts.push({ label: "Yellow cards", value: String(stats.yellow) });
-  facts.push({ label: "Red cards", value: String(stats.red) });
+
+  const words = player.name.trim().split(/\s+/);
+  const first = words.length > 1 ? words[0] : "";
+  const last = words.length > 1 ? words.slice(1).join(" ") : words[0];
+  const facts = [
+    { value: String(player.age), label: "Age" },
+    { value: player.number === null ? "—" : `#${player.number}`, label: "Shirt" },
+    { value: player.nationality ? (NATION[player.nationality] ?? player.nationality) : "—", label: "Nation" },
+  ];
 
   return (
     <div className="tb ps-veil" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div
-        className={`tb-panel ps-panel m-${cardTier(player.rating)}`}
-        role="dialog"
-        aria-modal="true"
-        aria-label={`${player.name}, statistics`}
-        style={{ "--kit": clubBlockColor(player.club) } as CSSProperties}
-      >
-        <button ref={close} type="button" className="tb-close" onClick={onClose} aria-label="Close">
-          <Icon name="close" size={20} />
-        </button>
-
+      <div className="ps-panel" role="dialog" aria-modal="true" aria-label={`${player.name}, profile`} style={{ "--kit": clubBlockColor(player.club) } as CSSProperties}>
         <header className="ps-hero">
-          <span className="ps-ghost" aria-hidden="true">{player.rating}</span>
-          <p className="ps-ovr"><b>{player.rating}</b><small>{player.position}</small></p>
+          {player.number !== null && <span className="ps-ghost" aria-hidden="true">{player.number}</span>}
           <div className="ps-face" aria-hidden="true">
             <PlayerCutout player={player} />
           </div>
+          <button ref={close} type="button" className="ps-back" onClick={onClose} aria-label="Back">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M15 5l-7 7 7 7" /></svg>
+          </button>
+          <p className="ps-ovr"><b>{player.rating}</b><small>{player.position}</small></p>
           <div className="ps-who">
-            <h2>{player.name}</h2>
-            <p className="ps-meta"><Flag code={player.nationality} />{player.age} years{player.nationality ? ` · ${player.nationality}` : ""}</p>
-            <p className="ps-club">{club?.logo && <img src={club.logo} alt="" />}{subtitle ?? club?.name ?? player.club}</p>
+            {first && <small>{first}</small>}
+            <h2>{last}</h2>
           </div>
         </header>
 
         <div className="ps-body">
-        <p className="ps-season">{stats.season ? `${stats.season} season` : "This season"}</p>
+          <ul className="ps-tiles">
+            {facts.map((f) => (
+              <li key={f.label}><b>{f.value}</b><small>{f.label}</small></li>
+            ))}
+          </ul>
 
-        <ul className="ps-lead" aria-label="Season totals">
-          {lead.map((l) => (
-            <li key={l.label}><b>{l.value}</b><small>{l.label}</small></li>
-          ))}
-        </ul>
+          <section className="ps-season">
+            <h3>This season</h3>
+            <ul>
+              {season.map((n) => (
+                <li key={n.label}><b className={n.good ? "is-good" : undefined}>{n.value}</b><small>{n.label}</small></li>
+              ))}
+            </ul>
+          </section>
 
-        <dl className="ps-facts">
-          {facts.map((f) => (
-            <div key={f.label}>
-              <dt>{f.label}</dt>
-              <dd>{f.value}{f.sub && <small>{f.sub}</small>}</dd>
+          {actions.length > 0 && (
+            <div className="ps-actions">
+              {actions.map((a) => (
+                <button key={a.label} type="button" onClick={a.onClick} disabled={a.disabled} title={a.title}>{a.label}</button>
+              ))}
             </div>
-          ))}
-        </dl>
-
-        {!hasPlayed && gap && (
-          <p className="ps-note is-warn">Some of this club&apos;s matches have no saved lineup, so they are not counted for him.</p>
-        )}
-        {!hasPlayed && !gap && <p className="ps-note is-warn">He has not been on the pitch this season yet, so there is nothing to judge him on.</p>}
-        {hasPlayed && stats.replayed > 0 && (
-          <p className="ps-note">
-            {stats.replayed === 1 ? "One of his matches" : `${stats.replayed} of his matches`} had no saved match detail, so {stats.replayed === 1 ? "its" : "their"} numbers are worked out again from the fixture.
-          </p>
-        )}
-
-        {action && (
-          <button type="button" className="ps-action" onClick={action.onClick} disabled={action.disabled} title={action.title}>
-            {action.label}
-            {action.note && <small>{action.note}</small>}
-          </button>
-        )}
-
-        {hasPlayed && stats.rating === null && (
-          <p className="ps-note">Only the eleven that start are given a match rating, so he has none yet.</p>
-        )}
+          )}
         </div>
       </div>
     </div>

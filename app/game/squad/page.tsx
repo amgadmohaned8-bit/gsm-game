@@ -423,7 +423,20 @@ export default function SquadPage() {
         </div>
       )}
 
-      {look && <PlayerStatsPanel player={look} source={statsSource} onClose={() => setLook(null)} subtitle={club?.name} />}
+      {look && (
+        <PlayerStatsPanel
+          player={look}
+          source={statsSource}
+          onClose={() => setLook(null)}
+          actions={[
+            starters.includes(look.id)
+              ? { label: "In lineup", onClick: () => {}, disabled: true }
+              : { label: "Add to lineup", disabled: !!outOf(look), title: outOf(look)?.label, onClick: () => { setNote(""); setPicked(look.id); setSubsOpen(false); setLook(null); } },
+            { label: "Train", onClick: () => router.push("/game/training") },
+            { label: "Sell", onClick: () => router.push(`/game/club/${clubId}?sell=${encodeURIComponent(look.id)}`) },
+          ]}
+        />
+      )}
 
       <p className="lu-hint" role="status">
         {note || (!pickedPlayer && outStarters.length

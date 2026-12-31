@@ -1,110 +1,58 @@
-/* =========================================================
-   The player statistics panel.
-
-   The same language as the manager profile and the match screen:
-   deep navy, a thin brass edge, condensed brass numerals for what
-   matters, and a quiet hairline grid for everything else. The three
-   numbers a manager judges a player by lead; the rest supports them.
-   ========================================================= */
-
-/* The profile is one still sheet: the man on his club's colour, his season beside him (under him on an
-   upright phone). Nothing moves and, at the usual sizes, nothing scrolls. */
-.tb.ps-veil { align-items: center; padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); animation: none; }
-.tb-panel.ps-panel {
-  --brass: #e3b258;
-  --brass-hi: #f7db96;
-  --brass-ink: #1a1204;
-  --chalk: #f2ede0;
-  --chalk-2: #b4b9c4;
-  --chalk-3: #8a93a3;
-  --line: rgba(236, 228, 208, 0.1);
-  --metal: #e7be63;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-  grid-template-rows: minmax(0, 1fr);
-  width: min(860px, 100%);
-  height: min(520px, 100%);
-  max-height: 100%;
-  padding: 0;
-  overflow: hidden;
-  color: var(--chalk);
+/* The player profile: one still screen. The man on his club's colour, his three facts, this season's
+   four numbers, and what can be done with him. Upright it is a phone-shaped sheet; a phone held
+   sideways puts the man on one side and the numbers on the other. */
+.tb.ps-veil { display: flex; align-items: center; justify-content: center; padding: 0; animation: none; }
+.ps-panel {
+  --serif: "Times New Roman", Tinos, "Liberation Serif", serif;
+  display: flex;
+  flex-direction: column;
+  width: min(390px, 100%);
+  height: min(844px, 100%);
+  overflow-y: auto;
+  color: #f4f1ea;
   background: #07090f;
-  border: 2px solid var(--metal);
-  border-radius: 20px;
-  animation: none;
-}
-.tb-panel.ps-panel.m-silver { --metal: #c9d2e0; }
-.tb-panel.ps-panel.m-bronze { --metal: #d99a6c; }
-.ps-panel .tb-close { z-index: 5; top: 8px; right: 8px; width: 44px; height: 44px; border-radius: 12px; background: rgba(7, 9, 15, 0.72); }
-
-/* ---------- who he is ---------- */
-.ps-hero { position: relative; min-width: 0; min-height: 0; overflow: hidden; container-type: size; background: linear-gradient(165deg, color-mix(in srgb, var(--kit) 82%, #000) 0%, color-mix(in srgb, var(--kit) 40%, #07090f) 48%, #07090f 100%); }
-.ps-ghost { position: absolute; right: -2%; top: 2%; font: 900 62cqh/1 var(--font-display); color: rgba(255, 255, 255, 0.09); }
-.ps-face { position: absolute; left: 26%; right: 0; top: 9%; bottom: 19%; }
-.ps-face .pf, .ps-face .pp { display: block; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; border: 0; border-radius: 0; }
-.ps-ovr { position: absolute; z-index: 2; left: 18px; top: 16px; display: grid; justify-items: center; gap: 2px; margin: 0; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7); }
-.ps-ovr b { font: 900 clamp(48px, 20cqh, 92px)/0.9 var(--font-display); color: var(--metal); font-variant-numeric: tabular-nums; }
-.ps-ovr small { font: 800 15px/1 var(--font-display); letter-spacing: 0.3em; color: #fff; }
-.ps-who { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; display: grid; gap: 4px; padding: 10px 18px 12px; border-top: 2px solid var(--metal); background: rgba(7, 9, 15, 0.92); }
-.ps-who h2 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: clamp(22px, 9cqw, 40px); line-height: 1; text-transform: uppercase; overflow-wrap: break-word; }
-.ps-meta { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--chalk-2); font-size: 13px; }
-.ps-club { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--metal); font: 800 12px/1.2 var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; }
-.ps-club img { width: 20px; height: 20px; object-fit: contain; flex: none; }
-
-/* the numbers: the one part that may scroll, and only on a screen too short for them */
-.ps-body { min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: safe center; padding: 12px 18px; }
-.ps-body > * { flex: none; }
-.ps-body .ps-season { margin: 0 48px 8px 0; }
-
-/* ---------- the season ---------- */
-.ps-season { display: flex; align-items: center; gap: 10px; margin: 11px 0 7px; color: var(--brass); font: 800 10.5px/1 var(--font-display); letter-spacing: 0.22em; text-transform: uppercase; }
-.ps-season::after { content: ""; flex: 1 1 auto; height: 1px; background: linear-gradient(90deg, rgba(227, 178, 88, 0.35), transparent); }
-
-/* ---------- the three that lead: goals, assists, rating ---------- */
-.ps-lead { list-style: none; margin: 0 0 10px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.ps-lead li { padding: 9px 12px 10px; border: 1px solid rgba(227, 178, 88, 0.18); border-top: 2px solid rgba(227, 178, 88, 0.55); border-radius: 6px; background: linear-gradient(180deg, rgba(15, 23, 40, 0.92), rgba(8, 12, 21, 0.96)); }
-.ps-lead b { display: block; font: 900 clamp(24px, 7.6vw, 32px)/1 var(--font-display); color: var(--brass-hi); font-variant-numeric: tabular-nums; }
-.ps-lead small { display: block; margin-top: 3px; font: 800 10px/1 var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--chalk-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-/* ---------- everything that supports them ---------- */
-.ps-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; margin: 0; }
-.ps-facts div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 5px 2px; border-bottom: 1px solid var(--line); min-width: 0; }
-.ps-facts dt { color: var(--chalk-3); font: 700 11px/1.2 var(--font-text); }
-.ps-facts dd { margin: 0; text-align: right; font: 900 17px/1 var(--font-display); color: var(--chalk); font-variant-numeric: tabular-nums; }
-.ps-facts dd small { display: block; margin-top: 2px; font: 600 10px/1.2 var(--font-text); color: var(--chalk-3); }
-
-/* ---------- the way out that does something ---------- */
-.ps-action { border: 0; border-radius: 12px; background: linear-gradient(180deg, #f7db96, #e3b258); display: grid; gap: 2px; width: 100%; margin-top: 12px; min-height: 50px; padding: 9px 18px; color: var(--brass-ink); font-family: var(--font-display); font-size: 19px; font-weight: 900; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; }
-.ps-action small { font-family: var(--font-text); font-size: 11.5px; font-weight: 700; letter-spacing: 0; text-transform: none; opacity: 0.72; }
-.ps-action:hover { filter: brightness(1.05); }
-.ps-action:disabled { opacity: 0.45; cursor: not-allowed; }
-
-/* ---------- what the game does not record ---------- */
-.ps-foot { margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--line); color: var(--chalk-3); font-size: 11px; line-height: 1.5; }
-.ps-note { margin: 8px 0 0; color: var(--chalk-2); font-size: 11.5px; line-height: 1.45; }
-.ps-note.is-warn { color: var(--brass-hi); }
-
-/* an upright screen: the man on top, his numbers under him */
-@media (orientation: portrait) and (max-width: 700px) {
-  .tb-panel.ps-panel { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(150px, 1fr) auto; width: min(460px, 100%); height: min(780px, 100%); }
-  .ps-body { max-height: 62svh; padding: 10px 14px 12px; }
-  .ps-body .ps-season { margin-right: 0; }
-  .ps-who { padding: 8px 14px 9px; gap: 2px; }
+  font-family: var(--font-text);
 }
 
-/* a phone held sideways: every line a little tighter */
-@media (max-height: 500px) {
-  .tb-panel.ps-panel { height: 100%; }
-  .ps-body { padding: 8px 14px; }
-  .ps-body .ps-season { margin-bottom: 5px; }
-  .ps-body .ps-lead { margin-bottom: 5px; }
-  .ps-body .ps-lead li { padding: 5px 9px 6px; }
-  .ps-body .ps-lead b { font-size: 22px; }
-  .ps-body .ps-facts div { padding: 3px 2px; }
-  .ps-body .ps-facts dd { font-size: 15px; }
-  .ps-body .ps-facts dd small { display: inline; margin-left: 6px; }
-  .ps-body .ps-note { margin-top: 5px; }
-  .ps-body .ps-action { margin-top: 7px; min-height: 44px; padding: 5px 14px; font-size: 16px; }
-  .ps-who h2 { font-size: clamp(20px, 8cqw, 28px); }
-  .ps-meta { font-size: 12px; }
+.ps-hero { position: relative; flex: 0 1 410px; min-height: 240px; overflow: hidden; container-type: size; background: linear-gradient(165deg, var(--kit) 0%, color-mix(in srgb, var(--kit) 62%, #000) 45%, #07090f 100%); }
+.ps-hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 37%; background: linear-gradient(180deg, rgba(7, 9, 15, 0), #07090f); }
+.ps-ghost { position: absolute; right: -8px; top: 7%; font: 400 73cqh/1 var(--serif); color: rgba(255, 255, 255, 0.1); }
+.ps-face { position: absolute; right: 14px; left: 32%; top: 6%; bottom: 14%; }
+.ps-face .pf, .ps-face .pp { display: block; width: 100%; height: 100%; object-fit: contain; object-position: 100% 100%; border: 0; border-radius: 0; }
+.ps-panel .ps-back { position: absolute; z-index: 3; left: 14px; top: max(14px, env(safe-area-inset-top)); width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 14px; background: rgba(0, 0, 0, 0.35); color: #fff; cursor: pointer; }
+.ps-ovr { position: absolute; z-index: 2; left: 20px; top: 19%; margin: 0; display: grid; justify-items: start; gap: 4px; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45); }
+.ps-ovr b { font: 400 clamp(60px, 23cqh, 96px)/0.9 var(--serif); color: #f6da8e; }
+.ps-ovr small { font-weight: 800; font-size: 15px; letter-spacing: 0.3em; }
+.ps-who { position: absolute; z-index: 2; left: 20px; right: 16px; bottom: 6px; }
+.ps-who small { display: block; font-weight: 700; font-size: 14px; letter-spacing: 0.2em; text-transform: uppercase; color: #f6da8e; }
+.ps-who h2 { margin: 0; font: 400 clamp(36px, 15cqw, 62px)/1 var(--serif); text-transform: uppercase; overflow-wrap: break-word; }
+
+.ps-body { flex: none; display: flex; flex-direction: column; gap: 14px; padding: 16px 20px max(20px, env(safe-area-inset-bottom)); }
+.ps-body ul { list-style: none; margin: 0; padding: 0; }
+.ps-body li { text-align: center; min-width: 0; }
+.ps-body li b { display: block; font: 400 30px/1.15 var(--serif); }
+.ps-body li small { display: block; font-size: 13px; color: #9aa3b8; }
+.ps-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ps-tiles li { padding: 10px; border-radius: 14px; background: #111624; }
+.ps-season { display: grid; gap: 10px; padding: 14px 16px; border-radius: 16px; background: #111624; }
+.ps-season h3 { margin: 0; font: 400 22px/1 var(--serif); letter-spacing: 0.06em; text-transform: uppercase; }
+.ps-season ul { display: flex; justify-content: space-between; gap: 6px; }
+.ps-season li b { font-size: 36px; }
+.ps-season li b.is-good { color: #5be09b; }
+.ps-actions { display: flex; gap: 10px; }
+.ps-actions button { flex: 1 0 auto; min-height: 52px; padding: 6px 10px; white-space: nowrap; border: 1px solid #2b3450; border-radius: 14px; background: transparent; color: #f4f1ea; font: 700 15px/1.2 var(--font-text); cursor: pointer; }
+.ps-actions button:first-child { border: 0; background: #e7be63; color: #171003; }
+.ps-actions button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* a phone held sideways: the man on one side, his numbers on the other */
+@media (orientation: landscape) and (max-height: 600px) {
+  .ps-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); width: min(780px, 100%); height: 100%; overflow: hidden; }
+  .ps-hero { min-height: 0; }
+  .ps-body { min-height: 0; overflow-y: auto; justify-content: safe center; gap: 10px; padding: 10px 16px; }
+  .ps-body > * { flex: none; }
+  .ps-body li b { font-size: 24px; }
+  .ps-tiles li { padding: 6px; }
+  .ps-season { gap: 6px; padding: 10px 14px; }
+  .ps-season li b { font-size: 28px; }
+  .ps-actions button { min-height: 46px; }
 }

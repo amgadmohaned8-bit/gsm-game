@@ -3,7 +3,7 @@
 import Flag from "@/components/Flag";
 import { signingBan } from "@/lib/football/bank";
 import { clubRegistrationBan } from "@/lib/football/registration";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -50,6 +50,16 @@ export default function ClubPage() {
       }
     })();
   }, [uid, clubId]);
+
+  // "Sell" on a player's profile lands here: open the price box for him, once
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!ctx || asked.current) return;
+    asked.current = true;
+    const id = new URLSearchParams(location.search).get("sell");
+    const p = id && clubId === ctx.clubId ? (ctx.state.squads[clubId] ?? []).find((x) => x.id === id) : undefined;
+    if (p && !ctx.state.listings.some((l) => l.status === "open" && l.player_id === p.id)) setSell(p);
+  }, [ctx, clubId]);
 
   const club = clubs.find((c) => c.id === clubId);
   const squad = useMemo(() => (ctx ? (ctx.state.squads[clubId] ?? []) : []), [ctx, clubId]);
@@ -176,22 +186,20 @@ export default function ClubPage() {
           player={look}
           source={statsSource}
           onClose={() => setLook(null)}
-          subtitle={club.name}
-          action={
+          actions={[
             own
               ? listedIds.has(look.id)
-                ? { label: "On the market", note: "He is listed for sale already", onClick: () => {}, disabled: true }
-                : { label: "Sell him", note: `Ask your price for ${look.name}`, onClick: () => { setLook(null); setSell(look); } }
+                ? { label: "On the market", title: "He is listed for sale already", onClick: () => {}, disabled: true }
+                : { label: "Sell", onClick: () => { setLook(null); setSell(look); } }
               : managed
                 ? undefined
                 : {
                     label: "Make an offer",
-                    note: `${club.name} decide the price`,
                     onClick: () => { setLook(null); setBid(look); },
                     disabled: !window.open || squad.filter((x) => x.position === look.position).length - 1 < MIN_BY_POSITION[look.position],
-                    title: !window.open ? "The transfer window is shut." : undefined,
+                    title: !window.open ? "The transfer window is shut." : `${club.name} decide the price`,
                   }
-          }
+          ].filter((x) => x !== undefined)}
         />
       )}
 
