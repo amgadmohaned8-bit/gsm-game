@@ -172,31 +172,6 @@ export function beatDuration(kind: BeatKind): number {
 }
 
 /**
- * How much of a play's length the default reel keeps.
- *
- * The reel plays the same pictures, in about two thirds of the time: a goal is the same goal,
- * it just does not sit on the screen for seven seconds. The full replay plays every play at
- * its own length, the way it always did.
- */
-export const REEL_PACE = 0.62;
-
-/**
- * The moments the default playback shows: the goals, the cards, and the whistle that splits
- * the match in two. The chances, the saves, the substitutions and the disallowed goals are
- * still in the match - they are played when the manager asks for the full replay.
- */
-export function inDefaultReel(moment: { kind: string; card?: "yellow" | "red" }): boolean {
-  if (moment.kind === "goal" || moment.kind === "half") return true;
-  return moment.kind === "foul" && !!moment.card;
-}
-
-/** How long one play runs on the default reel: a goal, a chance and a card are played shorter. */
-export function reelDuration(kind: BeatKind): number {
-  if (kind === "goal" || kind === "chance" || kind === "save" || kind === "foul") return Math.round(beatDuration(kind) * REEL_PACE);
-  return beatDuration(kind);
-}
-
-/**
  * How long after the result phase opens the ball actually arrives.
  *
  * The screen moves to the result phase at `shotAt`, when the ball leaves the shooter's foot, and the

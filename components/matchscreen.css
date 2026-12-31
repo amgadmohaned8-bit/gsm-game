@@ -338,9 +338,6 @@
   cursor: pointer;
 }
 .msc-skip:hover { background: rgba(201, 161, 92, 0.18); }
-/* the full replay is the second choice on the row, so it wears the quieter border */
-.msc-skip.is-full { border-color: rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.05); color: var(--chalk); }
-.msc-skip.is-full:hover { background: rgba(255, 255, 255, 0.1); }
 .msc-actions .gx-btn {
   max-width: none;
   min-height: 0 !important;
