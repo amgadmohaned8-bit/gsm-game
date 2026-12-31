@@ -9,7 +9,7 @@ import { commentatorFor, voiceOf } from "@/lib/football/commentators";
 import { savedExtras } from "@/lib/football/strength";
 import { type PitchPlayer, type VarCheck } from "@/components/PitchView";
 import PitchTheatre from "@/components/PitchTheatre";
-import { buildBeat, inDefaultReel, landedAt, reelDuration, type Beat } from "@/lib/football/highlights";
+import { buildBeat, landedAt, type Beat } from "@/lib/football/highlights";
 import Shootout from "@/components/Shootout";
 import { photoOf } from "@/lib/football/playerPhotos";
 import { matchKits } from "@/lib/football/kits";
@@ -331,7 +331,7 @@ export function Match({
     return list.map((e, n) => ({ team: e.team as "home" | "away", scored: !!e.scored, save: !e.scored && pick([true, true, false], `${seedBase}|rk${n}`), taker: e.player ?? "" }));
   }, [data.events, seedBase]);
 
-  const allMoments = useMemo<Moment[]>(() => {
+  const moments = useMemo<Moment[]>(() => {
     const list: Moment[] = [];
     let extras = 0;
     data.events.forEach((e, idx) => {
@@ -349,14 +349,6 @@ export function Match({
     list.push({ minute: 45, kind: "half", team: "home" });
     return list.sort((x, y) => x.minute - y.minute);
   }, [data.events, seedBase]);
-
-  // What the default playback shows: the goals and the cards, with the kick-off, the half-time
-  // whistle and the full-time whistle around them. A match used to walk through every chance,
-  // save, substitution and disallowed goal on its own wall-clock timer, and that is about three
-  // minutes before the result on any device. The rest is still here: "Full replay" plays it all.
-  const reel = useMemo(() => allMoments.filter(inDefaultReel), [allMoments]);
-  const [full, setFull] = useState(false);
-  const moments = full ? allMoments : reel;
 
   const opts = options();
   // only the manager's own "Instant" setting skips the match. A phone that removes animations
@@ -427,13 +419,10 @@ export function Match({
       timers.push(setTimeout(() => setStage("run"), gap(2600)));
     } else if (stage === "run") {
       const target = current ? current.minute : 90;
-      // on the default reel the clock does not crawl through the twenty minutes between two
-      // moments: it covers the gap in a couple of ticks. The full replay runs it as it always did.
-      const step = fast ? 2.4 : full ? 0.9 : Math.max(0.9, (target - minuteRef.current) / 2);
       // two ticks a second, not six: the clock reads the same, and a phone-class CPU
       // gets a third of the re-renders (this is the screen that used to freeze on his phone)
       ticker = setInterval(() => {
-        minuteRef.current = Math.min(target, minuteRef.current + step);
+        minuteRef.current = Math.min(target, minuteRef.current + (fast ? 2.4 : 0.9));
         setMinute(minuteRef.current);
         if (minuteRef.current >= target) {
           clearInterval(ticker);
@@ -524,7 +513,7 @@ export function Match({
       if (ticker) clearInterval(ticker);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, cursor, done, full]);
+  }, [stage, cursor, done]);
 
   const myGoals = myIsHome ? data.homeScore : data.awayScore;
   const theirGoals = myIsHome ? data.awayScore : data.homeScore;
@@ -581,20 +570,6 @@ export function Match({
     setStage("run");
   }
 
-  /** The manager asked for every moment: the whole match again from the kick-off, at its own pace. */
-  function replay() {
-    setFull(true);
-    minuteRef.current = 0;
-    setMinute(0);
-    setLog([]);
-    setNow(null);
-    setVarCheck(null);
-    setVoided(false);
-    setSkipped(false);
-    setCursor(0);
-    setStage("kick");
-  }
-
   function skip() {
     minuteRef.current = 90;
     setMinute(90);
@@ -614,19 +589,16 @@ export function Match({
     if (!current) return buildBeat({ index: 0, kind: "kickoff", team: "home", seed: seedBase });
     if (current.kind === "half" || current.kind === "sub")
       return buildBeat({ index: current.minute, kind: "kickoff", team: current.team, seed: seedBase });
-    const kind = current.kind === "disallowed" ? "goal" : current.kind;
     return buildBeat({
       index: cursor,
-      kind,
+      kind: current.kind === "disallowed" ? "goal" : current.kind,
       team: current.team,
       pen: current.pen,
       card: current.card,
       actor: current.player ? { id: current.pid, name: current.player } : undefined,
       seed: `${seedBase}|${current.minute}`,
-      // the same play, quicker: only the full replay plays it at its own length
-      duration: full ? undefined : reelDuration(kind),
     });
-  }, [done, current, cursor, seedBase, full]);
+  }, [done, current, cursor, seedBase]);
 
   // the move first, then the shot: each stage of the match plays its half of the play
   const playing = !done && (stage === "build" || stage === "result") && !!current && current.kind !== "half" && current.kind !== "sub";
@@ -813,19 +785,11 @@ export function Match({
 
             <div className="msc-actions">
               {!done ? (
-                <>
-                  {!full && (
-                    <button type="button" className="msc-skip is-full" onClick={replay}>
-                      Full replay
-                    </button>
-                  )}
-                  <button type="button" ref={button} className="msc-skip" onClick={skip}>
-                    Skip to full time
-                  </button>
-                </>
+                <button type="button" ref={button} className="msc-skip" onClick={skip}>
+                  Skip to full time
+                </button>
               ) : (
                 <>
-                  <button type="button" className="msc-skip is-full" onClick={replay}>Full replay</button>
                   <button type="button" className="gx-btn is-ghost" onClick={() => setStatsOpen(true)}>Statistics</button>
                   <button type="button" ref={button} className="gx-btn" onClick={onClose}>
                     {closeLabel}
