@@ -652,7 +652,7 @@ export default function DashboardPage() {
       : "بداية الموسم";
 
   return (
-    <main className="dx zd">
+    <main className="dx mn">
       <TrophyCelebration />
       <WarmClubContext />
 
@@ -681,6 +681,7 @@ export default function DashboardPage() {
         squadRating={strength}
         balance={balance}
         formWord={formWord}
+        form={form}
         president={president}
         nextOpponent={nextMatch ? opp?.name ?? null : null}
         menuOpen={menuOpen}

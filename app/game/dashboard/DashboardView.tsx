@@ -2,6 +2,9 @@
 
 import Icon from "@/components/Icon";
 import { fm } from "@/components/BankModals";
+import { clubBlockStyle } from "@/lib/football/crestColors";
+import type { CSSProperties } from "react";
+import "./dashboard-night.css";
 
 /** one line of the league table */
 export type ZdRow = {
@@ -52,6 +55,8 @@ export type ZdViewProps = {
   /** the club balance, in millions, from the same source the Bank page reads */
   balance: number | null;
   formWord: string;
+  /** the last results, oldest first: "W", "D" or "L" */
+  form: string[];
   president: string;
   /** the club of the next match, so the president's chant names it */
   nextOpponent?: string | null;
@@ -71,175 +76,108 @@ export type ZdViewProps = {
 /** the president's line on his card: a chant about the next match, naming the club actually next */
 const chant = (opponent?: string | null) => ["عايزين التلات نقاط", opponent ? `من ماتش ${opponent}` : "من الماتش الجاي"];
 
-function Row({ r, rank, mine }: { r: ZdRow; rank: number; mine: boolean }) {
-  return (
-    <div className={`zd-row${mine ? " is-me" : ""}`}>
-      <span className="zd-bar" aria-hidden="true" />
-      <span className="zd-rk">{rank}</span>
-      <span className="zd-cr">{r.logo ? <img src={r.logo} alt="" /> : null}</span>
-      <span className="zd-nm">{r.name}</span>
-      <span className="zd-pl">{r.played}</span>
-      <span className="zd-pt">{r.points}</span>
-    </div>
-  );
-}
+/** "2D 04H 09M" / "3H 20M" / "12M 05S" as the cells of the countdown board */
+const CELL: Record<string, string> = { D: "days", H: "hours", M: "min", S: "sec" };
+const cells = (left: string) => [...left.matchAll(/(\d+)([DHMS])/g)].map((x) => ({ value: x[1].padStart(2, "0"), label: CELL[x[2]] }));
 
-function Team({ side, onClub }: { side: ZdSide; onClub?: (id: string) => void }) {
-  const inner = (
-    <>
-      <span className="zd-tile">{side.logo ? <img src={side.logo} alt="" /> : null}</span>
+function Crest({ side, onClub }: { side: ZdSide; onClub: (id: string) => void }) {
+  const colour = side.id ? clubBlockStyle(side.id).color : "#3a4466";
+  return (
+    <button type="button" className="mn-team" style={{ "--c": colour } as CSSProperties} disabled={!side.id} onClick={() => side.id && onClub(side.id)} aria-label={`Open ${side.name}`}>
+      <span className="mn-halo">{side.logo ? <img src={side.logo} alt="" /> : null}</span>
       <strong>{side.name}</strong>
-      <i className="zd-rule" aria-hidden="true" />
-    </>
+    </button>
   );
-  if (side.id && onClub) {
-    return (
-      <button type="button" className="zd-team zd-team-btn" onClick={() => onClub(side.id as string)} aria-label={`Open ${side.name}`}>
-        {inner}
-      </button>
-    );
-  }
-  return <div className="zd-team">{inner}</div>;
 }
 
 export default function DashboardView(p: ZdViewProps) {
   const m = p.match;
+  const myIndex = p.rows.findIndex((r) => r.clubId === p.myClubId);
+  /* the first three; a manager further down takes the third line, with his real place */
+  const inTop = myIndex >= 0 && myIndex < 3;
+  const lines = p.rows.slice(0, inTop ? 3 : 2).map((r, i) => ({ r, rank: i + 1 }));
+  const mine = myIndex >= 0 ? p.rows[myIndex] : p.me;
+  if (!inTop && mine) lines.push({ r: mine, rank: p.myRank ?? myIndex + 1 });
+  const side = (s: ZdSide | null | undefined) => (s?.id ? clubBlockStyle(s.id).color : "#3a4466");
+  const [line1, line2] = chant(p.nextOpponent);
 
   return (
     <>
-      <header className="zd-top">
-        <button
-          type="button"
-          className="zd-ico"
-          onClick={p.onMenu}
-          aria-label="Open game menu"
-          aria-expanded={p.menuOpen}
-          aria-controls="dx-drawer"
-        >
+      <div className="mn-bg" aria-hidden="true" style={{ "--home": side(m.home), "--away": side(m.away) } as CSSProperties} />
+
+      <header className="mn-top">
+        <button type="button" className="mn-ico" onClick={p.onMenu} aria-label="Open game menu" aria-expanded={p.menuOpen} aria-controls="dx-drawer">
           <Icon name="menu" size={22} />
         </button>
-        <button type="button" className="zd-ico" onClick={p.onBack} aria-label="Back">
+        <button type="button" className="mn-ico" onClick={p.onBack} aria-label="Back">
           <Icon name="chevron-left" size={22} />
         </button>
-        <span className="zd-crest">{p.clubLogo ? <img src={p.clubLogo} alt="" /> : null}</span>
-        <div className="zd-id">
+        <span className="mn-crest">{p.clubLogo ? <img src={p.clubLogo} alt="" /> : null}</span>
+        <div className="mn-id">
+          <h1>{p.clubName}</h1>
           <small>{p.leagueName}{p.season ? ` · ${p.season}` : ""}</small>
-          <strong>{p.clubName}</strong>
         </div>
-        <span className="zd-grow" />
-        <span className="zd-md">
-          <i aria-hidden="true" />
-          <small>{p.pillLabel}</small>
-          <b>{p.pillValue}</b>
-        </span>
-        <span className="zd-md zd-bal" title="Club balance">
-          <i aria-hidden="true" />
-          <small>Balance</small>
-          <b>{p.balance === null ? "—" : fm(Math.round((p.balance / 1_000_000) * 10) / 10)}</b>
-        </span>
+        <span className="mn-chip"><small>{p.pillLabel}</small><b>{p.pillValue}</b></span>
+        <span className="mn-chip is-gold" title="Club balance"><small>Balance</small><b>{p.balance === null ? "—" : fm(Math.round((p.balance / 1_000_000) * 10) / 10)}</b></span>
       </header>
 
-      <div className="zd-body">
-        <section className="zd-card zd-match" aria-label="Next match">
-          <span className="zd-lights" aria-hidden="true" />
-          <span className="zd-veil" aria-hidden="true" />
-          <span className="zd-beam" aria-hidden="true" />
-
-          <div className="zd-m-in">
-            <div className="zd-mtop">
-              <span className="zd-caps">
-                {m.comp}
-                {m.venue ? <><span className="zd-dot"> • </span>{m.venue}</> : null}
-              </span>
-              <em>{m.live ? "Next up" : "Pre-season"}</em>
-            </div>
-
-            <div className={`zd-mmid${m.away ? "" : " is-single"}`}>
-              <Team side={m.home} onClub={p.onClub} />
-              <div className="zd-ko">
-                <b className={m.time ? undefined : "is-small"}>{m.time ?? "TBC"}</b>
-                {m.countdown ? (
-                  <span className="zd-cd">
-                    <i aria-hidden="true" />
-                    {/* on a narrow phone the label is dropped and the time alone sits between the crests */}
-                    <span className="zd-cd-lbl">KICK-OFF IN</span> <b>{m.countdown}</b>
-                  </span>
-                ) : null}
-                {m.day ? <small>{m.day}</small> : null}
-              </div>
-              {m.away ? <Team side={m.away} onClub={p.onClub} /> : null}
-            </div>
-
-            <div className="zd-actions">
-              <button
-                type="button"
-                className={`zd-cta${p.playLocked ? " is-locked" : ""}`}
-                onClick={p.onPlay}
-                disabled={p.playLocked}
-                aria-disabled={p.playLocked || undefined}
-              >
-                <span className="zd-sheen" aria-hidden="true" />
-                <span className="zd-glare" aria-hidden="true" />
-                <span className="zd-lbl">{p.playLocked ? "LOCKED UNTIL KICKOFF" : "PLAY MATCH"}</span>
-              </button>
-              <div className="zd-sub">
-                <button type="button" onClick={p.onTactics}>TACTICS</button>
-                <button type="button" onClick={p.onSquad}>SQUAD</button>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <div className="zd-right">
-          <button type="button" className="zd-card zd-table" onClick={p.onLeague} aria-label="Open the league table">
-            <div className="zd-thead">
-              <span>#</span>
-              <span />
-              <span>CLUB</span>
-              <span>P</span>
-              <span>PTS</span>
-            </div>
-            <div className="zd-rows">
-              {p.rows.map((r, i) => (
-                <Row key={r.clubId} r={r} rank={i + 1} mine={r.clubId === p.myClubId} />
+      <section className="mn-match" aria-label="Next match">
+        <Crest side={m.home} onClub={p.onClub} />
+        <div className="mn-mid">
+          <small className="mn-kicker">{m.live ? "Next match" : "Pre-season"}</small>
+          <b className="mn-vs">VS</b>
+          {m.countdown ? (
+            <div className="mn-clock" role="timer" aria-label={`Kick-off in ${m.countdown}`}>
+              {cells(m.countdown).map((c) => (
+                <span key={c.label}><b>{c.value}</b><small>{c.label}</small></span>
               ))}
-              {p.meOutside && p.me ? (
-                <>
-                  <span className="zd-split" aria-hidden="true" />
-                  <Row r={p.me} rank={p.myRank ?? 0} mine />
-                </>
-              ) : null}
             </div>
-          </button>
-
-          <div className="zd-bottom">
-            <button type="button" className="zd-card zd-squad" onClick={p.onSquad} aria-label="Open the squad">
-              <span className="zd-ring">
-                <b>{p.squadRating || "—"}</b>
-              </span>
-              <span className="zd-sq-txt">
-                <small>SQUAD</small>
-                <b>{p.formWord}</b>
-              </span>
-            </button>
-
-            <button
-              type="button"
-              className="zd-card zd-pres"
-              onClick={p.onPresident}
-              aria-haspopup="dialog"
-              aria-label={`Talk to ${p.president}, the ${p.clubName} president`}
-            >
-              <span className="zd-face"><img src="/images/president-static.webp" alt="" /></span>
-              <span className="zd-pr-txt">
-                <small>PRESIDENT</small>
-                <b className="zd-ar">{chant(p.nextOpponent)[0]}</b>
-                <b className="zd-ar">{chant(p.nextOpponent)[1]}</b>
-              </span>
-              <span className="zd-chev" aria-hidden="true"><Icon name="chevron-right" size={20} /></span>
-            </button>
-          </div>
+          ) : m.live ? (
+            <b className="mn-time">{m.time ?? "TBC"}</b>
+          ) : null}
+          <p>{[m.venue ?? m.comp, m.countdown ? m.time : null, m.day].filter(Boolean).join(" · ")}</p>
         </div>
+        {m.away ? <Crest side={m.away} onClub={p.onClub} /> : null}
+      </section>
+
+      <div className="mn-actions">
+        <button type="button" className="mn-side" onClick={p.onTactics}>Tactics</button>
+        <button type="button" className={`mn-play${p.playLocked ? " is-locked" : ""}`} onClick={p.onPlay} disabled={p.playLocked}>
+          {p.playLocked ? "Locked until kickoff" : "Play match"}
+        </button>
+        <button type="button" className="mn-side" onClick={p.onSquad}>Squad</button>
+      </div>
+
+      <div className="mn-dock">
+        <button type="button" className="mn-card mn-table" onClick={p.onLeague} aria-label="Open the league table">
+          {lines.map(({ r, rank }) => (
+            <span key={r.clubId} className={r.clubId === p.myClubId ? "is-me" : undefined}>
+              <i>{rank}</i>
+              {r.logo ? <img src={r.logo} alt="" /> : <img alt="" />}
+              <em>{r.name}</em>
+              <b>{r.points}</b>
+            </span>
+          ))}
+        </button>
+
+        <button type="button" className="mn-card mn-squad" onClick={p.onSquad} aria-label="Open the squad">
+          <span><b>{p.squadRating || "—"}</b><small>Squad · {p.formWord}</small></span>
+          {p.form.length > 0 && (
+            <span className="mn-form" aria-label={`Last results: ${p.form.join(", ")}`}>
+              {p.form.slice(-5).map((f, i) => (
+                <i key={i} className={`is-${f.toLowerCase()}`}>{f}</i>
+              ))}
+            </span>
+          )}
+        </button>
+
+        <button type="button" className="mn-card mn-pres" onClick={p.onPresident} aria-haspopup="dialog" aria-label={`Talk to ${p.president}, the ${p.clubName} president`}>
+          <img src="/images/president-static.webp" alt="" />
+          <span>
+            <small>President</small>
+            <b dir="rtl" lang="ar">{line1} {line2}</b>
+          </span>
+        </button>
       </div>
     </>
   );
