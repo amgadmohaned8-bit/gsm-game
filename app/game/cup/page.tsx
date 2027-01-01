@@ -40,8 +40,8 @@ import { CUP_PRIZE_FROM, PRIZE_MONEY } from "@/lib/football/prizes";
 import { formatMoney } from "@/lib/football/finance";
 import { clubBlockStyle } from "@/lib/football/crestColors";
 import { LEAGUE_OVERRIDES } from "@/lib/football/trophyCatalog";
-import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
+import CupLoading from "./CupLoading";
 import Icon from "@/components/Icon";
 import MatchOverlay from "@/components/MatchOverlay";
 import TeamSheet from "@/components/TeamSheet";
@@ -315,12 +315,8 @@ export default function CupPage() {
   }
 
   if (loading) {
-    return (
-      <main className="fx-loading">
-        <GsmMark size={60} />
-        <p>Drawing the cup...</p>
-      </main>
-    );
+    /* the screen's own frame first, the ties when they land: see CupLoading */
+    return <CupLoading onBack={() => router.push("/game/dashboard")} />;
   }
 
   if (needsSeason || !manager) {

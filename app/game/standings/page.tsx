@@ -14,8 +14,8 @@ import { calculateStandings, deductionsFor, Match } from "@/lib/football/table";
 import { loadRoomPoints } from "@/lib/football/fifa";
 import { allClubs as clubs } from "@/lib/football/leagueClubs";
 import Link from "next/link";
-import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
+import TableLoading from "./TableLoading";
 import Icon from "@/components/Icon";
 import Leaders, { type LeaderTab } from "./Leaders";
 import type { Deal } from "@/lib/football/transfers";
@@ -161,12 +161,8 @@ export default function StandingsPage() {
   ).length;
 
   if (loading) {
-    return (
-      <main className="standings-loading">
-        <GsmMark size={56} />
-        <p>LOADING LEAGUE TABLE...</p>
-      </main>
-    );
+    /* the screen's own frame first, the rows when they land: see TableLoading */
+    return <TableLoading onBack={() => router.push("/game/dashboard")} />;
   }
 
   const myIndex = standings.findIndex((team) => team.clubId === managerClub);
