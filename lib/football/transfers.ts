@@ -23,7 +23,7 @@ import { inCareer } from "@/lib/football/leagueIds";
 import { loadFriendlies } from "@/lib/football/friendlies";
 import { aiDeals, aiDealsAt } from "@/lib/football/aiTransfers";
 import { nowMs } from "@/lib/serverTime";
-import { gameDay, lateDays, loadBank, needsSync, syncBank, type Bank } from "@/lib/football/bank";
+import { clean, gameDay, lateDays, loadBank, needsSync, shape, START_SCORE, syncBank, type Bank, type BankEvent, type Loan } from "@/lib/football/bank";
 import { getContractRow } from "@/lib/football/contractCache";
 
 export const MARKET = "market";
@@ -449,7 +449,9 @@ export async function loadTransferState(
   /** false when the server ("settle-sales") completes the sales: the page then only reads the result */
   settleSales = true,
   /** the room the manager is in, when the caller already knows it: saves a round trip */
-  knownRoomId?: string | null
+  knownRoomId?: string | null,
+  /** everything the reads below return, when the caller already holds it (see match_context) */
+  context?: import("@/lib/football/matchContext").MatchContext | null
 ): Promise<TransferState> {
   // each team a manager runs is its own save: only this team's deals, listings and training count
   const mineOnly = <T extends { league_id?: string | null }>(rows: T[] | null | undefined): T[] =>
@@ -457,12 +459,12 @@ export async function loadTransferState(
   /* The room and the bank need nothing the other reads return either, so they go out in the same
      wave: the state is one round of requests now instead of four in a row, which was most of the
      wait on a cold open of any screen that values a squad. */
-  const roomIdReady = knownRoomId !== undefined
+  const roomIdReady = context ? Promise.resolve(null) : knownRoomId !== undefined
     ? Promise.resolve(knownRoomId)
     : getContractRow(client, userId)
         .then((r) => ((r.data?.room_id as string | null) ?? null))
         .catch(() => null);
-  const roomBatch = roomIdReady
+  const roomBatch = context ? Promise.resolve(null) : roomIdReady
     .then((rid) => {
       if (!rid) return null;
       // the three room reads are independent of each other
@@ -473,11 +475,38 @@ export async function loadTransferState(
       ]).then(([mem, ro, fd]) => ({ mem: mem.data, ro: ro.data, fd: fd.data }));
     })
     .catch(() => null);
-  const bankBatch = (async () => {
-    try { return await loadBank(client, userId, leagueId || leagueOfClub(myClub), season); } catch { return null; }
-  })();
+  const bankBatch = context
+    ? Promise.resolve(
+        context.bank
+          ? shape(
+              ((context.bank.loans ?? []) as Loan[]).map(clean),
+              ((context.bank.events ?? []) as BankEvent[]).map((e) => ({ ...e, amount: Number(e.amount), debt: Number(e.debt) })),
+              context.bank.score ?? START_SCORE,
+              season
+            )
+          : null
+      )
+    : (async () => {
+        try { return await loadBank(client, userId, leagueId || leagueOfClub(myClub), season); } catch { return null; }
+      })();
 
-  const [{ data: dealRows0 }, { data: listingRows0 }, room, bankRead, friendlyRows, trainingRows, renewalRows, analystRows, awardRows] = await Promise.all([
+  const fromContext = context
+    ? [
+        { data: context.deals ?? [] },
+        { data: context.listings ?? [] },
+        { mem: context.room?.members ?? [], ro: context.room?.owners ?? [], fd: context.room?.deals ?? [] },
+        null,
+        context.friendlies ?? [],
+        context.training ?? [],
+        context.renewals ?? [],
+        context.analyst ?? [],
+        context.awards ?? [],
+      ]
+    : null;
+  const [ctxDeals, ctxListings, ctxRoom, , ctxFriendlies, ctxTraining, ctxRenewals, ctxAnalyst, ctxAwards] = fromContext ?? [];
+  const [{ data: dealRows0 }, { data: listingRows0 }, room, bankRead, friendlyRows, trainingRows, renewalRows, analystRows, awardRows] = context
+    ? [ctxDeals, ctxListings, ctxRoom, await bankBatch, ctxFriendlies, ctxTraining, ctxRenewals, ctxAnalyst, ctxAwards]
+    : await Promise.all([
     client.from("transfers").select("id, user_id, season, player_id, from_club, to_club, fee, kind, matchday, created_at, league_id").eq("user_id", userId),
     client.from("transfer_listings").select("id, user_id, season, player_id, asking, listed_matchday, status, league_id, created_at").eq("user_id", userId).eq("status", "open"),
     roomBatch,
@@ -527,7 +556,9 @@ export async function loadTransferState(
       // it page by page, in a fixed order so the pages do not overlap. Read in one go, everything
       // past the first thousand rows never arrives, and those players are shown - and priced - at
       // their day-one rating in every list that values another club's squad.
-      const rows: TrainingRow[] = await leagueTrainingLog(client, leagueId);
+      const rows: TrainingRow[] = context
+        ? ((context.league_training ?? []) as TrainingRow[])
+        : await leagueTrainingLog(client, leagueId);
       if (rows.length) {
         // added to his own log, never in place of it: the function only returns rows that carry
         // this league's id, so an older row without one would otherwise drop out and a player he
