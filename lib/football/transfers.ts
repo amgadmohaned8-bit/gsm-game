@@ -502,8 +502,8 @@ export async function loadTransferState(
     { after_matchday: number | null; home_club: string; away_club: string; home_score: number | null; away_score: number | null; income: number | null; league_id: string | null; opp_manager: string | null }[] | null,
     (TrainingRow & { league_id?: string | null })[] | null,
     Renewal[] | null,
-    { fee: number }[] | null,
-    { prize: number; league_id: string | null }[] | null,
+    { fee: number | string }[] | null,
+    { prize: number | string; league_id: string | null }[] | null,
   ];
   const wave: Wave = context
     ? [
@@ -591,7 +591,7 @@ export async function loadTransferState(
   }
   const renewals: Renewal[] = (renewalRows ?? []) as Renewal[];
   // the performance analyst is paid for every match report this club ordered
-  const analystFees = (analystRows ?? []).reduce((sum: number, r: { fee: number }) => sum + Number(r.fee), 0);
+  const analystFees = (analystRows ?? []).reduce((sum: number, r: { fee: number | string }) => sum + Number(r.fee), 0);
   // the prize money of each finished season is counted once, from "season_prizes" (the table the
   // season turn writes). The same money also sits on the awards row, in millions, and adding both
   // paid every finish twice.
