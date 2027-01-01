@@ -49,8 +49,8 @@ import {
   type PlayedMatchday,
   type StoredMatch,
 } from "@/lib/football/matchday";
-import GsmMark from "@/components/GsmMark";
 import GameHud from "@/components/GameHud";
+import FixturesLoading from "./FixturesLoading";
 import Icon from "@/components/Icon";
 import TeamSheet from "@/components/TeamSheet";
 import { saveLineup } from "@/lib/football/fitness";
@@ -723,12 +723,8 @@ export default function FixturesPage() {
   }
 
   if (loading) {
-    return (
-      <main className="fx-loading">
-        <GsmMark size={60} />
-        <p>Setting up the season calendar...</p>
-      </main>
-    );
+    /* the screen's own frame first, the season when it lands: see FixturesLoading */
+    return <FixturesLoading onBack={() => router.push("/game/dashboard")} />;
   }
 
   if (!manager) {
