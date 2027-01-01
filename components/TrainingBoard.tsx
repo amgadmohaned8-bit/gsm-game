@@ -1,15 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { CSSProperties } from "react";
-import { finishesAt, gainsAt, MAX_RATING, phase, progressOf, seasonCap, sessionGain, SLOTS, TRAIN_HOURS, TRAIN_MS } from "@/lib/football/development";
+import type { ReactNode } from "react";
+import { finishesAt, gainsAt, MAX_RATING, progressOf, seasonCap, sessionGain, SLOTS, TRAIN_HOURS, TRAIN_MS } from "@/lib/football/development";
 import type { TrainingRow } from "@/lib/football/development";
 import { capBoost, trainingBoost } from "@/lib/football/badges";
 import type { Player, Position } from "@/lib/football/squads";
 import GameMenu from "@/components/GameMenu";
 import Icon from "@/components/Icon";
-import PlayerFace from "@/components/PlayerFace";
-import { photoOf } from "@/lib/football/playerPhotos";
+import TrainingFace from "@/components/TrainingFace";
 import "./training.css";
 
 type Filter = "ALL" | "YOUNG";
@@ -40,24 +39,49 @@ const TYPES: { pos: Position; title: string }[] = [
   { pos: "FW", title: "Forward" },
 ];
 
-/** a station holds any player, so a position is a label on the player, never a rule on the place */
-const POS_LABEL = Object.fromEntries(TYPES.map((t) => [t.pos, t.title])) as Record<Position, string>;
 type PosFilter = "ALL" | Position;
-const POS_FILTERS: PosFilter[] = ["ALL", ...TYPES.map((t) => t.pos)];
+const POS_FILTERS: PosFilter[] = ["ALL", "GK", "DF", "MF", "FW"];
 
-const posIcon = (k: Position) =>
-  k === "GK" ? <path d="M8 21v-7l-2-4 2-1 1 2V5l2 0v6l1-7 2 0v7l1-5 2 1-1 7 2 4v8z" fill="currentColor" /> :
-  k === "DF" ? <path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="currentColor" /> :
-  k === "MF" ? <g fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9" /><path d="M12 7l4 3-1.5 5h-5L8 10z" /></g> :
-  <g fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" /><path d="M12 1v5M12 18v5M1 12h5M18 12h5" /></g>;
+type CardProps = { player: Player; crest?: string; done: number; add: number; foot: ReactNode };
+
+/** one player's card: the same face on a station and in the picker */
+function Card({ player, crest, done, add, foot }: CardProps) {
+  const from = Math.round(done * 100);
+  const to = Math.round(Math.min(1, done + add) * 100);
+  const up = done + add >= 0.995;
+  return (
+    <span className="tcg-card">
+      <span className="tcg-card-in">
+        <span className="tcg-mark">{player.rating}</span>
+        <TrainingFace player={player} />
+        <span className="tcg-badge">
+          <b>{player.rating}</b>
+          <i>{player.position}</i>
+          {crest ? <img src={crest} alt="" /> : null}
+        </span>
+        <span className="tcg-body">
+          <span className={`tcg-name ${player.name.length > 11 ? "is-long" : ""}`}>{player.name}</span>
+          <span className="tcg-facts">
+            <span><b>{player.age}</b><small>Age</small></span>
+            <span><b className="is-gold">{player.rating >= MAX_RATING ? "—" : player.rating + 1}</b><small>Next</small></span>
+            <span><b className="is-up">{up ? "UP" : `+${to - from}`}</b><small>{up ? "Rating" : "Boost %"}</small></span>
+          </span>
+          <span className="tcg-line" role="img" aria-label={`${from} percent, rising to ${to}`}>
+            <em className="is-done" style={{ width: `${from}%` }} />
+            <em className="is-wait" style={{ width: `${to - from}%` }} />
+          </span>
+          {foot}
+        </span>
+      </span>
+    </span>
+  );
+}
 
 function Crest({ src }: { src?: string }) {
   if (!src) return null;
   // eslint-disable-next-line @next/next/no-img-element
   return <img className="tcg-crest" src={src} alt="" />;
 }
-
-const initialsOf = (name: string) => name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
 function clock(ms: number) {
   const t = Math.max(0, Math.floor(ms / 1000));
@@ -126,11 +150,10 @@ export default function TrainingBoard({ squad, training, season, matchday, level
   }
 
   const openStation = sel === null ? null : sel + 1;
-  const chips: [Filter, string][] = [["ALL", "All ages"], ["YOUNG", "23 and under"]];
 
   return (
     <main className="tcg">
-      <div className="tcg-bg" aria-hidden="true" />
+      <div className="tcg-floor" aria-hidden="true" />
 
       <header className="tcg-top">
         <button type="button" className="tcg-back" onClick={onBack} aria-label="Go back">
@@ -138,15 +161,12 @@ export default function TrainingBoard({ squad, training, season, matchday, level
         </button>
         <Crest src={crest} />
         <div className="tcg-id">
-          <span className="tcg-kicker">{seasonText || "Pre-season"}</span>
-          <span className="tcg-title">
-            <h1>{clubName || "Training"}</h1>
-            <span className="tcg-sub">Training ground · {matchday === null ? "Season over" : `Matchday ${matchday}`}</span>
-          </span>
+          <h1>Training</h1>
+          <span>{[clubName, matchday === null ? "Season over" : `Matchday ${matchday}`, seasonText].filter(Boolean).join(" · ")}</span>
         </div>
         <dl className="tcg-stats">
-          <div><dt>Places busy</dt><dd>{running.length}<small>/{SLOTS}</small></dd></div>
-          <div><dt>Coach lv {level}</dt><dd>+{Math.round((boost - 1) * 100)}<small>%</small></dd></div>
+          <div><dt>Busy</dt><dd>{running.length}/{SLOTS}</dd></div>
+          <div><dt>Coach lv {level}</dt><dd>+{Math.round((boost - 1) * 100)}%</dd></div>
         </dl>
         <GameMenu />
       </header>
@@ -155,83 +175,67 @@ export default function TrainingBoard({ squad, training, season, matchday, level
         {stations.map((run, i) => {
           const p = run ? byId.get(run.player_id) : undefined;
           const end = run ? finishesAt(run) : null;
-          const share = end && now ? Math.min(1, Math.max(0, 1 - (end - now) / TRAIN_MS)) : 0;
-          const prog = p ? progressOf(finished[p.id] ?? 0) : 0;
-          const wait = p ? Math.min(1 - prog, pendingGain[p.id] ?? 0) : 0;
-          return (
-            <button
-              key={i}
-              type="button"
-              className={`tcg-slot ${p ? `is-run is-${p.position.toLowerCase()}` : "is-free"}`}
-              disabled={!!p || matchday === null}
-              onClick={() => { onClearProblem(); setFilter("ALL"); setPosFilter("ALL"); setSel(i); }}
-              aria-label={p ? `Station ${i + 1}: ${p.name} is training` : `Station ${i + 1}, free: choose any player`}
-            >
-              <span className="tcg-slot-head">
-                {p ? <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">{posIcon(p.position)}</svg> : null}
-                <b className="tcg-code">{i + 1}</b>
-                <strong>{p ? POS_LABEL[p.position] : "Open station"}</strong>
-                <em>{p ? `${p.age}y` : ""}</em>
-              </span>
-              {p ? (
-                <>
-                  <span className="tcg-run">
-                    <span className="tcg-face" style={{ "--p": share } as CSSProperties}>
-                      <span className="tcg-photo">
-                        {!photoOf(p) && <b className="tcg-ini" aria-hidden="true">{initialsOf(p.name)}</b>}
-                        <PlayerFace player={p} />
-                      </span>
-                      <b className="tcg-rate">{p.rating}</b>
+          if (p) {
+            const prog = progressOf(finished[p.id] ?? 0);
+            const wait = Math.min(1 - prog, pendingGain[p.id] ?? 0);
+            return (
+              <div key={i} className="tcg-cell">
+                <article className="tcg-slot is-run" aria-label={`Station ${i + 1}: ${p.name} is training`}>
+                  <Card player={p} crest={crest} done={prog} add={wait} foot={
+                    <span className="tcg-time">
+                      <b role="timer">{end ? clock(end - now) : clock(TRAIN_MS)}</b>
+                      <small>{end ? `ends ${new Date(end).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""}</small>
                     </span>
-                    <strong className="tcg-pname">{p.name}</strong>
-                    <span className="tcg-clock" role="timer">{end ? clock(end - now) : clock(TRAIN_MS)}</span>
-                    <small className="tcg-ends">{end ? `Finishes ${new Date(end).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""}</small>
+                  } />
+                </article>
+              </div>
+            );
+          }
+          return (
+            <div key={i} className="tcg-cell">
+              <button
+                type="button"
+                className="tcg-slot is-free"
+                disabled={!!run || matchday === null}
+                onClick={() => { onClearProblem(); setFilter("ALL"); setPosFilter("ALL"); setSel(i); }}
+                aria-label={`Station ${i + 1}, free: choose any player`}
+              >
+                <span className="tcg-card">
+                  <span className="tcg-card-in">
+                    <span className="tcg-no">Station {i + 1}</span>
+                    <span className="tcg-free">
+                      <i className="tcg-plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg></i>
+                      <b>Open slot</b>
+                      <small>{TRAIN_HOURS} hour session</small>
+                    </span>
+                    <span className="tcg-cta">Assign</span>
                   </span>
-                  <span className="tcg-prog" aria-hidden="true">
-                    <em className="is-done" style={{ width: `${prog * 100}%` }} />
-                    <em className="is-wait" style={{ width: `${wait * 100}%` }} />
-                  </span>
-                  <small className="tcg-next">{Math.round(prog * 100)}% → {Math.round((prog + wait) * 100)}% <i>to {p.rating + 1}</i></small>
-                </>
-              ) : (
-                <span className="tcg-free">
-                  <i className="tcg-plus" aria-hidden="true">+</i>
-                  <b>Assign a player</b>
-                  <small>{TRAIN_HOURS} hour session</small>
                 </span>
-              )}
-            </button>
+              </button>
+            </div>
           );
         })}
       </section>
 
-      <footer className={`tcg-foot ${problem ? "is-bad" : result ? "is-good" : ""}`}>
-        {problem || result ? (
-          <span className="tcg-msg" role="status" onClick={onClearProblem}>
-            {problem || `${result?.name} started training · +${result?.gain.toFixed(2)}`}
-          </span>
-        ) : (
-          <>
-            <span className="tcg-key"><i className="d" /> progress now <i className="l" /> this session adds</span>
-            <span>Tap a station, then pick any player</span>
-          </>
-        )}
-      </footer>
+      {(problem || result) && (
+        <button type="button" className={`tcg-msg ${problem ? "is-bad" : ""}`} role="status" onClick={onClearProblem}>
+          {problem || `${result?.name} started training · +${result?.gain.toFixed(2)}`}
+        </button>
+      )}
 
       {openStation !== null && (
-        <div className="tcg-sheet-bg" onClick={() => setSel(null)}>
+        <div className="tcg-scrim" onClick={() => setSel(null)}>
           <section className="tcg-sheet" role="dialog" aria-label={`Choose a player for station ${openStation}`} onClick={(e) => e.stopPropagation()}>
             <header>
-              <h2>Station {openStation}</h2>
-              <div className="tcg-filters" role="group" aria-label="Filter by position">
+              <div className="tcg-sheet-id">
+                <h2>Select player</h2>
+                <span>Station {openStation} · {TRAIN_HOURS} hour session</span>
+              </div>
+              <div className="tcg-filters" role="group" aria-label="Filter players">
                 {POS_FILTERS.map((k) => (
                   <button key={k} type="button" aria-pressed={posFilter === k} onClick={() => setPosFilter(k)}>{k === "ALL" ? "All" : k}</button>
                 ))}
-              </div>
-              <div className="tcg-filters is-age" role="group" aria-label="Filter by age">
-                {chips.map(([id, label]) => (
-                  <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>
-                ))}
+                <button type="button" aria-pressed={filter === "YOUNG"} onClick={() => setFilter(filter === "YOUNG" ? "ALL" : "YOUNG")}>U23</button>
               </div>
               <button type="button" className="tcg-x" onClick={() => setSel(null)} aria-label="Close">×</button>
             </header>
@@ -241,33 +245,18 @@ export default function TrainingBoard({ squad, training, season, matchday, level
                 const atCap = p.rating >= MAX_RATING || spent >= cap(p.age) - 0.005;
                 const prog = progressOf(finished[p.id] ?? 0);
                 const add = atCap ? 0 : Math.max(0, Math.min(sessionGain(p.age, p.rating) * boost, cap(p.age) - spent));
-                const done = Math.min(1 - prog, add);
-                const full = prog + add >= 0.995;
-                const ph = phase(p.age);
                 return (
                   <li key={p.id}>
-                    <button type="button" className={`tcg-row ph-${ph}`} onClick={() => pick(p)} disabled={busy || atCap}>
-                      <span className="tcg-rate-col">{p.rating}</span>
-                      <span className="tcg-av">
-                        {!photoOf(p) && <b className="tcg-ini" aria-hidden="true">{initialsOf(p.name)}</b>}
-                        <PlayerFace player={p} />
-                      </span>
-                      <span className="tcg-who">
-                        <strong>{p.name}</strong>
-                        <small><i className={`tcg-pos is-${p.position.toLowerCase()}`}>{p.position}</i><i className="tcg-phase">{ph === "rising" ? "Rising" : ph === "prime" ? "Prime" : "Declining"}</i>{p.age} years old</small>
-                        <span className="tcg-prog" aria-hidden="true">
-                          <em className="is-done" style={{ width: `${prog * 100}%` }} />
-                          <em className="is-wait" style={{ width: `${done * 100}%` }} />
-                        </span>
-                      </span>
-                      <span className="tcg-end">{atCap ? "Maxed at 99" : full ? "+1 rating" : `${Math.round(prog * 100)}→${Math.round((prog + add) * 100)}%`}</span>
+                    <button type="button" className="tcg-pick" onClick={() => pick(p)} disabled={busy || atCap}>
+                      <Card player={p} crest={crest} done={prog} add={Math.min(1 - prog, add)} foot={
+                        <span className="tcg-cta">{atCap ? "Maxed" : "Train"}</span>
+                      } />
                     </button>
                   </li>
                 );
               })}
-              {rows.length === 0 && <li className="tcg-none">No players here{posFilter !== "ALL" ? ` at ${POS_LABEL[posFilter]}` : ""}{filter === "YOUNG" ? " aged 23 or under" : ""}.</li>}
+              {rows.length === 0 && <li className="tcg-none">No players match this filter.</li>}
             </ul>
-            <p className="tcg-legend">Any player can take this station · <i className="d" /> his progress now <i className="l" /> what this session adds</p>
           </section>
         </div>
       )}
