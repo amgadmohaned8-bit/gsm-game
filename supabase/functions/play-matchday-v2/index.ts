@@ -43,6 +43,12 @@ const alone = <T,>(job: () => Promise<T>): Promise<T> => {
 };
 
 async function handle(req: Request): Promise<Response> {
+  /* A cheap call the fixtures screen makes as it opens: it answers before it touches the database,
+     and its only job is to leave the isolate warm, so the round the manager starts a moment later
+     does not pay the cold start of the first tap of the day. */
+  const first = await req.clone().json().catch(() => ({}));
+  if (first?.ping) return reply(200, { ok: true, at: Date.now() });
+
   const url = Deno.env.get("SUPABASE_URL")!;
   const auth = req.headers.get("Authorization") ?? "";
   const asUser = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
@@ -52,7 +58,7 @@ async function handle(req: Request): Promise<Response> {
   const user = u?.user;
   if (!user) return reply(401, { error: "Sign in first." });
 
-  const body = await req.json().catch(() => ({}));
+  const body = first as Record<string, unknown>;
   const season = String(body.season ?? "");
   const matchday = Number(body.matchday);
   if (!season || !Number.isInteger(matchday) || matchday < 1) return reply(400, { error: "Bad request." });
@@ -65,13 +71,16 @@ async function handle(req: Request): Promise<Response> {
   if (!contract?.selected_club) return reply(403, { error: "No club." });
   const myClub = contract.selected_club as string;
 
-  // the manager's own fixtures of this league and season, read with the service key but only his rows
+  /* The manager's own fixtures of this league and season, read with the service key but only his
+     rows - and only the rows this round needs. It used to ask for the whole season with every
+     event of every match: 268 KB on the wire, on every tap, for a call that plays ten fixtures. */
   const { data: all } = await admin
     .from("league_matches")
-    .select("*")
+    .select("id, league_id, season, matchday, home_club, away_club, home_score, away_score, status, kickoff_at, played_at")
     .eq("user_id", user.id)
     .eq("league_id", contract.selected_league)
     .eq("season", season)
+    .lte("matchday", matchday)
     .order("matchday", { ascending: true });
   const matches = (all ?? []) as any[];
   const round = matches.filter((m) => m.matchday === matchday);
@@ -89,13 +98,47 @@ async function handle(req: Request): Promise<Response> {
 
   const scheduled = round.filter((m) => m.status === "scheduled");
   if (!scheduled.length) {
-    // already played (a double tap, a second phone): return what is saved
-    return reply(200, { scores: round.map((m) => ({ home: m.home_club, away: m.away_club, hs: m.home_score, as: m.away_score, events: m.events ?? null })), playedAt: mine.played_at, already: true });
+    // already played (a double tap, a second phone): return what is saved, with the events of this
+    // round only - they are what the screen replays
+    const { data: playedRows } = await admin
+      .from("league_matches")
+      .select("home_club, away_club, events")
+      .eq("user_id", user.id)
+      .eq("league_id", contract.selected_league)
+      .eq("season", season)
+      .eq("matchday", matchday);
+    const eventsOf = new Map((playedRows ?? []).map((r: { home_club: string; away_club: string; events: unknown }) => [`${r.home_club}|${r.away_club}`, r.events ?? null]));
+    return reply(200, {
+      scores: round.map((m) => ({ home: m.home_club, away: m.away_club, hs: m.home_score, as: m.away_score, events: eventsOf.get(`${m.home_club}|${m.away_club}`) ?? null })),
+      playedAt: mine.played_at,
+      already: true,
+    });
   }
 
+  /* Four reads that do not depend on each other, asked once: his saved eleven, the room's members,
+     the room's card log and the injuries lifted by hand. They used to be four waits in a row, and
+     each of them is a network hop the manager pays for on the phone. */
+  const roomId = contract.room_id ?? null;
+  const [prefsRes, membersRes, disciplineOk, clears] = await Promise.all([
+    asUser.from("manager_prefs").select("k, v, ts").eq("user_id", user.id),
+    roomId
+      ? admin.from("room_members").select("user_id, club_id").eq("room_id", roomId)
+      : Promise.resolve({ data: [] as { user_id: string; club_id: string }[] }),
+    loadRoomDiscipline(admin, roomId),
+    loadPlayerClears(admin, roomId ?? user.id),
+  ]);
+  // A ban belongs to the manager whose player was sent off, not to whoever triggers the round:
+  // the round is not played when the room's card log cannot be read.
+  if (!disciplineOk) {
+    return reply(500, { error: "Could not read the room's card log, so the round was not played." });
+  }
+  // injuries lifted by hand (supabase/064_availability_clears.sql): the same register the page reads.
+  // A register that cannot be read leaves the injury standing rather than clearing everyone.
+  setPlayerClears(clears ?? []);
+
   // the lineup and the tactic of THIS manager: saved ones first, then the ones the page just sent
+  const prefs = prefsRes.data as { k: string; v: string; ts: number }[] | null;
   store.clear();
-  const { data: prefs } = await asUser.from("manager_prefs").select("k, v, ts").eq("user_id", user.id);
   for (const r of prefs ?? []) store.set(r.k, r.v);
   const own = (k: string) => k.startsWith(`gsm-lineup:${user.id}:`) || k.startsWith(`gsm-tactic:${user.id}:`);
   // The newer copy plays, whichever side it is on: a page that is behind the table can no longer
@@ -114,13 +157,9 @@ async function handle(req: Request): Promise<Response> {
      idea of their club. Their saved copies are seeded into the same per-request store under their
      own keys, which is where the engine looks for a manager's lineup, tactic and jobs. */
   let roomMates: { user_id: string; club_id: string }[] = [];
-  if (contract.room_id) {
+  if (roomId) {
     try {
-      const { data: members } = await admin
-        .from("room_members")
-        .select("user_id, club_id")
-        .eq("room_id", contract.room_id);
-      roomMates = ((members ?? []) as { user_id: string; club_id: string }[]).filter((m) => m.user_id !== user.id && m.club_id);
+      roomMates = ((membersRes.data ?? []) as { user_id: string; club_id: string }[]).filter((m) => m.user_id !== user.id && m.club_id);
       const ids = roomMates.map((m) => m.user_id);
       if (ids.length) {
         const { data: theirPrefs } = await admin.from("manager_prefs").select("user_id, k, v").in("user_id", ids);
@@ -135,14 +174,6 @@ async function handle(req: Request): Promise<Response> {
     }
   }
 
-  // A ban belongs to the manager whose player was sent off, not to whoever triggers the round:
-  // read every member's card log before the match is simulated, and refuse to play without it.
-  if (!(await loadRoomDiscipline(admin, contract.room_id ?? null))) {
-    return reply(500, { error: "Could not read the room's card log, so the round was not played." });
-  }
-  // injuries lifted by hand (supabase/064_availability_clears.sql): the same register the page reads.
-  // A register that cannot be read leaves the injury standing rather than clearing everyone.
-  setPlayerClears((await loadPlayerClears(admin, contract.room_id ?? user.id)) ?? []);
 
   const sim = await loadSim(asUser, { userId: user.id, clubId: myClub, roomId: contract.room_id ?? null, season, matchday, leagueId: contract.selected_league });
   /* what each of those managers would actually field, built the same way his own side is built */

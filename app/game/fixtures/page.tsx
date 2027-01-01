@@ -126,6 +126,13 @@ export default function FixturesPage() {
     []
   );
 
+  /* The matchday is played by an edge function, and the first call of the day pays its cold start.
+     One question that costs nothing, asked while the screen is still opening, leaves the function
+     warm - so the tap that starts the round does not wait for it to boot. */
+  useEffect(() => {
+    void supabase.functions.invoke("play-matchday-v2", { body: { ping: true } }).catch(() => {});
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
 
