@@ -50,6 +50,30 @@ const SHARED_READS = new Set([
   "euro_seasons",
   "caf_competitions",
   "manager_prefs",
+  /* the rest of what a screen asks twice: the dashboard opened with 62 reads, and every one of
+     these went out two or more times (league_matches five, president_actions four, room_members
+     and the training-gains call three each). Same rule as above: reads only, and a write empties
+     the whole memory before it runs. */
+  "manager_contracts",
+  "president_actions",
+  "president_notices",
+  "room_members",
+  "room_player_owner",
+  "trophies",
+  "bank_loans",
+  "bank_events",
+  "bank_profile",
+  "friendlies",
+  "friendly_notices",
+  "training_sessions",
+  "contract_renewals",
+  "analyst_reports",
+  "season_awards",
+  "season_prizes",
+  "transfers",
+  "transfer_listings",
+  "manager_careers",
+  "availability_clears",
 ]);
 const reads = new Map<string, { at: number; value: Promise<unknown> }>();
 function forgetReads() {
