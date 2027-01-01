@@ -1,7 +1,7 @@
 club,player_id,number,name,position,position_source,nationality,age,birthday,rating,arabic_name,photo,photo_source,source_url
 tanta,tanta-28,10,Mohamed El Wakil Weka,MF,club page,EG,24,0000-00-00,54,محمد الوكيل ويكا,mohamed-el-wakil-weka-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
-tanta,tanta-26,7,Karim Osama,FW,club page,EG,30,1996-09-27,52,كريم أسامة,karim-osama-tanta.png,https://tantaclub.net/player-category/players/,https://tantaclub.net
-tanta,tanta-25,18,Ahmed Fawzi,FW,club page,EG,27,1999-06-13,53,أحمد فوزي,ahmed-fawzi-tanta.png,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-26,7,Karim Osama,FW,club page,EG,30,1996-09-27,52,كريم أسامة,karim-osama-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-25,18,Ahmed Fawzi,FW,club page,EG,27,1999-06-13,53,أحمد فوزي,ahmed-fawzi-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
 tanta,tanta-29,11,Mohamed Mohsen Shika,FW,club list order,EG,24,0000-00-00,52,محمد محسن شيكا,mohamed-mohsen-shika-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
 tanta,tanta-30,9,Galal El Sharkawy,FW,club page,EG,30,1996-09-14,52,جلال الشرقاوي,galal-el-sharkawy-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
 tanta,tanta-31,-,Ahmed Rashed,FW,club page,EG,32,1994-07-26,52,أحمد راشد,,,https://tantaclub.net
@@ -12,22 +12,22 @@ tanta,tanta-35,10,Islam Gamal,FW,club page,EG,32,1994-05-10,52,إسلام جما
 tanta,tanta-36,99,Abdallah El Dah,FW,club page,EG,24,2002-03-21,52,عبدالله الدح,,,https://tantaclub.net
 tanta,tanta-37,-,Kouria Alain Serge,FW,club list order,CI,24,0000-00-00,52,كورية آلن سيرجي,kouria-alain-serge-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
 tanta,tanta-38,19,Ahmed El Sayed,MF,club page,EG,27,1999-09-18,54,أحمد السيد,ahmed-el-sayed-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
-tanta,tanta-17,66,Sherif El Feki,MF,club page,EG,20,2006-09-08,54,شريف الفقي,sherif-el-feki-tanta.png,https://tantaclub.net/player-category/players/,https://tantaclub.net
-tanta,tanta-16,77,Ahmed El Hanafy,MF,club page,EG,20,2006-01-01,55,أحمد الحنفي,ahmed-el-hanafy-tanta.png,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-17,66,Sherif El Feki,MF,club page,EG,20,2006-09-08,54,شريف الفقي,sherif-el-feki-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-16,77,Ahmed El Hanafy,MF,club page,EG,20,2006-01-01,55,أحمد الحنفي,ahmed-el-hanafy-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
 tanta,tanta-13,33,Shehab Fathi,MF,club page,EG,25,2001-02-03,54,شهاب فتحي,,,https://tantaclub.net
 tanta,tanta-39,14,Hossam Ghali,MF,club page,EG,33,1993-01-01,54,حسام غالي,hossam-ghali-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
 tanta,tanta-40,34,Abdelrahman Mano,MF,club page,EG,27,1999-06-28,54,عبد الرحمن مانو,,,https://tantaclub.net
 tanta,tanta-41,-,Hagag Oweis,MF,club page,EG,30,1996-09-05,54,حجاج عويس,,,https://tantaclub.net
-tanta,tanta-10,32,Mohamed Aboul-Ela,MF,club list order,EG,23,0000-00-00,52,محمد أبو العلا,mohamed-aboul-ela-tanta.png,https://tantaclub.net/player-category/players/,https://tantaclub.net
-tanta,tanta-14,3,Hassoun Mohamed,MF,club page,EG,26,2000-04-05,53,حسون محمد,hassoun-mohamed-tanta.png,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-10,32,Mohamed Aboul-Ela,MF,club list order,EG,23,0000-00-00,52,محمد أبو العلا,mohamed-aboul-ela-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-14,3,Hassoun Mohamed,MF,club page,EG,26,2000-04-05,53,حسون محمد,hassoun-mohamed-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
 tanta,tanta-42,20,Zaghloul Mohamed,DF,club page,EG,24,2002-01-01,52,زغلول محمد,zaghloul-mohamed-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
 tanta,tanta-43,30,Fares Tarek,DF,club page,EG,26,2000-01-14,52,فارس طارق,fares-tarek-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
 tanta,tanta-44,26,Hesham Raafat,DF,club page,EG,31,1995-09-19,52,هشام رأفت,hesham-raafat-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
 tanta,tanta-45,-,Abdelrahman Abdel Nabi,DF,club page,EG,28,1998-06-04,52,عبد الرحمن عبد النبي,abdelrahman-abdel-nabi-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
 tanta,tanta-8,6,Ahmed El Kohy,DF,club page,EG,27,1999-09-28,54,أحمد الكوهي,,,https://tantaclub.net
-tanta,tanta-7,5,Mido Hossam,DF,club page,EG,26,2000-01-12,51,ميدو حسام,mido-hossam-tanta.png,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-7,5,Mido Hossam,DF,club page,EG,26,2000-01-12,51,ميدو حسام,mido-hossam-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
 tanta,tanta-46,22,Taha Ibrahim,DF,club page,EG,36,1990-09-25,52,طه إبراهيم,taha-ibrahim-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
-tanta,tanta-3,1,Taher Ramadan,GK,club page,EG,25,2001-01-01,53,طاهر رمضان,taher-ramadan-tanta.png,https://tantaclub.net/player-category/players/,https://tantaclub.net
+tanta,tanta-3,1,Taher Ramadan,GK,club page,EG,25,2001-01-01,53,طاهر رمضان,taher-ramadan-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
 tanta,tanta-1,16,Mostafa El Koumy,GK,club page,EG,25,2001-04-24,55,مصطفى الكومي,,,https://tantaclub.net
 tanta,tanta-47,13,Mahmoud Abdelmonsef,GK,club page,EG,29,1997-03-01,55,محمود عبد المنصف,mahmoud-abdelmonsef-tanta.webp,https://tantaclub.net/player-category/players/,https://tantaclub.net
 farco,farco-30,9,Mahmoud Farhat,FW,club page,EG,23,2003-04-24,52,محمود فرحات,mahmoud-farhat-farco.webp,https://pharcofc.com/player-category/players/,https://pharcofc.com
@@ -36,10 +36,10 @@ farco,farco-36,99,Ali Yasser,FW,club page,EG,23,2003-05-25,52,علي ياسر,al
 farco,farco-31,32,Aliou Ndiay,FW,club page,SN,27,1999-10-10,51,أليو نداي,aliou-ndiay-farco.webp,https://pharcofc.com/player-category/players/,https://pharcofc.com
 farco,farco-32,66,Moamen Khaled,FW,club page,EG,18,2008-01-01,54,مؤمن خالد,,,https://pharcofc.com
 farco,farco-33,77,Ramez Medhat,FW,club page,EG,27,1999-08-10,53,رامز مدحت,,,https://pharcofc.com
-farco,farco-29,7,Karim El Tayeb,FW,club page,EG,27,1999-01-13,53,كريم الطيب,karim-el-tayeb-farco.png,https://pharcofc.com/player-category/players/,https://pharcofc.com
+farco,farco-29,7,Karim El Tayeb,FW,club page,EG,27,1999-01-13,53,كريم الطيب,karim-el-tayeb-farco.webp,https://pharcofc.com/player-category/players/,https://pharcofc.com
 farco,farco-27,47,Seif Eldin Rafik,FW,club page,EG,21,2005-01-01,51,سيف الدين رفيق,,,https://pharcofc.com
-farco,farco-26,10,Mohab Yasser,FW,club page,EG,29,1997-03-18,52,مهاب ياسر,mohab-yasser-farco.png,https://pharcofc.com/player-category/players/,https://pharcofc.com
-farco,farco-24,12,Hassan Yassin,MF,club page,EG,30,1996-11-05,55,حسن ياسين,hassan-yassin-farco.png,https://pharcofc.com/player-category/players/,https://pharcofc.com
+farco,farco-26,10,Mohab Yasser,FW,club page,EG,29,1997-03-18,52,مهاب ياسر,mohab-yasser-farco.webp,https://pharcofc.com/player-category/players/,https://pharcofc.com
+farco,farco-24,12,Hassan Yassin,MF,club page,EG,30,1996-11-05,55,حسن ياسين,hassan-yassin-farco.webp,https://pharcofc.com/player-category/players/,https://pharcofc.com
 farco,farco-37,15,Mostafa Tarek,MF,club page,EG,25,2001-06-22,54,مصطفى طارق,,,https://pharcofc.com
 farco,farco-25,34,Abdallah Mohamed,MF,club page,EG,23,2003-09-24,54,عبدالله محمد,,,https://pharcofc.com
 farco,farco-38,11,Walid Mostafa,MF,club page,EG,23,2003-09-24,54,وليد مصطفى,walid-mostafa-farco.webp,https://pharcofc.com/player-category/players/,https://pharcofc.com
@@ -56,15 +56,15 @@ farco,farco-42,5,Abdelrahman Ashry,MF,club page,EG,25,2001-09-20,54,عبدالر
 farco,farco-17,8,Hussein Hosny,MF,club page,EG,26,2000-01-05,54,حسين حسني,,,https://pharcofc.com
 farco,farco-43,13,Yassin El Mallah,MF,club page,EG,22,2004-01-01,54,ياسين الملاح,yassin-el-mallah-farco.webp,https://pharcofc.com/player-category/players/,https://pharcofc.com
 farco,farco-44,70,Fathy Mohamed,DF,club page,EG,21,2005-01-01,52,فتحي محمد,,,https://pharcofc.com
-farco,farco-14,18,Camacho,DF,club page,ENG,28,1998-01-20,52,كاماتشو -,camacho-farco.png,https://pharcofc.com/player-category/players/,https://pharcofc.com
-farco,farco-13,17,Mohamed Gaber,DF,club page,EG,36,1990-04-05,53,محمد جابر,mohamed-gaber-farco.png,https://pharcofc.com/player-category/players/,https://pharcofc.com
+farco,farco-14,18,Camacho,DF,club page,ENG,28,1998-01-20,52,كاماتشو -,camacho-farco.webp,https://pharcofc.com/player-category/players/,https://pharcofc.com
+farco,farco-13,17,Mohamed Gaber,DF,club page,EG,36,1990-04-05,53,محمد جابر,mohamed-gaber-farco.webp,https://pharcofc.com/player-category/players/,https://pharcofc.com
 farco,farco-45,21,Azmi Goma,DF,club page,TN,28,1998-02-27,52,عزمي جوما,,,https://pharcofc.com
 farco,farco-46,6,Gaber Kamel,DF,club page,EG,30,1996-08-25,52,جابر كامل,,,https://pharcofc.com
 farco,farco-9,2,Ahmed Refai,DF,club page,EG,23,2003-01-01,53,أحمد رفاعي,,,https://pharcofc.com
 farco,farco-47,74,Mohamed Hussein,DF,club page,EG,22,2004-01-26,52,محمد حسين,,,https://pharcofc.com
 farco,farco-48,44,Abdelrahman Rashdan,DF,club page,EG,23,2003-01-01,52,عبدالرحمن رشدان,,,https://pharcofc.com
 farco,farco-49,31,Moaz Ahmed,DF,club page,EG,23,2003-04-25,52,معاذ أحمد,moaz-ahmed-farco.webp,https://pharcofc.com/player-category/players/,https://pharcofc.com
-farco,farco-10,28,Islam El Mizzayn,DF,club page,EG,25,2001-10-01,52,إسلام المزين,islam-el-mizzayn-farco.png,https://pharcofc.com/player-category/players/,https://pharcofc.com
+farco,farco-10,28,Islam El Mizzayn,DF,club page,EG,25,2001-10-01,52,إسلام المزين,islam-el-mizzayn-farco.webp,https://pharcofc.com/player-category/players/,https://pharcofc.com
 farco,farco-50,33,Babacar Ndiay,DF,club page,SN,22,2004-10-25,52,باباكر نداي,,,https://pharcofc.com
 farco,farco-0,1,Fares El Sayed,GK,club page,EG,25,2001-10-15,56,فارس السيد,,,https://pharcofc.com
 farco,farco-2,52,Ahmed Daador,GK,club page,EG,31,1995-04-10,54,أحمد دعدور,,,https://pharcofc.com
@@ -80,7 +80,7 @@ baladeyet-el-mahalla,baladeyet-el-mahalla-29,35,Emmanuel Edjil,FW,club list orde
 baladeyet-el-mahalla,baladeyet-el-mahalla-30,21,Saad Saleh,FW,club page,EG,26,2000-01-23,52,سعد صالح,,,https://baladiyatelmahalla.com
 baladeyet-el-mahalla,baladeyet-el-mahalla-31,25,Mohamed Felix,FW,club list order,EG,24,0000-00-00,52,محمد فيليكس,mohamed-felix-baladiyat.webp,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com
 baladeyet-el-mahalla,baladeyet-el-mahalla-17,12,Mohamed Khaled,FW,club page,EG,29,1997-03-07,53,محمد خالد,,,https://baladiyatelmahalla.com
-baladeyet-el-mahalla,baladeyet-el-mahalla-16,10,Mohamed El Sabahi,MF,club page,EG,32,1994-06-14,55,محمد الصباحي,mohamed-el-sabahi-baladiyat.png,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-16,10,Mohamed El Sabahi,MF,club page,EG,32,1994-06-14,55,محمد الصباحي,mohamed-el-sabahi-baladiyat.webp,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com
 baladeyet-el-mahalla,baladeyet-el-mahalla-32,22,Ali Oscar,MF,club list order,EG,24,0000-00-00,54,علي أوسكار,,,https://baladiyatelmahalla.com
 baladeyet-el-mahalla,baladeyet-el-mahalla-33,29,Moses Candidos,MF,club page,NG,24,2002-07-11,54,موسيس كانديدوس,,,https://baladiyatelmahalla.com
 baladeyet-el-mahalla,baladeyet-el-mahalla-12,17,Ibrahim Sheta,MF,club page,EG,24,2002-08-01,55,إبراهيم شتا,ibrahim-sheta-baladiyat.webp,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com
@@ -95,9 +95,9 @@ baladeyet-el-mahalla,baladeyet-el-mahalla-39,24,Hossam Hassan,DF,club page,EG,34
 baladeyet-el-mahalla,baladeyet-el-mahalla-40,32,Mohamed Aboul-Ela,DF,club page,EG,23,2003-03-05,52,محمد أبو العلا,,,https://baladiyatelmahalla.com
 baladeyet-el-mahalla,baladeyet-el-mahalla-41,3,Mahmoud Alaa,DF,club page,EG,28,1998-02-21,52,محمود علاء,,,https://baladiyatelmahalla.com
 baladeyet-el-mahalla,baladeyet-el-mahalla-42,26,Ahmed Salah,DF,club page,EG,30,1996-01-01,52,أحمد صلاح,,,https://baladiyatelmahalla.com
-baladeyet-el-mahalla,baladeyet-el-mahalla-8,4,Mohamed Awad,DF,club page,EG,28,1998-02-01,54,محمد عوض,mohamed-awad-baladiyat.png,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-8,4,Mohamed Awad,DF,club page,EG,28,1998-02-01,54,محمد عوض,mohamed-awad-baladiyat.webp,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com
 baladeyet-el-mahalla,baladeyet-el-mahalla-43,33,Moamen Abdel Rabbo,DF,club page,EG,26,2000-09-21,52,مؤمن عبد ربه,,,https://baladiyatelmahalla.com
-baladeyet-el-mahalla,baladeyet-el-mahalla-5,15,Mohamed Tarek,DF,club page,EG,24,2002-04-20,53,محمد طارق,mohamed-tarek-baladiyat.png,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com
+baladeyet-el-mahalla,baladeyet-el-mahalla-5,15,Mohamed Tarek,DF,club page,EG,24,2002-04-20,53,محمد طارق,mohamed-tarek-baladiyat.webp,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com
 baladeyet-el-mahalla,baladeyet-el-mahalla-44,5,Ahmed Fawzy,DF,club list order,EG,24,0000-00-00,52,أحمد فوزي,ahmed-fawzy-baladiyat.webp,https://baladiyatelmahalla.com/player-category/players/,https://baladiyatelmahalla.com
 baladeyet-el-mahalla,baladeyet-el-mahalla-7,77,Mohamed Nabih,DF,club page,EG,18,2008-01-01,51,محمد نبيه,,,https://baladiyatelmahalla.com
 baladeyet-el-mahalla,baladeyet-el-mahalla-2,-,Ahmed Abbas,DF,club page,EG,29,1997-07-06,54,أحمد أباظة,,,https://baladiyatelmahalla.com
@@ -124,11 +124,11 @@ el-dakhleya,el-dakhleya-38,-,El Amir Hossam,MF,club page,EG,29,1997-01-30,54,ا�
 el-dakhleya,el-dakhleya-13,14,Mohamed Rizk,MF,club page,EG,33,1993-06-01,54,محمد رزق,,,https://eldakhliasc.com
 el-dakhleya,el-dakhleya-39,24,Mahmoud Sakr,DF,club page,EG,32,1994-08-01,53,محمود صقر,,,https://eldakhliasc.com
 el-dakhleya,el-dakhleya-11,-,Nader Ramadan,DF,club page,EG,36,1990-12-01,51,نادر رمضان,,,https://eldakhliasc.com
-el-dakhleya,el-dakhleya-10,12,Shokoko,DF,club page,EG,25,2001-10-20,52,أحمد رضا شوكوكو,shokoko-dakhleya.png,https://eldakhliasc.com/player-category/players/,https://eldakhliasc.com
-el-dakhleya,el-dakhleya-8,7,Zizo,DF,club page,EG,32,1994-01-16,54,عبد العزيز السيد زيزو,zizo-dakhleya.png,https://eldakhliasc.com/player-category/players/,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-10,12,Shokoko,DF,club page,EG,25,2001-10-20,52,أحمد رضا شوكوكو,shokoko-dakhleya.webp,https://eldakhliasc.com/player-category/players/,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-8,7,Zizo,DF,club page,EG,32,1994-01-16,54,عبد العزيز السيد زيزو,zizo-dakhleya.webp,https://eldakhliasc.com/player-category/players/,https://eldakhliasc.com
 el-dakhleya,el-dakhleya-40,5,Mohamed Samy Kalosha,DF,club page,EG,28,1998-09-15,53,محمد سامي كالوشا,,,https://eldakhliasc.com
 el-dakhleya,el-dakhleya-6,3,Metwaly Hafez,DF,club page,EG,31,1995-01-01,52,متولي حافظ,,,https://eldakhliasc.com
-el-dakhleya,el-dakhleya-5,26,Mekky,DF,club page,EG,26,2000-03-20,53,أحمد رمضان ميكي,mekky-dakhleya.png,https://eldakhliasc.com/player-category/players/,https://eldakhliasc.com
+el-dakhleya,el-dakhleya-5,26,Mekky,DF,club page,EG,26,2000-03-20,53,أحمد رمضان ميكي,mekky-dakhleya.webp,https://eldakhliasc.com/player-category/players/,https://eldakhliasc.com
 el-dakhleya,el-dakhleya-41,-,Abdo Smeida,DF,club page,EG,23,2003-08-08,53,عبده صميدة,,,https://eldakhliasc.com
 el-dakhleya,el-dakhleya-3,28,Omar Wael,GK,club page,EG,23,2003-08-11,53,عمر وائل,,,https://eldakhliasc.com
 el-dakhleya,el-dakhleya-42,13,Ahmed El Saadani,GK,club page,EG,34,1992-02-24,54,أحمد السعدني,,,https://eldakhliasc.com
@@ -137,14 +137,14 @@ el-entag-el-harby,el-entag-el-harby-23,66,Khaled Rabia,FW,club page,EG,21,2005-0
 el-entag-el-harby,el-entag-el-harby-24,9,Akram Abdel Rabbo,FW,club page,EG,31,1995-06-01,52,أكرم عبد ربه,,,https://entagharby.com
 el-entag-el-harby,el-entag-el-harby-22,-,Fadel Sherif,FW,club page,EG,24,2002-01-19,52,فاضل شريف,,,https://entagharby.com
 el-entag-el-harby,el-entag-el-harby-25,18,Mostafa Dahy,FW,club page,EG,28,1998-01-21,52,مصطفى ضاحي,mostafa-dahy-entag.webp,https://entagharby.com/player-category/players/,https://entagharby.com
-el-entag-el-harby,el-entag-el-harby-20,7,Mahmoud Ragab,FW,club page,EG,26,2000-03-02,54,محمود رجب,mahmoud-ragab-entag.png,https://entagharby.com/player-category/players/,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-20,7,Mahmoud Ragab,FW,club page,EG,26,2000-03-02,54,محمود رجب,mahmoud-ragab-entag.webp,https://entagharby.com/player-category/players/,https://entagharby.com
 el-entag-el-harby,el-entag-el-harby-26,-,Karim Mamdouh,FW,club page,EG,33,1993-03-11,52,كريم ممدوح,,,https://entagharby.com
 el-entag-el-harby,el-entag-el-harby-27,10,Youssef Ali,FW,club page,EG,27,1999-03-27,52,يوسف علي,,,https://entagharby.com
 el-entag-el-harby,el-entag-el-harby-28,30,Alaa Shaaban,FW,club page,EG,26,2000-01-15,52,علاء شعبان,alaa-shaaban-entag.webp,https://entagharby.com/player-category/players/,https://entagharby.com
 el-entag-el-harby,el-entag-el-harby-29,22,Medhat Faosaa,MF,club page,EG,29,1997-03-21,54,مدحت فقوسة,medhat-faosaa-entag.webp,https://entagharby.com/player-category/players/,https://entagharby.com
 el-entag-el-harby,el-entag-el-harby-30,8,Walid Adel,MF,club page,EG,34,1992-12-18,54,وليد عادل,,,https://entagharby.com
 el-entag-el-harby,el-entag-el-harby-31,27,Mohamed El Fayoumi,MF,club page,EG,28,1998-04-11,54,محمد الفيومي,,,https://entagharby.com
-el-entag-el-harby,el-entag-el-harby-15,17,Onyema Henry,MF,club page,NG,22,2004-06-08,52,أونييما هنري,onyema-henry-entag.png,https://entagharby.com/player-category/players/,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-15,17,Onyema Henry,MF,club page,NG,22,2004-06-08,52,أونييما هنري,onyema-henry-entag.webp,https://entagharby.com/player-category/players/,https://entagharby.com
 el-entag-el-harby,el-entag-el-harby-32,-,Khaled El Akhmimy,MF,club page,EG,30,1996-01-02,54,خالد الأخميمي,,,https://entagharby.com
 el-entag-el-harby,el-entag-el-harby-13,-,Mohamed Hegazi,MF,club page,EG,26,2000-01-01,54,محمد حجازي,,,https://entagharby.com
 el-entag-el-harby,el-entag-el-harby-33,14,Abdelrahman Rezk El Lembi,MF,club page,EG,27,1999-01-01,54,عبد الرحمن رزق اللمبي,,,https://entagharby.com
@@ -154,7 +154,7 @@ el-entag-el-harby,el-entag-el-harby-10,2,Ahmed Saad,DF,club page,EG,23,2003-01-0
 el-entag-el-harby,el-entag-el-harby-9,-,Shaker Ashraf,DF,club page,EG,27,1999-12-11,53,شاكر أشرف,,,https://entagharby.com
 el-entag-el-harby,el-entag-el-harby-34,24,Osama El Liby,DF,club page,EG,30,1996-01-01,52,أسامة الليبي,osama-el-liby-entag.webp,https://entagharby.com/player-category/players/,https://entagharby.com
 el-entag-el-harby,el-entag-el-harby-35,19,Mohamed Ayman,DF,club page,EG,23,2003-02-01,52,محمد أيمن,mohamed-ayman-entag.webp,https://entagharby.com/player-category/players/,https://entagharby.com
-el-entag-el-harby,el-entag-el-harby-7,21,Moamen Atef,DF,club page,EG,28,0000-00-00,51,مؤمن عاطف,moamen-atef-entag.png,https://entagharby.com/player-category/players/,https://entagharby.com
+el-entag-el-harby,el-entag-el-harby-7,21,Moamen Atef,DF,club page,EG,28,0000-00-00,51,مؤمن عاطف,moamen-atef-entag.webp,https://entagharby.com/player-category/players/,https://entagharby.com
 el-entag-el-harby,el-entag-el-harby-6,3,Abdallah Adel,DF,club page,EG,27,1999-01-31,52,عبدالله عادل,,,https://entagharby.com
 el-entag-el-harby,el-entag-el-harby-3,20,Mohamed Hossam,DF,club page,EG,28,1998-07-21,51,محمد حسام,,,https://entagharby.com
 el-entag-el-harby,el-entag-el-harby-2,12,Abdallah Mahmoud,DF,club page,EG,29,1997-12-25,52,عبدالله محمود,,,https://entagharby.com
@@ -181,7 +181,7 @@ haras-el-hodoud,haras-el-hodoud-42,74,Mahmoud Oka,MF,club page,EG,23,2003-01-05,
 haras-el-hodoud,haras-el-hodoud-20,22,Omar Saviola,MF,club page,EG,32,1994-03-17,55,عمر سافيولا,,,https://haraselhodoud.com
 haras-el-hodoud,haras-el-hodoud-21,6,Mohamed Magli,MF,club page,EG,30,1996-01-05,54,محمد مجلي,,,https://haraselhodoud.com
 haras-el-hodoud,haras-el-hodoud-17,-,Ikenna Cooper,MF,club page,NG,24,2002-04-30,54,إيكينا كوبر,,,https://haraselhodoud.com
-haras-el-hodoud,haras-el-hodoud-18,8,Youssef Marie,MF,club page,EG,27,1999-02-17,53,يوسف مرعي,youssef-marie-haras.png,https://haraselhodoud.com/player-category/players/,https://haraselhodoud.com
+haras-el-hodoud,haras-el-hodoud-18,8,Youssef Marie,MF,club page,EG,27,1999-02-17,53,يوسف مرعي,youssef-marie-haras.webp,https://haraselhodoud.com/player-category/players/,https://haraselhodoud.com
 haras-el-hodoud,haras-el-hodoud-43,20,Emeka Christian Eze,MF,club page,NG,34,1992-12-22,54,إيميكا كريستيان إيزي,,,https://haraselhodoud.com
 haras-el-hodoud,haras-el-hodoud-44,14,Mohamed Ashraf Rouqa,MF,club page,EG,33,1993-05-20,54,محمد أشرف روقة,mohamed-ashraf-rouqa-haras.webp,https://haraselhodoud.com/player-category/players/,https://haraselhodoud.com
 haras-el-hodoud,haras-el-hodoud-14,55,Mohamed Hassan,DF,club page,EG,21,2005-01-01,52,محمد حسان,,,https://haraselhodoud.com
@@ -203,13 +203,13 @@ kahrabaa-ismailia,kahrabaa-ismailia-34,13,Ali Soliman,FW,club page,ER,26,2000-09
 kahrabaa-ismailia,kahrabaa-ismailia-35,29,Mohamed Shika,FW,club page,EG,29,1997-02-05,53,محمد شيكا,mohamed-shika-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
 kahrabaa-ismailia,kahrabaa-ismailia-36,24,Karim Mamdouh,FW,club page,EG,33,1993-03-11,53,كريم ممدوح,,,https://kahrabaismailiasc.com
 kahrabaa-ismailia,kahrabaa-ismailia-37,14,Mohamed Farouk,FW,club page,EG,28,1998-11-25,53,محمد فاروق,mohamed-farouk-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
-kahrabaa-ismailia,kahrabaa-ismailia-26,10,Abdallah Maradona,FW,club page,EG,24,2002-01-01,52,عبد الله مارادونا,abdallah-maradona-kahrabaa.png,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-26,10,Abdallah Maradona,FW,club page,EG,24,2002-01-01,52,عبد الله مارادونا,abdallah-maradona-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
 kahrabaa-ismailia,kahrabaa-ismailia-38,25,Mohamed Said Zika,FW,club page,EG,26,2000-04-20,53,محمد سعيد زيكا,mohamed-said-zika-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
 kahrabaa-ismailia,kahrabaa-ismailia-23,44,Abdelrahman Boda,MF,club page,EG,20,2006-01-01,52,عبد الرحمن رضا,abdelrahman-boda-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
 kahrabaa-ismailia,kahrabaa-ismailia-22,21,Mohamed Hamdi,MF,club page,EG,23,2003-04-04,53,محمد حمدي,,,https://kahrabaismailiasc.com
-kahrabaa-ismailia,kahrabaa-ismailia-21,18,Islam Abdelnaim,MF,club page,EG,34,1992-09-08,54,إسلام عبد النعيم,islam-abdelnaim-kahrabaa.png,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-21,18,Islam Abdelnaim,MF,club page,EG,34,1992-09-08,54,إسلام عبد النعيم,islam-abdelnaim-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
 kahrabaa-ismailia,kahrabaa-ismailia-39,45,Jordan Agwa Nkengafac,MF,club page,CM,21,2005-05-24,53,جوردان أجواه نكنجافاك,,,https://kahrabaismailiasc.com
-kahrabaa-ismailia,kahrabaa-ismailia-18,19,Youssef Galal,MF,club page,EG,24,2002-07-11,53,يوسف جلال,youssef-galal-kahrabaa.png,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-18,19,Youssef Galal,MF,club page,EG,24,2002-07-11,53,يوسف جلال,youssef-galal-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
 kahrabaa-ismailia,kahrabaa-ismailia-40,15,Maged Hany,MF,club page,EG,23,2003-04-01,53,ماجد هاني,maged-hany-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
 kahrabaa-ismailia,kahrabaa-ismailia-41,26,Mohamed El Darf,MF,club page,EG,27,1999-07-02,53,محمد الدرف,mohamed-el-darf-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
 kahrabaa-ismailia,kahrabaa-ismailia-42,20,Seif El Agouz,MF,club page,EG,25,2001-11-03,53,سيف العجوز,seif-el-agouz-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
@@ -217,29 +217,29 @@ kahrabaa-ismailia,kahrabaa-ismailia-43,6,Mamadou Sila,MF,club page,GN,23,2003-11
 kahrabaa-ismailia,kahrabaa-ismailia-44,8,Ahmed Hamzawy,MF,club page,EG,30,1996-01-01,53,أحمد حمزاوي,ahmed-hamzawy-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
 kahrabaa-ismailia,kahrabaa-ismailia-45,22,Abdel Fattah Sheta,MF,club page,EG,24,2002-07-07,53,عبد الفتاح شتا,abdel-fattah-sheta-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
 kahrabaa-ismailia,kahrabaa-ismailia-46,30,Hassan El Shazly,DF,club page,EG,31,1995-02-02,52,حسن الشاذلي,hassan-el-shazly-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
-kahrabaa-ismailia,kahrabaa-ismailia-13,7,Mostafa Koshari,DF,club page,EG,32,1994-12-31,53,مصطفى كشري,mostafa-koshari-kahrabaa.png,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-13,7,Mostafa Koshari,DF,club page,EG,32,1994-12-31,53,مصطفى كشري,mostafa-koshari-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
 kahrabaa-ismailia,kahrabaa-ismailia-47,2,Karim Yehia,DF,club page,EG,28,1998-05-21,52,كريم يحيى,karim-yehia-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
 kahrabaa-ismailia,kahrabaa-ismailia-48,12,Mohamed Said,DF,club page,EG,33,1993-11-17,52,محمد سعيد,,,https://kahrabaismailiasc.com
-kahrabaa-ismailia,kahrabaa-ismailia-9,3,Essam El Fayoumi,DF,club page,EG,33,1993-12-07,53,عصام الفيومي,essam-el-fayoumi-kahrabaa.png,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-9,3,Essam El Fayoumi,DF,club page,EG,33,1993-12-07,53,عصام الفيومي,essam-el-fayoumi-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
 kahrabaa-ismailia,kahrabaa-ismailia-14,33,Mohamed Abdelmonem,DF,club page,EG,22,2004-01-01,52,محمد عبد المنعم,,,https://kahrabaismailiasc.com
 kahrabaa-ismailia,kahrabaa-ismailia-49,35,Mohamed Osama,DF,club page,EG,24,2002-11-14,52,محمد أسامة,mohamed-osama-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
-kahrabaa-ismailia,kahrabaa-ismailia-4,4,Ibrahim Awad,DF,club page,EG,30,1996-02-15,54,إبراهيم عوض,ibrahim-awad-kahrabaa.png,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
-kahrabaa-ismailia,kahrabaa-ismailia-5,66,Mohamed Medhat,DF,club page,EG,20,2006-05-11,53,محمد مدحت,mohamed-medhat-kahrabaa.png,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-4,4,Ibrahim Awad,DF,club page,EG,30,1996-02-15,54,إبراهيم عوض,ibrahim-awad-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-5,66,Mohamed Medhat,DF,club page,EG,20,2006-05-11,53,محمد مدحت,mohamed-medhat-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
 kahrabaa-ismailia,kahrabaa-ismailia-50,5,Seif El Khashab,DF,club page,EG,28,1998-07-26,52,سيف الخشاب,seif-el-khashab-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
 kahrabaa-ismailia,kahrabaa-ismailia-51,28,Mohamed Yassin Abou Zaraa,DF,club page,MA,30,1996-10-07,52,محمد ياسين أبو زرع,,,https://kahrabaismailiasc.com
-kahrabaa-ismailia,kahrabaa-ismailia-1,23,Farag Shawky,GK,club page,EG,29,1997-05-01,55,فرج شوقي,farag-shawky-kahrabaa.png,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-1,23,Farag Shawky,GK,club page,EG,29,1997-05-01,55,فرج شوقي,farag-shawky-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
 kahrabaa-ismailia,kahrabaa-ismailia-52,31,Ali El Gabry,GK,club page,EG,25,2001-02-14,55,علي الجبري,ali-el-gabry-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
-kahrabaa-ismailia,kahrabaa-ismailia-0,16,Mohamed Hagras,GK,club page,EG,29,1997-09-21,56,محمد هجرس,mohamed-hagras-kahrabaa.png,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
+kahrabaa-ismailia,kahrabaa-ismailia-0,16,Mohamed Hagras,GK,club page,EG,29,1997-09-21,56,محمد هجرس,mohamed-hagras-kahrabaa.webp,https://kahrabaismailiasc.com/player-category/players/,https://kahrabaismailiasc.com
 la-viena,la-viena-22,9,Adel Nour,FW,club page,EG,24,0000-00-00,53,عادل نور,adel-nour-laviena.webp,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
 la-viena,la-viena-23,15,Mohamed Sameh,FW,club page,EG,23,2003-08-01,53,محمد سامح,,,https://lavienafootballclub.com
 la-viena,la-viena-24,20,Shi Corrence Bodny,FW,club page,CM,24,2002-08-10,53,شي كورينس بودني,shi-corrence-bodny-laviena.webp,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
 la-viena,la-viena-25,17,Asem Mohamed,FW,club list order,EG,24,0000-00-00,53,عاصم محمد,asem-mohamed-laviena.webp,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
 la-viena,la-viena-26,27,Mohamed Gebril Afrato,FW,club list order,EG,24,0000-00-00,53,محمد جبريل عفرتو,,,https://lavienafootballclub.com
 la-viena,la-viena-27,21,Abdelrahman Bogy,FW,club page,EG,27,1999-07-28,53,عبد الرحمن بوجي,,,https://lavienafootballclub.com
-la-viena,la-viena-21,41,Hawal Adedamola,FW,club page,NG,23,2003-03-08,53,هاوال أديدمولا,hawal-adedamola-laviena.png,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
+la-viena,la-viena-21,41,Hawal Adedamola,FW,club page,NG,23,2003-03-08,53,هاوال أديدمولا,hawal-adedamola-laviena.webp,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
 la-viena,la-viena-28,22,Yehia Yasser,FW,club page,EG,24,2002-04-18,53,يحيى ياسر,yehia-yasser-laviena.webp,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
 la-viena,la-viena-29,7,Youssef Fouad,FW,club page,EG,27,1999-11-04,53,يوسف فؤاد,,,https://lavienafootballclub.com
-la-viena,la-viena-18,25,Abdelrahman Mostafa,FW,club page,EG,28,1998-10-17,52,عبدالرحمن مصطفى “ميسي”,abdelrahman-mostafa-laviena.png,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
+la-viena,la-viena-18,25,Abdelrahman Mostafa,FW,club page,EG,28,1998-10-17,52,عبدالرحمن مصطفى “ميسي”,abdelrahman-mostafa-laviena.webp,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
 la-viena,la-viena-15,-,Amar Shehata,FW,club page,EG,29,1997-10-22,51,عمار شحاتة,,,https://lavienafootballclub.com
 la-viena,la-viena-30,19,Shiko Moareb,MF,club page,EG,26,2000-08-11,54,شيكو محارب,,,https://lavienafootballclub.com
 la-viena,la-viena-31,10,Hussein Wafik,MF,club list order,EG,24,0000-00-00,54,حسين وفيق,,,https://lavienafootballclub.com
@@ -250,9 +250,9 @@ la-viena,la-viena-35,-,Wilfred Tyokio,MF,club page,CM,21,2005-05-09,54,ويلف�
 la-viena,la-viena-36,14,Said El Wansh,MF,club page,EG,25,2001-09-15,54,سعيد الونش,said-el-wansh-laviena.webp,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
 la-viena,la-viena-8,-,Awad Fathi,DF,club page,EG,21,2005-01-03,54,عوض فتحي,,,https://lavienafootballclub.com
 la-viena,la-viena-37,11,Karim Omar Maradona,DF,club page,EG,23,2003-12-20,52,كريم عمر مارادونا,karim-omar-maradona-laviena.webp,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
-la-viena,la-viena-6,13,Hazem Khaled,DF,club page,EG,26,2000-07-18,52,حازم خالد,hazem-khaled-laviena.png,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
+la-viena,la-viena-6,13,Hazem Khaled,DF,club page,EG,26,2000-07-18,52,حازم خالد,hazem-khaled-laviena.webp,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
 la-viena,la-viena-38,24,Islam Salama,DF,club list order,EG,24,0000-00-00,52,إسلام سلامة,islam-salama-laviena.webp,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
-la-viena,la-viena-3,2,Karim Alaa,DF,club page,EG,27,1999-01-10,51,كريم علاء,karim-alaa-laviena.png,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
+la-viena,la-viena-3,2,Karim Alaa,DF,club page,EG,27,1999-01-10,51,كريم علاء,karim-alaa-laviena.webp,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
 la-viena,la-viena-39,12,Marwan El Nagar,DF,club page,EG,29,1997-02-23,52,مروان النجار,,,https://lavienafootballclub.com
 la-viena,la-viena-40,33,Moussa Mohamed Abdel Sadek,DF,club page,EG,24,0000-00-00,52,موسى محمد عبد الصادق,moussa-mohamed-abdel-sadek-laviena.webp,https://lavienafootballclub.com/player-category/players/,https://lavienafootballclub.com
 la-viena,la-viena-41,26,Abdallah Ebady,DF,club list order,EG,24,0000-00-00,52,عبد الله عبادي,,,https://lavienafootballclub.com
@@ -261,16 +261,16 @@ la-viena,la-viena-43,29,Mahmoud El Sayed,GK,club page,EG,24,0000-00-00,55,محم
 la-viena,la-viena-44,31,Mohamed Ayman,GK,club page,EG,24,0000-00-00,55,محمد أيمن,,,https://lavienafootballclub.com
 la-viena,la-viena-2,16,Kameni,GK,club page,EG,35,1991-10-01,54,برعي أبو القاسم كاميني,,,https://lavienafootballclub.com
 la-viena,la-viena-0,-,Mostafa Abdelsatar,GK,club page,EG,34,1992-02-09,56,مصطفى عبد الستار,,,https://lavienafootballclub.com
-maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-18,9,Ahmed Abou-Egela,FW,club page,EG,26,2000-06-18,52,أحمد أبو عجيلة,ahmed-abou-egela-maleyat.png,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
-maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-22,27,Mannan Mudasiru,FW,club page,GH,31,1995-11-22,52,مانان موداسيرو,mannan-mudasiru-maleyat.png,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
+maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-18,9,Ahmed Abou-Egela,FW,club page,EG,26,2000-06-18,52,أحمد أبو عجيلة,ahmed-abou-egela-maleyat.webp,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
+maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-22,27,Mannan Mudasiru,FW,club page,GH,31,1995-11-22,52,مانان موداسيرو,mannan-mudasiru-maleyat.webp,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
 maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-21,-,Samuel Amoto,FW,club page,GH,30,1996-08-05,53,صامويل أموتو,,,https://maleyatkafrelzayat.com
 maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-25,-,Mohamed Samara,FW,club page,EG,31,1995-04-01,52,محمد سمارة,mohamed-samara-maleyat.webp,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
-maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-17,-,Mahmoud Salah,FW,club page,EG,32,1994-10-10,53,محمود صلاح,mahmoud-salah-maleyat.png,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
+maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-17,-,Mahmoud Salah,FW,club page,EG,32,1994-10-10,53,محمود صلاح,mahmoud-salah-maleyat.webp,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
 maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-26,-,Mohamed Abdallah,FW,club list order,EG,24,0000-00-00,52,محمد عبد الله,mohamed-abdallah-maleyat.webp,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
-maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-15,27,Mahmoud Sotohi,FW,club page,EG,23,2003-09-18,51,محمود السطوحي,mahmoud-sotohi-maleyat.png,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
-maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-13,5,Hassan Tarek,MF,club page,EG,31,1995-03-23,54,حسن طارق,hassan-tarek-maleyat.png,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
+maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-15,27,Mahmoud Sotohi,FW,club page,EG,23,2003-09-18,51,محمود السطوحي,mahmoud-sotohi-maleyat.webp,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
+maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-13,5,Hassan Tarek,MF,club page,EG,31,1995-03-23,54,حسن طارق,hassan-tarek-maleyat.webp,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
 maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-27,-,Mohamed Fawzy,MF,club page,EG,33,1993-05-05,54,محمد فوزي,,,https://maleyatkafrelzayat.com
-maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-9,-,Ahmed Afifi,MF,club page,EG,33,1993-05-24,54,أحمد عفيفي,ahmed-afifi-maleyat.png,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
+maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-9,-,Ahmed Afifi,MF,club page,EG,33,1993-05-24,54,أحمد عفيفي,ahmed-afifi-maleyat.webp,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
 maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-28,-,Abdallah El Rwainy,MF,club page,EG,31,1995-01-01,54,عبدالله الرويني,,,https://maleyatkafrelzayat.com
 maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-29,-,Alaa El Badry,MF,club page,EG,33,1993-04-15,54,علاء البدري,alaa-el-badry-maleyat.webp,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
 maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-30,12,Mohamed El Shazly,DF,club page,EG,37,1989-07-10,52,محمد الشاذلي,,,https://maleyatkafrelzayat.com
@@ -280,21 +280,21 @@ maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-5,-,Hesham Yehia,DF,club page,EG,28,
 maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-4,17,Basem Adel,DF,club page,EG,33,1993-08-01,54,باسم عادل,,,https://maleyatkafrelzayat.com
 maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-32,-,Soliman Khaled,DF,club page,EG,26,2000-09-24,52,سليمان خالد,soliman-khaled-maleyat.webp,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
 maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-33,-,Sadek Ahmed Sadek,DF,club page,EG,43,1983-05-22,52,صادق أحمد صادق,,,https://maleyatkafrelzayat.com
-maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-0,1,Mahmoud Hamdi,GK,club page,EG,31,1995-11-20,56,محمود حمدي,mahmoud-hamdi-maleyat.png,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
+maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-0,1,Mahmoud Hamdi,GK,club page,EG,31,1995-11-20,56,محمود حمدي,mahmoud-hamdi-maleyat.webp,https://maleyatkafrelzayat.com/player-category/players/,https://maleyatkafrelzayat.com
 maleyat-kafr-el-zayat,maleyat-kafr-el-zayat-34,13,Mohamed El Bashbishy,GK,club page,EG,33,1993-01-04,56,محمد البشبيشي,,,https://maleyatkafrelzayat.com
 proxy,proxy-18,32,Mohamed Hamoudi,FW,club page,EG,25,2001-07-17,52,محمد حمودي,,,https://proxysportclub.com
 proxy,proxy-19,9,Hossam Barakat,FW,club page,EG,24,0000-00-00,53,حسام بركات,,,https://proxysportclub.com
 proxy,proxy-20,-,Mohamed Bahnasy,FW,club page,EG,20,2006-01-01,53,محمد بهنسي,,,https://proxysportclub.com
-proxy,proxy-17,18,Amr Marei,FW,club page,EG,34,1992-01-01,53,عمرو مرعي,amr-marei-proxy.png,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
+proxy,proxy-17,18,Amr Marei,FW,club page,EG,34,1992-01-01,53,عمرو مرعي,amr-marei-proxy.webp,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
 proxy,proxy-21,10,Kamel Kaporia,FW,club page,EG,29,1997-03-15,53,كامل كابوريا,kamel-kaporia-proxy.webp,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
 proxy,proxy-22,15,Ahmed Abdel Razek,FW,club page,EG,32,1994-01-15,53,أحمد عبد الرازق,,,https://proxysportclub.com
-proxy,proxy-12,23,Allassane Doumbia,FW,club page,CI,24,0000-00-00,54,الحسن دومبيا,allassane-doumbia-proxy.png,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
+proxy,proxy-12,23,Allassane Doumbia,FW,club page,CI,24,0000-00-00,54,الحسن دومبيا,allassane-doumbia-proxy.webp,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
 proxy,proxy-23,11,Abdelrahman Shehata,FW,club list order,EG,24,0000-00-00,53,عبد الرحمن شحاتة,abdelrahman-shehata-proxy.webp,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
 proxy,proxy-24,7,Ammar Sharaf Eldin,FW,club page,EG,31,1995-01-01,53,عمار شرف الدين,,,https://proxysportclub.com
-proxy,proxy-10,14,Mohamed Yousri,MF,club page,EG,33,1993-11-18,53,محمد يسري,mohamed-yousri-proxy.png,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
+proxy,proxy-10,14,Mohamed Yousri,MF,club page,EG,33,1993-11-18,53,محمد يسري,mohamed-yousri-proxy.webp,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
 proxy,proxy-9,25,Karim Essam,MF,club page,EG,23,2003-01-03,54,كريم عصام,karim-essam-proxy.webp,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
 proxy,proxy-25,22,Mostafa Osama,MF,club page,EG,24,2002-07-19,54,مصطفى أسامة,,,https://proxysportclub.com
-proxy,proxy-14,8,Hassan Mousa,FW,club page,EG,26,0000-00-00,52,حسن موسى,hassan-mousa-proxy.png,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
+proxy,proxy-14,8,Hassan Mousa,FW,club page,EG,26,0000-00-00,52,حسن موسى,hassan-mousa-proxy.webp,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
 proxy,proxy-26,17,Amr Barakat,MF,club page,EG,35,1991-10-01,54,عمرو بركات,amr-barakat-proxy.webp,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
 proxy,proxy-7,20,Essam Sobhy,MF,club list order,EG,38,0000-00-00,51,عصام صبحي,,,https://proxysportclub.com
 proxy,proxy-27,30,Mohamed El Karta,MF,club list order,EG,24,0000-00-00,54,محمد الكارته,,,https://proxysportclub.com
@@ -305,13 +305,13 @@ proxy,proxy-31,88,Omar Kamal,DF,club list order,EG,24,0000-00-00,52,عمر كم�
 proxy,proxy-32,44,Omar Adel,DF,club page,EG,20,2006-03-16,52,عمر عادل,,,https://proxysportclub.com
 proxy,proxy-4,23,Mahmoud Ayman,DF,club list order,EG,24,0000-00-00,54,محمود أيمن,,,https://proxysportclub.com
 proxy,proxy-33,26,Ahmed El Amour,DF,club page,EG,31,1995-08-05,52,أحمد الأمور,,,https://proxysportclub.com
-proxy,proxy-2,4,Ahmed Emad,DF,club page,EG,28,1998-01-10,52,أحمد عماد,ahmed-emad-proxy.png,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
+proxy,proxy-2,4,Ahmed Emad,DF,club page,EG,28,1998-01-10,52,أحمد عماد,ahmed-emad-proxy.webp,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
 proxy,proxy-34,5,Mostafa El Safty,DF,club page,EG,34,1992-11-03,52,مصطفى الصفتي,mostafa-el-safty-proxy.webp,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
 proxy,proxy-35,27,Ahmed Hussein,DF,club page,EG,24,0000-00-00,52,أحمد حسين,ahmed-hussein-proxy.webp,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
 proxy,proxy-8,-,Mohamed Gamal,DF,club page,EG,34,1992-09-30,55,محمد جمال,,,https://proxysportclub.com
 proxy,proxy-36,31,Mohamed Haidar,GK,club page,EG,24,0000-00-00,56,محمد حيدر,mohamed-haidar-proxy.webp,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
 proxy,proxy-1,16,Mahmoud Maher,GK,club page,EG,31,1995-08-18,55,محمود ماهر,,,https://proxysportclub.com
-proxy,proxy-0,1,Beltagy Samir,GK,club page,EG,29,1997-02-01,56,بلتاجي سمير,beltagy-samir-proxy.png,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
+proxy,proxy-0,1,Beltagy Samir,GK,club page,EG,29,1997-02-01,56,بلتاجي سمير,beltagy-samir-proxy.webp,https://proxysportclub.com/player-category/players/,https://proxysportclub.com
 dayrout,dayrout-24,-,Basel El Khenini,FW,club page,EG,25,2001-01-01,54,باسل الخنيني,,,https://dayroutsc.com
 dayrout,dayrout-22,77,Abdulkareem Mumuni,FW,club page,NG,23,2003-01-01,52,عبدالكريم موموني,,,https://dayroutsc.com
 dayrout,dayrout-25,11,Mahmoud Agib,FW,club page,EG,25,2001-01-01,52,محمود عجيب,,,https://dayroutsc.com

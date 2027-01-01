@@ -1,6 +1,6 @@
 /**
  * Player pictures. Put the files in public/players (any name like
- * "dominik-szoboszlai-liverpool-2026-27-portrait-footylogos.png") and run
+ * "dominik-szoboszlai-liverpool-2026-27-portrait-footylogos.webp") and run
  * `node scripts/photos.mjs`. Each picture is matched to a player of the right club by the
  * player's name; a player without a picture keeps the shirt silhouette.
  */
@@ -130,13 +130,13 @@ const PINNED: Record<string, string | null> = {
 
   // the 2026-12 legends pass: these six carry the club they really played for, which is not the
   // record's club (they are market cards), so each is pinned to the file made for him.
-  "mk-1341": "ahmed-hassan-al-ahly.png",
+  "mk-1341": "ahmed-hassan-al-ahly.webp",
   // the same man twice: one market card and one club squad, so both wear the one picture
-  "mk-1173": "mohamed-amoura-wolfsburg.png",
-  "union-saint-gilloise-13": "mohamed-amoura-wolfsburg.png",
-  "mk-1178": "sofyan-amrabat-fenerbahce.png",
-  "fenerbahce-13": "sofyan-amrabat-fenerbahce.png",
-  "mk-1189": "montassar-talbi.png",
+  "mk-1173": "mohamed-amoura-wolfsburg.webp",
+  "union-saint-gilloise-13": "mohamed-amoura-wolfsburg.webp",
+  "mk-1178": "sofyan-amrabat-fenerbahce.webp",
+  "fenerbahce-13": "sofyan-amrabat-fenerbahce.webp",
+  "mk-1189": "montassar-talbi.webp",
 
   // the Iraqi keeper who shares the legend's name: without this the legend's picture lands on him
   "mk-1307": null,
@@ -144,20 +144,20 @@ const PINNED: Record<string, string | null> = {
   // the ten new pictures perturb the greedy name match for four players who have nothing to do
   // with them; these pins hold those four exactly where they were before the pass
   "bournemouth-3": "aarons-bournemouth.webp",
-  "mk-567": "max-aarons-bournemouth-2026-27-portrait-footylogos.png",
+  "mk-567": "max-aarons-bournemouth-2026-27-portrait-footylogos.webp",
   "cr-belouizdad-10": "abderrahmane-meziane-cr-belouizdad.webp",
   "lyon-7": "abner-lyon.webp",
 
   // Rifaat El-Fanagily: same reason, the file carries the club and the match misses him
-  "mk-1465": "rifaat-el-fanagily-al-ahly.png",
+  "mk-1465": "rifaat-el-fanagily-al-ahly.webp",
 
   // Abdo Noshy: the file writes him as abdou-noshi, which the word match cannot see
-  "mk-1466": "abdou-noshi-zamalek.png",
+  "mk-1466": "abdou-noshi-zamalek.webp",
 
   // the 2026-12 additions: the file spells the surname in one word, so the word match
   // cannot see it. Pinned to the file made for each man.
-  "mk-1462": "emad-elnahhas-al-ahly.png",
-  "mk-1464": "mohamed-abdelwahab-al-ahly.png",
+  "mk-1462": "emad-elnahhas-al-ahly.webp",
+  "mk-1464": "mohamed-abdelwahab-al-ahly.webp",
 
   // two legends whose name the matcher would hand to a stranger: Zico shares his name with
   // the Dutch Zico Buurmeester, and Mohamed Sabry with the Modern Sport forward of the same
@@ -171,34 +171,34 @@ const PINNED: Record<string, string | null> = {
 
   // Ahmed El-Mohamady: the file is written with the "El-" the market record keeps, so pin it
   // rather than leave him to the word match.
-  "mk-1394": "ahmed-el-mohamady-hull-city.png",
+  "mk-1394": "ahmed-el-mohamady-hull-city.webp",
 
   // Tarek Dhiab, 2026-12-24: cut from the playing-era photograph "Tarak Dhiab 1980.png" (Assabah,
   // 1980) on Wikimedia Commons, which is the lead picture of his Arabic Wikipedia article and is
   // public domain (https://commons.wikimedia.org/wiki/File:Tarak_Dhiab_1980.png). A newspaper
   // halftone, so the face is soft; it is the only free-licensed photograph of him that exists.
   // Pinned to the file so the name match cannot hand him another man's face.
-  "mk-1344": "tarek-dhiab-esperance.png",
+  "mk-1344": "tarek-dhiab-esperance.webp",
 
   // Mohammed Timoumi, 2026-12-25: the owner sent this photograph himself, in Morocco's shirt, and
   // asked for it on the player. It carries no external licence - it is his own file, not something
   // taken from Commons or an agency - so there is no source URL to record beside it. Pinned to the
   // id so the name match cannot hand him another man's face.
-  "mk-1354": "mohammed-timoumi-far-rabat.png",
+  "mk-1354": "mohammed-timoumi-far-rabat.webp",
 
   // the legends filled on the night of 2026-12-13: pinned by id so a later file with a similar
   // name cannot move them off the man they were cut for
-  "mk-1345": "ahmed-faras-far-rabat.png",
-  "mk-1405": "mbark-boussoufa-anzhi.png",
-  "mk-1352": "mustapha-hadji-deportivo.png",
-  "mk-1403": "rafik-saifi-troyes.png",
-  "mk-1398": "younis-mahmoud-al-gharafa.png",
-  "mk-1425": "steven-gerrard-liverpool.png",
+  "mk-1345": "ahmed-faras-far-rabat.webp",
+  "mk-1405": "mbark-boussoufa-anzhi.webp",
+  "mk-1352": "mustapha-hadji-deportivo.webp",
+  "mk-1403": "rafik-saifi-troyes.webp",
+  "mk-1398": "younis-mahmoud-al-gharafa.webp",
+  "mk-1425": "steven-gerrard-liverpool.webp",
 
   // two more legends, same reason: the picture carries the club they really played for
-  "mk-1343": "mido-zamalek.png",
-  "mk-1366": "hassan-shehata-zamalek.png",
-  "mk-1349": "hazem-emam-zamalek.png",
+  "mk-1343": "mido-zamalek.webp",
+  "mk-1366": "hassan-shehata-zamalek.webp",
+  "mk-1349": "hazem-emam-zamalek.webp",
 
   // the night of 2026-12-14: three legends, each pinned to the file cut for him
   // Khaled El-Ghandour: cut from an elCinema still. The pale mark at his shoulder is a blurred
@@ -208,26 +208,26 @@ const PINNED: Record<string, string | null> = {
   // so this file is the right man. Settled: do not re-open. The mark is a launch-time item.
   // the 2026-12-14 morning pass: the first of the empty legends, each cut from a playing-era
   // photograph on Wikimedia Commons that is used on his own Wikipedia article
-  "mk-1336": "rabah-madjer-porto.png",
-  "mk-1339": "lakhdar-belloumi-gcr-mascara.png",
-  "mk-1340": "majid-abdullah-al-nassr.png",
+  "mk-1336": "rabah-madjer-porto.webp",
+  "mk-1339": "lakhdar-belloumi-gcr-mascara.webp",
+  "mk-1340": "majid-abdullah-al-nassr.webp",
   // the same morning, two of the European legends: both in kit, from photographs their own
   // Wikipedia articles carry
-  "mk-1410": "johan-cruyff-ajax.png",
-  "mk-1414": "eusebio-benfica.png",
+  "mk-1410": "johan-cruyff-ajax.webp",
+  "mk-1414": "eusebio-benfica.webp",
   // the European block: Bergkamp from a 1989 portrait, Toure from a 2013 head-and-shoulders shot
-  "mk-1436": "dennis-bergkamp-arsenal.png",
-  "mk-1432": "yaya-toure-manchester-city.png",
+  "mk-1436": "dennis-bergkamp-arsenal.webp",
+  "mk-1432": "yaya-toure-manchester-city.webp",
   // Puskas at twenty on Ferencvaros's 1947 Mexico tour (Fortepan 135573), Nesta at Montreal in 2013
-  "mk-1415": "puskas-real-madrid.png",
-  "mk-1442": "nesta-ac-milan.png",
-  "mk-1452": "khaled-el-ghandour-zamalek.png",
-  "mk-1338": "essam-el-hadary-al-ahly.png",
-  "mk-1359": "mohamed-nagy-gedo-al-ahly.png",
+  "mk-1415": "puskas-real-madrid.webp",
+  "mk-1442": "nesta-ac-milan.webp",
+  "mk-1452": "khaled-el-ghandour-zamalek.webp",
+  "mk-1338": "essam-el-hadary-al-ahly.webp",
+  "mk-1359": "mohamed-nagy-gedo-al-ahly.webp",
   // Ahmed Shobair: his son Mostafa is the current Ahly keeper, so the name match is a trap. Pinned to
   // the playing-era file cut for the father.
-  "mk-1463": "ahmed-shobair-al-ahly.png",
-  "mk-1395": "mohamed-elneny-arsenal.png",
+  "mk-1463": "ahmed-shobair-al-ahly.webp",
+  "mk-1395": "mohamed-elneny-arsenal.webp",
 
   // 2026-12-20: the world market writes the club as its display name ("Bayern Munich"), and the fallback key
   // in the word match does not slug it, so these cards were blank while their picture sat in public/players.
@@ -268,35 +268,35 @@ const PINNED: Record<string, string | null> = {
   "mk-149": "ricardo-pepi-psv.webp",
   "mk-151": "leroy-sane-galatasaray.webp",
   "mk-302": "adrien-rabiot-ac-milan.webp",
-  "mk-531": "martin-odegaard-arsenal-2026-27-portrait-footylogos.png",
-  "mk-565": "djordje-petrovic-bournemouth-2026-27-portrait-footylogos.png",
+  "mk-531": "martin-odegaard-arsenal-2026-27-portrait-footylogos.webp",
+  "mk-565": "djordje-petrovic-bournemouth-2026-27-portrait-footylogos.webp",
   "mk-575": "scott-bournemouth.webp",
   "mk-594": "yarmolyuk-brentford.webp",
-  "mk-610": "costinha-brighton-and-hove-albion-2026-27-portrait-footylogos.png",
-  "mk-668": "loum-tchaouna-coventry-city-2026-27-portrait-footylogos.png",
+  "mk-610": "costinha-brighton-and-hove-albion-2026-27-portrait-footylogos.webp",
+  "mk-668": "loum-tchaouna-coventry-city-2026-27-portrait-footylogos.webp",
   "mk-683": "timber-crystal-palace.webp",
   "mk-717": "affengruber-fulham.webp",
   "mk-725": "iwobi-fulham.webp",
   "mk-727": "rowe-fulham.webp",
   "mk-731": "butland-hull-city.webp",
   "mk-735": "matazo-hull-city.webp",
-  "mk-764": "jaka-bijol-leeds-united-2026-27-portrait-footylogos.png",
-  "mk-781": "alisson-becker-liverpool-2026-27-portrait-footylogos.png",
+  "mk-764": "jaka-bijol-leeds-united-2026-27-portrait-footylogos.webp",
+  "mk-781": "alisson-becker-liverpool-2026-27-portrait-footylogos.webp",
   "mk-797": "mcconnell-liverpool.webp",
   "mk-820": "bouaddi-manchester-city.webp",
-  "mk-908": "wilson-isidor-sunderland-2026-27-portrait-footylogos.png",
-  "mk-936": "shenawy-al-ahly.png",
-  "mk-957": "afsha-al-ahly.png",
-  "mk-958": "zizo-al-ahly.png",
-  "mk-970": "zalaka-pyramids.png",
-  "mk-974": "ewerton-pyramids.png",
+  "mk-908": "wilson-isidor-sunderland-2026-27-portrait-footylogos.webp",
+  "mk-936": "shenawy-al-ahly.webp",
+  "mk-957": "afsha-al-ahly.webp",
+  "mk-958": "zizo-al-ahly.webp",
+  "mk-970": "zalaka-pyramids.webp",
+  "mk-974": "ewerton-pyramids.webp",
 
   // the file writes the name in another order, or without a letter the slug drops, so the word match cannot see it
   "mk-307": "alexander-s-rloth-atletico-madrid.webp",
   "mk-322": "min-jae-kim-bayern-munich.webp",
   "mk-355": "dakonam-djene-getafe.webp",
   "mk-417": "mikael-egill-ellertsson-genoa.webp",
-  "mk-549": "pau-torres-aston-villa-2026-27-portrait-footylogos.png",
+  "mk-549": "pau-torres-aston-villa-2026-27-portrait-footylogos.webp",
   "mk-995": "adam-kayed-zamalek.webp",
   "mk-1142": "meschack-tshimanga-tp-mazembe.webp",
 
@@ -309,10 +309,10 @@ const PINNED: Record<string, string | null> = {
   // Transfermarkt player portrait (id 72223), a press picture with no licence to the game, used on the
   // owner's instruction. The other three already wore the file cut for them: Ayman Younes, Emad
   // El-Nahhas (pinned above) and Ahmed Shobair (pinned above).
-  "mk-1522": "mahmoud-el-gohary-al-ahly.png",
-  "mk-1523": "walid-soliman-al-ahly.png",
-  "mk-1524": "nader-el-sayed-al-ahly.png",
-  "mk-1459": "ayman-younes-zamalek.png",
+  "mk-1522": "mahmoud-el-gohary-al-ahly.webp",
+  "mk-1523": "walid-soliman-al-ahly.webp",
+  "mk-1524": "nader-el-sayed-al-ahly.webp",
+  "mk-1459": "ayman-younes-zamalek.webp",
 };
 
 /** the picture of a player, or null when there is none */
