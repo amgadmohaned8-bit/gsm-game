@@ -490,23 +490,34 @@ export async function loadTransferState(
         try { return await loadBank(client, userId, leagueId || leagueOfClub(myClub), season); } catch { return null; }
       })();
 
-  const fromContext = context
+  /* One shape for both paths: the first entry of each pair is a PostgREST answer ({ data }), the
+     rest are the values themselves, so the destructuring below reads the same whichever path filled
+     it. Without the annotation TypeScript infers a union of two different tuples and every use
+     below it fails to typecheck. */
+  type Wave = [
+    { data: Deal[] | null },
+    { data: Listing[] | null },
+    { mem: { user_id: string; club_id: string }[]; ro: { player_id: string; club_id: string }[]; fd: Deal[] } | null,
+    Bank | null,
+    { after_matchday: number | null; home_club: string; away_club: string; home_score: number | null; away_score: number | null; income: number | null; league_id: string | null; opp_manager: string | null }[] | null,
+    (TrainingRow & { league_id?: string | null })[] | null,
+    Renewal[] | null,
+    { fee: number }[] | null,
+    { prize: number; league_id: string | null }[] | null,
+  ];
+  const wave: Wave = context
     ? [
-        { data: context.deals ?? [] },
-        { data: context.listings ?? [] },
-        { mem: context.room?.members ?? [], ro: context.room?.owners ?? [], fd: context.room?.deals ?? [] },
-        null,
+        { data: (context.deals ?? []) as Deal[] },
+        { data: (context.listings ?? []) as Listing[] },
+        { mem: context.room?.members ?? [], ro: context.room?.owners ?? [], fd: (context.room?.deals ?? []) as Deal[] },
+        await bankBatch,
         context.friendlies ?? [],
         context.training ?? [],
         context.renewals ?? [],
         context.analyst ?? [],
         context.awards ?? [],
       ]
-    : null;
-  const [ctxDeals, ctxListings, ctxRoom, , ctxFriendlies, ctxTraining, ctxRenewals, ctxAnalyst, ctxAwards] = fromContext ?? [];
-  const [{ data: dealRows0 }, { data: listingRows0 }, room, bankRead, friendlyRows, trainingRows, renewalRows, analystRows, awardRows] = context
-    ? [ctxDeals, ctxListings, ctxRoom, await bankBatch, ctxFriendlies, ctxTraining, ctxRenewals, ctxAnalyst, ctxAwards]
-    : await Promise.all([
+    : ((await Promise.all([
     client.from("transfers").select("id, user_id, season, player_id, from_club, to_club, fee, kind, matchday, created_at, league_id").eq("user_id", userId),
     client.from("transfer_listings").select("id, user_id, season, player_id, asking, listed_matchday, status, league_id, created_at").eq("user_id", userId).eq("status", "open"),
     roomBatch,
@@ -536,7 +547,8 @@ export async function loadTransferState(
     (async () => { try { return (await client.from("contract_renewals").select("club_id, player_id, season, end_year, wage, fee").eq("user_id", userId).order("created_at", { ascending: true })).data; } catch { return null; } })(),
     (async () => { try { return (await client.from("analyst_reports").select("fee").eq("user_id", userId).eq("club_id", myClub)).data; } catch { return null; } })(),
     (async () => { try { return (await client.from("season_awards").select("prize, league_id").eq("user_id", userId).eq("club_id", myClub)).data; } catch { return null; } })(),
-  ]);
+    ])) as unknown as Wave);
+  const [{ data: dealRows0 }, { data: listingRows0 }, room, bankRead, friendlyRows, trainingRows, renewalRows, analystRows, awardRows] = wave;
   const dealRows = mineOnly(dealRows0 as Deal[] | null);
   const listingRows = mineOnly(listingRows0 as Listing[] | null);
   const friendlyMoney = (friendlyRows ?? [])
