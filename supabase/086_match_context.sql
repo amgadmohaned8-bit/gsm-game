@@ -11,6 +11,10 @@
 -- Additive: one function, no table changes, no data touched, nothing dropped. To remove it:
 --   drop function if exists public.match_context(uuid, text, text, integer, text, uuid);
 --
+-- To prove it before keeping it, run it inside one transaction and roll back - the function is
+-- created, called and removed with no trace. The queries to run with it, and what a sane document
+-- looks like, are in match_context_selftest.sql.
+--
 -- The league's training log is the reason this has to be a function and not a wider query:
 -- PostgREST caps a response at a thousand rows, which is why it is read page by page today.
 
@@ -89,7 +93,7 @@ as $$
     'renewals', coalesce((
       select jsonb_agg(to_jsonb(x) order by x.created_at)
       from (
-        select x.club_id, x.player_id, x.season, x.end_year, x.wage, x.fee
+        select x.club_id, x.player_id, x.season, x.end_year, x.wage, x.fee, x.created_at
         from public.contract_renewals x
         where x.user_id = (select id from who)
       ) x
