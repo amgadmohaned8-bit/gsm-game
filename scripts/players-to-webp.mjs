@@ -8,10 +8,11 @@
 // Run it once in the repository:
 //   node scripts/players-to-webp.mjs
 //
-// It also renames the converted files in the two lists that name them by hand
-// (playerPhotos.generated.ts and the PINNED map), so every player keeps exactly the
-// face he had before. Do not run scripts/photos.mjs on the result: the name matcher
-// would run again over the whole directory and could hand a few players a new face.
+// It also renames the converted files in the three places that name a picture by hand
+// (playerPhotos.generated.ts, the PINNED map in playerPhotos.ts, and secondTierPhotos in
+// secondTier.ts), so every player keeps exactly the face he had before. Do not run
+// scripts/photos.mjs on the result: the name matcher would run again over the whole
+// directory and could hand a few players a new face.
 //
 // An empty file in public/players is only a name waiting for its picture (photos.mjs
 // skips it), so those are left alone.
@@ -45,8 +46,8 @@ for (const f of pngs) {
   bytesOut += buf.length;
 }
 
-// the two files that name a picture by hand: same face, new extension
-for (const file of ["lib/football/playerPhotos.generated.ts", "lib/football/playerPhotos.ts"]) {
+// the files that name a picture by hand: same face, new extension
+for (const file of ["lib/football/playerPhotos.generated.ts", "lib/football/playerPhotos.ts", "lib/football/secondTier.ts", "supabase/functions/_shared/src/lib/football/secondTier.ts"]) {
   const text = readFileSync(file, "utf8");
   let next = text;
   for (const base of renamed) next = next.split(`${base}.png"`).join(`${base}.webp"`);
