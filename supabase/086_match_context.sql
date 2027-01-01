@@ -155,4 +155,9 @@ $$;
 -- the edge functions call it with the service key; a signed-in page calls it as itself, and the
 -- function reads only that caller's own rows (see "who" above)
 revoke all on function public.match_context(uuid, text, text, integer, text, uuid) from public;
+-- Supabase grants EXECUTE on a new function in public to anon directly, and "revoke ... from public"
+-- does not take that grant away: without this line an anonymous caller could name a manager and read
+-- his bank and his deals. It was found on the live database and closed there; this keeps it closed
+-- on a fresh setup.
+revoke execute on function public.match_context(uuid, text, text, integer, text, uuid) from anon;
 grant execute on function public.match_context(uuid, text, text, integer, text, uuid) to authenticated, service_role;
