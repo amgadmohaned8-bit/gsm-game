@@ -63,6 +63,13 @@ async function handle(req: Request): Promise<Response> {
   const matchday = Number(body.matchday);
   if (!season || !Number.isInteger(matchday) || matchday < 1) return reply(400, { error: "Bad request." });
 
+  /* Where the seconds go, measured on the server. The reply carries them so the next number tells
+     us which phase is slow instead of us inferring it from the total. The screen ignores the field. */
+  const t0 = performance.now();
+  const timings: Record<string, number> = {};
+  const lap = (name: string) => { timings[name] = Math.round(performance.now() - t0); };
+  lap("auth");
+
   const { data: contract } = await asUser
     .from("manager_contracts")
     .select("selected_club, selected_league, room_id")
@@ -83,6 +90,7 @@ async function handle(req: Request): Promise<Response> {
     .lte("matchday", matchday)
     .order("matchday", { ascending: true });
   const matches = (all ?? []) as any[];
+  lap("contract+matches");
   const round = matches.filter((m) => m.matchday === matchday);
   if (!round.length) return reply(404, { error: "No such matchday." });
 
@@ -112,6 +120,7 @@ async function handle(req: Request): Promise<Response> {
       scores: round.map((m) => ({ home: m.home_club, away: m.away_club, hs: m.home_score, as: m.away_score, events: eventsOf.get(`${m.home_club}|${m.away_club}`) ?? null })),
       playedAt: mine.played_at,
       already: true,
+      timings: { ...timings, contractAndMatches: timings["contract+matches"] ?? null, total: Math.round(performance.now() - t0) },
     });
   }
 
@@ -175,6 +184,7 @@ async function handle(req: Request): Promise<Response> {
   }
 
 
+  lap("reads");
   const sim = await loadSim(asUser, { userId: user.id, clubId: myClub, roomId: contract.room_id ?? null, season, matchday, leagueId: contract.selected_league });
   /* what each of those managers would actually field, built the same way his own side is built */
   if (roomMates.length) {
@@ -202,6 +212,7 @@ async function handle(req: Request): Promise<Response> {
   }
   // the server's own picture of the match: no browser value reaches the score
   const played = await playMatchday(admin, matches, matchday, myClub, contract.room_id ?? user.id, sim);
+  lap("loadSim+play");
 
   // ---- the rest of the day settles here too ----
   // Until now the phone wrote these after the match: a closed tab, a second device or a failed push
@@ -267,10 +278,12 @@ async function handle(req: Request): Promise<Response> {
     }
   }
 
+  lap("saves+unmanaged");
   const entries = [...(played.mine ? [played.mine] : []), ...played.others];
   return reply(200, {
     scores: entries.map((e) => ({ home: e.match.home_club, away: e.match.away_club, hs: e.result.home_score, as: e.result.away_score, events: e.result.events })),
     playedAt: entries[0]?.match.played_at ?? new Date().toISOString(),
+    timings,
   });
 }
 

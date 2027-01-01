@@ -229,7 +229,7 @@ export const loanDeadline = (l: Loan) => dayLabel(l.due_day, l.fixed_term ? l.le
 
 const num = (n: unknown) => Number(n ?? 0);
 
-function clean(row: Loan): Loan {
+export function clean(row: Loan): Loan {
   return {
     ...row,
     principal: num(row.principal),
