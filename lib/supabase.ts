@@ -28,6 +28,65 @@ if (!url.startsWith("https://")) {
    So the document around the frame never owns the session: it is built without
    one, and it only ever reads what the frame last stored, for the few things
    the shell itself needs (the phone's alert token). */
+/* One read of the same question per screen.
+
+   A screen asks for the same rows more than once: Fixtures opens with four reads of
+   league_matches, three of continental_seasons and two of cup_matches, and every one of them is
+   a round trip. Measured on the served build, that is 18 requests where 12 would do, and on a
+   phone each round trip is a third of a second.
+
+   This keeps the answer to an identical read for a few seconds and shares the request that is
+   already in flight, so the second and third asker wait for the first instead of paying again.
+   Only reads are kept: any write on the client throws the whole memory away, and a screen that
+   changed something reads it back fresh. The rows a manager acts on (money, squad, listings) are
+   read after the write that changed them, never from here. */
+const READ_TTL_MS = 8_000;
+const SHARED_READS = new Set([
+  "league_matches",
+  "room_results",
+  "continental_seasons",
+  "continental_matches",
+  "cup_matches",
+  "euro_seasons",
+  "caf_competitions",
+  "manager_prefs",
+]);
+const reads = new Map<string, { at: number; value: Promise<unknown> }>();
+function forgetReads() {
+  reads.clear();
+}
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+function readOnceBuilder(builder: any): any {
+  return new Proxy(builder, {
+    get(target, prop) {
+      if (prop === "then") {
+        const method = String(target.method ?? "GET").toUpperCase();
+        if (method !== "GET") {
+          // a write: nothing read before it can be trusted after it
+          forgetReads();
+          return target.then.bind(target);
+        }
+        const url = target.url ? String(target.url) : "";
+        if (!url) return target.then.bind(target);
+        /* only the tables measured asking the same question twice on one screen: a live table
+           (a match being played, a session running) keeps its own timing and is never held */
+        const table = url.split("/rest/v1/")[1]?.split("?")[0] ?? "";
+        if (!SHARED_READS.has(table)) return target.then.bind(target);
+        const now = Date.now();
+        const hit = reads.get(url);
+        if (hit && now - hit.at < READ_TTL_MS) return hit.value.then.bind(hit.value);
+        const value = Promise.resolve(target.then((answer: unknown) => answer));
+        reads.set(url, { at: now, value });
+        value.catch(() => { if (reads.get(url)?.value === value) reads.delete(url); });
+        return value.then.bind(value);
+      }
+      const value = Reflect.get(target, prop, target);
+      return typeof value === "function" ? (...args: any[]) => readOnceBuilder(value.apply(target, args)) : value;
+    },
+  });
+}
+
 const stageHostNow = () => {
   try {
     return typeof window !== "undefined" && window.self === window.top && window.location.pathname.startsWith("/game");
@@ -64,6 +123,12 @@ export const supabase = createClient(url, key, {
   global: { fetch: boundedFetch },
   ...(stageHostNow() ? { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } } : {}),
 });
+
+/* Every table read on this client goes through the short memory above. Writes are untouched:
+   they still go straight to the server and throw the memory away first. */
+const realFrom = supabase.from.bind(supabase);
+(supabase as unknown as { from: typeof realFrom }).from = ((table: Parameters<typeof realFrom>[0]) =>
+  readOnceBuilder(realFrom(table))) as typeof realFrom;
 
 /* One session read per screen.
    A screen asks who is signed in from several places at once: the page itself,
