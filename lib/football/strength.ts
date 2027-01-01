@@ -17,6 +17,7 @@ import { availableSquad } from "@/lib/football/availability";
 import { loadFitness, tired } from "@/lib/football/fitness";
 import { cardShape, readTactic, tacticBonus, type CardShape, type StyleId, type Tactic } from "@/lib/football/tactics";
 import { loadTransferState, type Squads } from "@/lib/football/transfers";
+import { fetchMatchContext, type MatchContext } from "@/lib/football/matchContext";
 import { squadsAt } from "@/lib/football/stats";
 import { getRating } from "@/lib/football/matchSim";
 
@@ -303,14 +304,20 @@ export function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
 /** Everything a match needs to know about squad strength. Never throws: the base ratings are the fallback. */
 export async function loadSim(
   client: SupabaseClient,
-  opts: { userId: string; clubId: string; roomId?: string | null; season: string; matchday: number | null; leagueId?: string | null; friendly?: boolean; readOnly?: boolean }
+  opts: { userId: string; clubId: string; roomId?: string | null; season: string; matchday: number | null; leagueId?: string | null; friendly?: boolean; readOnly?: boolean; /** false forces the old reads: the test that compares both paths uses it */ context?: boolean }
 ): Promise<SimContext> {
   const bonus: Record<string, number> = {};
   let xi: { formation: string; ids: string[]; bench?: string[] } | undefined;
   let squads: Squads | undefined;
   let fitness: Record<string, number> = {};
   try {
-    const state = await withTimeout(loadTransferState(client, opts.userId, opts.clubId, opts.season, opts.matchday, opts.leagueId ?? undefined, false, !opts.readOnly), 8000);
+    /* One call for the whole context when the database has "match_context", the old nineteen
+       reads when it does not. The fallback is what keeps this safe: the code can land before the
+       migration, and either can be rolled back without the other. */
+    const context: MatchContext | null = opts.context === false
+      ? null
+      : await fetchMatchContext(client, { userId: opts.userId, clubId: opts.clubId, season: opts.season, matchday: opts.matchday, leagueId: opts.leagueId ?? null, roomId: opts.roomId ?? null }).catch(() => null);
+    const state = await withTimeout(loadTransferState(client, opts.userId, opts.clubId, opts.season, opts.matchday, opts.leagueId ?? undefined, false, !opts.readOnly, undefined, context), 8000);
     if (opts.matchday !== null) {
       squads = squadsAt(state.deals, opts.season, opts.matchday, state.training, { club: opts.clubId, renewals: state.renewals });
       // the other clubs as they really are: a player a friend or a computer club sold is no longer there

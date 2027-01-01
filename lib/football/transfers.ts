@@ -23,7 +23,7 @@ import { inCareer } from "@/lib/football/leagueIds";
 import { loadFriendlies } from "@/lib/football/friendlies";
 import { aiDeals, aiDealsAt } from "@/lib/football/aiTransfers";
 import { nowMs } from "@/lib/serverTime";
-import { gameDay, lateDays, loadBank, needsSync, syncBank, type Bank } from "@/lib/football/bank";
+import { clean, gameDay, lateDays, loadBank, needsSync, shape, START_SCORE, syncBank, type Bank, type BankEvent, type Loan } from "@/lib/football/bank";
 import { getContractRow } from "@/lib/football/contractCache";
 
 export const MARKET = "market";
@@ -449,7 +449,9 @@ export async function loadTransferState(
   /** false when the server ("settle-sales") completes the sales: the page then only reads the result */
   settleSales = true,
   /** the room the manager is in, when the caller already knows it: saves a round trip */
-  knownRoomId?: string | null
+  knownRoomId?: string | null,
+  /** everything the reads below return, when the caller already holds it (see match_context) */
+  context?: import("@/lib/football/matchContext").MatchContext | null
 ): Promise<TransferState> {
   // each team a manager runs is its own save: only this team's deals, listings and training count
   const mineOnly = <T extends { league_id?: string | null }>(rows: T[] | null | undefined): T[] =>
@@ -457,12 +459,12 @@ export async function loadTransferState(
   /* The room and the bank need nothing the other reads return either, so they go out in the same
      wave: the state is one round of requests now instead of four in a row, which was most of the
      wait on a cold open of any screen that values a squad. */
-  const roomIdReady = knownRoomId !== undefined
+  const roomIdReady = context ? Promise.resolve(null) : knownRoomId !== undefined
     ? Promise.resolve(knownRoomId)
     : getContractRow(client, userId)
         .then((r) => ((r.data?.room_id as string | null) ?? null))
         .catch(() => null);
-  const roomBatch = roomIdReady
+  const roomBatch = context ? Promise.resolve(null) : roomIdReady
     .then((rid) => {
       if (!rid) return null;
       // the three room reads are independent of each other
@@ -473,11 +475,49 @@ export async function loadTransferState(
       ]).then(([mem, ro, fd]) => ({ mem: mem.data, ro: ro.data, fd: fd.data }));
     })
     .catch(() => null);
-  const bankBatch = (async () => {
-    try { return await loadBank(client, userId, leagueId || leagueOfClub(myClub), season); } catch { return null; }
-  })();
+  const bankBatch = context
+    ? Promise.resolve(
+        context.bank
+          ? shape(
+              ((context.bank.loans ?? []) as Loan[]).map(clean),
+              ((context.bank.events ?? []) as BankEvent[]).map((e) => ({ ...e, amount: Number(e.amount), debt: Number(e.debt) })),
+              context.bank.score ?? START_SCORE,
+              season
+            )
+          : null
+      )
+    : (async () => {
+        try { return await loadBank(client, userId, leagueId || leagueOfClub(myClub), season); } catch { return null; }
+      })();
 
-  const [{ data: dealRows0 }, { data: listingRows0 }, room, bankRead, friendlyRows, trainingRows, renewalRows, analystRows, awardRows] = await Promise.all([
+  /* One shape for both paths: the first entry of each pair is a PostgREST answer ({ data }), the
+     rest are the values themselves, so the destructuring below reads the same whichever path filled
+     it. Without the annotation TypeScript infers a union of two different tuples and every use
+     below it fails to typecheck. */
+  type Wave = [
+    { data: Deal[] | null },
+    { data: Listing[] | null },
+    { mem: { user_id: string; club_id: string }[]; ro: { player_id: string; club_id: string }[]; fd: Deal[] } | null,
+    Bank | null,
+    { after_matchday: number | null; home_club: string; away_club: string; home_score: number | null; away_score: number | null; income: number | null; league_id: string | null; opp_manager: string | null }[] | null,
+    (TrainingRow & { league_id?: string | null })[] | null,
+    Renewal[] | null,
+    { fee: number | string }[] | null,
+    { prize: number | string; league_id: string | null }[] | null,
+  ];
+  const wave: Wave = context
+    ? [
+        { data: (context.deals ?? []) as Deal[] },
+        { data: (context.listings ?? []) as Listing[] },
+        { mem: context.room?.members ?? [], ro: context.room?.owners ?? [], fd: (context.room?.deals ?? []) as Deal[] },
+        await bankBatch,
+        context.friendlies ?? [],
+        context.training ?? [],
+        context.renewals ?? [],
+        context.analyst ?? [],
+        context.awards ?? [],
+      ]
+    : ((await Promise.all([
     client.from("transfers").select("id, user_id, season, player_id, from_club, to_club, fee, kind, matchday, created_at, league_id").eq("user_id", userId),
     client.from("transfer_listings").select("id, user_id, season, player_id, asking, listed_matchday, status, league_id, created_at").eq("user_id", userId).eq("status", "open"),
     roomBatch,
@@ -507,7 +547,8 @@ export async function loadTransferState(
     (async () => { try { return (await client.from("contract_renewals").select("club_id, player_id, season, end_year, wage, fee").eq("user_id", userId).order("created_at", { ascending: true })).data; } catch { return null; } })(),
     (async () => { try { return (await client.from("analyst_reports").select("fee").eq("user_id", userId).eq("club_id", myClub)).data; } catch { return null; } })(),
     (async () => { try { return (await client.from("season_awards").select("prize, league_id").eq("user_id", userId).eq("club_id", myClub)).data; } catch { return null; } })(),
-  ]);
+    ])) as unknown as Wave);
+  const [{ data: dealRows0 }, { data: listingRows0 }, room, bankRead, friendlyRows, trainingRows, renewalRows, analystRows, awardRows] = wave;
   const dealRows = mineOnly(dealRows0 as Deal[] | null);
   const listingRows = mineOnly(listingRows0 as Listing[] | null);
   const friendlyMoney = (friendlyRows ?? [])
@@ -527,7 +568,9 @@ export async function loadTransferState(
       // it page by page, in a fixed order so the pages do not overlap. Read in one go, everything
       // past the first thousand rows never arrives, and those players are shown - and priced - at
       // their day-one rating in every list that values another club's squad.
-      const rows: TrainingRow[] = await leagueTrainingLog(client, leagueId);
+      const rows: TrainingRow[] = context
+        ? ((context.league_training ?? []) as TrainingRow[])
+        : await leagueTrainingLog(client, leagueId);
       if (rows.length) {
         // added to his own log, never in place of it: the function only returns rows that carry
         // this league's id, so an older row without one would otherwise drop out and a player he
@@ -548,7 +591,7 @@ export async function loadTransferState(
   }
   const renewals: Renewal[] = (renewalRows ?? []) as Renewal[];
   // the performance analyst is paid for every match report this club ordered
-  const analystFees = (analystRows ?? []).reduce((sum: number, r: { fee: number }) => sum + Number(r.fee), 0);
+  const analystFees = (analystRows ?? []).reduce((sum: number, r: { fee: number | string }) => sum + Number(r.fee), 0);
   // the prize money of each finished season is counted once, from "season_prizes" (the table the
   // season turn writes). The same money also sits on the awards row, in millions, and adding both
   // paid every finish twice.
