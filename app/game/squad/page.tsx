@@ -14,25 +14,17 @@ import {
   type Position,
 } from "@/lib/football/squads";
 import { matchEffect, savedEleven, savedExtras, slotPositions } from "@/lib/football/strength";
-import { kitOf } from "@/lib/football/kits";
 import { absenceOn, yellowsOf } from "@/lib/football/availability";
 import { useTransfers } from "@/lib/football/useTransfers";
 import { resolveNextMatch } from "@/lib/football/nextMatch";
-import SquadCard from "@/components/SquadCard";
+import SquadCard, { sheetMetal } from "@/components/SquadCard";
 import SubsSheet, { BENCH_TOTAL, type BenchFilter } from "@/components/SubsSheet";
 import PlayerStatsPanel from "@/components/PlayerStatsPanel";
 import GsmMark from "@/components/GsmMark";
 import GameMenu from "@/components/GameMenu";
 import Icon from "@/components/Icon";
-import "./squad.css";
-import "./lineup.css";
-import "./lineup-skin.css";
-import "./lineup-cards.css";
-import "./lineup-premium.css";
-import "./lineup-broadcast.css";
-import "./lineup-field.css";
-import "./card-metal.css";
-import "@/app/game/scale.css";
+import PitchLines from "./PitchLines";
+import "./team-sheet.css";
 
 /** run something the screen only decorates with, and keep the screen if it fails */
 function guarded<T>(run: () => T, fallback: T): T {
@@ -46,13 +38,12 @@ function guarded<T>(run: () => T, fallback: T): T {
 const ORDER: Position[] = ["GK", "DF", "MF", "FW"];
 const formationNames = Object.keys(formations) as FormationName[];
 
-/** black or white text, whichever reads on the club's colour */
-function inkOn(colour: string) {
-  if (!colour.startsWith("#")) return "#ffffff";
-  const hex = colour.length === 4 ? colour.slice(1).split("").map((c) => c + c).join("") : colour.slice(1);
-  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 150 ? "#101018" : "#ffffff";
-}
+/** where a line of n players stands across the pitch: the fraction of its width at each end */
+const EDGE = [0.5, 0.5, 0.32, 0.2, 0.13, 0.09];
+/** where card k of n stands, as a fraction across the pitch */
+const across = (k: number, n: number) => (n === 1 ? 0.5 : EDGE[n] + (k * (1 - 2 * EDGE[n])) / (n - 1));
+/** the average overall of the men in these places */
+const mean = (list: Player[]) => (list.length ? Math.round(list.reduce((t, p) => t + p.rating, 0) / list.length) : 0);
 
 /** +7.0, -1.5, 0.0 */
 function signed(n: number) {
@@ -102,8 +93,6 @@ export default function SquadPage() {
 
   const clubId = ctx?.clubId ?? "";
   const userId = ctx?.userId ?? "";
-  // the club's kit colours: the cards and the pitch trim wear them
-  const [kit, kitAlt] = kitOf(clubId);
   const club = clubs.find((c) => c.id === clubId);
   const players = useMemo(() => (ctx ? (ctx.state.squads[ctx.clubId] ?? []) : []), [ctx]);
   const byId = useMemo(() => new Map(players.map((p) => [p.id, p])), [players]);
@@ -328,13 +317,15 @@ export default function SquadPage() {
   }
 
   /** a player's card, with the state this screen holds: picked, captain, penalty taker, out, carded */
-  const card = (p: Player, opts: { slot?: Position; small?: boolean; onTap: () => void }) => (
+  const card = (p: Player, opts: { slot?: Position; swap?: boolean; delay?: number; label?: string; onTap: () => void }) => (
     <SquadCard
       key={p.id}
       player={p}
       slot={opts.slot}
-      small={opts.small}
       picked={picked === p.id}
+      swap={opts.swap}
+      delay={opts.delay}
+      label={opts.label}
       captain={captain === p.id}
       penalty={penalty === p.id}
       out={outOf(p)}
@@ -343,45 +334,67 @@ export default function SquadPage() {
     />
   );
 
-  return (
-    <main className="lu" style={{ "--kit": kit, "--kit-2": kitAlt, "--kit-ink": inkOn(kit) } as CSSProperties}>
-      <div className="lu-bg" aria-hidden="true" />
+  /** who lights up on the bench: the men in the picked starter's position who can play */
+  const pickedStarts = !!pickedPlayer && starters.includes(pickedPlayer.id);
+  const pickedSlot = pickedStarts ? slotPositions(formation)[starters.indexOf(pickedPlayer!.id)] : null;
+  const canSwap = (p: Player) => !!pickedSlot && p.position === pickedSlot && !outOf(p);
 
-      <header className="lu-top">
-        <button type="button" className="lu-icon" onClick={() => router.push("/game/dashboard")} aria-label="Back to the dashboard">
+  const opponent = nextTie ? clubs.find((c) => c.id === nextTie.club) : null;
+  const units = (["FW", "MF", "DF"] as const).map((key) => ({
+    key,
+    name: key === "FW" ? "Attack" : key === "MF" ? "Midfield" : "Defence",
+    // the keeper is counted with the defence
+    value: mean(lines.filter((l) => l.key === key || (key === "DF" && l.key === "GK")).flatMap((l) => l.list.flatMap((x) => (x.p ? [x.p] : [])))),
+  }));
+
+  return (
+    <main className="tsh">
+      <header className="tsh-top">
+        <button type="button" className="tsh-ico" onClick={() => router.push("/game/dashboard")} aria-label="Back to the dashboard">
           <Icon name="arrow-left" size={22} />
         </button>
-        <GameMenu />
-        <div className="lu-title">
-          {club?.logo && (
-            <span className="lu-crest">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={club.logo} alt="" />
-            </span>
-          )}
-          <div>
-            <small>{club?.name}</small>
-            <strong>Lineups</strong>
-            {nextTie && (
-              <em className="lu-next">
-                Next: {clubs.find((c) => c.id === nextTie.club)?.name ?? nextTie.club}
-                {nextTie.comp ? ` · ${nextTie.comp}` : " · League"}
-                {" - this eleven is what plays it."}
-              </em>
-            )}
-          </div>
+        <div className="tsh-title">
+          <h1>Team sheet</h1>
+          <span>{nextTie ? `${nextTie.comp ?? "League"} · next match` : club?.name}</span>
         </div>
-        <dl className="lu-kpis">
-          <div><dt>Rating</dt><dd>{rating}</dd></div>
+        <div className={`tsh-mid${note || pickedPlayer || outStarters.length ? " is-live" : ""}`}>
+        <div className="tsh-tie" aria-label={opponent ? `Next match: ${club?.name} against ${opponent.name}. This eleven is what plays it.` : club?.name}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {club?.logo && <img src={club.logo} alt="" />}
+          <strong>{club?.name}</strong>
+          {nextTie && (
+            <>
+              <em>vs</em>
+              <strong>{opponent?.name ?? nextTie.club}</strong>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {opponent?.logo && <img src={opponent.logo} alt="" />}
+            </>
+          )}
+        </div>
+      <div className="tsh-hint">
+        <p role="status">
+          {note || (!pickedPlayer && outStarters.length
+            ? `${outStarters.map((p) => p.name).join(", ")} cannot play the next match. Tap him, then a substitute, to replace him.`
+            : pickedPlayer
+            ? `${pickedPlayer.name} picked. Tap a ${pickedStarts ? "starter to swap places, or a substitute to bring him on" : "starter to bring him on"}.`
+            : "Tap a player, then another, to change their places. Tap him twice to see his card.")}
+        </p>
+        {pickedPlayer && (
+          <button type="button" onClick={() => setLook(pickedPlayer)}>Statistics</button>
+        )}
+      </div>
+        </div>
+        <dl className="tsh-kpis">
+          <div><dt>OVR</dt><dd>{rating}</dd></div>
           <div title={`Strength: your eleven averages ${effect.xi.toFixed(1)}. On top of that your tactics add ${signed(effect.tactics)}`}><dt>Effect</dt><dd className={effect.total >= 0 ? "is-up" : "is-down"}>{signed(effect.total)}</dd></div>
         </dl>
-        <div className="lu-actions">
-          <div className="lu-formwrap">
-            <button type="button" className="lu-btn" aria-haspopup="listbox" aria-expanded={formsOpen} onClick={() => setFormsOpen((v) => !v)}>
+        <div className="tsh-actions">
+          <div className="tsh-formwrap">
+            <button type="button" className="tsh-btn is-main" aria-haspopup="listbox" aria-expanded={formsOpen} onClick={() => setFormsOpen((v) => !v)}>
               <Icon name="table" size={18} /><span>{formation}</span>
             </button>
             {formsOpen && (
-              <div className="lu-forms" role="listbox" aria-label="Formation">
+              <div className="tsh-forms" role="listbox" aria-label="Formation">
                 {formationNames.map((f) => (
                   <button key={f} type="button" role="option" aria-selected={f === formation} className={f === formation ? "is-on" : ""}
                     onClick={() => { changeFormation(f); setFormsOpen(false); }}>
@@ -391,37 +404,55 @@ export default function SquadPage() {
               </div>
             )}
           </div>
-          <button type="button" className="lu-btn" onClick={() => router.push("/game/tactics")}>
+          <button type="button" className="tsh-btn" onClick={() => router.push("/game/tactics")}>
             <Icon name="tactics" size={18} /><span>Tactics</span>
           </button>
-          <button type="button" className="lu-btn lu-subs" onClick={() => setSubsOpen(true)} aria-haspopup="dialog" aria-expanded={subsOpen}>
-            <span>Subs</span><b>{onBench.size}</b>
-          </button>
         </div>
+        <GameMenu />
       </header>
 
-      <section className="lu-pitch" aria-label="Starting eleven">
-        <div className="lu-marks" aria-hidden="true">
-          <i className="lu-box lu-box-t" /><i className="lu-six lu-six-t" /><i className="lu-spot lu-spot-t" />
-          <i className="lu-circle" />
-          <i className="lu-spot lu-spot-b" /><i className="lu-six lu-six-b" /><i className="lu-box lu-box-b" />
-          <i className="lu-corner lu-corner-tl" /><i className="lu-corner lu-corner-tr" />
-          <i className="lu-corner lu-corner-bl" /><i className="lu-corner lu-corner-br" />
-        </div>
-        {lines.map((line) => (
-          <div key={line.key} className="lu-line">
-            {line.list.map(({ slot, p }) => p && card(p, { slot, onTap: () => tapPlayer(p) }))}
-          </div>
-        ))}
-      </section>
+      <div className="tsh-field">
+        <dl className="tsh-units" aria-label="Average rating by line">
+          {units.map((u) => (
+            <div key={u.key} className={`is-${sheetMetal(u.value)}`}>
+              <dt>{u.name}</dt>
+              <dd>{u.value}</dd>
+              <span aria-hidden="true">
+                {Array.from({ length: 10 }, (_, k) => <i key={k} className={k < Math.round((u.value - 50) / 4) ? "is-lit" : ""} />)}
+              </span>
+            </div>
+          ))}
+        </dl>
 
-      {pickedPlayer && (
-        <div className="lu-picks" role="group" aria-label="Roles">
-          <button type="button" className="lu-stats-btn" onClick={() => setLook(pickedPlayer)}>
-            Statistics
-          </button>
-        </div>
-      )}
+        <section className="tsh-pitch" aria-label="Starting eleven">
+          <PitchLines />
+          {lines.map((line, row) => line.list.map(({ slot, p }, k) => p && (
+            <div
+              key={p.id}
+              className={`tsh-spot${picked === p.id ? " is-front" : ""}`}
+              style={{ "--x": across(k, line.list.length), "--y": 0.125 + row * 0.25, zIndex: picked === p.id ? 9 : row + 1 } as CSSProperties}
+            >
+              {card(p, { slot, delay: (lines.length - 1 - row) * 0.14 + k * 0.04, onTap: () => tapPlayer(p) })}
+            </div>
+          )))}
+        </section>
+      </div>
+
+      <section className="tsh-bench" aria-label="Bench">
+        <h2>Bench <b>{benchList.length}/{BENCH_TOTAL}</b></h2>
+        {Array.from({ length: BENCH_TOTAL }, (_, i) => {
+          const p = benchList[i];
+          return p ? (
+            <div key={p.id} className="tsh-seat">{card(p, { swap: canSwap(p), delay: 0.4 + i * 0.06, onTap: () => tapPlayer(p) })}</div>
+          ) : (
+            <button key={`seat-${i}`} type="button" className="tsh-seat tsh-free" onClick={() => setSubsOpen(true)} aria-label="Add a substitute">+</button>
+          );
+        })}
+        <button type="button" className="tsh-seat tsh-more" onClick={() => setSubsOpen(true)} aria-haspopup="dialog" aria-expanded={subsOpen}>
+          <span>Reserves</span>
+          <b>+{offBench.length}</b>
+        </button>
+      </section>
 
       {look && (
         <PlayerStatsPanel
@@ -438,21 +469,13 @@ export default function SquadPage() {
         />
       )}
 
-      <p className="lu-hint" role="status">
-        {note || (!pickedPlayer && outStarters.length
-          ? `${outStarters.map((p) => p.name).join(", ")} cannot play the next match. Tap him, then a substitute, to replace him.`
-          : pickedPlayer
-          ? `${pickedPlayer.name} picked. Tap a ${starters.includes(pickedPlayer.id) ? "starter to swap places, or open Subs to bring a substitute on" : "starter to bring him on"}.`
-          : "Tap a player, then another, to change their places. Tap him twice to see his card.")}
-      </p>
-
       {subsOpen && (
         <SubsSheet
           bench={benchList}
           pool={everyone}
           filter={filter}
           onFilter={setFilter}
-          replacing={pickedPlayer && starters.includes(pickedPlayer.id) ? pickedPlayer : null}
+          replacing={pickedStarts ? pickedPlayer : null}
           note={note}
           onAdd={(p) => {
             if (outOf(p)) return setNote(`${p.name} cannot play the next match.`);

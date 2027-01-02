@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import Icon from "@/components/Icon";
-import PlayerPhoto from "@/components/PlayerPhoto";
+import PlayerCutout from "@/components/PlayerCutout";
 import type { Player, Position } from "@/lib/football/squads";
 
 /** the seven the game plays with */
@@ -44,7 +44,7 @@ export default function SubsSheet({
   onRemove: (p: Player) => void;
   onBringOn: (p: Player) => void;
   onClose: () => void;
-  renderCard: (p: Player, opts: { small?: boolean; onTap: () => void }) => ReactNode;
+  renderCard: (p: Player, opts: { onTap: () => void }) => ReactNode;
 }) {
   const full = bench.length >= BENCH_TOTAL;
   const say = replacing
@@ -54,32 +54,32 @@ export default function SubsSheet({
     : "Tap a reserve to put him on the bench, whatever his position.";
 
   return (
-    <div className="lu-veil" onClick={onClose}>
-      <section className="lu-sheet lu-subs" role="dialog" aria-label="Substitutes" onClick={(e) => e.stopPropagation()}>
+    <div className="tsh-veil" onClick={onClose}>
+      <section className="tsh-sheet" role="dialog" aria-label="Substitutes" onClick={(e) => e.stopPropagation()}>
         <header>
           <strong>Substitutes</strong>
-          <span className={`lu-subs-count${full ? " is-full" : ""}`} aria-label={`${bench.length} of ${BENCH_TOTAL} on the bench`}>
+          <span className={`tsh-count${full ? " is-full" : ""}`} aria-label={`${bench.length} of ${BENCH_TOTAL} on the bench`}>
             <b>{bench.length}</b>/{BENCH_TOTAL}
           </span>
-          <span className="lu-subs-say">{say}</span>
-          <button type="button" className="lu-icon" onClick={onClose} aria-label="Close"><Icon name="close" size={20} /></button>
+          <span className="tsh-say">{say}</span>
+          <button type="button" className="tsh-ico" onClick={onClose} aria-label="Close"><Icon name="close" size={20} /></button>
         </header>
 
-        <div className="lu-subs-rail" role="group" aria-label="The seven substitutes">
+        <div className="tsh-rail" role="group" aria-label="The seven substitutes">
           {Array.from({ length: BENCH_TOTAL }, (_, i) => {
             const p = bench[i];
-            if (!p) return <span key={`slot-${i}`} className="lu-slot is-empty" aria-hidden="true">+</span>;
+            if (!p) return <span key={`slot-${i}`} className="tsh-slot is-empty" aria-hidden="true">+</span>;
             return (
               <button
                 key={p.id}
                 type="button"
-                className={`lu-slot is-on ${replacing ? "is-bringing" : "is-taking"}`}
+                className={`tsh-slot is-on ${replacing ? "is-bringing" : "is-taking"}`}
                 onClick={() => (replacing ? onBringOn(p) : onRemove(p))}
                 aria-label={replacing ? `Bring ${p.name} on for ${replacing.name}` : `Take ${p.name} off the bench`}
               >
-                <span className="lu-slot-photo" aria-hidden="true"><PlayerPhoto player={p} /></span>
-                <span className="lu-slot-name">{p.name}</span>
-                <span className="lu-slot-meta">{p.position} · {p.rating}</span>
+                <span className="tsh-slot-photo" aria-hidden="true"><PlayerCutout player={p} /></span>
+                <span className="tsh-slot-name">{p.name}</span>
+                <span className="tsh-slot-meta">{p.position} · {p.rating}</span>
               </button>
             );
           })}
@@ -87,9 +87,9 @@ export default function SubsSheet({
 
         {!replacing && (
           <>
-            <div className="lu-subs-bar">
+            <div className="tsh-bar">
               <h3>Add from the squad <em>{pool.length}</em></h3>
-              <div className="lu-tabs" role="tablist" aria-label="Filter by position">
+              <div className="tsh-tabs" role="tablist" aria-label="Filter by position">
                 {FILTERS.map((f) => (
                   <button key={f} type="button" role="tab" aria-selected={filter === f} className={filter === f ? "is-on" : ""} onClick={() => onFilter(f)}>
                     {f === "ALL" ? "All" : f}
@@ -97,14 +97,14 @@ export default function SubsSheet({
                 ))}
               </div>
             </div>
-            <div className="lu-subs-pool">
-              {pool.map((p) => renderCard(p, { small: true, onTap: () => onAdd(p) }))}
-              {pool.length === 0 && <p className="lu-none">Nobody left in this position.</p>}
+            <div className="tsh-pool">
+              {pool.map((p) => renderCard(p, { onTap: () => onAdd(p) }))}
+              {pool.length === 0 && <p className="tsh-none">Nobody left in this position.</p>}
             </div>
           </>
         )}
 
-        {note && <p className="lu-subs-note" role="status">{note}</p>}
+        {note && <p className="tsh-note" role="status">{note}</p>}
       </section>
     </div>
   );
